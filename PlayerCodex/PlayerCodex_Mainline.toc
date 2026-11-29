@@ -1,0 +1,70 @@
+## Interface: 120105, 120107, 16001
+## Title: Player Codex
+## Notes: Rate players and keep notes on them. See their status next to their name in chat.
+## Title-deDE: Player Codex
+## Title-frFR: Player Codex
+## Title-esES: Player Codex
+## Title-esMX: Player Codex
+## Title-ptBR: Player Codex
+## Title-itIT: Player Codex
+## Title-ruRU: Player Codex
+## Title-koKR: Player Codex
+## Title-zhCN: Player Codex
+## Title-zhTW: Player Codex
+## Notes-deDE: Bewertet Spieler und haltet Notizen zu ihnen fest. Seht ihren Status neben ihrem Namen im Chat.
+## Notes-frFR: Évaluez les joueurs et prenez des notes sur eux. Voyez leur statut à côté de leur nom dans la discussion.
+## Notes-esES: Valora a otros jugadores y toma notas sobre ellos. Ve su estado junto a su nombre en el chat.
+## Notes-esMX: Valora a otros jugadores y toma notas sobre ellos. Ve su estado junto a su nombre en el chat.
+## Notes-ptBR: Avalie jogadores e faça anotações sobre eles. Veja o status deles ao lado do nome no bate-papo.
+## Notes-itIT: Valuta i giocatori e prendi appunti su di loro. Vedi il loro stato accanto al nome in chat.
+## Notes-ruRU: Оценивайте игроков и делайте о них заметки. Их статус виден рядом с именем в чате.
+## Notes-koKR: 플레이어를 평가하고 쪽지를 남기세요. 대화창에서 이름 옆에 상태가 표시됩니다.
+## Notes-zhCN: 为玩家评级并记录备注。在聊天中，他们的名字旁会显示状态。
+## Notes-zhTW: 為玩家評價並記下註記。在對話中，名稱旁會顯示其狀態。
+## IconTexture: Interface\AddOns\PlayerCodex\Media\Logo
+## Version: 0.1.0
+## SavedVariables: PlayerCodexDB
+## OptionalDeps: CharacterNotes
+
+# Locales
+Locales\Locale.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\esMX.lua
+Locales\ptBR.lua
+Locales\itIT.lua
+Locales\ruRU.lua
+Locales\koKR.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+
+# Core
+Core\Util.lua
+Core\Guard.lua
+Core\Client.lua
+Core\Names.lua
+Core\Format.lua
+Core\Icons.lua
+Core\Store.lua
+Core\Init.lua
+Core\Import.lua
+
+# Integrations
+Integrations\ChatDecor.lua
+Integrations\ChatHover.lua
+Integrations\Tooltip.lua
+Integrations\Slash.lua
+Integrations\Compat\Chattynator.lua
+Integrations\Menu.lua
+Integrations\Compat\Compat.lua
+Integrations\Compat\ElvUI.lua
+Integrations\Compat\Prat.lua
+
+# UI
+UI\NoteTooltip.lua
+UI\Dialogs.lua
+UI\WindowPosition.lua
+UI\NoteWindow.lua
+UI\SettingsPanel.lua
+UI\ListWindow.lua

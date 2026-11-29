@@ -1,0 +1,524 @@
+local _, ns = ...
+
+-- ListWindow (DR-009; DESIGN.md List Window, Empty State): the "Player Codex" list /charactercodex
+-- opens (LIST-001). Built from Blizzard templates on the first Open, never at file load; at load
+-- it only hands Slash its opener.
+--   ListWindow.Open()   shows (and raises) the list and renders it at once
+--   ListWindow.Close()  hides it (the close button and Esc do this)
+--   ListWindow.SetImportSource(source) -> ok  TASK-015's hook for the empty state: a table with
+--       State() -> enabled, line and Start(), once; anything else or a second source: false
+-- Every note, newest edit first, filtered by the search text (name or comment, Util.fold, plain
+-- find) and the status toggles; a ScrollBox over an IndexRangeDataProvider gives frames to the
+-- visible rows only (NFR-009). While Guard.IsChatLocked(): the amber strip, Options disabled
+-- with its reason, the import source never asked (SAFE-009: only saved notes and the search
+-- box's own text, vetted, are read). Open renders at once; a typed letter, a toggle, a Store
+-- save/delete or a Guard change schedules one pass on the next frame; a hidden window does no
+-- work, and the snapshot, with the folded text a search matches against, is rebuilt only after
+-- a Store change.
+-- Long translations (LOC-006, TASK-020): the strip wraps to two lines and grows, the empty
+-- state's heading, copy and import line wrap, and the empty window grows only when they need it.
+local ListWindow = {}
+ns.ListWindow = ListWindow
+
+local Guard, Store, Format, Icons, Names, Util = ns.Guard, ns.Store, ns.Format, ns.Icons, ns.Names, ns.Util
+local L, Locale = ns.L, ns.Locale
+local WindowPosition = ns.WindowPosition
+
+local NAME = "PlayerCodexListWindow"
+local WIDTH, HEIGHT, EMPTY_HEIGHT = 420, 466, 296 -- DESIGN.md list-window, Empty list
+local EDGE, BOTTOM = 14, 38 -- the inset's sides and its distance from the bottom
+local LIST_TOP, EMPTY_TOP = 60, 40 -- where the strip or the inset starts
+local STRIP, STRIP_GAP = 20, 6 -- the restriction strip (at least) and the gap under it
+local STRIP_TEXT = WIDTH - 2 * EDGE - 30 -- 362: the strip's text, from the pause mark to 8 short of its end
+local AREA_LINE = 280 -- the empty state's copy width (DESIGN.md Empty State)
+local ROW, BAR = 38, 14 -- row height (DESIGN row-height); the scroll bar's gutter
+local PREVIEW = 60 -- characters in a row's one-line preview (Format.Truncate)
+local PREVIEW_TOP = 21 -- the preview's top edge under the row's (DESIGN.md: preview at y21)
+local MIN_BUTTON = 84 -- FitToText, at least this wide (DESIGN.md Buttons, LOC-006)
+local IMPORT_BUTTON = 200 -- the empty state's import button (DESIGN.md: 200 to 210)
+local IDLE = 0.55 -- an off toggle's vertex (Checked-Plate)
+local LABELS = { positive = L["Positive"], neutral = L["Neutral"], negative = L["Negative"] }
+local GOLD_R, GOLD_G, GOLD_B = Util.rgb("ffd100") -- DESIGN gold (plates, washes)
+local AMBER_R, AMBER_G, AMBER_B = Util.rgb("eaab22") -- DESIGN status-neutral (the strip's tint)
+local GOLD, MUTED = "|cffffd100", "|cffa39b8f" -- gold and muted-warm, inline
+local NO_SURNAME = MUTED .. L["(no surname)"] .. "|r"
+
+local frame, search, scrollBox, source
+local notes, keys, shown = {}, {}, {} -- the Store.All() snapshot, its keys newest first, the filtered keys
+local folded = {} -- key -> { name, comment } folded for matching, filled as a search reaches the note
+local on = { positive = true, neutral = true, negative = true }
+local stale, pending, refilter = true, false, false
+
+local function color(c) return c.r, c.g, c.b end
+
+-- wrap: a sentence, in white (HIGHLIGHT_FONT_COLOR), wrapping at the tooltip's width (LOC-006)
+local function tip(owner, text, wrap)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  if wrap then GameTooltip:SetText(text, 1, 1, 1, 1, true) else GameTooltip:SetText(text) end
+  GameTooltip:Show()
+end
+local function untip(owner)
+  if GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
+end
+
+-- Data
+local function newer(a, b)
+  local x, y = notes[a].updated, notes[b].updated
+  if x ~= y then return x > y end
+  return a < b
+end
+
+local function snapshot()
+  notes, keys, folded = Store.All(), {}, {}
+  for key in pairs(notes) do keys[#keys + 1] = key end
+  table.sort(keys, newer)
+  stale = false
+end
+
+-- The search box's text, folded and trimmed ("" when it is not readable text).
+local function needle()
+  local text = search:GetText()
+  if not Guard.CanRead(text) or type(text) ~= "string" then return "" end
+  return Util.fold(Util.trim(text))
+end
+
+local function anyOn() return on.positive or on.neutral or on.negative end
+
+-- The note's name and comment folded, once per snapshot: a keystroke would otherwise fold
+-- every note again (milliseconds of string work at 5,000 notes with long comments, NFR-009).
+local function foldedText(key)
+  local text = folded[key]
+  if not text then
+    local note = notes[key]
+    text = { name = Util.fold(note.name), comment = Util.fold(note.comment) }
+    folded[key] = text
+  end
+  return text
+end
+
+local function filter()
+  shown = {}
+  if not anyOn() then return end
+  local find = needle()
+  for _, key in ipairs(keys) do
+    if on[notes[key].status] then
+      if find == "" then
+        shown[#shown + 1] = key
+      else
+        local text = foldedText(key)
+        if text.name:find(find, 1, true) or text.comment:find(find, 1, true) then
+          shown[#shown + 1] = key
+        end
+      end
+    end
+  end
+end
+
+-- Rows (the ScrollBox's element initializer)
+local function hover(row, over)
+  row.Wash:SetShown(over)
+  row.Delete:SetShown(over)
+  local right = over and -30 or -12
+  row.Date:SetPoint("TOPRIGHT", right, -6)
+  -- a top edge on both sides: a RIGHT point is the row's vertical centre, above the preview's top
+  row.Preview:SetPoint("TOPRIGHT", right, -PREVIEW_TOP)
+end
+
+local onRowClick = Guard.Safe(function(row) ns.NoteWindow.Open(row.key) end)
+local onRowEnter = Guard.Safe(function(row) hover(row, true) end)
+local onRowLeave = Guard.Safe(function(row)
+  if not row:IsMouseOver() then hover(row, false) end
+end)
+local onDeleteClick = Guard.Safe(function(button)
+  local key = button:GetParent().key
+  ns.Dialogs.ConfirmDelete(notes[key] and notes[key].name, function() Store.Delete(key) end)
+end)
+local onDeleteEnter = Guard.Safe(function(button) tip(button, L["Delete note"]) end)
+local onDeleteLeave = Guard.Safe(function(button)
+  untip(button)
+  local row = button:GetParent()
+  if not row:IsMouseOver() then hover(row, false) end
+end)
+
+local function buildRow(row)
+  row.Wash = row:CreateTexture(nil, "BACKGROUND")
+  row.Wash:SetAllPoints()
+  row.Wash:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.1)
+  row.Icon = row:CreateTexture(nil, "ARTWORK")
+  row.Icon:SetSize(Icons.SIZES.row, Icons.SIZES.row)
+  row.Icon:SetPoint("TOPLEFT", 10, -6)
+  row.Date = row:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+  row.Date:SetJustifyH("RIGHT")
+  row.Date:SetTextColor(color(Format.Colors.WarmMuted))
+  row.Name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  row.Name:SetPoint("TOPLEFT", 34, -4)
+  row.Name:SetPoint("RIGHT", row.Date, "LEFT", -6, 0)
+  row.Name:SetJustifyH("LEFT")
+  row.Name:SetWordWrap(false)
+  row.Preview = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  row.Preview:SetPoint("TOPLEFT", 34, -PREVIEW_TOP)
+  row.Preview:SetJustifyH("LEFT")
+  row.Preview:SetWordWrap(false)
+  row.Preview:SetTextColor(color(Format.Colors.PreviewInk))
+  row.Delete = CreateFrame("Button", nil, row, "UIPanelCloseButton")
+  row.Delete:SetSize(Icons.SIZES.row, Icons.SIZES.row)
+  row.Delete:SetPoint("TOPRIGHT", -8, -18)
+  row.Delete:SetScript("OnClick", onDeleteClick)
+  row.Delete:SetScript("OnEnter", onDeleteEnter)
+  row.Delete:SetScript("OnLeave", onDeleteLeave)
+  row:SetScript("OnClick", onRowClick)
+  row:SetScript("OnEnter", onRowEnter)
+  row:SetScript("OnLeave", onRowLeave)
+end
+
+local initRow = Guard.Safe(function(row, index)
+  if not row.Icon then buildRow(row) end
+  local key = shown[index]
+  local note = notes[key]
+  row.key = key
+  row.Icon:SetTexture(Icons.Path(note.status))
+  local name = Format.Escape(note.name)
+  local k, full = Names.Key(key)
+  if k and not full then name = name .. " " .. NO_SURNAME end
+  row.Name:SetText(name)
+  row.Name:SetTextColor(Format.ClassColor(note.class))
+  row.Date:SetText(note.updated > 0 and Format.CompactAge(note.updated, time()) or "")
+  row.Preview:SetText(Format.Escape((Format.Truncate(note.comment, 1, PREVIEW))))
+  hover(row, row:IsMouseOver())
+end)
+
+-- Status toggles (Checked-Plate)
+local function paintToggle(b)
+  local lit = on[b.status]
+  for _, t in ipairs(b.Plate) do t:SetShown(lit) end
+  b.Icon:SetDesaturated(not lit)
+  if lit then b.Icon:SetVertexColor(1, 1, 1) else b.Icon:SetVertexColor(IDLE, IDLE, IDLE) end
+end
+
+local schedule -- defined with the refresh below
+
+local onToggle = Guard.Safe(function(b)
+  on[b.status] = not on[b.status]
+  paintToggle(b)
+  schedule(true)
+end)
+local onToggleEnter = Guard.Safe(function(b) tip(b, LABELS[b.status]) end)
+local onTipLeave = Guard.Safe(untip)
+
+-- A 1-unit edge along one side of a plate or the strip.
+local function edge(parent, a1, a2, horizontal, r, g, b, a)
+  local t = parent:CreateTexture(nil, "BORDER")
+  t:SetColorTexture(r, g, b, a)
+  t:SetPoint(a1)
+  t:SetPoint(a2)
+  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+  return t
+end
+
+local function outline(parent, r, g, b, a)
+  return {
+    edge(parent, "TOPLEFT", "TOPRIGHT", true, r, g, b, a),
+    edge(parent, "BOTTOMLEFT", "BOTTOMRIGHT", true, r, g, b, a),
+    edge(parent, "TOPLEFT", "BOTTOMLEFT", false, r, g, b, a),
+    edge(parent, "TOPRIGHT", "BOTTOMRIGHT", false, r, g, b, a),
+  }
+end
+
+local function toggle(status, i)
+  local b = CreateFrame("Button", nil, frame)
+  b.status = status
+  b:SetSize(24, 24)
+  b:SetPoint("TOPRIGHT", -EDGE - (3 - i) * 28, -28)
+  local fill = b:CreateTexture(nil, "BACKGROUND")
+  fill:SetAllPoints()
+  fill:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.08)
+  b.Plate = outline(b, GOLD_R, GOLD_G, GOLD_B, 0.55)
+  table.insert(b.Plate, 1, fill)
+  b.Icon = b:CreateTexture(nil, "ARTWORK")
+  b.Icon:SetSize(Icons.SIZES.filter, Icons.SIZES.filter)
+  b.Icon:SetPoint("CENTER")
+  b.Icon:SetTexture(Icons.Path(status))
+  b:SetScript("OnClick", onToggle)
+  b:SetScript("OnEnter", onToggleEnter)
+  b:SetScript("OnLeave", onTipLeave)
+  paintToggle(b)
+  return b
+end
+
+-- Strip, import, layout and the pass
+local function stripText()
+  local name = Format.RestrictionName(Guard.ActiveRestrictions()[1])
+  if name then return Locale.format("Chat icons paused: %s. Back when it ends.", name) end
+  return L["Paused while Blizzard restricts addons. Back when it ends."]
+end
+
+local askSource = Guard.Safe(function() return source.State() end, false)
+
+local function refreshImport(paused)
+  local area = frame.Import
+  if not source then area:Hide(); return end
+  if paused then
+    area:Show()
+    area.Button:Disable()
+    area.Line:SetText(L["Paused while Blizzard restricts addons. Back when it ends."])
+    area.Line:SetTextColor(Icons.TextColor("neutral"))
+  else
+    local enabled, line = askSource()
+    area:SetShown(enabled == true)
+    area.Button:SetEnabled(enabled == true)
+    area.Line:SetText(type(line) == "string" and line or "")
+    area.Line:SetTextColor(color(Format.Colors.WarmMuted))
+  end
+  area:SetHeight(22 + 4 + area.Line:GetStringHeight()) -- the button, 4, then the line's wrapped lines
+end
+
+-- The empty state's height under the inset's top: icons, heading, instruction, the import area
+-- when it shows, and 12 under the last (a long translation grows the window; LOC-006).
+local function emptyContent()
+  local e, area = frame.Empty, frame.Import
+  local h = 70 + e.Title:GetStringHeight() + 6 + e.Text:GetStringHeight()
+  if area:IsShown() then h = h + 12 + area:GetHeight() end
+  return h + 12
+end
+
+local function layout(empty, paused)
+  local top = empty and EMPTY_TOP or LIST_TOP
+  search:SetShown(not empty)
+  for _, b in ipairs(frame.Toggles) do b:SetShown(not empty) end
+  frame.Strip:SetShown(paused)
+  frame.Strip:SetPoint("TOPLEFT", EDGE, -top)
+  frame.Strip:SetPoint("TOPRIGHT", -EDGE, -top)
+  if paused then
+    frame.Strip.Text:SetText(stripText())
+    -- two lines of a long translation make the strip taller (LOC-006)
+    local h = math.max(STRIP, frame.Strip.Text:GetStringHeight() + 8)
+    frame.Strip:SetHeight(h)
+    top = top + h + STRIP_GAP
+  end
+  -- the empty window grows only when a long translation needs it
+  local height = empty and math.max(EMPTY_HEIGHT, top + emptyContent() + BOTTOM) or HEIGHT
+  frame:SetHeight(height)
+  local inset = frame.Inset
+  inset:ClearAllPoints()
+  inset:SetPoint("TOPLEFT", EDGE, -top)
+  inset:SetSize(WIDTH - 2 * EDGE, height - top - BOTTOM)
+  scrollBox:SetSize(WIDTH - 2 * EDGE - BAR, height - top - BOTTOM)
+  scrollBox:SetShown(not empty)
+  frame.Bar:SetShown(not empty)
+  frame.Empty:SetShown(empty)
+end
+
+local function render()
+  if stale then snapshot() end
+  local paused = Guard.IsChatLocked()
+  local empty = #keys == 0
+  if empty then refreshImport(paused) end -- the window's height counts the import line
+  layout(empty, paused)
+  frame.Count:SetText(Locale.plural(#keys, "%d notes"))
+  frame.Options:SetEnabled(not paused)
+  frame.Hint:Hide()
+  if empty then return end
+  filter()
+  local retain = not refilter
+  refilter = false
+  scrollBox:SetDataProvider(CreateIndexRangeDataProvider(#shown), retain)
+  if #shown == 0 then
+    frame.Hint:SetText(anyOn() and L["No notes match your search."] or L["Turn on a status filter to see notes."])
+    frame.Hint:Show()
+  end
+end
+
+local flush = Guard.Safe(function()
+  pending = false
+  if frame:IsShown() then render() end
+end)
+
+function schedule(filtering)
+  if filtering then refilter = true end
+  if pending or not frame or not frame:IsShown() then return end
+  C_Timer.After(0, flush)
+  pending = true
+end
+
+local onStore = function(kind)
+  if kind == "setting" then return end
+  stale = true
+  schedule()
+end
+local onGuard = function() schedule() end
+
+-- Actions
+function ListWindow.Close()
+  if frame then frame:Hide() end
+end
+
+local close = Guard.Safe(ListWindow.Close)
+local onSearch = Guard.Safe(function() schedule(true) end)
+
+local openOptions = Guard.Safe(function()
+  if Guard.IsChatLocked() then return end -- the provisional lock flips without a pass
+  local id = ns.SettingsPanel.CategoryID()
+  if id ~= nil then Settings.OpenToCategory(id) end
+end)
+local onOptionsEnter = Guard.Safe(function(b)
+  if not b:IsEnabled() then tip(b, L["Paused while Blizzard restricts addons. Back when it ends."], true) end
+end)
+local startImport = Guard.Safe(function()
+  if Guard.IsChatLocked() or not source then return end
+  source.Start()
+end)
+
+function ListWindow.SetImportSource(s)
+  if source or type(s) ~= "table" or type(s.State) ~= "function" or type(s.Start) ~= "function" then
+    return false
+  end
+  source = s
+  schedule()
+  return true
+end
+
+-- Build (first Open)
+local function button(parent, text, minWidth)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetText(text)
+  b:FitToText()
+  b:SetWidth(math.max(minWidth, b:GetWidth()))
+  return b
+end
+
+local function buildStrip()
+  local strip = CreateFrame("Frame", nil, frame)
+  strip:SetHeight(STRIP)
+  local tint = strip:CreateTexture(nil, "BACKGROUND")
+  tint:SetAllPoints()
+  tint:SetColorTexture(AMBER_R, AMBER_G, AMBER_B, 0.08)
+  outline(strip, AMBER_R, AMBER_G, AMBER_B, 0.28)
+  local r, g, b = Icons.TextColor("neutral")
+  strip.Pause = {}
+  for i = 1, 2 do
+    local bar = strip:CreateTexture(nil, "ARTWORK")
+    bar:SetColorTexture(r, g, b, 1)
+    bar:SetSize(3, 8)
+    bar:SetPoint("LEFT", 8 + (i - 1) * 5, 0)
+    strip.Pause[i] = bar
+  end
+  strip.Text = strip:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  strip.Text:SetPoint("LEFT", 22, 0)
+  strip.Text:SetWidth(STRIP_TEXT) -- a SetWidth, so its wrapped height reads at once
+  strip.Text:SetJustifyH("LEFT")
+  strip.Text:SetMaxLines(2) -- a long translation wraps (LOC-006)
+  strip.Text:SetTextColor(r, g, b)
+  strip:Hide()
+  return strip
+end
+
+local function buildEmpty()
+  local empty = CreateFrame("Frame", nil, frame.Inset)
+  empty:SetAllPoints()
+  empty.Icons = {}
+  for i, status in ipairs(Icons.STATUSES) do
+    local t = empty:CreateTexture(nil, "ARTWORK")
+    t:SetSize(Icons.SIZES.empty, Icons.SIZES.empty)
+    t:SetPoint("TOP", (i - 2) * (Icons.SIZES.empty + 8), -36)
+    t:SetTexture(Icons.Path(status))
+    empty.Icons[i] = t
+  end
+  empty.Title = empty:CreateFontString(nil, "ARTWORK", "GameFontHighlightMedium")
+  empty.Title:SetPoint("TOP", 0, -70)
+  empty.Title:SetWidth(AREA_LINE)
+  empty.Title:SetMaxLines(2)
+  empty.Title:SetText(L["Your codex is empty"])
+  empty.Text = empty:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  empty.Text:SetPoint("TOP", empty.Title, "BOTTOM", 0, -6)
+  empty.Text:SetWidth(AREA_LINE)
+  empty.Text:SetText(Locale.format("Right-click any player, on their portrait or their name in chat, and choose %s.",
+    GOLD .. L["Codex Note"] .. "|r"))
+  empty.Text:SetTextColor(color(Format.Colors.WarmMuted))
+  local area = CreateFrame("Frame", nil, empty)
+  area:SetPoint("TOP", empty.Text, "BOTTOM", 0, -12)
+  area:SetSize(WIDTH - 2 * EDGE - 28, 26) -- the button may be wider than the copy; refreshImport sets the height
+  area.Button = button(area, L["Import from Character Notes"], IMPORT_BUTTON)
+  area.Button:SetPoint("TOP")
+  area.Button:SetScript("OnClick", startImport)
+  area.Line = area:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+  area.Line:SetPoint("TOP", area.Button, "BOTTOM", 0, -4)
+  area.Line:SetWidth(AREA_LINE)
+  area.Line:SetMaxLines(3)
+  area:Hide()
+  frame.Import = area
+  return empty
+end
+
+local function build()
+  frame = CreateFrame("Frame", NAME, UIParent, "ButtonFrameTemplate")
+  frame:SetSize(WIDTH, HEIGHT)
+  frame:SetTitle(L["Player Codex"])
+  frame:SetPortraitToAsset(Icons.LOGO)
+  frame:SetToplevel(true)
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:SetClampedToScreen(true)
+  frame:SetDontSavePosition(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", Guard.Safe(function(self) self:StartMoving() end))
+  frame:SetScript("OnDragStop", Guard.Safe(function(self)
+    self:StopMovingOrSizing()
+    WindowPosition.Save(frame, "ListWindow")
+  end))
+  frame:SetScript("OnHide", Guard.Safe(function() search:ClearFocus() end))
+  frame.CloseButton:SetScript("OnClick", close) -- the template's HideUIPanel refuses in combat
+  table.insert(UISpecialFrames, NAME)
+
+  search = CreateFrame("EditBox", NAME .. "Search", frame, "SearchBoxTemplate")
+  search:SetSize(207, 20) -- the template draws its left edge 5 to the left: 212 wide at x 62
+  search:SetPoint("TOPLEFT", 67, -31)
+  search.Instructions:SetText(L["Search notes"])
+  search.Instructions:SetTextColor(Util.rgb("7f7f7f")) -- DESIGN disabled-grey: search prompts
+  search:HookScript("OnTextChanged", onSearch) -- the template's own handler stays
+  frame.Search = search
+
+  frame.Toggles = {}
+  for i, status in ipairs(Icons.STATUSES) do frame.Toggles[i] = toggle(status, i) end
+  frame.Strip = buildStrip()
+
+  scrollBox = CreateFrame("Frame", nil, frame.Inset, "WowScrollBoxList")
+  scrollBox:SetPoint("TOPLEFT")
+  frame.Bar = CreateFrame("EventFrame", nil, frame.Inset, "MinimalScrollBar")
+  frame.Bar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 3, -6)
+  frame.Bar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 3, 6)
+  local view = CreateScrollBoxListLinearView()
+  view:SetElementExtent(ROW)
+  view:SetElementInitializer("Button", initRow)
+  ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, frame.Bar, view)
+  frame.ScrollBox = scrollBox
+
+  frame.Hint = frame.Inset:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  frame.Hint:SetPoint("CENTER")
+  frame.Hint:SetTextColor(color(Format.Colors.WarmMuted))
+  frame.Empty = buildEmpty()
+
+  frame.Count = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  frame.Count:SetPoint("BOTTOMLEFT", 16, 13)
+  frame.Count:SetTextColor(color(Format.Colors.WarmMuted))
+  frame.Options = button(frame, L["Options"], MIN_BUTTON)
+  frame.Options:SetPoint("BOTTOMRIGHT", -12, 9)
+  frame.Options:SetMotionScriptsWhileDisabled(true)
+  frame.Options:SetScript("OnClick", openOptions)
+  frame.Options:SetScript("OnEnter", onOptionsEnter)
+  frame.Options:SetScript("OnLeave", onTipLeave)
+
+  Store.OnChange(onStore)
+  Guard.OnChange(onGuard)
+  -- the note window opens beside it, at the centre
+  WindowPosition.Restore(frame, "ListWindow", "RIGHT", UIParent, "CENTER", -180, 0)
+  frame:Hide()
+end
+
+function ListWindow.Open()
+  if not frame then build() end
+  frame:Show()
+  frame:Raise()
+  render()
+end
+
+ns.Slash.SetListOpener(ListWindow.Open)

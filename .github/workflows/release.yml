@@ -1,0 +1,78 @@
+# Release to CurseForge (DR-013). Pushing a tag "v<version>" that matches "## Version:" in
+# the TOC checks the release, builds and tests dist/PlayerCodex-<version>.zip and uploads
+# it to CurseForge for every game version in CF_GAME_VERSION (WoW Forever and Retail).
+# Run it by hand with "list versions" to print CurseForge's game versions, or with "build
+# only" to check the TOC version's changelog, test and build without uploading.
+# Secret CF_API_KEY; variables CF_GAME_VERSION, CF_PROJECT_ID (default 1837735) and
+# CF_RELEASE_TYPE (default beta): see tools/curseforge-upload.sh --help.
+# Keep to plain YAML (mappings, lists, plain and "double-quoted" scalars, "|" blocks):
+# spec/helpers/workflow.lua, which runs these steps in spec/tools/release_workflow_spec.lua,
+# refuses anything else.
+name: Release to CurseForge
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      list_versions:
+        description: "Only list CurseForge game versions (no build, no upload)"
+        type: boolean
+        default: true
+      build_only:
+        description: "Check, test and build the TOC version without uploading"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List CurseForge game versions
+        if: github.event_name == 'workflow_dispatch' && inputs.list_versions
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: tools/curseforge-upload.sh --list-versions
+
+      - name: Check the tag, the TOC and the changelog
+        if: github.event_name == 'push' || inputs.build_only
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            tools/check-release.sh "$GITHUB_REF_NAME"
+          else
+            tools/check-release.sh
+          fi
+
+      - name: Install the build tools
+        if: github.event_name == 'push' || inputs.build_only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit lua5.1 liblua5.1-0-dev luarocks zip unzip jq python3 rsync
+          sudo luarocks --lua-version=5.1 install busted 2.3.0-1
+
+      - name: Build and test
+        if: github.event_name == 'push' || inputs.build_only
+        run: tools/build.sh
+
+      - name: Upload to CurseForge
+        if: github.event_name == 'push'
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: |
+          CF_CHANGELOG="$(tools/check-release.sh "$GITHUB_REF_NAME")"
+          export CF_CHANGELOG
+          tools/curseforge-upload.sh "dist/PlayerCodex-${GITHUB_REF_NAME#v}.zip"

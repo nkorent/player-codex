@@ -1,0 +1,12 @@
+.remember/
+.DS_Store
+.worktrees/
+dist/
+.publish/
+.superpowers/
+.playwright-mcp/
+.impeccable/hook.cache.json
+.impeccable/review/
+.impeccable/mocks/
+.plans/
+.claude/agent-memory/

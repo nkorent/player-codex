@@ -1,0 +1,854 @@
+-- tools/check-docs.lua on inline fixtures (the checklist format, the cross-references, the
+-- PRD trace and the text checks), then the beta's real docs against the build (TASK-021): the
+-- commands the addon's own help prints, the settings page's labels and defaults, the TOC's
+-- interface list, the shipped locales, the chat adapters, the quoted UI strings, the frame
+-- names, the note limit, the licence, the project id, links that resolve, and a CHANGELOG
+-- section the release check accepts. Every fact is read from the code, the TOC, LICENSE or
+-- tools/curseforge-upload.sh at run time. What no machine can check, such as the prose
+-- around those facts, is listed under Limits in spec/MUTATION_LOG.md.
+-- The PRD (specs/product_specs.md) is read only where it exists (the public mirror has no
+-- planning docs): luajit tools/check-docs.lua --prd <the PRD>.
+local shell = require("spec.helpers.shell")
+local toc = require("spec.helpers.toc")
+local ui = require("spec.helpers.ui")
+
+local q = shell.q
+local D = assert(loadfile(shell.ROOT .. "/tools/check-docs.lua"))("--lib")
+local TOC = shell.ROOT .. "/PlayerCodex/PlayerCodex_Mainline.toc"
+
+local function read(path)
+  local f = assert(io.open(shell.ROOT .. "/" .. path, "rb"))
+  local s = f:read("*a"); f:close(); return s
+end
+local function src(t) return table.concat(t, "\n") .. "\n" end
+local function exists(path)
+  local f = io.open(shell.ROOT .. "/" .. path, "rb")
+  if f then f:close() end
+  return f ~= nil
+end
+-- The "#… <title>" section's text, up to the next heading of the same or a higher level.
+local function section(text, title)
+  local level, body = nil, {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    local hashes, h = line:match("^(#+)%s+(.-)%s*$")
+    if hashes and level and #hashes <= level then break end
+    if level then body[#body + 1] = line end
+    if hashes and h == title then level = #hashes end
+  end
+  assert(level, "no section " .. title)
+  return table.concat(body, "\n")
+end
+local function sorted(list) -- unique, sorted
+  local seen, out = {}, {}
+  for _, v in ipairs(list) do if not seen[v] then seen[v] = true; out[#out + 1] = v end end
+  table.sort(out)
+  return out
+end
+
+local DOCS = { "README.md", "docs/curseforge.md" } -- the ones with a Commands table
+local PUBLIC = { "README.md", "docs/curseforge.md", "CHANGELOG.md" }
+local ALL = { "README.md", "docs/curseforge.md", D.CHECKLIST, "CHANGELOG.md" } -- every shipped doc
+-- The text without the "#… <title>" section (up to the next heading of the same or a higher level).
+local function without(text, title)
+  local level, keep = nil, {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    local hashes, h = line:match("^(#+)%s+(.-)%s*$")
+    if level and hashes and #hashes <= level then level = nil end
+    if hashes and h == title then level = #hashes end
+    if not level then keep[#keep + 1] = line end
+  end
+  return table.concat(keep, "\n")
+end
+local function lineAt(text, pattern) -- the first line that matches
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    if line:find(pattern) then return line end
+  end
+end
+-- What a sentence says about hovering a name: "none" (shows no note), "note" or "unknown".
+local function hoverClaim(sentence)
+  local s = sentence:lower()
+  if not s:find("hover", 1, true) then return nil end
+  if s:find("shows no note", 1, true) or s:find("shows no player codex tooltip", 1, true) then return "none" end
+  if s:find("shows your note", 1, true) or s:find("shows the note", 1, true) then return "note" end
+  return "unknown"
+end
+local function sentences(line)
+  local out = {}
+  for sentence in (line .. " "):gmatch("(.-%.)%s") do out[#out + 1] = sentence end
+  return out
+end
+local function gameVersions() -- "1.60.1", "12.1.5", "12.1.7": the TOC's interface list
+  local versions = {}
+  for n in toc.parse(TOC).meta.Interface:gmatch("%d+") do
+    n = tonumber(n)
+    versions[#versions + 1] = ("%d.%d.%d"):format(math.floor(n / 10000), math.floor(n / 100) % 100, n % 100)
+  end
+  return versions
+end
+
+describe("tools/check-docs.lua", function()
+  local GOOD = {
+    "# Checklist", "", "## Before you start", "", "1. Setup, not an item.", "",
+    "## Must-check: first", "", "### Group",
+    "- [ ] **BG-01** [Both] Play a match.",
+    "- [ ] **BG-02** [Forever] Note a teammate.", "",
+    "## Nice-to-check", "",
+    "- [ ] **NW-01** [Retail] Look at the window.",
+  }
+
+  describe("the checklist", function()
+    it("reads each item's id, clients, tier, line and text (CK1)", function()
+      local items, problems = D.checklist(src(GOOD))
+      assert.same({}, problems)
+      assert.same({
+        { id = "BG-01", client = "Both", tier = "must", line = 10, text = "Play a match." },
+        { id = "BG-02", client = "Forever", tier = "must", line = 11, text = "Note a teammate." },
+        { id = "NW-01", client = "Retail", tier = "nice", line = 15, text = "Look at the window." },
+      }, items)
+    end)
+
+    it("refuses a second item with the same id, naming both lines (CK2)", function()
+      local t = { unpack(GOOD) }
+      t[#t + 1] = "- [ ] **BG-01** [Both] Again."
+      local items, problems = D.checklist(src(t))
+      assert.same({ "checklist line 16: BG-01: also the id of line 10" }, problems)
+      assert.equals(3, #items)
+    end)
+
+    for _, case in ipairs({
+      { "- [ ] BG-03 [Both] No bold id.", "an item reads" },
+      { "- [ ] **B-03** [Both] Short id.", "an item reads" },
+      { "- [ ] **BG-3** [Both] One digit.", "an item reads" },
+      { "- [ ] **BG-03** Both no brackets.", "an item reads" },
+      { "- [x] **BG-03** [Both] Ticked in the file.", "an item reads" },
+      { "  - [ ] **BG-03** [Both] Indented.", "an item reads" },
+      { "* [ ] **BG-03** [Both] Star bullet.", "an item reads" },
+      { "- [ ] **BG-03** [Classic] Unknown client.", "[Classic] is not Forever, Retail or Both" },
+      { "- [ ] **BG-03** [both] Lower case.", "[both] is not Forever, Retail or Both" },
+      { "- [ ] **BG-03** [Both]", "an item reads" },
+      { "- [ ] **BG-03** [Both]   ", "an item reads" },
+    }) do
+      it("refuses the malformed item '" .. case[1] .. "' (CK3)", function()
+        local t = { unpack(GOOD) }
+        t[#t + 1] = case[1]
+        local items, problems = D.checklist(src(t))
+        assert.equals(1, #problems)
+        assert.truthy(problems[1]:find("checklist line 16: ", 1, true), problems[1])
+        assert.truthy(problems[1]:find(case[2], 1, true), problems[1])
+        assert.equals(3, #items)
+      end)
+    end
+
+    it("refuses an item outside the two tiers, before them or under another heading (CK4)", function()
+      local t = { "- [ ] **AA-01** [Both] Too early." }
+      for _, l in ipairs(GOOD) do t[#t + 1] = l end
+      t[#t + 1] = "## Reporting"
+      t[#t + 1] = "- [ ] **AA-02** [Both] Under another heading."
+      local _, problems = D.checklist(src(t))
+      assert.same({
+        "checklist line 1: AA-01: outside the Must-check and Nice-to-check sections",
+        "checklist line 18: AA-02: outside the Must-check and Nice-to-check sections",
+      }, problems)
+    end)
+
+    it("keeps the tier through ### groups and needs an item in each tier (CK5)", function()
+      local _, problems = D.checklist(src({ "## Nice-to-check", "### A", "- [ ] **AA-01** [Both] x." }))
+      assert.same({ "checklist: no item under '## Must-check'" }, problems)
+      _, problems = D.checklist(src({ "## Must-check", "- [ ] **AA-01** [Both] x." }))
+      assert.same({ "checklist: no item under '## Nice-to-check'" }, problems)
+    end)
+
+    it("opens a tier only with a heading that starts with its name (CK18)", function()
+      local t = { unpack(GOOD) }
+      t[#t + 1] = "## What a Must-check failure needs"
+      t[#t + 1] = "- [ ] **AA-01** [Both] Not in a tier."
+      local _, problems = D.checklist(src(t))
+      assert.same({ "checklist line 17: AA-01: outside the Must-check and Nice-to-check sections" }, problems)
+    end)
+
+    it("reads CRLF files as LF (CK6)", function()
+      local items, problems = D.checklist((src(GOOD):gsub("\n", "\r\n")))
+      assert.same({}, problems)
+      assert.equals("Play a match.", items[1].text)
+    end)
+  end)
+
+  describe("the PRD trace", function()
+    local PRD = {
+      "### 3.1 Storage (`DATA`)", "",
+      "- `PRD-DATA-REQ-001` The system shall store all notes.", "",
+      "**Acceptance criteria**",
+      "- First criterion here.",
+      "- Second criterion here.", "",
+      "---", "",
+      "### 3.2 Menu (`MENU`)", "",
+      "**Acceptance criteria**",
+      "- In a battleground, it works.", "",
+      "**Out of scope**",
+      "- Not a criterion.", "",
+      "## 4) Traceability", "",
+      "### In-game trace", "",
+      "| Ref | Starts with | Covered by |",
+      "|---|---|---|",
+      "| DATA-AC1 | First criterion | spec/x_spec.lua |",
+      "| DATA-AC2 | Second | BG-01, `spec/x_spec.lua` |",
+      "| MENU-AC1 | In a battleground | BG-02 |",
+      "| PRD-DATA-REQ-001 | The system shall store | NW-01 |", "",
+      "## 5) Open questions",
+      "| DATA-AC9 | outside the trace | BG-01 |",
+    }
+    local ROW -- the line of the first trace row (DATA-AC1)
+    for i, l in ipairs(PRD) do
+      if l:find("| DATA-AC1 ", 1, true) == 1 then ROW = ROW or i end
+    end
+    local function problems(t)
+      local items = D.checklist(src(GOOD))
+      return D.traceProblems(src(t), items, function(p) return p == "spec/x_spec.lua" end)
+    end
+    local function with(i, row)
+      local t = { unpack(PRD) }
+      t[i] = row
+      return t
+    end
+
+    it("numbers the acceptance criteria per feature block and keeps the requirements (CK7)", function()
+      assert.same({
+        { ref = "DATA-AC1", text = "First criterion here.", line = 6 },
+        { ref = "DATA-AC2", text = "Second criterion here.", line = 7 },
+        { ref = "MENU-AC1", text = "In a battleground, it works.", line = 14 },
+      }, (D.criteria(src(PRD))))
+      assert.same({ ["PRD-DATA-REQ-001"] = "The system shall store all notes." }, D.requirements(src(PRD)))
+    end)
+
+    it("reads the rows of the In-game trace table only (CK8)", function()
+      local rows = D.trace(src(PRD))
+      assert.equals(4, #rows)
+      assert.same({ "DATA-AC1", "DATA-AC2", "MENU-AC1", "PRD-DATA-REQ-001" },
+        { rows[1].ref, rows[2].ref, rows[3].ref, rows[4].ref })
+      assert.same({ "BG-01", "spec/x_spec.lua" }, rows[2].cover)
+      assert.equals(ROW + 1, rows[2].line)
+    end)
+
+    it("passes a complete, true table (CK9)", function()
+      assert.same({}, problems(PRD))
+    end)
+
+    it("names a criterion without a row (CK10)", function()
+      local t = { unpack(PRD) }
+      table.remove(t, ROW + 2) -- MENU-AC1's row
+      assert.same({ "PRD line 14: MENU-AC1 has no trace row" }, problems(t))
+    end)
+
+    for _, case in ipairs({
+      { "| DATA-AC3 | First | BG-01 |", "DATA-AC3: no such acceptance criterion or requirement" },
+      { "| PRD-DATA-REQ-002 | The | BG-01 |", "PRD-DATA-REQ-002: no such acceptance criterion or requirement" },
+      { "| DATA-AC1 | Second criterion | BG-01 |", "DATA-AC1: does not start with \"Second criterion\"" },
+      { "| DATA-AC1 | first criterion | BG-01 |", "DATA-AC1: does not start with \"first criterion\"" },
+      { "| DATA-AC1 | criterion here | BG-01 |", "DATA-AC1: does not start with \"criterion here\"" },
+      { "| DATA-AC1 |  | BG-01 |", "DATA-AC1: does not start with \"\"" },
+      { "| DATA-AC1 | First | BG-09 |", "DATA-AC1: BG-09 is not in the checklist" },
+      { "| DATA-AC1 | First | spec/y_spec.lua |", "DATA-AC1: spec/y_spec.lua does not exist" },
+      { "| DATA-AC1 | First | spec/x.lua |", "DATA-AC1: 'spec/x.lua' is neither a checklist id nor a spec file" },
+      { "| DATA-AC1 | First | BG-01x |", "DATA-AC1: 'BG-01x' is neither a checklist id nor a spec file" },
+      { "| DATA-AC1 | First |  |", "DATA-AC1: covered by nothing" },
+      { "| DATA-AC1 | First | BG-01 | extra |", "a trace row has 3 cells, not 4" },
+    }) do
+      it("refuses the row '" .. case[1] .. "' (CK11)", function()
+        local got, hit = problems(with(ROW, case[1])), false
+        for _, p in ipairs(got) do
+          if p:find("PRD line " .. ROW .. ": " .. case[2], 1, true) then hit = true end
+        end
+        assert.is_true(hit, table.concat(got, "\n"))
+      end)
+    end
+
+    it("refuses a second row for one criterion (CK12)", function()
+      local t = { unpack(PRD) }
+      table.insert(t, ROW + 1, "| DATA-AC1 | First | BG-01 |")
+      assert.same({ "PRD line " .. (ROW + 1) .. ": DATA-AC1: a second row" }, problems(t))
+    end)
+
+    it("refuses a PRD without trace rows (CK13)", function()
+      local t = {}
+      for i = 1, ROW - 5 do t[i] = PRD[i] end
+      local got = problems(t)
+      assert.equals("PRD: no rows under '### In-game trace'", got[1])
+      assert.equals(4, #got)
+    end)
+
+    it("reads the table under the '### In-game trace' heading only, not under one that mentions it (CK19)", function()
+      local rows = D.trace(src({ "### Notes on the In-game trace", "| DATA-AC1 | First | BG-01 |" }))
+      assert.same({}, rows)
+    end)
+
+    it("ends a criteria list at a rule or a heading outside a feature block, and skips a blank bullet (CK20)", function()
+      local list = D.criteria(src({
+        "### 3.1 Storage (`DATA`)", "**Acceptance criteria**", "- One.", "- ", "-  Indented text.", "---",
+        "- After the rule.", "## 4) Traceability", "**Acceptance criteria**", "- Outside a feature block.",
+      }))
+      assert.same({ { ref = "DATA-AC1", text = "One.", line = 3 } }, list)
+    end)
+
+    it("reads an indented requirement bullet (CK21)", function()
+      assert.same({ ["PRD-DATA-REQ-002"] = "The system shall also store." },
+        D.requirements(src({ "- Group:", "  - `PRD-DATA-REQ-002` The system shall also store." })))
+    end)
+  end)
+
+  describe("the cross-references", function()
+    local function items(...)
+      local t = { unpack(GOOD) }
+      for i, text in ipairs({ ... }) do t[#t + 1] = ("- [ ] **CC-0%d** [Both] %s"):format(i, text) end
+      return (D.checklist(src(t)))
+    end
+
+    it("names an id an item's text gives that no item has (CK22)", function()
+      assert.same({}, D.refProblems(items("As BG-01 and NW-01.", "No ids here.")))
+      assert.same({
+        "checklist line 16: CC-01 names BG-92, which is not an item",
+        "checklist line 17: CC-02 names XX-02, which is not an item",
+      }, D.refProblems(items("As BG-92 and BG-01.", "Like XX-02, but not ABC-03 or AB-1.")))
+    end)
+
+    it("reads an id as a whole word (CK23)", function()
+      assert.same({ "XX-02" }, D.idRefs("BG-01, XX-02, ABC-03, AB-1, BG-02x, 7BG-03.", { ["BG-01"] = true, ["BG-02"] = true }))
+    end)
+
+    it("checks a pointer to a requirement or an open question against the PRD (CK24)", function()
+      local prd = src({ "- `PRD-DATA-REQ-007` The system shall.", "- OQ-001 Which menu tag?" })
+      local list = items("Per DATA-007 and OQ-001, as BG-01.", "Per DATA-008, OQ-009 and COMPAT-007.")
+      assert.same({
+        "checklist line 17: CC-02 points to DATA-008, which the PRD does not have",
+        "checklist line 17: CC-02 points to OQ-009, which the PRD does not have",
+        "checklist line 17: CC-02 points to COMPAT-007, which the PRD does not have",
+      }, D.prdRefProblems(list, prd))
+      assert.same({ ["OQ-001"] = true }, D.questions(prd))
+    end)
+  end)
+
+  describe("the text checks", function()
+    it("reads the straight-quoted strings outside code spans and attributes (CK25)", function()
+      local got = D.quoted(src({
+        'Say "one" and `"two"` and “three” and "four five".',
+        '<img alt="six" src="x"> then "seven"',
+        'one lone " quote',
+      }))
+      local list = {}
+      for _, q in ipairs(got) do list[#list + 1] = q.line .. ":" .. q.text end
+      assert.same({ "1:one", "1:four five", "2:seven" }, list)
+    end)
+
+    local SOURCES = { "Chat icons paused: %s. Back when it ends.", "%d notes found in Character Notes",
+      "Recent errors: %s", "%s adapter off: %s is missing", "edited %s@@when", "Player Codex",
+      "Show status icons in chat", "100%% sure %d", "%s: open your codex", "%dd ago" }
+    local function unknown(text)
+      return D.unknownQuoted(src({ text }), SOURCES)
+    end
+
+    for _, quote in ipairs({ "Chat icons paused: PvP match. Back when it ends.", "N notes found in Character Notes",
+      "Recent errors", "Recent errors: none", "adapter off", "edited …", "edited today", "Player Codex:",
+      "Show status icons in chat", "100% sure 5", "notes found in Character Notes", "open your codex",
+    }) do
+      it("accepts the quote '" .. quote .. "' of the addon's strings (CK26)", function()
+        assert.same({}, unknown('A "' .. quote .. '" quote.'))
+      end)
+    end
+
+    for _, quote in ipairs({ "Chat paused.", "Show icons", "More Recent errors", "Type more.", "anything", "Nothing", "5",
+      "recent errors" }) do
+      it("refuses the quote '" .. quote .. "' that no string of the addon can show (CK27)", function()
+        assert.same({ ('line 1: "%s" is not text the addon shows'):format(quote) }, unknown('A "' .. quote .. '" quote.'))
+      end)
+    end
+
+    it("lists one problem per unknown quote with its line (CK28)", function()
+      assert.same({ 'line 2: "Nope" is not text the addon shows', 'line 3: "No." is not text the addon shows' },
+        D.unknownQuoted(src({ '"Player Codex"', '"Nope"', '"edited today" "No."' }), SOURCES))
+    end)
+
+    local CFG = { addon = { ["/charactercodex"] = true }, other = { ["/reload"] = true, ["/who"] = true },
+      subs = { debug = true } }
+    for _, text in ipairs({ "`/charactercodex`", "`/charactercodex debug`", "`/charactercodex Debug`",
+      "`/charactercodex <name>`", "`/CharacterCodex  Thrall   Doomhammer`", "`/charactercodex thrall-doomhammer`",
+      "`/reload`", "Type `/reload` or /who now.", "in Interface/AddOns/PlayerCodex and docs/curseforge.md",
+      "(/who results), 1000 / 1000 and _forever_/WTF", "say \"/who\" or “/who”", "see https://example.com/who",
+    }) do
+      it("accepts the commands in '" .. text .. "' (CK29)", function()
+        assert.same({}, D.commandProblems(text, CFG))
+      end)
+    end
+
+    for _, case in ipairs({
+      { "`/charactercodex dbg`", "line 1: /charactercodex takes no 'dbg': it is not a subcommand and does not look like a name" },
+      { "`/charactercodex status`", "takes no 'status'" },
+      { "type /codex reload", "line 1: /codex is not a command of the addon or one of Blizzard's the docs may name" },
+      { "`/foo bar`", "line 1: /foo is not a command" },
+      { "x\nsee /nothing here", "line 2: /nothing is not a command" },
+      { "`/Reload` and `/CHARACTERCODEX dbg`", "/CHARACTERCODEX takes no 'dbg'" },
+    }) do
+      it("names the problem in '" .. case[1]:gsub("\n", " | ") .. "' (CK30)", function()
+        local got = D.commandProblems(case[1], CFG)
+        assert.truthy(got[1], "no problem")
+        assert.truthy(got[1]:find(case[2], 1, true), table.concat(got, "\n"))
+      end)
+    end
+
+    it("reads commands in code spans with their arguments and in prose without (CK31)", function()
+      local got = {}
+      for _, c in ipairs(D.commands(src({ "Use `/a b c` or /d, then `x /e` (/f).", "`/g`" }))) do
+        got[#got + 1] = ("%d %s [%s] %s"):format(c.line, c.cmd, c.args, tostring(c.span))
+      end
+      table.sort(got)
+      assert.same({ "1 /a [b c] true", "1 /d [] false", "1 /f [] false", "2 /g [] true" }, got)
+    end)
+
+    for _, case in ipairs({ { "2026-11-29", true }, { "2028-02-29", true }, { "2000-02-29", true }, { "2026-12-31", true },
+      { "2026-01-01", true }, { "1900-02-29", false }, { "2026-02-29", false }, { "2026-13-01", false },
+      { "2026-00-10", false }, { "2026-04-31", false }, { "9999-99-99", false }, { "2026-1-1", false },
+      { "2026-11-00", false }, { "", false } }) do
+      it("rules '" .. case[1] .. "' " .. (case[2] and "a date" or "no date") .. " (CK32)", function()
+        assert.equals(case[2], D.validDate(case[1]))
+      end)
+    end
+
+    it("blanks code spans and keeps the lines (CK33)", function()
+      assert.equals("a   b\nc  d", D.withoutCode("a `x` b\nc `y z`d"))
+    end)
+  end)
+
+  describe("the command line", function()
+    local tmp
+    before_each(function() tmp = shell.tmpdir() end)
+    after_each(function() shell.rm(tmp) end)
+    -- The tool copied into a repo at tmp, run from / as a maintainer runs it: a bare luajit.
+    local function cli(checklist, args)
+      shell.write(tmp .. "/tools/check-docs.lua", read("tools/check-docs.lua"))
+      if checklist then shell.write(tmp .. "/docs/testing/in-game-checklist.md", checklist) end
+      return shell.run("cd / && env -u LUA_PATH -u LUA_CPATH luajit " .. q(tmp .. "/tools/check-docs.lua")
+        .. (args and (" " .. args) or ""))
+    end
+
+    it("passes its repo's checklist silently, from any directory (CK14)", function()
+      local code, out = cli(src(GOOD))
+      assert.equals(0, code, out)
+      assert.equals("", out)
+    end)
+
+    it("prints each problem and exits 1 (CK15)", function()
+      local t = { unpack(GOOD) }
+      t[#t + 1] = "- [ ] **BG-01** [Both] Again."
+      local code, out = cli(src(t))
+      assert.equals(1, code)
+      assert.equals("checklist line 16: BG-01: also the id of line 10\n", out)
+    end)
+
+    it("checks the PRD named by --prd against the checklist and its repo's specs (CK16)", function()
+      shell.write(tmp .. "/spec/real_spec.lua", "")
+      shell.write(tmp .. "/prd.md", src({ "### 3.1 A (`DATA`)", "**Acceptance criteria**", "- One.", "",
+        "### In-game trace", "| DATA-AC1 | One | BG-09, spec/real_spec.lua, spec/none_spec.lua |" }))
+      local code, out = cli(src(GOOD), "--prd " .. q(tmp .. "/prd.md"))
+      assert.equals(1, code)
+      assert.equals("PRD line 6: DATA-AC1: BG-09 is not in the checklist\n"
+        .. "PRD line 6: DATA-AC1: spec/none_spec.lua does not exist\n", out)
+    end)
+
+    it("fails on a reference to an item that does not exist (CK34)", function()
+      local t = { unpack(GOOD) }
+      t[#t + 1] = "- [ ] **BG-03** [Both] As BG-92."
+      local code, out = cli(src(t))
+      assert.equals(1, code)
+      assert.equals("checklist line 16: BG-03 names BG-92, which is not an item\n", out)
+    end)
+
+    it("fails on a pointer the PRD does not have (CK35)", function()
+      local t = { unpack(GOOD) }
+      t[#t + 1] = "- [ ] **BG-03** [Both] As COMPAT-007 and OQ-001."
+      shell.write(tmp .. "/prd.md", src({ "- `PRD-COMPAT-REQ-007` The system shall.", "### In-game trace", "| Ref | Starts with | Covered by |" }))
+      local code, out = cli(src(t), "--prd " .. q(tmp .. "/prd.md"))
+      assert.equals(1, code)
+      assert.truthy(out:find("checklist line 16: BG-03 points to OQ-001, which the PRD does not have", 1, true), out)
+      assert.is_nil(out:find("COMPAT-007", 1, true), out)
+    end)
+
+    it("runs from the repo root with the documented relative path (CK36)", function()
+      shell.write(tmp .. "/tools/check-docs.lua", read("tools/check-docs.lua"))
+      shell.write(tmp .. "/docs/testing/in-game-checklist.md", src(GOOD))
+      local code, out = shell.run("cd " .. q(tmp) .. " && env -u LUA_PATH -u LUA_CPATH luajit tools/check-docs.lua")
+      assert.equals(0, code, out)
+      assert.equals("", out)
+    end)
+
+    it("exits 2 on bad usage or an unreadable file (CK17)", function()
+      assert.equals(2, (cli(nil))) -- no checklist
+      assert.equals(2, (cli(src(GOOD), "--prd")))
+      assert.equals(2, (cli(src(GOOD), "extra")))
+      shell.write(tmp .. "/prd.md", "x\n")
+      assert.equals(2, (cli(src(GOOD), "--prd " .. q(tmp .. "/prd.md") .. " extra")))
+      assert.equals(2, (cli(src(GOOD), "--prd " .. q(tmp .. "/missing.md"))))
+    end)
+  end)
+end)
+
+describe("the beta's docs", function()
+  -- What the beta's gate needs in the checklist: the battleground run, the debug report and its
+  -- forced failure, the Retail smoke test; Glass's hover limit is a nice-to-check.
+  local REQUIRED = {
+    must = { "BG-01", "BG-02", "BG-03", "BG-04", "BG-05", "BG-06", "BG-07", "BG-08", "BG-09", "BG-10", "BG-11",
+      "DB-01", "DB-02", "RT-04" },
+    nice = { "GL-02" },
+  }
+
+  it("hold a checklist the tool passes, with the items the beta depends on (DO1)", function()
+    local items, problems = D.checklist(read(D.CHECKLIST))
+    assert.same({}, problems)
+    local tier = {}
+    for _, item in ipairs(items) do tier[item.id] = item.tier end
+    for kind, ids in pairs(REQUIRED) do
+      for _, id in ipairs(ids) do assert.equals(kind, tier[id], id .. " is not a " .. kind .. "-check item") end
+    end
+  end)
+
+  it("name only checklist ids that exist, in the checklist and in the other docs (DO14)", function()
+    local items = D.checklist(read(D.CHECKLIST))
+    assert.same({}, D.refProblems(items))
+    local ids = {}
+    for _, item in ipairs(items) do ids[item.id] = true end
+    for _, path in ipairs(PUBLIC) do assert.same({}, D.idRefs(read(path), ids), path) end
+  end)
+
+  it("pass the tool's own run from the repo root, and with the PRD where there is one (DO15)", function()
+    local code, out = shell.run("cd " .. q(shell.ROOT) .. " && luajit tools/check-docs.lua")
+    assert.equals(0, code, out)
+    assert.equals("", out)
+    -- The planning folder is named in two pieces: the public mirror lacks it, and no spec's code
+    -- may name it (export_public_spec).
+    local prd = "spec" .. "s/product_specs.md"
+    if not exists(prd) then return pending("the public mirror has no PRD") end
+    code, out = shell.run("cd " .. q(shell.ROOT) .. " && luajit tools/check-docs.lua --prd " .. prd)
+    assert.equals(0, code, out)
+    assert.equals("", out)
+  end)
+
+  it("list exactly the commands the addon's own help prints (DO2)", function()
+    local _, env, _, out = ui.load()
+    env.SlashCmdList.PLAYERCODEX(42) -- not text: the help (slash_spec SC2)
+    local help = {}
+    for _, line in ipairs(out) do help[#help + 1] = line:match("^%s+(/%S.-): ") end
+    assert.is_true(#help >= 3) -- <name>, debug, and the list (TASK-013)
+    for _, path in ipairs(DOCS) do
+      local listed = {}
+      for cmd in section(read(path), "Commands"):gmatch("`(/charactercodex[^`]*)`") do listed[#listed + 1] = cmd end
+      assert.same(sorted(help), sorted(listed), path)
+    end
+  end)
+
+  it("name no slash command but the addon's own and Blizzard's, and no made-up subcommand (DO3)", function()
+    local _, env, fake, out = ui.load()
+    env.SlashCmdList.PLAYERCODEX(42)
+    local cfg = { addon = {}, subs = {}, -- Blizzard's own commands the docs may name: the one hand list
+      other = { ["/reload"] = true, ["/console"] = true, ["/run"] = true, ["/dump"] = true, ["/who"] = true,
+        ["/say"] = true, ["/fstack"] = true } }
+    local i = 1 -- SLASH_PLAYERCODEX1, 2, ... up to the first nil, as the client reads them
+    while fake.global("SLASH_PLAYERCODEX" .. i) do
+      cfg.addon[fake.global("SLASH_PLAYERCODEX" .. i):lower()] = true
+      i = i + 1
+    end
+    assert.is_true(next(cfg.addon) ~= nil)
+    for _, line in ipairs(out) do -- "/charactercodex debug: ..." names its subcommand
+      local sub = line:match("^%s+/%S+ (%a+): ")
+      if sub then cfg.subs[sub:lower()] = true end
+    end
+    assert.is_true(cfg.subs.debug)
+    for _, path in ipairs(ALL) do
+      local text = read(path)
+      assert.is_true(#D.commands(text) >= 1, path .. " names no command")
+      assert.same({}, D.commandProblems(text, cfg), path)
+    end
+  end)
+
+  it("name exactly the settings page's checkboxes and its import button (DO4)", function()
+    local _, _, fake = ui.load()
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local shown = {}
+    for _, w in ipairs(fake.findAll(function(w) return w.kind == "CheckButton" end)) do shown[#shown + 1] = w.Text:GetText() end
+    shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
+    assert.equals(3, #shown)
+    local named = {}
+    for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
+    assert.same(sorted(shown), sorted(named))
+  end)
+
+  it("state the checkboxes' defaults as the page shows them, and the path to the page (DO13)", function()
+    local _, _, fake = ui.load()
+    fake.settings.open()
+    local category = fake.settings.added[1]
+    fake.settings.select(category)
+    local checked = {}
+    for _, w in ipairs(fake.findAll(function(w) return w.kind == "CheckButton" end)) do
+      checked[w.Text:GetText()] = w:GetChecked()
+    end
+    local stated = 0
+    for label, state in read("README.md"):gmatch("%*%*([^*\n]-)%*%*: (%a+) by default") do
+      assert.is_true(state == "on" or state == "off", label)
+      assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
+      stated = stated + 1
+    end
+    assert.equals(2, stated)
+    -- "Options, AddOns, <page>" and "Options → AddOns → <page>" lead to the page registered
+    local name, seen = category:GetName(), 0
+    for _, path in ipairs(ALL) do
+      local text = read(path)
+      for _, form in ipairs({ { "()Options,", "Options, AddOns, " }, { "()Options →", "Options → AddOns → " } }) do
+        for pos in text:gmatch(form[1]) do
+          local want = form[2] .. name
+          assert.equals(want, text:sub(pos, pos + #want - 1), path .. " names another path to the settings")
+          seen = seen + 1
+        end
+      end
+    end
+    assert.is_true(seen >= 3, "seen " .. seen)
+    -- CurseForge's import steps: the page's own button
+    local steps = section(read("docs/curseforge.md"), "Switching from Character Notes")
+    assert.equals(fake.named("PlayerCodexSettingsImport"):GetText(), steps:match("click %*%*(.-)%*%*"))
+  end)
+
+  it("claim exactly the game versions of the TOC's interface list, and no other version (DO5)", function()
+    local versions = gameVersions()
+    for _, path in ipairs(DOCS) do
+      local claimed = {}
+      for v in section(read(path), "Supported game versions"):gmatch("%d+%.%d+%.%d+") do claimed[#claimed + 1] = v end
+      assert.same(sorted(versions), sorted(claimed), path)
+    end
+    -- every other x.y.z in a doc is a game version or the addon's own (not the tool versions
+    -- of the Development section)
+    local own = { [toc.parse(TOC).meta.Version] = true }
+    for _, v in ipairs(versions) do own[v] = true end
+    for _, path in ipairs(ALL) do
+      local n = 0
+      for v in without(read(path), "Development"):gmatch("%d+%.%d+%.%d+") do
+        assert.is_true(own[v] == true, path .. " names version " .. v)
+        n = n + 1
+      end
+      assert.is_true(n >= 1, path .. " names no version")
+    end
+  end)
+
+  it("name Classic only as not supported, as the client check says (DO12)", function()
+    local forever, retail, classic = ui.load({ client = "forever" }), ui.load({ client = "retail" }),
+      ui.load({ client = "classic" })
+    assert.is_true(forever.Client.Supported() and retail.Client.Supported())
+    assert.is_false(classic.Client.Supported())
+    local seen = 0
+    for _, path in ipairs(ALL) do
+      for line in (read(path) .. "\n"):gmatch("([^\n]*)\n") do
+        if line:find("Classic", 1, true) then
+          seen = seen + 1
+          assert.truthy(line:find("not supported", 1, true), path .. ": " .. line)
+        end
+      end
+    end
+    assert.is_true(seen >= 3, "seen " .. seen)
+  end)
+
+  it("name every shipped language, and the right count (DO6)", function()
+    local NAMES = { enUS = "English", deDE = "German", frFR = "French", esES = "Spanish", esMX = "Latin America",
+      ptBR = "Brazilian Portuguese", itIT = "Italian", ruRU = "Russian", koKR = "Korean", zhCN = "Simplified",
+      zhTW = "Traditional" }
+    local codes = { "enUS" }
+    for _, f in ipairs(toc.parse(TOC).files) do codes[#codes + 1] = f:match("^Locales\\(%a%a%u%u)%.lua$") end
+    for _, path in ipairs(DOCS) do
+      local text = read(path)
+      assert.equals(#codes, tonumber(text:match("(%d+) languages")), path)
+      for _, code in ipairs(codes) do assert.truthy(text:find(assert(NAMES[code], code), 1, true), path .. " lacks " .. code) end
+    end
+  end)
+
+  it("claim one language count in README, on CurseForge and in the CHANGELOG, wherever they say it (DO10)", function()
+    local counts = {}
+    for _, path in ipairs(PUBLIC) do
+      for n in read(path):gmatch("(%d+) languages") do counts[#counts + 1] = path .. ": " .. n end
+    end
+    assert.is_true(#counts >= #PUBLIC, table.concat(counts, ", "))
+    for _, c in ipairs(counts) do
+      assert.equals(counts[1]:match("%d+$"), c:match("%d+$"), table.concat(counts, ", "))
+    end
+  end)
+
+  it("name the chat addons the TOC loads and Blizzard's chat, with a hover note for each but Glass (DO7)", function()
+    local NO_HOVER = "Glass" -- honours Blizzard's sender filter, gives addons no hover hook (COMPAT-007)
+    local adapters = {}
+    for _, f in ipairs(toc.parse(TOC).files) do
+      local name = f:match("^Integrations\\Compat\\(%w+)%.lua$")
+      if name and name ~= "Compat" then adapters[#adapters + 1] = name end
+    end
+    assert.is_true(#adapters >= 3) -- Chattynator, ElvUI, Prat
+    local supported = { "Blizzard chat" }
+    for _, name in ipairs(adapters) do
+      assert.is_true(name ~= NO_HOVER, "Glass has an adapter now: it may have a hover")
+      supported[#supported + 1] = name
+    end
+    local withGlass = { unpack(supported) }
+    withGlass[#withGlass + 1] = NO_HOVER
+    -- README: one bullet each, and what each says about hovering
+    local named = {}
+    for line in (section(read("README.md"), "Chat addons") .. "\n"):gmatch("([^\n]*)\n") do
+      local name = line:match("^%- %*%*([^*]-):?%*%*")
+      if name then
+        named[#named + 1] = name
+        local claim = hoverClaim(line)
+        assert.equals(name == NO_HOVER and "none" or "note", claim, line)
+      end
+    end
+    assert.same(sorted(withGlass), sorted(named))
+    -- CHANGELOG: "Works with a, b and c."
+    local list = read("CHANGELOG.md"):match("Works with (.-)%.\n")
+    assert.truthy(list)
+    local changelog = {}
+    for name in (list:gsub(" and ", ", ") .. ","):gmatch("%s*(.-),") do changelog[#changelog + 1] = name end
+    assert.same(sorted(withGlass), sorted(changelog))
+    -- CurseForge: "It works with a, b (…), c and d. In Glass …"
+    local chat = lineAt(read("docs/curseforge.md"), "%*%*Chat addons%.%*%*")
+    local works = chat:match("works with (.-)%. "):gsub("%b()", ""):gsub("Blizzard's chat", "Blizzard chat")
+    local curse = {}
+    for name in (works:gsub(" and ", ", ") .. ","):gmatch("%s*(.-)%s*,") do curse[#curse + 1] = name end
+    assert.same(sorted(supported), sorted(curse))
+    assert.truthy(chat:find(NO_HOVER, 1, true))
+  end)
+
+  it("say in every doc that Glass shows no note on hover (DO16)", function()
+    local seen = 0
+    for _, path in ipairs(ALL) do
+      for line in (read(path) .. "\n"):gmatch("([^\n]*)\n") do
+        if line:find("Glass", 1, true) and line:lower():find("hover", 1, true) then
+          local claims = {}
+          for _, sentence in ipairs(sentences(line)) do claims[hoverClaim(sentence) or "-"] = true end
+          assert.is_true(claims.none == true, path .. ": " .. line)
+          assert.is_nil(claims.note, path .. ": " .. line)
+          seen = seen + 1
+        end
+      end
+    end
+    assert.is_true(seen >= 4, "seen " .. seen) -- README, CurseForge, CHANGELOG, the checklist
+  end)
+
+  it("name the note limit, the counter and the settings as the code has them (DO17)", function()
+    local ns = ui.load()
+    local limit = tostring(ns.Store.MAX_COMMENT)
+    local seen = 0
+    for _, path in ipairs(PUBLIC) do
+      for n in read(path):gmatch("[Uu]p to (%d+) characters") do
+        assert.equals(limit, n, path)
+        seen = seen + 1
+      end
+    end
+    assert.equals(3, seen)
+    local checklist = read(D.CHECKLIST)
+    for n in checklist:gmatch("(%d+)%-character note") do assert.equals(limit, n) end
+    for a, b in checklist:gmatch("(%d+) / (%d+)") do assert.same({ limit, limit }, { a, b }) end
+    for n in checklist:gmatch("Type (%d+) ") do assert.equals(limit, n) end
+    for n in checklist:gmatch("the field keeps (%d+)") do assert.equals(limit, n) end
+    assert.truthy(checklist:find(limit .. " / " .. limit, 1, true))
+    assert.truthy(checklist:find(limit .. "-character note", 1, true))
+  end)
+
+  it("name the licence of LICENSE and the project of the upload script (DO18)", function()
+    local version = read("LICENSE"):match("^%s*GNU GENERAL PUBLIC LICENSE%s+Version (%d+),")
+    assert.truthy(version, "LICENSE is not the GNU GPL")
+    local spdx = "GPL-" .. version .. ".0"
+    assert.truthy(section(read("README.md"), "License"):find("^%s*" .. spdx:gsub("%p", "%%%0") .. ","), "README's licence is not " .. spdx)
+    local id = read("tools/curseforge-upload.sh"):match("CF_PROJECT_ID:%-(%d+)}")
+    assert.truthy(id)
+    assert.truthy(read("docs/curseforge.md"):find("CurseForge project " .. id, 1, true))
+  end)
+
+  it("quote only text the addon shows, in straight quotes (DO11)", function()
+    local K = assert(loadfile(shell.ROOT .. "/tools/locale-keys.lua"))("--lib")
+    local ns = ui.load()
+    local sources = {}
+    for _, k in ipairs(K.keys(shell.ROOT)) do
+      local forms = k.plural and ns.Locale.ENGLISH_PLURALS[k.key]
+      if forms then
+        sources[#sources + 1] = forms.one
+        sources[#sources + 1] = forms.other
+      else
+        sources[#sources + 1] = k.key
+      end
+    end
+    assert.is_true(#sources >= 50)
+    for _, path in ipairs(ALL) do assert.same({}, D.unknownQuoted(read(path), sources), path) end
+    assert.is_true(#D.quoted(read(D.CHECKLIST)) >= 20)
+  end)
+
+  it("name only frames the addon creates (DO19)", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {
+      ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive", comment = "x", created = 1, updated = 1, source = "codex" } } } })
+    env.SlashCmdList.PLAYERCODEX("") -- the list
+    ns.NoteWindow.Open("thrall doomhammer")
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local saved = toc.parse(TOC).meta.SavedVariables
+    local seen = 0
+    for _, path in ipairs(ALL) do
+      for frame in read(path):gmatch("PlayerCodex[A-Z]%w*") do
+        assert.is_true(frame == saved or fake.named(frame) ~= nil, path .. " names " .. frame)
+        seen = seen + 1
+      end
+    end
+    assert.is_true(seen >= 3, "seen " .. seen)
+  end)
+
+  it("name as hover labels only controls that have one (DO20)", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {
+      ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive", comment = "x", created = 1, updated = 1, source = "codex" } } } })
+    ns.ListWindow.Open()
+    local list = env.PlayerCodexListWindow
+    for _, b in ipairs(list.Toggles) do assert.is_function(b.scripts.OnEnter) end
+    local rows = list.ScrollBox:GetFrames()
+    assert.is_true(#rows >= 1)
+    assert.is_function(rows[1].Delete.scripts.OnEnter)
+    local function withHover() -- the standing buttons: list filters, then the note window's three
+      return #fake.findAll(function(w) return w.status ~= nil and w.kind == "Button" and w.scripts.OnEnter ~= nil end)
+    end
+    assert.equals(3, withHover())
+    ns.NoteWindow.Open("thrall doomhammer")
+    assert.equals(6, withHover())
+    -- the search box's clear button is Blizzard's template's: no tooltip of ours
+    local hover = {}
+    hover.clear = list.Search.clearButton.scripts.OnEnter ~= nil
+    local item = lineAt(read(D.CHECKLIST), "%*%*AX%-03%*%*")
+    assert.truthy(item:find("standing buttons", 1, true))
+    assert.truthy(item:find("list filters", 1, true))
+    assert.truthy(item:find("row's X", 1, true))
+    assert.equals(hover.clear, item:find("clear button", 1, true) ~= nil)
+  end)
+
+  it("link only to files that exist (DO8)", function()
+    local total = 0
+    for _, path in ipairs(ALL) do
+      local dir, text, targets = path:match("^(.*)/") or "", read(path), {}
+      for t in text:gmatch("%]%(([^)#%s]+)") do targets[#targets + 1] = t end
+      for t in text:gmatch('src="([^"]+)"') do targets[#targets + 1] = t end
+      for _, t in ipairs(targets) do
+        total = total + 1
+        if not t:match("^%a+:") then
+          assert.is_true(exists((dir ~= "" and (dir .. "/") or "") .. t), path .. " links to " .. t)
+        end
+      end
+    end
+    assert.is_true(total >= 5, "linked " .. total)
+  end)
+
+  it("have a CHANGELOG section for the TOC version, first and dated, that the release check sends (DO9)", function()
+    local version = toc.parse(TOC).meta.Version
+    local changelog = read("CHANGELOG.md")
+    assert.equals(version, changelog:match("\n## (%d+%.%d+%.%d+)"), "the top section is not the TOC's version")
+    local heading = changelog:match("\n(## " .. version:gsub("%p", "%%%0") .. "[^\n]*)")
+    assert.truthy(heading, "no ## " .. version)
+    assert.truthy(heading:match("^## %d+%.%d+%.%d+ %(beta%), %d%d%d%d%-%d%d%-%d%d$"), heading)
+    assert.is_true(D.validDate(heading:match("%d%d%d%d%-%d%d%-%d%d$")), heading)
+    local code, out = shell.run(q(shell.ROOT .. "/tools/check-release.sh") .. " v" .. version .. " 2>/dev/null")
+    assert.equals(0, code, out)
+    assert.truthy(out:find("### Known issues", 1, true))
+  end)
+end)

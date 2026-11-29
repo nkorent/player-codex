@@ -1,0 +1,1420 @@
+-- UI spec helper: a strict fake WoW widget toolkit and a loader for the addon.
+--
+--   ui.FILES                 the addon's .lua files in TOC order
+--   ui.tocFiles(dir)         the same for any addon dir (the .lua entries of its TOC)
+--   ui.TEMPLATES             [templateName] = fn(widget, fake): the templates CreateFrame
+--                            knows; later tasks register their own. Any other name raises,
+--                            and so does every Secure*Template (NFR-003).
+--   ui.load(opts) -> ns, env, fake, out
+--   ui.filesBefore(entry)    the TOC files before entry (raises for an entry not in the
+--                            TOC): a unit spec of a core module loads these, so the
+--                            client logs in but Init does not exist
+--   ui.spy(tbl, name[, fn])  wraps tbl[name] (or replaces it with fn); the spy counts
+--                            calls in .n and keeps each call's args in .calls (a list
+--                            of {n = select("#"), ...})
+--   ui.letters(s)            the UTF-8 characters of s (what SetMaxLetters counts)
+--   ui.capLetters(s, n)      s cut to n UTF-8 characters (nil or 0: no limit)
+--   ui.LINE_HEIGHT           14: a GameFontHighlight line (DESIGN.md Body)
+-- FontStrings are measured by spec/helpers/text.lua (TASK-020): in the font object's height
+-- for the client's locale, wrapping at spaces; see W:GetStringWidth below.
+--
+-- ui.load opts:
+--   client   the game client (spec/helpers/apis.lua M.CLIENTS): "forever" (default:
+--            WOW_PROJECT_CAMELOT = WOW_PROJECT_ID = 18, RegionalUniqueNamesEnabled),
+--            "retail" (live 12.1.5: WOW_PROJECT_ID = WOW_PROJECT_MAINLINE = 1, no
+--            RegionalUniqueNamesEnabled), "retail_ptr" (12.1.7 PTR: Retail with
+--            RegionalUniqueNamesEnabled) or "classic" (WOW_PROJECT_ID = 2, unsupported).
+--            Each sets WOW_PROJECT_MAINLINE, WOW_PROJECT_CLASSIC, GetBuildInfo (not
+--            classic) and GetNormalizedRealmName; globals and without apply after it
+--   files    the files to load, relative to the addon dir (default ui.FILES)
+--   dir      the addon dir (default "PlayerCodex"; harness specs use a temp tree)
+--   name     the folder name the client reports: the files' first argument and the
+--            ADDON_LOADED payload (default "PlayerCodex"; a GitHub zip unpacks to
+--            "PlayerCodex-main", and the client then reports that)
+--   db       PlayerCodexDB as the saved file holds it: deep-copied and assigned after
+--            the files ran, before ADDON_LOADED (nil: the saved file has no such
+--            variable, so whatever the files set stays; false is assigned)
+--   login    false: assign the SavedVariables but fire no ADDON_LOADED / PLAYER_LOGIN
+--            (the spec fires them)
+--   globals  extra env globals (set before the addon files load)
+--   wrap     { [globalName] = fn(original) -> replacement }, applied before loading
+--   without  list of global names removed from the env
+--   strict_safe  every handler the addon gives the client must be a Guard-tagged
+--            wrapper, or the registering call raises (default ui.STRICT_SAFE). Checked:
+--            SetScript and HookScript (OnEvent included), EventRegistry:RegisterCallback,
+--            ChatFrameUtil.AddSenderNameFilter / AddMessageEventFilter, Menu.ModifyMenu,
+--            TooltipDataProcessor.AddTooltipPostCall, C_Timer.After,
+--            a Settings canvas frame's OnRefresh / OnCommit / OnDefault (at registration
+--            and each call), ScrollBoxListView:SetElementInitializer,
+--            StaticPopupDialogs[k].OnAccept / OnCancel / OnShow (on assignment and at
+--            StaticPopup_Show) and SlashCmdList[k]. nil (clearing) is always allowed.
+--   locale   the client's locale (default "enUS"): GetLocale returns it and FontStrings
+--            are measured in its alphabet's font heights (fake.locale; TASK-020)
+--   strings  a translation table registered for locale right after Locales/Locale.lua, as a
+--            Locales/<code>.lua file registers its own (TASK-020's pseudo-locales)
+--   isWrapped  fn(f) -> bool, the strict_safe predicate (default: ns.Guard exists and
+--            ns.Guard.IsWrapped(f); fails closed before Guard is loaded)
+-- After loading, ui.load assigns the SavedVariables and fires ADDON_LOADED(name,
+-- false) and PLAYER_LOGIN (unless login = false).
+--
+-- fake:
+--   newFrame(kind, name, parent, template)  CreateFrame without the type check
+--   widgets, named(name), find(pred), findAll(pred)
+--   text(s)       the first visible widget whose text is s, else the first one
+--   visible(w)    w and every parent are shown
+--   click(w, button)  PreClick, OnClick, PostClick (args: button or "LeftButton",
+--                 down = false); toggles a CheckButton; a disabled or hidden button
+--                 (it or a parent not shown) ignores it, as the client sends it no click
+--   enter(w), leave(w)  OnEnter / OnLeave; hiding w under the mouse runs OnLeave
+--   hover(w)      the cursor moves onto w (nil: off every frame): IsMouseOver is true for w
+--                 and its parents; the frame that had the mouse focus gets OnLeave, then w
+--                 OnEnter (a disabled button only with SetMotionScriptsWhileDisabled(true))
+--   mouseFocus    the frame under the cursor (fake.hover; a ScrollBox row laid out where the
+--                 cursor rests takes it: spec/helpers/scrollbox.lua)
+--   type(editBox, s)  sets the text as typing does: OnTextChanged(self, true); the
+--                 letters past the box's SetMaxLetters are refused
+--   pressEnter(editBox)  OnEnterPressed (a box inserts nothing itself: the script does)
+--   drag(w, dx, dy)  OnDragStart, w's first point moves by dx, dy, OnDragStop
+--   escape() -> what  the Escape key: a focused visible edit box's OnEscapePressed,
+--                 else the shown hideOnEscape popups, else every shown UISpecialFrames
+--                 frame hides; "editbox", "dialog", "window" or "menu" (nothing took it)
+--   hideUIPanel(frame)  HideUIPanel for an addon's frame: refused in combat (blocked
+--                 counts the refusals), else frame:Hide()
+--   securecall(fn, ...)  securecallfunction: an error goes to the error handler
+--   managedScrollBars  ScrollUtil.AddManagedScrollBarVisibilityBehavior's records
+--   fire(event, ...)  OnEvent on every frame registered for event, in creation order.
+--                 ADDON_RESTRICTION_STATE_CHANGED needs its (type, state) payload, and
+--                 every restriction query reads false while it is dispatched
+--   changeRestriction(type, active)  turns a restriction on (the event, then active)
+--                 or off (inactive, then the event), in the client's order
+--   flush()       runs queued C_Timer callbacks (in queue order, whatever their delay:
+--                 the real After(0) fires on the next frame, a longer delay later)
+--   timerDelays   the delay of every C_Timer.After call, in call order (After refuses a
+--                 callback that is no function, as the client does)
+--   combat(bool)  the InCombatLockdown result
+--   tooltip       GameTooltip: { owner, anchor, offset = {x, y}, minWidth, shown,
+--                 lines = {{text, r, g, b, wrap =, leftOffset =; double lines also
+--                 right =, rr =, rg =, rb =}} }
+--                 data: the primary tooltip data SetUnit(token) makes from
+--                 fake.units[token] (TASK-012); GetUnit() reads it back
+--   secretCalls   the issecretvalue / canaccessvalue call counts (spec/helpers/secret.lua)
+--   client        the client's name (the client option)
+--   locale        the client's locale (the locale option, default "enUS")
+--   rect(w[, cache]) -> left, bottom, right, top  where w is drawn, from its anchors, in
+--                 UIParent units (1024 x 768, y up); raises for a region without points
+--   textLayout(fs[, width]) -> { lines, truncated, height, lineHeight, widths }  the drawn
+--                 layout of a FontString at width (default: its rect's width)
+--   realm         the realm as the client names it (default "Argent Dawn"), or a
+--                 function GetNormalizedRealmName calls instead
+--   regionalNames what RegionalUniqueNamesEnabled returns (default true), or a function
+--   loggedIn      set by fire("PLAYER_LOGIN"); ui.load leaves it true, a spec sets it
+--                 false to model the time before login
+--   out           the printed lines
+--   plus the API state and client-side dispatch of spec/helpers/apis.lua
+--   and the ScrollBox list globals of spec/helpers/scrollbox.lua (the WowScrollBoxList
+--   template, CreateIndexRangeDataProvider, CreateScrollBoxListLinearView); SEARCH
+--   (restrictions, chat filters, openMenu, processTooltip, settings, popups, ...)
+-- env.errors collects errors sent to geterrorhandler(), including the errors client
+-- code catches from addon callbacks (securecallfunction).
+--
+-- Widget fake: strict, like the client. Each widget kind has the method set of its
+-- real widget type (ui.API[kind]: ScriptRegion < Region < Texture / FontString,
+-- ScriptRegion < Frame < Button < CheckButton, ...). A method of that set is the
+-- implementation below, or a stub that records the call in w.calls as {name, ...}
+-- and returns nil. Any other key reads as nil, so calling a misspelt or missing
+-- method raises "attempt to call method 'X' (a nil value)", as on the client.
+-- CreateFrame rejects unknown frame types (any case is fine: "FRAME"); SetScript and
+-- HookScript reject a script the type does not have (ui.SCRIPTS[kind]).
+local addon = require("spec.helpers.addon")
+local apis = require("spec.helpers.apis")
+local load_addon = require("spec.helpers.load_addon")
+local scrollbox = require("spec.helpers.scrollbox")
+local secret = require("spec.helpers.secret")
+local text = require("spec.helpers.text")
+local toc = require("spec.helpers.toc")
+
+local ADDON_NAME = "PlayerCodex"
+
+local ui = {}
+
+-- The strict_safe default: on since TASK-003 (Guard exists). Harness specs that
+-- test the fake itself load with strict_safe = false.
+ui.STRICT_SAFE = true
+
+---------------------------------------------------------------------------
+-- File list, read from the TOC so it follows the client's load order.
+---------------------------------------------------------------------------
+-- The .lua entries of dir's TOC, in order, with / separators.
+function ui.tocFiles(dir)
+  local files = {}
+  for _, entry in ipairs(toc.parse(dir .. "/" .. toc.NAME).files) do
+    if entry:match("%.lua$") then files[#files + 1] = (entry:gsub("\\", "/")) end
+  end
+  return files
+end
+
+ui.FILES = ui.tocFiles(ADDON_NAME)
+
+-- The addon's TOC files before entry (a unit spec of a core module loads these: the
+-- client logs in, Init does not exist), raising when entry is not in the TOC.
+function ui.filesBefore(entry)
+  local out = {}
+  for _, f in ipairs(ui.FILES) do
+    if f == entry then return out end
+    out[#out + 1] = f
+  end
+  error("ui.filesBefore: " .. tostring(entry) .. " is not in the TOC", 2)
+end
+
+---------------------------------------------------------------------------
+-- Small utilities.
+---------------------------------------------------------------------------
+local function deepcopy(v, seen)
+  if type(v) ~= "table" then return v end
+  seen = seen or {}
+  if seen[v] then return seen[v] end
+  local out = {}
+  seen[v] = out
+  for k, x in pairs(v) do out[deepcopy(k, seen)] = deepcopy(x, seen) end
+  return out
+end
+
+local function packArgs(...)
+  return { n = select("#", ...), ... }
+end
+
+function ui.spy(tbl, name, fn)
+  local original = tbl[name]
+  local impl = fn or original
+  local spy = { n = 0, calls = {}, original = original }
+  tbl[name] = function(...)
+    spy.n = spy.n + 1
+    spy.calls[spy.n] = packArgs(...)
+    if type(impl) == "function" then return impl(...) end
+  end
+  return spy
+end
+
+-- The UTF-8 characters of s (each byte that is not a continuation byte starts one).
+function ui.letters(s)
+  return select(2, (s or ""):gsub("[^\128-\191]", ""))
+end
+
+-- s cut to at most n UTF-8 characters (n nil or 0: no limit), never inside one.
+function ui.capLetters(s, n)
+  if not n or n <= 0 then return s end
+  local count = 0
+  for i = 1, #s do
+    local b = s:byte(i)
+    if b < 128 or b > 191 then
+      count = count + 1
+      if count > n then return s:sub(1, i - 1) end
+    end
+  end
+  return s
+end
+
+---------------------------------------------------------------------------
+-- Widget fake.
+---------------------------------------------------------------------------
+local W = {} -- implemented widget methods
+
+local function normPoint(self, point, a, b, c, d)
+  if type(a) == "number" then return { point, self.parent, point, a, b or 0 } end
+  if a == nil then return { point, self.parent, point, 0, 0 } end
+  if type(b) == "number" then return { point, a, point, b, c or 0 } end
+  return { point, a, b or point, c or 0, d or 0 }
+end
+
+function W:SetPoint(point, ...)
+  local p = normPoint(self, point, ...)
+  for i, old in ipairs(self.points) do
+    if old[1] == point then self.points[i] = p; return end
+  end
+  self.points[#self.points + 1] = p
+end
+function W:GetPoint(i)
+  local p = self.points[i or 1]
+  if not p then return nil end
+  return p[1], p[2], p[3], p[4], p[5]
+end
+function W:GetNumPoints() return #self.points end
+function W:ClearAllPoints() self.points = {}; self.allPoints = nil end
+function W:SetAllPoints(rel)
+  rel = rel or self.parent
+  self.points = { { "TOPLEFT", rel, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", rel, "BOTTOMRIGHT", 0, 0 } }
+  self.allPoints = rel
+end
+
+function W:SetSize(w, h) self.width, self.height = w, h end
+function W:SetWidth(w) self.width = w end
+function W:SetHeight(h) self.height = h end
+function W:GetWidth() return self.width or 0 end
+function W:GetHeight() return self.height or 0 end
+function W:GetSize() return self:GetWidth(), self:GetHeight() end
+
+local function run(self, script, ...)
+  local fn = self.scripts[script]
+  if fn then return fn(self, ...) end
+end
+
+function W:Show()
+  if self.shown then return end
+  self.shown = true
+  run(self, "OnShow")
+end
+function W:Hide()
+  if not self.shown then return end
+  self.shown = false
+  run(self, "OnHide")
+  -- the client sends OnLeave to a frame hidden under the mouse
+  if self.mouseOver then
+    self.mouseOver = nil
+    -- and it no longer holds the mouse focus (the next focus update hands it on)
+    if self._client.mouseFocus == self then self._client.mouseFocus = nil end
+    run(self, "OnLeave", false)
+  end
+end
+function W:SetShown(v) if v then self:Show() else self:Hide() end end
+function W:IsShown() return self.shown end
+function W:IsMouseOver() return self.mouseOver == true end
+function W:IsVisible()
+  local w = self
+  while w do
+    if not w.shown then return false end
+    w = w.parent
+  end
+  return true
+end
+function W:SetAttribute(name, value)
+  self.attributes[name] = value
+  run(self, "OnAttributeChanged", name, value)
+end
+function W:GetAttribute(name) return self.attributes[name] end
+
+-- EditBox:SetText fires OnTextChanged(self, false), as on the client. A button's
+-- SetText sets its font string's text too (GetFontString).
+-- An edit box keeps at most SetMaxLetters letters of the text it is given (whether the
+-- client's SetText does is not documented: the stricter reading, in-game checklist).
+function W:SetText(t)
+  if self.kind == "EditBox" then t = ui.capLetters(t, self.maxLetters) end
+  self.text = t
+  local fs = self.fontString
+  if fs then fs.text = t end
+  if self.kind == "EditBox" then run(self, "OnTextChanged", false) end
+end
+function W:SetFontString(fs) self.fontString = fs end
+function W:GetFontString() return self.fontString end
+function W:GetText() return self.text end
+function W:SetFormattedText(fmt, ...) self.text = string.format(fmt, ...) end
+function W:SetTextColor(r, g, b, a) self.textColor = { r, g, b, a } end
+function W:GetTextColor()
+  local c = self.textColor or {}
+  return c[1], c[2], c[3], c[4]
+end
+function W:SetFontObject(f) self.font = f end
+function W:GetFontObject() return self.font end
+function W:SetShadowOffset(x, y) self.shadowOffset = { x, y } end
+function W:GetShadowOffset()
+  local o = self.shadowOffset or { 0, 0 }
+  return o[1], o[2]
+end
+function W:SetShadowColor(r, g, b, a) self.shadowColor = { r, g, b, a } end
+function W:GetShadowColor()
+  local c = self.shadowColor or { 0, 0, 0, 0 }
+  return c[1], c[2], c[3], c[4]
+end
+function W:SetWordWrap(v) self.wordWrap = v end
+function W:SetJustifyH(v) self.justifyH = v end
+function W:SetJustifyV(v) self.justifyV = v end
+-- TASK-020: text is measured by spec/helpers/text.lua in the font object's height for the
+-- client's locale (fake.locale). The immediate measures (GetStringHeight, GetNumLines,
+-- IsTruncated) wrap at the SetWidth width only: a width that comes from anchors is laid out
+-- by the client on the next frame (C side; the stricter reading, plan D6). fake.textLayout(fs)
+-- is the drawn layout, at the anchored width.
+local function fontSize(self) return text.size(self.font, self._client.locale) end
+local function shownLines(self, width)
+  local size, wrap = fontSize(self), self.wordWrap ~= false
+  local lines, truncated = text.lines(self.text or "", size, width, wrap), false
+  if width and not wrap then
+    for i, w in ipairs(lines) do
+      if w > width + 1e-6 then lines[i] = width; truncated = true end
+    end
+  end
+  local cap, spacing = #lines, self.spacing or 0
+  if (self.maxLines or 0) > 0 then cap = math.min(cap, self.maxLines) end
+  local h = (self.height or 0) > 0 and self.height or nil
+  if h then cap = math.min(cap, math.max(1, math.floor((h + spacing) / (size + spacing) + 1e-6))) end
+  if cap < #lines then truncated = true end
+  local n = (self.text or "") == "" and 0 or cap
+  return { lines = n, truncated = truncated, height = n == 0 and 0 or n * size + (n - 1) * spacing,
+    lineHeight = size, widths = lines }
+end
+local function setWidth(self) return (self.width or 0) > 0 and self.width or nil end
+function W:GetStringWidth() return text.width(self.text or "", fontSize(self)) end
+function W:GetUnboundedStringWidth() return self:GetStringWidth() end
+function W:GetStringHeight() return shownLines(self, setWidth(self)).height end
+function W:GetNumLines() return shownLines(self, setWidth(self)).lines end
+function W:IsTruncated() return shownLines(self, setWidth(self)).truncated end
+function W:GetLineHeight() return fontSize(self) end
+function W:SetMaxLines(n) self.maxLines = n end
+function W:GetMaxLines() return self.maxLines or 0 end
+function W:SetSpacing(n) self.spacing = n end
+function W:GetSpacing() return self.spacing or 0 end
+function W:CanWordWrap() return self.wordWrap ~= false end
+
+-- The client refuses a script the widget type does not have. Both check the
+-- handler under strict_safe.
+local function requireScript(self, method, name)
+  if not ui.SCRIPTS[self.kind][name] then
+    error(("%s:%s(): %s has no %q script"):format(self.kind, method, self.kind, tostring(name)), 3)
+  end
+end
+function W:SetScript(name, fn)
+  requireScript(self, "SetScript", name)
+  self._client.requireWrapped("SetScript(" .. tostring(name) .. ")", fn)
+  self.scripts[name] = fn
+end
+function W:GetScript(name) return self.scripts[name] end
+function W:HasScript(name) return ui.SCRIPTS[self.kind][name] == true end
+function W:HookScript(name, fn)
+  requireScript(self, "HookScript", name)
+  self._client.requireWrapped("HookScript(" .. tostring(name) .. ")", fn)
+  local old = self.scripts[name]
+  if old then
+    self.scripts[name] = function(...) old(...); return fn(...) end
+  else
+    self.scripts[name] = fn
+  end
+end
+
+-- Children are made by the client that made their parent.
+function W:CreateTexture(name, layer, template, sub)
+  local t = self._client.newFrame("Texture", name, self)
+  t.layer, t.textureTemplate, t.sublevel = layer, template, sub
+  return t
+end
+function W:CreateFontString(name, layer, font)
+  local fs = self._client.newFrame("FontString", name, self)
+  fs.layer, fs.font = layer, font
+  return fs
+end
+
+function W:GetParent() return self.parent end
+-- Each frame keeps its children in creation order (GetChildren / GetRegions).
+local function adopt(parent, child)
+  if not parent then return end
+  parent._children[#parent._children + 1] = child
+end
+function W:SetParent(p)
+  local old = self.parent and self.parent._children
+  for i, c in ipairs(old or {}) do
+    if c == self then table.remove(old, i); break end
+  end
+  self.parent = p
+  adopt(p, self)
+end
+local function isRegion(w) return w.kind == "Texture" or w.kind == "FontString" end
+function W:GetChildren()
+  local out = {}
+  for _, c in ipairs(self._children) do
+    if not isRegion(c) then out[#out + 1] = c end
+  end
+  return unpack(out)
+end
+function W:GetRegions()
+  local out = {}
+  for _, c in ipairs(self._children) do
+    if isRegion(c) then out[#out + 1] = c end
+  end
+  return unpack(out)
+end
+function W:GetName() return self.name end
+function W:GetObjectType() return self.kind end
+function W:RegisterEvent(e) self.events[e] = true end
+function W:UnregisterEvent(e) self.events[e] = nil end
+function W:UnregisterAllEvents() self.events = {} end
+function W:IsEventRegistered(e) return self.events[e] == true end
+
+-- Textures.
+function W:SetAtlas(a, useAtlasSize) self.atlas = a; self.useAtlasSize = useAtlasSize == true; self.texture = nil end
+function W:GetAtlas() return self.atlas end
+function W:SetTexture(t) self.texture = t; self.atlas = nil; self.useAtlasSize = nil end
+function W:GetTexture() return self.texture end
+function W:SetTexCoord(...) self.texCoord = { ... } end
+-- Always the 8 corner values (ULx, ULy, LLx, LLy, URx, URy, LRx, LRy), like the client.
+function W:GetTexCoord()
+  local c = self.texCoord
+  if not c then return 0, 0, 0, 1, 1, 0, 1, 1 end
+  if #c == 4 then return c[1], c[3], c[1], c[4], c[2], c[3], c[2], c[4] end
+  return unpack(c, 1, 8)
+end
+function W:SetVertexColor(r, g, b, a) self.vertex = { r, g, b, a } end
+function W:GetVertexColor()
+  local c = self.vertex or { 1, 1, 1, 1 }
+  return c[1], c[2], c[3], c[4]
+end
+-- SetDesaturated(v) is SetDesaturation(v and 1 or 0) (SimpleTextureBaseAPIDocumentation.lua:417-438).
+function W:SetDesaturation(d) self.desaturation = d end
+function W:GetDesaturation() return self.desaturation or 0 end
+function W:SetDesaturated(v) self.desaturation = v and 1 or 0 end
+function W:IsDesaturated() return (self.desaturation or 0) > 0 end
+function W:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
+function W:SetBlendMode(m) self.blend = m end
+function W:GetBlendMode() return self.blend end
+function W:SetDrawLayer(layer, sub) self.layer, self.sublevel = layer, sub end
+function W:GetDrawLayer() return self.layer, self.sublevel end
+
+-- Frame state.
+function W:SetAlpha(a) self.alpha = a end
+function W:GetAlpha() return self.alpha or 1 end
+function W:SetScale(s) self.scale = s end
+function W:GetScale() return self.scale or 1 end
+function W:SetChecked(v) self.checked = v and true or false end
+function W:GetChecked() return self.checked or false end
+function W:Enable() self.enabled = true end
+function W:Disable() self.enabled = false end
+function W:SetEnabled(v) self.enabled = v and true or false end
+function W:IsEnabled() return self.enabled ~= false end
+function W:SetFrameStrata(s) self.strata = s end
+function W:GetFrameStrata() return self.strata or (self.parent and self.parent:GetFrameStrata()) or "MEDIUM" end
+function W:SetFrameLevel(l) self.level = l end
+function W:GetFrameLevel()
+  if self.level then return self.level end
+  return self.parent and self.parent:GetFrameLevel() + 1 or 0
+end
+function W:SetToplevel(v) self.toplevel = v end
+function W:Raise() self.raised = (self.raised or 0) + 1 end
+
+-- Mouse and moving.
+function W:SetMovable(v) self.movable = v end
+function W:EnableMouse(v) self.mouse = v end
+function W:RegisterForDrag(...) self.drag = { ... } end
+function W:RegisterForClicks(...) self.clicks = { ... } end
+-- A frame follows the mouse between StartMoving and StopMovingOrSizing. The fake commits
+-- the move at the stop (fake.drag records it in moveBy), so the anchors GetPoint reports
+-- are the old ones until then: the stricter reading (see fake.drag).
+function W:StartMoving() self.moving = true end
+function W:StopMovingOrSizing()
+  local by, p = self.moveBy, self.points[1]
+  self.moveBy, self.moving = nil, false
+  if by and p then p[4], p[5] = p[4] + by[1], p[5] + by[2] end
+end
+function W:SetClampedToScreen(v) self.clamped = v end
+
+-- Button parts.
+function W:SetHighlightTexture(t, blend) self.highlight = t; self.highlightBlend = blend end
+-- The highlight texture object when one was set as a texture (a path reads as nil).
+function W:GetHighlightTexture()
+  if type(self.highlight) == "table" then return self.highlight end
+end
+function W:SetNormalTexture(t) self.normal = t end
+-- A button's text width is its font string's (FitToText reads it).
+function W:GetTextWidth()
+  local fs = self.fontString
+  return fs and fs:GetStringWidth() or 0
+end
+function W:SetPushedTexture(t) self.pushed = t end
+-- Whether a disabled button still gets OnEnter / OnLeave (fake.hover reads it).
+function W:SetMotionScriptsWhileDisabled(v) self.motionWhileDisabled = v and true or false end
+function W:GetMotionScriptsWhileDisabled() return self.motionWhileDisabled == true end
+
+-- Scroll and edit.
+function W:SetScrollChild(c) self.scrollChild = c end
+function W:GetScrollChild() return self.scrollChild end
+function W:SetVerticalScroll(v) self.verticalScroll = v end
+function W:GetVerticalScroll() return self.verticalScroll or 0 end
+-- One edit box has the keyboard focus at a time: taking it takes it from the box that had it
+-- (OnEditFocusLost there), then OnEditFocusGained here; ClearFocus runs OnEditFocusLost on the
+-- box that had it and nothing on one that had not (SearchBoxTemplate's clear button and icon
+-- follow these: InputBoxTemplates.lua:156-176).
+function W:SetFocus()
+  if self.focused then return end
+  for _, w in ipairs(self._client.widgets) do
+    if w.focused then
+      w.focused = false
+      run(w, "OnEditFocusLost")
+    end
+  end
+  self.focused = true
+  run(self, "OnEditFocusGained")
+end
+function W:ClearFocus()
+  if not self.focused then return end
+  self.focused = false
+  run(self, "OnEditFocusLost")
+end
+function W:HasFocus() return self.focused == true end
+function W:HighlightText() self.highlighted = true end
+function W:SetMaxLetters(n) self.maxLetters = n end
+-- Letters are UTF-8 characters (SetMaxLetters counts letters, SetMaxBytes bytes:
+-- SimpleEditBoxAPIDocumentation.lua:759-777); escape sequences count as their letters
+-- here (the client does not count invisible ones: in-game checklist).
+function W:GetNumLetters() return ui.letters(self.text) end
+-- Insert at the end (the fake has no cursor), refusing letters past the limit.
+function W:Insert(t)
+  self.text = ui.capLetters((self.text or "") .. t, self.maxLetters)
+  run(self, "OnTextChanged", false)
+end
+function W:GetMaxLetters() return self.maxLetters or 0 end
+function W:SetMultiLine(v) self.multiLine = v and true or false end
+function W:IsMultiLine() return self.multiLine == true end
+function W:SetAutoFocus(v) self.autoFocus = v and true or false end
+
+---------------------------------------------------------------------------
+-- The method sets of the client's widget types (retail engine, 1.60.1). Only
+-- these names resolve on a widget of that kind; see the note at the top.
+---------------------------------------------------------------------------
+local function list(...)
+  local out = {}
+  for i = 1, select("#", ...) do
+    for _, k in ipairs((select(i, ...))) do out[#out + 1] = k end
+  end
+  return out
+end
+
+local SCRIPT_REGION = {
+  "GetName", "GetObjectType", "IsObjectType", "GetParent", "SetParent", "IsForbidden",
+  "SetScript", "GetScript", "HookScript", "HasScript",
+  "Show", "Hide", "SetShown", "IsShown", "IsVisible",
+  "SetPoint", "GetPoint", "GetNumPoints", "ClearAllPoints", "ClearPoint", "SetAllPoints",
+  "AdjustPointsOffset", "GetPointByName",
+  "SetSize", "SetWidth", "SetHeight", "GetSize", "GetWidth", "GetHeight",
+  "GetLeft", "GetRight", "GetTop", "GetBottom", "GetCenter", "GetRect", "GetScaledRect",
+  "GetBoundsRect", "IsRectValid", "IsAnchoringRestricted",
+  "EnableMouse", "IsMouseEnabled", "IsMouseOver", "EnableMouseMotion", "EnableMouseClicks",
+  "SetMouseClickEnabled", "SetMouseMotionEnabled", "IsMouseClickEnabled", "IsMouseMotionEnabled",
+  "IsMouseMotionFocus", "SetPassThroughButtons",
+  "SetAlpha", "GetAlpha", "GetEffectiveAlpha", "SetIgnoreParentAlpha", "IsIgnoringParentAlpha",
+  "GetEffectiveScale", "CreateAnimationGroup", "GetAnimationGroups", "StopAnimating",
+  "IsDragging", "CanChangeProtectedState", "IsProtected",
+}
+local REGION = { "SetDrawLayer", "GetDrawLayer", "SetVertexColor", "GetVertexColor" }
+local TEXTURE = {
+  "SetTexture", "GetTexture", "GetTextureFileID", "GetTextureFilePath", "SetAtlas", "GetAtlas",
+  "SetTexCoord", "GetTexCoord", "SetColorTexture", "SetGradient", "SetBlendMode", "GetBlendMode",
+  "SetDesaturated", "IsDesaturated", "SetDesaturation", "GetDesaturation", "SetRotation",
+  "GetRotation", "SetMask", "AddMaskTexture", "RemoveMaskTexture", "GetNumMaskTextures",
+  "SetHorizTile", "SetVertTile", "SetTexelSnappingBias", "SetSnapToPixelGrid", "SetNonBlocking",
+}
+local FONT_INSTANCE = {
+  "SetFont", "GetFont", "SetFontObject", "GetFontObject", "SetTextColor", "GetTextColor",
+  "SetJustifyH", "GetJustifyH", "SetJustifyV", "GetJustifyV", "SetShadowColor", "GetShadowColor",
+  "SetShadowOffset", "GetShadowOffset", "SetSpacing", "GetSpacing", "SetIndentedWordWrap",
+}
+local FONT_STRING = {
+  "SetText", "GetText", "SetFormattedText", "SetWordWrap", "CanWordWrap", "SetNonSpaceWrap",
+  "CanNonSpaceWrap", "SetMaxLines", "GetMaxLines", "GetNumLines", "GetStringWidth",
+  "GetStringHeight", "GetUnboundedStringWidth", "GetWrappedWidth", "IsTruncated", "SetTextHeight",
+  "SetTextScale", "GetTextScale", "GetLineHeight", "SetTextToFit",
+}
+local FRAME = {
+  "CreateTexture", "CreateFontString", "CreateMaskTexture", "CreateLine",
+  "RegisterEvent", "UnregisterEvent", "UnregisterAllEvents", "IsEventRegistered", "RegisterUnitEvent",
+  "SetFrameStrata", "GetFrameStrata", "SetFrameLevel", "GetFrameLevel", "SetFixedFrameStrata",
+  "SetFixedFrameLevel", "SetToplevel", "IsToplevel", "Raise", "Lower",
+  "SetMovable", "IsMovable", "SetResizable", "IsResizable", "StartMoving", "StartSizing",
+  "StopMovingOrSizing", "SetUserPlaced", "IsUserPlaced", "SetDontSavePosition", "GetDontSavePosition",
+  "SetClampedToScreen", "IsClampedToScreen", "SetClampRectInsets", "SetResizeBounds",
+  "RegisterForDrag", "EnableMouseWheel", "IsMouseWheelEnabled", "EnableKeyboard",
+  "IsKeyboardEnabled", "SetPropagateKeyboardInput", "SetPropagateMouseClicks", "SetHitRectInsets",
+  "GetHitRectInsets", "SetScale", "GetScale", "SetClipsChildren", "DoesClipChildren",
+  "GetChildren", "GetNumChildren", "GetRegions", "GetNumRegions", "SetID", "GetID",
+  "SetAttribute", "GetAttribute", "SetHyperlinksEnabled", "SetFlattensRenderLayers",
+  "SetUsingParentLevel", "SetIgnoreParentScale", "IsIgnoringParentScale",
+  "SetIgnoreParentAlpha", "SetFrameBuffer", "SetDrawLayerEnabled",
+}
+local BUTTON = {
+  "RegisterForClicks", "Click", "Enable", "Disable", "SetEnabled", "IsEnabled",
+  "SetText", "GetText", "SetFormattedText", "GetTextWidth", "GetTextHeight", "SetFontString",
+  "GetFontString", "SetNormalFontObject", "GetNormalFontObject", "SetHighlightFontObject",
+  "GetHighlightFontObject", "SetDisabledFontObject", "GetDisabledFontObject",
+  "SetNormalTexture", "GetNormalTexture", "SetPushedTexture", "GetPushedTexture",
+  "SetHighlightTexture", "GetHighlightTexture", "SetDisabledTexture", "GetDisabledTexture",
+  "SetNormalAtlas", "SetPushedAtlas", "SetHighlightAtlas", "SetDisabledAtlas",
+  "SetButtonState", "GetButtonState", "LockHighlight", "UnlockHighlight", "IsHighlightLocked",
+  "SetMotionScriptsWhileDisabled", "GetMotionScriptsWhileDisabled", "SetPushedTextOffset", "GetPushedTextOffset",
+}
+local CHECK_BUTTON = {
+  "SetChecked", "GetChecked", "SetCheckedTexture", "GetCheckedTexture",
+  "SetDisabledCheckedTexture", "GetDisabledCheckedTexture",
+}
+local EDIT_BOX = {
+  "SetText", "GetText", "GetNumLetters", "Insert", "SetFocus", "ClearFocus", "HasFocus", "HighlightText",
+  "SetAutoFocus", "IsAutoFocus", "SetMaxLetters", "GetMaxLetters", "SetMultiLine", "IsMultiLine",
+  "SetNumeric", "IsNumeric", "GetNumber", "SetNumber", "SetCursorPosition", "GetCursorPosition",
+  "SetTextInsets", "GetTextInsets", "SetCountInvisibleLetters", "SetHistoryLines",
+  "AddHistoryLine", "ClearHistory", "SetBlinkSpeed", "Enable", "Disable", "SetEnabled",
+  "IsEnabled", "SetSecurityDisablePaste", "SetHighlightColor",
+}
+local SCROLL_FRAME = {
+  "SetScrollChild", "GetScrollChild", "SetVerticalScroll", "GetVerticalScroll",
+  "SetHorizontalScroll", "GetHorizontalScroll", "GetVerticalScrollRange",
+  "GetHorizontalScrollRange", "UpdateScrollChildRect",
+}
+local GAME_TOOLTIP = {
+  "SetOwner", "GetOwner", "IsOwned", "ClearLines", "SetText", "AddLine", "AddDoubleLine",
+  "AddTexture", "NumLines", "SetHyperlink", "SetUnit", "SetMinimumWidth", "GetMinimumWidth", "SetPadding",
+  "FadeOut",
+}
+
+local function apiSet(...)
+  local t = {}
+  for _, k in ipairs(list(...)) do t[k] = true end
+  return t
+end
+
+-- kind -> { [methodName] = true }
+ui.API = {
+  Texture = apiSet(SCRIPT_REGION, REGION, TEXTURE),
+  FontString = apiSet(SCRIPT_REGION, REGION, FONT_INSTANCE, FONT_STRING),
+  Frame = apiSet(SCRIPT_REGION, FRAME),
+  -- an intrinsic Frame (Blizzard_SharedXML/Shared/Frame/EventFrame.xml:3), e.g. MinimalScrollBar
+  EventFrame = apiSet(SCRIPT_REGION, FRAME),
+  Button = apiSet(SCRIPT_REGION, FRAME, BUTTON),
+  CheckButton = apiSet(SCRIPT_REGION, FRAME, BUTTON, CHECK_BUTTON),
+  EditBox = apiSet(SCRIPT_REGION, FRAME, FONT_INSTANCE, EDIT_BOX),
+  ScrollFrame = apiSet(SCRIPT_REGION, FRAME, SCROLL_FRAME),
+  GameTooltip = apiSet(SCRIPT_REGION, FRAME, GAME_TOOLTIP),
+}
+-- CreateFrame accepts these (not Texture or FontString), in any case ("FRAME").
+local FRAME_TYPES = {}
+for _, kind in ipairs({ "Frame", "EventFrame", "Button", "CheckButton", "EditBox", "ScrollFrame", "GameTooltip" }) do
+  FRAME_TYPES[kind:lower()] = kind
+end
+
+-- The script handlers of each widget type (Warcraft Wiki, "Widget script handlers").
+-- SetScript and HookScript refuse any other name, as the client does.
+local SCRIPT_REGION_SCRIPTS = { "OnEnter", "OnHide", "OnLeave", "OnLoad", "OnMouseDown", "OnMouseUp", "OnShow" }
+local FRAME_SCRIPTS = {
+  "OnAttributeChanged", "OnChar", "OnDisable", "OnDragStart", "OnDragStop", "OnEnable", "OnEvent",
+  "OnGamePadButtonDown", "OnGamePadButtonUp", "OnGamePadStick", "OnHyperlinkClick", "OnHyperlinkEnter",
+  "OnHyperlinkLeave", "OnKeyDown", "OnKeyUp", "OnMouseWheel", "OnReceiveDrag", "OnSizeChanged", "OnUpdate",
+}
+local BUTTON_SCRIPTS = { "OnClick", "OnDoubleClick", "PostClick", "PreClick" }
+local EDIT_BOX_SCRIPTS = {
+  "OnArrowPressed", "OnCharComposition", "OnCursorChanged", "OnEditFocusGained", "OnEditFocusLost",
+  "OnEnterPressed", "OnEscapePressed", "OnInputLanguageChanged", "OnSpacePressed", "OnTabPressed",
+  "OnTextChanged", "OnTextSet",
+}
+local SCROLL_FRAME_SCRIPTS = { "OnHorizontalScroll", "OnScrollRangeChanged", "OnVerticalScroll" }
+local GAME_TOOLTIP_SCRIPTS = { "OnTooltipAddMoney", "OnTooltipCleared", "OnTooltipSetDefaultAnchor" }
+
+-- kind -> { [scriptName] = true }
+ui.SCRIPTS = {
+  Texture = apiSet(SCRIPT_REGION_SCRIPTS),
+  FontString = apiSet(SCRIPT_REGION_SCRIPTS),
+  Frame = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS),
+  EventFrame = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS),
+  Button = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, BUTTON_SCRIPTS),
+  CheckButton = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, BUTTON_SCRIPTS),
+  EditBox = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, EDIT_BOX_SCRIPTS),
+  ScrollFrame = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, SCROLL_FRAME_SCRIPTS),
+  GameTooltip = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, GAME_TOOLTIP_SCRIPTS),
+}
+
+-- A method of the kind's set that the fake does not implement: records the call.
+local stubs = {}
+local function stub(k)
+  local fn = stubs[k]
+  if not fn then
+    fn = function(self, ...)
+      self.calls[#self.calls + 1] = { k, ... }
+      return nil
+    end
+    stubs[k] = fn
+  end
+  return fn
+end
+
+-- One metatable per kind; its __index is a plain method table, as on the client.
+-- Widget fields (mouseOver, attributes, fontString, _children, _client, ...) are
+-- plain fields: none shares a name with a client method.
+local KIND_MT = {}
+for kind, api in pairs(ui.API) do
+  local methods = {}
+  for k in pairs(api) do methods[k] = W[k] or stub(k) end
+  KIND_MT[kind] = { __index = methods }
+end
+
+---------------------------------------------------------------------------
+-- Templates. Each builds what the Blizzard template gives the addon. Template
+-- scripts are set on w.scripts directly: they are the client's, not the addon's.
+---------------------------------------------------------------------------
+-- A tiny CallbackRegistryMixin for template mixins (Blizzard_SharedXMLBase/
+-- CallbackRegistry.lua): RegisterCallback(event, fn, owner) keeps one callback per owner
+-- (a nil owner gets a fresh one), TriggerEvent calls each as fn(owner, ...) through
+-- securecallfunction, in registration order (the client: pairs order, DR-010 limits).
+-- where names the registration for strict_safe.
+local function callbackRegistry(w, fake, where)
+  local entries = {} -- [event] = { { owner, fn } }
+  local anon = 0
+  -- the template's own registrations (its OnLoad) are the client's: not checked
+  local function add(event, fn, owner)
+    if owner == nil then anon = anon + 1; owner = anon end
+    local list = entries[event] or {}
+    entries[event] = list
+    for i = #list, 1, -1 do
+      if list[i].owner == owner then table.remove(list, i) end
+    end
+    list[#list + 1] = { owner = owner, fn = fn }
+    return owner
+  end
+  function w:RegisterCallback(event, fn, owner)
+    fake.requireWrapped(where .. ":RegisterCallback(" .. tostring(event) .. ")", fn)
+    return add(event, fn, owner)
+  end
+  function w:TriggerEvent(event, ...)
+    local snapshot = {}
+    for i, e in ipairs(entries[event] or {}) do snapshot[i] = e end
+    for _, e in ipairs(snapshot) do fake.securecall(e.fn, e.owner, ...) end
+  end
+  return add
+end
+
+-- PortraitFrameBaseTemplate (SharedUIPanelTemplates.xml:566-622) with the Bg and close button
+-- that PortraitFrameTemplate (:624-662) and ButtonFrameBaseTemplate (:687-709; live :660-682)
+-- both add: 338x424, NineSlice, PortraitContainer.portrait (OVERLAY),
+-- TitleContainer.TitleText (GameFontNormal), Bg, and CloseButton ($parentCloseButton,
+-- UIPanelCloseButtonDefaultAnchors: 24x24 at TOPRIGHT 1, 0, SharedUIPanelTemplates.lua:
+-- 137-143; Forever's Camelot override: 28x28 at 0, 3, Camelot/SharedUIPanelTemplates.lua:1-5).
+-- Mixin methods (PortraitFrame.lua): GetTitleText, SetTitle (:5-15), GetPortrait,
+-- SetPortraitToAsset (:34-49).
+local function portraitBase(w, fake)
+  w:SetSize(338, 424)
+  w.NineSlice = fake.newFrame("Frame", nil, w)
+  w.Bg = w:CreateTexture(nil, "BACKGROUND")
+  w.PortraitContainer = fake.newFrame("Frame", nil, w)
+  w.PortraitContainer.portrait = w.PortraitContainer:CreateTexture(nil, "OVERLAY")
+  -- TitleContainer 20 high from TOPLEFT 58, -1 to TOPRIGHT -24, -1; TitleText at its TOP -5,
+  -- LEFT and RIGHT, no word wrap (SharedUIPanelTemplates.xml:600-616; TASK-020)
+  w.TitleContainer = fake.newFrame("Frame", nil, w)
+  w.TitleContainer:SetHeight(20)
+  w.TitleContainer:SetPoint("TOPLEFT", 58, -1)
+  w.TitleContainer:SetPoint("TOPRIGHT", -24, -1)
+  local title = w.TitleContainer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  title:SetPoint("TOP", 0, -5)
+  title:SetPoint("LEFT")
+  title:SetPoint("RIGHT")
+  title:SetWordWrap(false)
+  w.TitleContainer.TitleText = title
+  w.CloseButton = fake.newFrame("Button", w.name and (w.name .. "CloseButton"), w, "UIPanelCloseButton")
+  w.CloseButton:SetSize(28, 28)
+  w.CloseButton:SetPoint("TOPRIGHT", 0, 3)
+  function w:GetTitleText() return self.TitleContainer.TitleText end
+  function w:SetTitle(title) self:GetTitleText():SetText(title) end
+  function w:GetPortrait() return self.PortraitContainer.portrait end
+  function w:SetPortraitToAsset(texture) self:GetPortrait():SetTexture(texture) end
+end
+
+ui.LINE_HEIGHT = 14 -- DESIGN.md Body: GameFontHighlight on a 14-unit line
+
+ui.TEMPLATES = {
+  -- SecureUIPanelTemplates.xml:39-85 (UIPanelButtonNoTooltipTemplate: 40x22,
+  -- fitTextCanWidthDecrease, fitTextWidthPadding 40, mixin UIButtonFitToTextBehaviorMixin,
+  -- ButtonText parentKey Text with NormalFont GameFontNormal: :81-82),
+  -- SharedUIPanelTemplates.xml:315-320 (UIPanelButtonTemplate);
+  -- FitToText and SetTextToFit: SecureUIPanelTemplates.lua:81-92.
+  UIPanelButtonTemplate = function(w)
+    w:SetSize(40, 22)
+    w.Text = w:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    w.Text:SetPoint("CENTER") -- a ButtonText without anchors is centred (C side)
+    w:SetFontString(w.Text)
+    w.fitTextCanWidthDecrease, w.fitTextWidthPadding = true, 40
+    function w:FitToText()
+      local minWidth = self.fitTextCanWidthDecrease and 0 or self:GetWidth()
+      self:SetWidth(math.max(minWidth, self:GetTextWidth() + (self.fitTextWidthPadding or 0)))
+    end
+    function w:SetTextToFit(text)
+      self:SetText(text)
+      self:FitToText()
+    end
+  end,
+  -- SharedUIPanelTemplates.xml:134-152 (24x24). Its OnClick, UIPanelCloseButton_OnClick
+  -- (SharedUIPanelTemplates.lua:152-165), calls HideUIPanel(parent), which refuses while
+  -- InCombatLockdown() and not issecure() (UIParentPanelManager.lua:854-862, 920-922). The
+  -- fake treats an addon frame's close as insecure (fake.hideUIPanel): whether the
+  -- template's own handler runs secure for an addon's frame is C-side (in-game checklist).
+  UIPanelCloseButton = function(w, fake)
+    w:SetSize(24, 24)
+    w.scripts.OnClick = function(self) fake.hideUIPanel(self:GetParent()) end
+  end,
+  -- Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml:42-64 (Forever = live): 32x32,
+  -- the UICheckButtonArtTemplate textures, no script of its own (the client flips the
+  -- checked state before OnClick); .Text is "$parentText" (GameFontNormalSmall, LEFT on the
+  -- button's RIGHT at -2, 0), and its OnLoad UICheckButtonFontString_SetParentKeyAlias
+  -- (Mainline/SharedUIPanelTemplates.lua:1088-1091) also makes it .text.
+  UICheckButtonTemplate = function(w)
+    w:SetSize(32, 32)
+    w.Text = w:CreateFontString(w.name and (w.name .. "Text"), "ARTWORK", "GameFontNormalSmall")
+    w.Text:SetPoint("LEFT", w, "RIGHT", -2, 0)
+    w.text = w.Text
+  end,
+  PortraitFrameTemplate = function(w, fake) portraitBase(w, fake) end,
+  -- SharedUIPanelTemplates.xml:389-401: a tiled Bg and a NineSlice edge.
+  InsetFrameTemplate = function(w, fake)
+    w.Bg = w:CreateTexture(nil, "BACKGROUND")
+    w.NineSlice = fake.newFrame("Frame", nil, w)
+  end,
+  -- Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml:15-16 (an EventFrame, 8x560).
+  MinimalScrollBar = function(w)
+    w:SetSize(8, 560)
+  end,
+  -- Blizzard_SharedXML/Shared/Scroll/ScrollTemplates.xml:21-44 and ScrollTemplates.lua:1-260
+  -- (ScrollingEditBoxMixin), with the EventEditBox of Shared/Frame/EventEditBox.{xml,lua}:
+  --   .ScrollBox (WowScrollBox, all points) holding .EditBox (multiLine, autoFocus off,
+  --   GameFontHighlight); GetEditBox, GetScrollBox, SetText (ApplyText), GetText,
+  --   GetInputText, SetFocus, ClearFocus, HasFocus, Insert, HasScrollableExtent.
+  --   The mixin is a callback registry: the edit box's OnTextChanged(userChanged),
+  --   OnEnterPressed and OnEscapePressed trigger the same events, fn(owner, editBox, ...).
+  --   OnLoad registers the template's own two first (useDefaultEnterHandling: Enter inserts
+  --   "\n" when multi-line; useDefaultEscapeHandling: Escape clears the focus; :63-75).
+  --   HasScrollableExtent: the text's lines (newlines only; the fake does not wrap) on
+  --   ui.LINE_HEIGHT units pass the frame's height. The default text (placeholder) is not
+  --   modelled: the addon does not use it.
+  ScrollingEditBoxTemplate = function(w, fake)
+    w.ScrollBox = fake.newFrame("Frame", nil, w)
+    w.ScrollBox:SetAllPoints(w)
+    local box = fake.newFrame("EditBox", nil, w.ScrollBox)
+    w.ScrollBox.EditBox = box
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    box:SetFontObject("GameFontHighlight")
+    local add = callbackRegistry(w, fake, "ScrollingEditBox")
+    add("OnEnterPressed", function(_, editBox)
+      if editBox:IsMultiLine() then w:Insert("\n") end
+    end)
+    add("OnEscapePressed", function() w:ClearFocus() end)
+    box.scripts.OnTextChanged = function(self, userChanged) w:TriggerEvent("OnTextChanged", self, userChanged) end
+    box.scripts.OnEnterPressed = function(self) w:TriggerEvent("OnEnterPressed", self) end
+    box.scripts.OnEscapePressed = function(self) w:TriggerEvent("OnEscapePressed", self) end
+    function w:GetScrollBox() return self.ScrollBox end
+    function w:GetEditBox() return self.ScrollBox.EditBox end
+    function w:SetText(text) self:GetEditBox():SetText(text) end
+    function w:GetText() return self:GetEditBox():GetText() end
+    function w:GetInputText() return self:GetEditBox():GetText() end
+    function w:SetFocus() self:GetEditBox():SetFocus() end
+    function w:ClearFocus() self:GetEditBox():ClearFocus() end
+    function w:HasFocus() return self:GetEditBox():HasFocus() end
+    function w:Insert(text) self:GetEditBox():Insert(text) end
+    function w:HasScrollableExtent()
+      local _, lines = (self:GetText() or ""):gsub("\n", "")
+      return (lines + 1) * ui.LINE_HEIGHT > self:GetHeight()
+    end
+  end,
+  -- SharedUIPanelTemplates.xml:711-720 (live :684-693): the portrait base plus $parentInset
+  -- (InsetFrameTemplate) at TOPLEFT 4, -60 and BOTTOMRIGHT -6, 26.
+  ButtonFrameTemplate = function(w, fake)
+    portraitBase(w, fake)
+    w.Inset = fake.newFrame("Frame", w.name and (w.name .. "Inset"), w, "InsetFrameTemplate")
+    w.Inset:SetPoint("TOPLEFT", 4, -60)
+    w.Inset:SetPoint("BOTTOMRIGHT", -6, 26)
+  end,
+  -- Shared/InputBox/InputBoxTemplates.xml:180-257 (live :177-254) and .lua:131-235: an EditBox,
+  -- autoFocus off, GameFontHighlightSmall, with .Instructions (GameFontDisableSmall, TOPLEFT 16, 0
+  -- to BOTTOMRIGHT -20, 0, colour .35), .searchIcon ($parentSearchIcon, 10x10) and .clearButton
+  -- ($parentClearButton, 17x17, hidden; OnClick empties the box and clears the focus). OnLoad sets
+  -- the Instructions to SEARCH. The template's own scripts (SetScript replaces them, HookScript
+  -- keeps them): OnTextChanged shows the clear button unless the box is empty and unfocused and
+  -- the Instructions only while the text is ""; Escape and Enter clear the focus; focus gained
+  -- shows the clear button, focus lost hides it when empty (SetFocus/ClearFocus run them).
+  SearchBoxTemplate = function(w, fake)
+    w:SetAutoFocus(false)
+    w:SetFontObject("GameFontHighlightSmall")
+    w.Instructions = w:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    w.Instructions:SetPoint("TOPLEFT", 16, 0)
+    w.Instructions:SetPoint("BOTTOMRIGHT", -20, 0)
+    w.Instructions:SetTextColor(0.35, 0.35, 0.35)
+    w.searchIcon = w:CreateTexture(w.name and (w.name .. "SearchIcon"), "OVERLAY")
+    w.searchIcon:SetSize(10, 10)
+    w.clearButton = fake.newFrame("Button", w.name and (w.name .. "ClearButton"), w)
+    w.clearButton:SetSize(17, 17)
+    w.clearButton.shown = false
+    w.clearButton.scripts.OnClick = function(self)
+      local box = self:GetParent()
+      box:SetText("")
+      box:ClearFocus()
+    end
+    w.scripts.OnTextChanged = function(self)
+      local empty = (self:GetText() or "") == ""
+      self.clearButton:SetShown(self:HasFocus() or not empty)
+      self.Instructions:SetShown(empty)
+    end
+    w.scripts.OnEscapePressed = function(self) self:ClearFocus() end
+    w.scripts.OnEnterPressed = function(self) self:ClearFocus() end
+    w.scripts.OnEditFocusGained = function(self) self.clearButton:Show() end
+    w.scripts.OnEditFocusLost = function(self)
+      if (self:GetText() or "") == "" then self.clearButton:Hide() end
+    end
+    w.Instructions:SetText(fake.globals.SEARCH)
+  end,
+}
+
+ui.TEMPLATES.WowScrollBoxList = scrollbox.TEMPLATE -- spec/helpers/scrollbox.lua
+
+local function isSecureTemplate(t)
+  return t:match("^Secure%w*Template$") ~= nil or t:match("^SecureHandler") ~= nil
+end
+
+---------------------------------------------------------------------------
+-- The fake client.
+---------------------------------------------------------------------------
+local function newClient(client)
+  local fake = { widgets = {} }
+  local env -- bound by ui.load
+  local combat = false
+
+  local function applyTemplates(w, template)
+    for t in tostring(template):gmatch("[^,%s]+") do
+      if isSecureTemplate(t) then
+        error("CreateFrame: secure template '" .. t .. "' is forbidden (NFR-003)", 4)
+      end
+      local build = ui.TEMPLATES[t]
+      if not build then error("CreateFrame: unknown template '" .. t .. "' (register it in ui.TEMPLATES)", 4) end
+      build(w, fake)
+    end
+  end
+
+  local function newWidget(kind, name, parent, template)
+    local mt = assert(KIND_MT[kind], "the fake client has no widget type " .. tostring(kind))
+    local w = setmetatable({
+      kind = kind, name = name, parent = parent, template = template,
+      shown = true, points = {}, scripts = {}, events = {}, calls = {},
+      attributes = {}, _children = {}, _client = fake,
+    }, mt)
+    fake.widgets[#fake.widgets + 1] = w
+    adopt(parent, w)
+    if name and env then env[name] = w end
+    if template then applyTemplates(w, template) end
+    return w
+  end
+
+  fake.newFrame = function(kind, name, parent, template)
+    return newWidget(kind or "Frame", name, parent, template)
+  end
+  local function createFrame(kind, name, parent, template)
+    local canonical = type(kind) == "string" and FRAME_TYPES[kind:lower()]
+    if not canonical then error("CreateFrame: Unknown frame type '" .. tostring(kind) .. "'", 2) end
+    return newWidget(canonical, name, parent, template)
+  end
+
+  function fake.named(name)
+    for _, w in ipairs(fake.widgets) do
+      if w.name == name then return w end
+    end
+    return nil
+  end
+  function fake.find(pred)
+    for _, w in ipairs(fake.widgets) do
+      if pred(w) then return w end
+    end
+    return nil
+  end
+  function fake.findAll(pred)
+    local out = {}
+    for _, w in ipairs(fake.widgets) do
+      if pred(w) then out[#out + 1] = w end
+    end
+    return out
+  end
+  function fake.visible(w)
+    return w ~= nil and w:IsVisible()
+  end
+  function fake.text(s)
+    local first
+    for _, w in ipairs(fake.widgets) do
+      if w.text == s then
+        if w:IsVisible() then return w end
+        first = first or w
+      end
+    end
+    return first
+  end
+  function fake.click(w, button)
+    if w.enabled == false or not w:IsVisible() then return end
+    button = button or "LeftButton"
+    if w.kind == "CheckButton" then w.checked = not w.checked end
+    run(w, "PreClick", button, false)
+    run(w, "OnClick", button, false)
+    run(w, "PostClick", button, false)
+  end
+  function fake.enter(w)
+    w.mouseOver = true
+    run(w, "OnEnter", false)
+  end
+  function fake.leave(w)
+    w.mouseOver = nil
+    run(w, "OnLeave", false)
+  end
+  -- The cursor moves onto w (nil: off every frame). IsMouseOver tests the frame's rect, so the
+  -- cursor is over w and each of its parents; only the frame under it has the mouse focus: the
+  -- last one gets OnLeave (after the rects are updated), then w OnEnter. A disabled button gets
+  -- no OnEnter / OnLeave unless SetMotionScriptsWhileDisabled(true) (SimpleButtonAPIDocumentation
+  -- .lua:403-411; the rule itself is C side: warcraft.wiki.gg).
+  local function motion(w)
+    return w.enabled ~= false or w.motionWhileDisabled == true or not ui.API[w.kind].SetMotionScriptsWhileDisabled
+  end
+  function fake.hover(w)
+    for _, x in ipairs(fake.widgets) do x.mouseOver = nil end
+    local p = w
+    while p do p.mouseOver = true; p = p.parent end
+    local last = fake.mouseFocus
+    fake.mouseFocus = w
+    if last and last ~= w and motion(last) then run(last, "OnLeave", false) end
+    if w and last ~= w and motion(w) then run(w, "OnEnter", false) end
+  end
+  -- Enter in an edit box: its OnEnterPressed (a multi-line box inserts nothing by
+  -- itself: the script decides, as ScrollingEditBoxTemplate's default handler does).
+  function fake.pressEnter(box) run(box, "OnEnterPressed") end
+  -- Typing changes the text without SetText and reports user input.
+  function fake.type(box, s)
+    box.text = ui.capLetters(s, box.maxLetters)
+    run(box, "OnTextChanged", true)
+  end
+  local function dispatch(event, ...)
+    local targets = {}
+    for _, w in ipairs(fake.widgets) do
+      if w.events and w.events[event] then targets[#targets + 1] = w end
+    end
+    for _, w in ipairs(targets) do run(w, "OnEvent", event, ...) end
+  end
+
+  local function isEnumValue(enum, v)
+    for _, x in pairs(enum) do
+      if x == v then return true end
+    end
+    return false
+  end
+
+  -- ADDON_RESTRICTION_STATE_CHANGED carries (type, state) (RestrictedActions-
+  -- Documentation.lua:102-106), and every restriction query reads false while it is
+  -- dispatched (:58).
+  local RESTRICTION_EVENT = "ADDON_RESTRICTION_STATE_CHANGED"
+  function fake.fire(event, ...)
+    if event == "PLAYER_LOGIN" then fake.loggedIn = true end
+    if event ~= RESTRICTION_EVENT then return dispatch(event, ...) end
+    local kind, state = ...
+    local enum = fake.globals.Enum
+    if not isEnumValue(enum.AddOnRestrictionType, kind) or not isEnumValue(enum.AddOnRestrictionState, state) then
+      error(("fake.fire: %s needs a restriction type and state, got %s, %s"):format(
+        RESTRICTION_EVENT, tostring(kind), tostring(state)), 2)
+    end
+    fake.inRestrictionDispatch = true
+    local ok, err = pcall(dispatch, event, ...)
+    fake.inRestrictionDispatch = false
+    if not ok then error(err, 0) end
+  end
+
+  -- A restriction turns on or off in the client's order: the event fires before it
+  -- becomes active (state Activating) and after it is deactivated (state Inactive)
+  -- (RestrictedActionsDocumentation.lua:101).
+  function fake.changeRestriction(kind, active)
+    local State = fake.globals.Enum.AddOnRestrictionState
+    if active then
+      fake.fire(RESTRICTION_EVENT, kind, State.Activating)
+      fake.restrictions[kind] = true
+    else
+      fake.restrictions[kind] = false
+      fake.fire(RESTRICTION_EVENT, kind, State.Inactive)
+    end
+  end
+  function fake.combat(v) combat = v and true or false end
+
+  -- securecallfunction: fn's results, or nothing when it throws (the error goes to the
+  -- error handler, as for any script the client runs).
+  local function finish(ok, ...)
+    if ok then return ... end
+    fake.reportError((...))
+  end
+  function fake.securecall(fn, ...) return finish(pcall(fn, ...)) end
+
+  -- HideUIPanel for an addon's frame: refused in combat (fake.blocked counts the
+  -- "Interface action blocked" messages), else frame:Hide()
+  -- (UIParentPanelManager.lua:854-862, 905-930).
+  fake.blocked = 0
+  function fake.hideUIPanel(frame)
+    if not frame or not frame:IsShown() then return end
+    if combat then fake.blocked = fake.blocked + 1; return end
+    frame:Hide()
+  end
+
+  -- The player drags w by dx, dy: OnDragStart, the mouse moves (a frame that StartMoving
+  -- put on the move follows it), OnDragStop. The frame's first point changes only when
+  -- StopMovingOrSizing commits the move, as Blizzard's own handlers read the anchors after
+  -- it (ClickToDragMixin, Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua:1523-1535);
+  -- a handler that reads GetPoint(1) before the stop sees the old position.
+  function fake.drag(w, dx, dy)
+    run(w, "OnDragStart", "LeftButton")
+    if w.moving then w.moveBy = { dx, dy } end
+    run(w, "OnDragStop")
+  end
+
+  -- The Escape key. A focused, visible edit box takes it first (OnEscapePressed; C-side
+  -- keyboard focus, in-game checklist). Else the TOGGLEGAMEMENU binding's handlers run by
+  -- priority (Blizzard_GameMenuEsc.lua:6-61, 99-113): the shown StaticPopups first
+  -- (Dialog = 1, StaticPopup_EscapePressed, GameDialog.lua:3), then CloseAllWindows
+  -- (AddOnPost = 9), whose CloseSpecialWindows hides every shown frame named in
+  -- UISpecialFrames (UIParentPanelManager.lua:1106-1116, 1134-1171). Returns what took it:
+  -- "editbox", "dialog", "window" or "menu" (the game menu would open).
+  function fake.escape()
+    local box = fake.find(function(w) return w.kind == "EditBox" and w.focused and w:IsVisible() end)
+    if box then
+      run(box, "OnEscapePressed")
+      return "editbox"
+    end
+    if fake.escapePopups() then return "dialog" end
+    local closed = false
+    for _, name in pairs(fake.globals.UISpecialFrames) do
+      local f = env[name]
+      if f and f:IsShown() then
+        f:Hide()
+        closed = true
+      end
+    end
+    return closed and "window" or "menu"
+  end
+
+  -- TASK-020: where a region is drawn (plan D2). fake.rect(w) -> left, bottom, right, top in
+  -- UIParent units (y up, 1024 x 768 at UI scale 1). Each point puts w's point at its relative
+  -- region's relativePoint plus the offset. Per axis an edge beats a centre: two edges give the
+  -- size, one edge a position (the size from SetSize, or a FontString's text), a centre counts
+  -- only when no edge is set. A FontString without a width (SetWidth or two edges) is as wide as
+  -- its widest unwrapped line; without a height, as tall as its drawn lines at the width it has.
+  -- Raises for a region without points (the client draws none).
+  local FRACTION = { TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 }, LEFT = { 0, 0.5 },
+    CENTER = { 0.5, 0.5 }, RIGHT = { 1, 0.5 }, BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 } }
+  local rectOf
+  local function axis(w, which, size, cache, depth)
+    local lo, hi, mid
+    for _, p in ipairs(w.points) do
+      local f, rf = FRACTION[p[1]], FRACTION[p[3]]
+      local l, b, r, t = rectOf(p[2] or w.parent, cache, depth + 1)
+      local a, z, off = l, r, p[4]
+      if which == 2 then a, z, off = b, t, p[5] end
+      local at = a + rf[which] * (z - a) + off
+      -- an edge beats a centre: Blizzard's TOPLEFT + RIGHT texts keep their top
+      -- (FriendRequestsListTemplates.xml:166-182, GameTooltip.xml:54-60)
+      if f[which] == 0 then lo = lo or at elseif f[which] == 1 then hi = hi or at else mid = mid or at end
+    end
+    if lo and hi then return lo, hi - lo, true end
+    if not (lo or hi or mid) then error("fake.rect: " .. tostring(w.name or w.kind) .. " has no points", 0) end
+    local len = size()
+    if lo then return lo, len, false end
+    if hi then return hi - len, len, false end
+    return mid - len / 2, len, false
+  end
+  rectOf = function(w, cache, depth)
+    if w == fake.globals.UIParent then return 0, 0, 1024, 768 end
+    if depth > 64 then error("fake.rect: anchor loop", 0) end
+    local hit = cache[w]
+    if hit then return hit[1], hit[2], hit[3], hit[4] end
+    local isText = w.kind == "FontString"
+    local left, width, anchored = axis(w, 1, function()
+      if (w.width or 0) > 0 or not isText then return w.width or 0 end
+      return w:GetStringWidth()
+    end, cache, depth)
+    local wrapAt = (isText and ((w.width or 0) > 0 or anchored)) and width or nil
+    local bottom, height = axis(w, 2, function()
+      if (w.height or 0) > 0 or not isText then return w.height or 0 end
+      return shownLines(w, wrapAt).height
+    end, cache, depth)
+    cache[w] = { left, bottom, left + width, bottom + height }
+    return left, bottom, left + width, bottom + height
+  end
+  function fake.rect(w, cache) return rectOf(w, cache or {}, 0) end
+  -- The drawn layout of a FontString: { lines, truncated, height, lineHeight, widths } at
+  -- width (default: the width its rect gets).
+  function fake.textLayout(fs, width)
+    if width == nil and #fs.points > 0 then
+      local l, _, r = fake.rect(fs)
+      width = r - l
+    end
+    return shownLines(fs, width)
+  end
+
+  -- Globals.
+  local g = {}
+  g.UIParent = newWidget("Frame", "UIParent")
+  g.UIParent:SetSize(1024, 768)
+  fake.locale = "enUS"
+  g.UISpecialFrames = {}
+  g.CreateFrame = createFrame
+  g.InCombatLockdown = function() return combat end
+  g.SEARCH = "Search" -- GlobalStrings (C side), enUS
+  -- ScrollUtil (Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua): the scroll bar is bound
+  -- 1:1 to a scroll box (:100-111, :149-151, raising for a bar bound to another box);
+  -- AddManagedScrollBarVisibilityBehavior (:350-354) is recorded in
+  -- fake.managedScrollBars as { scrollBox, scrollBar, withBar, withoutBar }.
+  fake.managedScrollBars = {}
+  g.ScrollUtil = {
+    RegisterScrollBoxWithScrollBar = function(scrollBox, scrollBar)
+      if scrollBar.registeredScrollBox and scrollBar.registeredScrollBox ~= scrollBox then
+        error("ScrollUtil.RegisterScrollBoxWithScrollBar expected a 1:1 pairing, but this ScrollBar is already registered with another ScrollBox.", 2)
+      end
+      scrollBar.registeredScrollBox = scrollBox
+    end,
+    AddManagedScrollBarVisibilityBehavior = function(scrollBox, scrollBar, withBar, withoutBar)
+      local behavior = { scrollBox = scrollBox, scrollBar = scrollBar, withBar = withBar, withoutBar = withoutBar }
+      fake.managedScrollBars[#fake.managedScrollBars + 1] = behavior
+      return behavior
+    end,
+  }
+  scrollbox.install(g, fake) -- ScrollBoxConstants, the list view, ScrollUtil.InitScrollBoxListWithScrollBar
+  -- Blizzard_SharedXMLBase/AnchorUtil.lua:58-60.
+  g.CreateAnchor = function(point, relativeTo, relativePoint, x, y)
+    return { point = point, relativeTo = relativeTo, relativePoint = relativePoint or point, x = x or 0, y = y or 0 }
+  end
+  g.CreateColor = function(r, g_, b, a)
+    local c = { r = r, g = g_, b = b, a = a }
+    function c:GetRGBA() return self.r, self.g, self.b, self.a end
+    function c:GetRGB() return self.r, self.g, self.b end
+    return c
+  end
+
+  local tip = newWidget("GameTooltip", "GameTooltip", g.UIParent)
+  tip.shown = false
+  tip.lines = {}
+  -- SetOwner(owner, anchor, x, y) and the line calls as SharedTooltipTemplates.lua calls
+  -- them (:166-200: AddLine(text, r, g, b, wrap, leftOffset), AddDoubleLine(left, right,
+  -- lr, lg, lb, rr, rg, rb, wrap, leftOffset)). SetOwner starts a new tooltip: no lines and
+  -- no minimum width. Blizzard sets a minimum width after SetOwner and never clears it
+  -- (CharacterFrame.lua:364, FriendsListTemplates.lua:1112, GameTooltip.lua:544), so the
+  -- client resets it per owner (C-side; in-game checklist).
+  function tip:SetOwner(owner, anchor, x, y)
+    self.owner, self.anchor, self.offset = owner, anchor, { x or 0, y or 0 }
+    self.lines, self.link, self.unit, self.minWidth = {}, nil, nil, 0
+    self.data = nil -- no primary tooltip data (GetUnit reads nothing)
+  end
+  function tip:GetOwner() return self.owner end
+  function tip:IsOwned(o) return self.owner == o end
+  function tip:ClearLines() self.lines = {} end
+  function tip:NumLines() return #self.lines end
+  -- SetText(text, r, g, b, alpha = 1, wrap = false) (FrameAPITooltipDocumentation.lua:120-133)
+  function tip:SetText(t, r, g_, b, _, wrap) self.lines = { { t, r, g_, b, wrap = wrap } } end
+  function tip:AddLine(t, r, g_, b, wrap, leftOffset)
+    self.lines[#self.lines + 1] = { t, r, g_, b, wrap = wrap, leftOffset = leftOffset }
+  end
+  function tip:AddDoubleLine(l, rt, lr, lg, lb, rr, rg, rb, wrap, leftOffset)
+    self.lines[#self.lines + 1] = { l, lr, lg, lb, right = rt, rr = rr, rg = rg, rb = rb, wrap = wrap,
+      leftOffset = leftOffset }
+  end
+  -- FrameAPITooltipDocumentation.lua: SetMinimumWidth(width, force = false), GetMinimumWidth()
+  -- -> width, forced.
+  function tip:SetMinimumWidth(w, force) self.minWidth, self.minWidthForced = w, force == true end
+  function tip:GetMinimumWidth() return self.minWidth or 0, self.minWidthForced == true end
+  function tip:SetHyperlink(link) self.link = link end
+  -- TASK-012: SetUnit is the data accessor for C_TooltipInfo.GetUnit (Blizzard_SharedXMLGame/
+  -- Tooltip/TooltipDataHandler.lua:582), processed as InternalProcessInfo does (:241-300):
+  -- no data hides the tooltip; else the lines are cleared, the unit's data becomes the
+  -- primary data (type Unit, the unit's guid), Blizzard's lines are added (u.lines), the
+  -- post-calls run (fake.processTooltip), then the tooltip shows.
+  function tip:SetUnit(unit)
+    self.unit = unit
+    local u = fake.units[unit]
+    if not u then
+      self:Hide()
+      return false
+    end
+    local Unit = env.Enum.TooltipDataType.Unit
+    self.data = { type = Unit, guid = u.guid }
+    self.lines = {}
+    for _, text in ipairs(u.lines or {}) do self:AddLine(text) end
+    fake.processTooltip(Unit, self, self.data)
+    self:Show()
+    return true
+  end
+  -- GetUnit is GameTooltipDataMixin's (Blizzard_GameTooltip/Mainline/GameTooltip.lua:1035;
+  -- GameTooltip.xml:4), TooltipUtil.GetDisplayedUnit (Blizzard_SharedXMLGame/Tooltip/
+  -- TooltipUtil.lua:34-42): for a unit tooltip, name, unit, guid from the primary data's
+  -- guid, through the env's unit APIs. A plain GameTooltip widget (CreateFrame,
+  -- ShoppingTooltipTemplate: GameTooltip.xml:109) has no GetUnit.
+  function tip:GetUnit()
+    local data = self.data
+    if data and data.type == env.Enum.TooltipDataType.Unit then
+      local guid = data.guid
+      local unit = guid and env.UnitTokenFromGUID(guid)
+      local name = unit and env.UnitName(unit)
+      return name, unit, guid
+    end
+  end
+  g.GameTooltip = tip
+  fake.tooltip = tip
+
+  apis.install(g, fake, client)
+
+  fake.globals = g
+  fake.bind = function(e) env = e end
+  fake.global = function(name) return env and env[name] end
+  return fake
+end
+
+---------------------------------------------------------------------------
+-- Loader.
+---------------------------------------------------------------------------
+function ui.load(opts)
+  opts = opts or {}
+  local fake = newClient(opts.client)
+  local extra = {}
+  for k, v in pairs(fake.globals) do extra[k] = v end
+  if opts.locale then
+    fake.locale = opts.locale
+    extra.GetLocale = function() return opts.locale end
+  end
+  for k, v in pairs(opts.globals or {}) do extra[k] = v end
+  local env, out = addon.env(extra)
+  fake.secretCalls = secret.install(env)
+  fake.bind(env)
+  fake.reportError = function(e) env.geterrorhandler()(e) end
+
+  local ns = {}
+  local strict = opts.strict_safe
+  if strict == nil then strict = ui.STRICT_SAFE end
+  local isWrapped = opts.isWrapped or function(f)
+    return ns.Guard ~= nil and ns.Guard.IsWrapped(f) == true
+  end
+  function fake.requireWrapped(where, fn)
+    if strict and fn ~= nil and not isWrapped(fn) then
+      error(where .. ": handler is not a Guard.Safe wrapper (strict_safe)", 3)
+    end
+  end
+  local after = env.C_Timer.After
+  fake.timerDelays = {}
+  -- C_Timer.After(seconds, callback): neither may be nil (UITimerDocumentation.lua:11-19,
+  -- Forever and live); the C side refuses a callback that is no function.
+  env.C_Timer = { After = function(delay, fn)
+    if type(fn) ~= "function" then error("C_Timer.After: callback must be a function", 2) end
+    fake.timerDelays[#fake.timerDelays + 1] = delay
+    fake.requireWrapped("C_Timer.After", fn)
+    return after(delay, fn)
+  end }
+  for k, fn in pairs(opts.wrap or {}) do env[k] = fn(env[k]) end
+  for _, k in ipairs(opts.without or {}) do env[k] = nil end
+
+  addon.clearWrites(env) -- the setup above is not the addon's
+  local name = opts.name or ADDON_NAME
+  -- opts.strings: registered for opts.locale right after Locales/Locale.lua, as a translation
+  -- file registers its table (TASK-020's pseudo-locales)
+  local files, dir, split = opts.files or ui.FILES, opts.dir or ADDON_NAME, 0
+  if opts.strings then
+    for i, f in ipairs(files) do if f == "Locales/Locale.lua" then split = i end end
+    assert(split > 0, "ui.load: strings need Locales/Locale.lua among the files")
+  end
+  load_addon(dir, { unpack(files, 1, split) }, env, ns, name)
+  if opts.strings then ns.Locale.register(opts.locale, opts.strings) end
+  load_addon(dir, { unpack(files, split + 1) }, env, ns, name)
+  -- The client runs the addon's files, then assigns its SavedVariables (a variable the
+  -- saved file lacks keeps what the files set), then fires ADDON_LOADED(name,
+  -- containsBindings) (AddOnsDocumentation.lua:389-397); PLAYER_LOGIN follows once
+  -- every addon has loaded. C-side order: warcraft.wiki.gg AddOn loading process.
+  if opts.db ~= nil then addon.assign(env, "PlayerCodexDB", deepcopy(opts.db)) end
+  if opts.login ~= false then
+    fake.fire("ADDON_LOADED", name, false)
+    fake.fire("PLAYER_LOGIN")
+  end
+
+  fake.out = out
+  fake.flush = env.flush
+  return ns, env, fake, out
+end
+
+return ui

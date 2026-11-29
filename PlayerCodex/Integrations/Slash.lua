@@ -1,0 +1,95 @@
+local _, ns = ...
+
+-- Slash (CMD-001..004, NFR-006): the /charactercodex command. Registered through Init at
+-- PLAYER_LOGIN: nothing touches the game at file load, and nothing at all on an
+-- unsupported client. It registers and runs whatever the restriction state: SAFE-009
+-- lets the command and the note window run during a PvP match, so nothing here asks
+-- Guard.IsChatLocked().
+--   /charactercodex         the codex list once TASK-013 sets the opener; the help until then
+--   /charactercodex debug   Guard.DebugReport(), one printed line each. The literal word
+--                           (any case) wins over a name: a Retail character named Debug
+--                           is reached as Debug-Realm
+--   /charactercodex <name>  the note window for Names.Key(name). The typed name heads a
+--                           new note only: an existing note keeps its stored name. A name
+--                           without a surname (the Forever form) gets the full-name
+--                           explanation and opens nothing (CMD-004); text that keys to
+--                           nothing gets the help
+--   Slash.COMMAND            "/charactercodex", the same in every locale (CMD-001)
+--   Slash.SetListOpener(fn) -> ok  fn() opens the codex list (TASK-013). false, and the
+--                           opener kept, for anything that is not a function
+-- The handler is one Guard.Safe wrapper, built at file load. The client calls it as
+-- (msg, editBox), msg trimmed, directly and not through securecall
+-- (ChatFrameEditBox.lua:269-271), so without the wrapper a throw would reach the error
+-- UI. msg is vetted first; unreadable or not text, it gets the help and nothing of it is
+-- used. Output goes through print, from the handler only (NFR-006); replies come from
+-- L / Locale.format and never echo the typed text.
+local Slash = {}
+ns.Slash = Slash
+
+local Guard, Names, Store, Util = ns.Guard, ns.Names, ns.Store, ns.Util
+local L, Locale = ns.L, ns.Locale
+
+Slash.COMMAND = "/charactercodex"
+local DEBUG = "debug"
+
+local listOpener
+
+function Slash.SetListOpener(fn)
+  if type(fn) ~= "function" then return false end
+  listOpener = fn
+  return true
+end
+
+-- A one-line reply: the gold "Player Codex:", then the text in white. The prefix is a key
+-- of its own, built when the reply is printed, so a translation can space its colon
+-- (French "Player Codex :").
+local function say(text)
+  print("|cffffd100" .. Locale.format("%s:@@a slash reply's prefix: the addon name, then a colon", L["Player Codex"])
+    .. "|r " .. text)
+end
+
+local function help()
+  say(L["Commands:"])
+  if listOpener then print("  " .. Locale.format("%s: open your codex", Slash.COMMAND)) end
+  print("  " .. Locale.format("%s <name>: open your note on that character", Slash.COMMAND))
+  print("  " .. Locale.format("%s %s: print the addon's state for a bug report", Slash.COMMAND, DEBUG))
+end
+
+-- The report; when building it fails, its title and the recorded errors as they are
+-- (the newest is the failure that broke it).
+local report = Guard.Safe(function() return Guard.DebugReport() end, function()
+  local lines = { L["Player Codex debug"] }
+  for _, e in ipairs(Guard.Errors()) do lines[#lines + 1] = "  " .. e.msg end
+  return lines
+end)
+
+local function printReport()
+  for _, line in ipairs(report()) do print(line) end
+end
+
+local function openNote(text)
+  local key, full = Names.Key(text)
+  if key == nil then return help() end
+  if not full then return say(L["Use the full name, for example /charactercodex Thrall Doomhammer."]) end
+  local context
+  if Store.Get(key) == nil then context = { name = Names.Display(text) } end
+  ns.NoteWindow.Open(key, context)
+end
+
+local function handle(msg)
+  if not Guard.CanRead(msg) or type(msg) ~= "string" then return help() end
+  local text = Util.trim(msg)
+  if text == "" then
+    if listOpener then return listOpener() end
+    return help()
+  end
+  if Util.fold(text) == DEBUG then return printReport() end
+  return openNote(text)
+end
+
+local handler = Guard.Safe(function(msg) handle(msg) end)
+
+ns.Init.Register("Slash", function()
+  SLASH_PLAYERCODEX1 = Slash.COMMAND
+  SlashCmdList.PLAYERCODEX = handler
+end)

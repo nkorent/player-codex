@@ -1,0 +1,1 @@
+return { _all = { lua = "luajit", lpath = "./?.lua;./?/init.lua", ROOT = { "spec" }, pattern = "_spec", helper = "spec/helpers/busted_helper.lua" } }

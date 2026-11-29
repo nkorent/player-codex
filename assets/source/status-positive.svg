@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Player Codex status icon: positive (flat). Source for Media/Status-Positive.tga (authored vector, no external origin). -->
+  <circle cx="32" cy="32" r="30" fill="#0d0d0d" fill-opacity="0.8"/>
+  <circle cx="32" cy="32" r="26.5" fill="#3cb83a"/>
+  <path d="M19 33 L28 42 L45 23" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

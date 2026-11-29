@@ -1,0 +1,239 @@
+local _, ns = ...
+
+-- Store (DR-007): notes and settings, account-wide in PlayerCodexDB (one store per
+-- client flavor: the client keeps SavedVariables per flavor folder, DATA-013). Pure
+-- (DR-003): no WoW API, no global. Init hands it the SavedVariables, the client's name,
+-- the clock and the readability check. Schema and rules:
+-- specs/architecture/04-components/store.md.
+--   { version = 1, client = "forever" | "retail",
+--     notes = { [key] = { name, status, comment, class, race, level, guild, created,
+--                         updated, source = "codex" | "characternotes" } },
+--     settings = { chatIcons = true, tooltipNotes = true, windows = {} } }
+--
+--   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
+--                            version v - 1 store to v in place (none yet: 1 is the first)
+--   Store.MAX_COMMENT        1000 characters (UTF-8), as the note window counts them
+--   Store.Migrate(db, client) -> db, mismatch  in place (a new table for a non-table):
+--                            each step from the stored version up (a version that is no
+--                            whole number from 0 up is unversioned, a larger one than
+--                            VERSION a newer addon's: kept, no step), then the notes
+--                            repaired (an unknown status is neutral, DATA-011; nothing
+--                            is dropped), the setting defaults, the client stamp (a store
+--                            stamped otherwise stays as it is; its stamp is the mismatch)
+--   Store.Load(db, opts) -> db, mismatch  Migrate(db, opts.client), then bind the result;
+--                            opts.now (time) and opts.canRead (Guard.CanRead) required,
+--                            else db as it was and nothing bound
+--   Store.Get(key)           the stored note (read only: change it through Save), or nil
+--   Store.Save(key, fields) -> ok  merges the readable, valid fields; created and source
+--                            on the first save, updated on every save; the comment cut to
+--                            MAX_COMMENT characters (and 4 x MAX_COMMENT bytes), never
+--                            inside one
+--   Store.Delete(key) -> ok, Store.All() -> a new { [key] = note }, Store.Count()
+--   Store.Setting(name), Store.SetSetting(name, v) -> ok  the three settings; v must have
+--                            the default's type (windows: the stored table itself)
+--   Store.OnChange(cb)       cb(kind, key) after a change: "save" / "delete" with the key,
+--                            "setting" with the name; each subscriber under its own
+--                            Guard.Safe
+-- Readability: callers vet values from the game; Store checks the key and every field
+-- again, first, with the injected canRead. The stored data (SavedVariables) is the
+-- addon's own and is never vetted.
+local Store = {}
+ns.Store = Store
+
+local Guard = ns.Guard
+
+Store.VERSION = 1
+Store.STEPS = {}
+Store.MAX_COMMENT = 1000
+
+local STATUSES = { positive = true, neutral = true, negative = true }
+local SOURCES = { codex = true, characternotes = true }
+local CLIENTS = { forever = true, retail = true }
+local DEFAULTS = { chatIcons = true, tooltipNotes = true, windows = {} }
+local huge = math.huge
+
+local function refuse() return false end
+
+-- Unbound (before Load, or after a failed one): canRead refuses every key, so Get, Save
+-- and Delete find and store nothing without looking at db.
+local db, now, canRead = nil, nil, refuse
+local subscribers = {}
+
+---------------------------------------------------------------------------
+-- Migration
+---------------------------------------------------------------------------
+local function text(v)
+  if type(v) == "string" and v ~= "" then return v end
+  return nil
+end
+
+local function finite(v)
+  return type(v) == "number" and v > -huge and v < huge
+end
+
+local function repair(key, note)
+  if not STATUSES[note.status] then note.status = "neutral" end
+  if type(note.comment) ~= "string" then note.comment = "" end
+  if not text(note.name) then note.name = key end
+  if not SOURCES[note.source] then note.source = "codex" end
+  if not finite(note.created) then note.created = 0 end
+  if not finite(note.updated) then note.updated = 0 end
+end
+
+function Store.Migrate(store, client)
+  if type(store) ~= "table" then store = {} end
+  -- Anything that is not a whole number from 0 up (a string, a fraction, NaN, an
+  -- infinity, a negative) is unversioned: the loop below counts from the stored version,
+  -- so a huge negative one would never end. A larger one than VERSION is a newer
+  -- addon's store, kept: no step runs for it.
+  local from = store.version
+  if type(from) ~= "number" or from % 1 ~= 0 or from < 0 then from = 0 end
+  for v = from + 1, Store.VERSION do
+    local step = Store.STEPS[v]
+    if step then step(store) end
+  end
+  store.version = math.max(from, Store.VERSION)
+
+  if type(store.notes) ~= "table" then store.notes = {} end
+  for key, note in pairs(store.notes) do
+    if type(key) == "string" and type(note) == "table" then repair(key, note) end
+  end
+
+  if type(store.settings) ~= "table" then store.settings = {} end
+  local settings = store.settings
+  for name, default in pairs(DEFAULTS) do
+    if type(settings[name]) ~= type(default) then
+      settings[name] = type(default) == "table" and {} or default
+    end
+  end
+
+  local mismatch
+  if CLIENTS[client] then
+    if store.client == nil then
+      store.client = client
+    elseif store.client ~= client then
+      mismatch = store.client
+    end
+  end
+  return store, mismatch
+end
+
+function Store.Load(store, opts)
+  if type(opts) ~= "table" or type(opts.now) ~= "function" or type(opts.canRead) ~= "function" then
+    return store
+  end
+  local migrated, mismatch = Store.Migrate(store, opts.client)
+  db, now, canRead = migrated, opts.now, opts.canRead
+  return migrated, mismatch
+end
+
+---------------------------------------------------------------------------
+-- Notes
+---------------------------------------------------------------------------
+-- s cut to at most n UTF-8 characters: each byte that is not a continuation byte
+-- (0x80-0xBF) starts one, so the cut is always before a starting byte. No character is
+-- longer than 4 bytes, so a longer s is first cut to 4n bytes: malformed text (a lead byte
+-- and a megabyte of continuation bytes) is bounded too, and valid text is cut as before.
+local function capped(s, n)
+  if #s > 4 * n then s = s:sub(1, 4 * n) end
+  local count = 0
+  for i = 1, #s do
+    local b = s:byte(i)
+    if b < 128 or b > 191 then
+      count = count + 1
+      if count > n then return s:sub(1, i - 1) end
+    end
+  end
+  return s
+end
+
+-- What each field accepts (a vetted value): the value to store, or nil.
+local FIELDS = {
+  name = text, class = text, race = text, guild = text,
+  status = function(v) if STATUSES[v] then return v end end,
+  comment = function(v) if type(v) == "string" then return capped(v, Store.MAX_COMMENT) end end,
+  level = function(v) if type(v) == "number" and v >= 1 and v % 1 == 0 then return v end end,
+}
+
+local function notify(kind, key)
+  local snapshot = {}
+  for i, cb in ipairs(subscribers) do snapshot[i] = cb end
+  for _, cb in ipairs(snapshot) do cb(kind, key) end
+end
+
+-- The stored note of a readable string key, or nil.
+local function noteOf(key)
+  if not canRead(key) or type(key) ~= "string" then return nil end
+  local note = db.notes[key]
+  if type(note) ~= "table" then return nil end
+  return note
+end
+
+function Store.Get(key)
+  return noteOf(key)
+end
+
+function Store.Save(key, fields)
+  if not canRead(key) or type(key) ~= "string" or key == "" then return false end
+  if type(fields) ~= "table" then fields = {} end
+  local t = now()
+  local note = db.notes[key]
+  if type(note) ~= "table" then
+    local source = fields.source
+    if not canRead(source) or not SOURCES[source] then source = "codex" end
+    note = { name = key, status = "neutral", comment = "", created = t, source = source }
+    db.notes[key] = note
+  end
+  for field, accept in pairs(FIELDS) do
+    local v = fields[field]
+    if canRead(v) then
+      local value = accept(v)
+      if value ~= nil then note[field] = value end
+    end
+  end
+  note.updated = t
+  notify("save", key)
+  return true
+end
+
+function Store.Delete(key)
+  if not noteOf(key) then return false end
+  db.notes[key] = nil
+  notify("delete", key)
+  return true
+end
+
+function Store.All()
+  local out = {}
+  if not db then return out end
+  for key, note in pairs(db.notes) do
+    if type(key) == "string" and type(note) == "table" then out[key] = note end
+  end
+  return out
+end
+
+function Store.Count()
+  local n = 0
+  for _ in pairs(Store.All()) do n = n + 1 end
+  return n
+end
+
+---------------------------------------------------------------------------
+-- Settings and change callbacks
+---------------------------------------------------------------------------
+function Store.Setting(name)
+  if not db or DEFAULTS[name] == nil then return nil end
+  return db.settings[name]
+end
+
+function Store.SetSetting(name, v)
+  if not db or DEFAULTS[name] == nil or type(v) ~= type(DEFAULTS[name]) then return false end
+  if db.settings[name] == v then return true end
+  db.settings[name] = v
+  notify("setting", name)
+  return true
+end
+
+function Store.OnChange(cb)
+  if type(cb) == "function" then subscribers[#subscribers + 1] = Guard.Safe(cb) end
+end

@@ -1,0 +1,163 @@
+-- DR-003 / DR-004 on the compiled bytecode (every function, run or not): Names, Format,
+-- Icons and Store read no global but Lua's own, Client is the one file that reads the
+-- client's project constants and name APIs, Init reads only what it wires, ChatDecor
+-- reads only ChatFrameUtil, Slash reads only SlashCmdList and print (no other file
+-- prints), the Chattynator adapter reads only C_AddOns, C_Timer, Chattynator and
+-- CreateFrame, Menu reads Menu and the unit APIs, Compat reads only C_AddOns, C_Timer and
+-- CreateFrame, the ElvUI and Prat adapters read only their addon's global, and
+-- SettingsPanel reads only CreateFrame, Settings and C_Timer, ListWindow only the frame,
+-- ScrollBox, tooltip, timer and settings globals it builds and acts with, Import reads
+-- only CharacterNotesDB, and the 10 translation files read no global at all.
+local addon = require("spec.helpers.addon")
+local rules = require("spec.helpers.static_rules")
+local shell = require("spec.helpers.shell")
+
+-- Init's wiring: the frame, the class tables and date for Format, the SavedVariables
+-- and the clock for Store (sorted by byte, as rules.globalReads sorts).
+local INIT_GLOBALS = { "CreateFrame", "LOCALIZED_CLASS_NAMES_MALE", "PlayerCodexDB", "RAID_CLASS_COLORS", "date", "time" }
+
+local CLIENT_GLOBALS = { "GetNormalizedRealmName", "RegionalUniqueNamesEnabled", "WOW_PROJECT_CAMELOT",
+  "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE" }
+
+-- The globals path reads that are not standard Lua, sorted.
+local function clientReads(path)
+  local out = {}
+  for _, name in ipairs(rules.globalReads(path)) do
+    if not addon.LUA_GLOBALS[name] then out[#out + 1] = name end
+  end
+  return out
+end
+
+describe("purity", function()
+  it("Names reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/Names.lua"))
+  end)
+
+  it("Format reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/Format.lua"))
+  end)
+
+  it("Icons reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/Icons.lua"))
+  end)
+
+  it("Store reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/Store.lua"))
+  end)
+
+  it("NoteTooltip reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/UI/NoteTooltip.lua"))
+  end)
+
+  it("the Chattynator adapter reads exactly C_AddOns, C_Timer, Chattynator and CreateFrame, besides Lua's own", function()
+    assert.same({ "C_AddOns", "C_Timer", "Chattynator", "CreateFrame" },
+      clientReads("PlayerCodex/Integrations/Compat/Chattynator.lua"))
+  end)
+
+  it("ChatHover reads exactly EventRegistry, GameTooltip and time, besides Lua's own", function()
+    assert.same({ "EventRegistry", "GameTooltip", "time" }, clientReads("PlayerCodex/Integrations/ChatHover.lua"))
+  end)
+
+  it("Tooltip reads exactly the post-call API and the two unit APIs, besides Lua's own", function()
+    assert.same({ "Enum", "TooltipDataProcessor", "UnitIsPlayer", "UnitName" },
+      clientReads("PlayerCodex/Integrations/Tooltip.lua"))
+  end)
+
+  it("Menu reads exactly Menu and the unit APIs, besides Lua's own", function()
+    assert.same({ "GetGuildInfo", "Menu", "UnitClass", "UnitIsPlayer", "UnitIsUnit", "UnitLevel", "UnitName", "UnitRace" },
+      clientReads("PlayerCodex/Integrations/Menu.lua"))
+  end)
+
+  it("Init reads exactly its wiring's globals, besides Lua's own", function()
+    assert.same(INIT_GLOBALS, clientReads("PlayerCodex/Core/Init.lua"))
+  end)
+
+  it("ChatDecor reads exactly ChatFrameUtil, besides Lua's own", function()
+    assert.same({ "ChatFrameUtil" }, clientReads("PlayerCodex/Integrations/ChatDecor.lua"))
+  end)
+
+  it("Compat reads exactly C_AddOns, C_Timer and CreateFrame, besides Lua's own", function()
+    assert.same({ "C_AddOns", "C_Timer", "CreateFrame" }, clientReads("PlayerCodex/Integrations/Compat/Compat.lua"))
+  end)
+
+  it("the ElvUI adapter reads exactly ElvUI, besides Lua's own", function()
+    assert.same({ "ElvUI" }, clientReads("PlayerCodex/Integrations/Compat/ElvUI.lua"))
+  end)
+
+  it("the Prat adapter reads exactly Prat, besides Lua's own", function()
+    assert.same({ "Prat" }, clientReads("PlayerCodex/Integrations/Compat/Prat.lua"))
+  end)
+
+  it("Client reads exactly the project constants and the name APIs, besides Lua's own", function()
+    assert.same(CLIENT_GLOBALS, clientReads("PlayerCodex/Core/Client.lua"))
+  end)
+
+  it("NoteWindow reads exactly the frame globals it builds with, besides Lua's own", function()
+    assert.same({ "CreateAnchor", "CreateFrame", "GameTooltip", "ScrollUtil", "UIParent", "UISpecialFrames", "time" },
+      clientReads("PlayerCodex/UI/NoteWindow.lua"))
+  end)
+
+  it("Import reads exactly CharacterNotesDB, besides Lua's own", function()
+    assert.same({ "CharacterNotesDB" }, clientReads("PlayerCodex/Core/Import.lua"))
+  end)
+
+  it("Dialogs reads exactly the StaticPopup globals, besides Lua's own", function()
+    assert.same({ "StaticPopupDialogs", "StaticPopup_Show" }, clientReads("PlayerCodex/UI/Dialogs.lua"))
+  end)
+
+  it("Slash reads exactly SlashCmdList and print, besides Lua's own", function()
+    assert.same({ "SlashCmdList", "print" }, clientReads("PlayerCodex/Integrations/Slash.lua"))
+  end)
+
+  -- NFR-006: only the slash handler prints, so no other file reaches the chat frames.
+  it("no addon file but Slash reads print or a chat frame", function()
+    local code, out = shell.run("find PlayerCodex -name '*.lua' | sort")
+    assert.equals(0, code)
+    local OUTPUT = { print = true, DEFAULT_CHAT_FRAME = true, SELECTED_CHAT_FRAME = true, ChatFrame1 = true,
+      UIErrorsFrame = true, RaidNotice_AddMessage = true, message = true }
+    local seen = {}
+    for path in out:gmatch("[^\n]+") do
+      for _, name in ipairs(rules.globalReads(path)) do
+        if OUTPUT[name] then seen[#seen + 1] = path .. " reads " .. name end
+      end
+    end
+    assert.same({ "PlayerCodex/Integrations/Slash.lua reads print" }, seen)
+  end)
+
+  it("SettingsPanel reads exactly CreateFrame, Settings and C_Timer, besides Lua's own", function()
+    assert.same({ "C_Timer", "CreateFrame", "Settings" }, clientReads("PlayerCodex/UI/SettingsPanel.lua"))
+  end)
+
+  it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()
+    assert.same({ "C_Timer", "CreateFrame", "CreateIndexRangeDataProvider", "CreateScrollBoxListLinearView",
+      "GameTooltip", "ScrollUtil", "Settings", "UIParent", "UISpecialFrames", "time" },
+      clientReads("PlayerCodex/UI/ListWindow.lua"))
+  end)
+
+  it("each translation file reads no global at all (only its ns argument)", function()
+    local K = require("spec.helpers.locale_check").K
+    local files = K.TRANSLATIONS(".")
+    assert.equals(10, #files)
+    for _, rel in ipairs(files) do assert.same({}, rules.globalReads("PlayerCodex/" .. rel), rel) end
+  end)
+
+  it("no other addon file reads them", function()
+    local code, out = shell.run("find PlayerCodex -name '*.lua' | sort")
+    assert.equals(0, code)
+    local forbidden, files = {}, {}
+    for _, name in ipairs(CLIENT_GLOBALS) do forbidden[name] = true end
+    for path in out:gmatch("[^\n]+") do
+      files[path] = true
+      if path ~= "PlayerCodex/Core/Client.lua" then
+        for _, name in ipairs(rules.globalReads(path)) do
+          assert.is_nil(forbidden[name] and name, path .. " reads " .. name)
+        end
+      end
+    end
+    assert.is_true(files["PlayerCodex/Core/Names.lua"])
+    assert.is_true(files["PlayerCodex/Core/Guard.lua"])
+    assert.is_true(files["PlayerCodex/Core/Client.lua"])
+    assert.is_true(files["PlayerCodex/Core/Store.lua"])
+    assert.is_true(files["PlayerCodex/Core/Init.lua"])
+  end)
+end)

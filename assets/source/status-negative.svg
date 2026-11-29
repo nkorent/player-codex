@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Player Codex status icon: negative, a danger sign (flat). Source for Media/Status-Negative.tga (authored vector, no external origin). -->
+  <path d="M32 6 L59 54 L5 54 Z" fill="#0d0d0d" fill-opacity="0.8" stroke="#0d0d0d" stroke-opacity="0.8" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M32 9.5 L56 51.5 L8 51.5 Z" fill="#dc3b2c" stroke="#dc3b2c" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="28.75" y="21" width="6.5" height="18" rx="3.25" fill="#ffffff"/>
+  <circle cx="32" cy="45.5" r="3.8" fill="#ffffff"/>
+</svg>

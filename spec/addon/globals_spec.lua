@@ -1,0 +1,325 @@
+-- Global hygiene at run time (NFR-003): the fake env logs every global write
+-- (spec/helpers/addon.lua), so a leak inside a function that runs is seen too. The
+-- static rule (spec/helpers/bcglobals.lua) covers the code that does not run here.
+local addon = require("spec.helpers.addon")
+local chat_addons = require("spec.helpers.chat_addons")
+local classes = require("spec.helpers.classes")
+local guard_ring = require("spec.helpers.guard_ring")
+local shell = require("spec.helpers.shell")
+local ui = require("spec.helpers.ui")
+
+local CORE = ui.filesBefore("Core/Init.lua")
+CORE[#CORE + 1] = "Core/Init.lua"
+-- What the whole TOC writes by the end of the login: Store's SavedVariables at
+-- ADDON_LOADED, Slash's command name at PLAYER_LOGIN.
+local LOGIN = { "PlayerCodexDB", "SLASH_PLAYERCODEX1" }
+
+describe("global hygiene", function()
+  it("creates no global but its own when every TOC file loads and the login events fire", function()
+    local _, env = ui.load()
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("writes no global but PlayerCodexDB while Init starts and Store saves, deletes and sets", function()
+    -- stamped retail on Forever: the client-mismatch note is recorded too. The core only:
+    -- Slash writes SLASH_PLAYERCODEX1 at login (its own case below).
+    local ns, env = ui.load({ files = CORE, db = { version = 1, client = "retail", notes = {} } })
+    local Store = ns.Store
+    Store.OnChange(function() end)
+    assert.is_true(Store.Save("thrall doomhammer", { status = "negative", comment = "x" }))
+    assert.is_true(Store.SetSetting("chatIcons", false))
+    assert.is_true(Store.Delete("thrall doomhammer"))
+    assert.is_true(ns.Init.Register("Late", function() end))
+    assert.is_table(ns.Guard.DebugReport())
+    assert.same({ "PlayerCodexDB" }, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("creates none while ChatDecor decorates sender names and system lines", function()
+    local ns, env = ui.load({ db = { version = 1, notes = { ["thrall doomhammer"] = { status = "positive" } } } })
+    local icon = ns.Icons.ChatString("positive")
+    assert.equals(icon .. "Thrall", env.ChatFrameUtil.ProcessSenderNameFilters("CHAT_MSG_SAY", "Thrall", "hi",
+      "Thrall-Doomhammer"))
+    local msg = "|Hplayer:Thrall-Doomhammer|h[Thrall]|h"
+    assert.equals("|Hplayer:Thrall-Doomhammer|h[" .. icon .. "Thrall]|h",
+      select(2, env.ChatFrameUtil.ProcessMessageEventFilters({}, "CHAT_MSG_SYSTEM", msg)))
+    assert.is_true(ns.Store.SetSetting("chatIcons", false))
+    assert.equals("Thrall", env.ChatFrameUtil.ProcessSenderNameFilters("CHAT_MSG_SAY", "Thrall", "hi",
+      "Thrall-Doomhammer"))
+    assert.same(LOGIN, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("creates none while the ElvUI and Prat adapters turn on and decorate", function()
+    local ns, env, fake = ui.load({ login = false,
+      db = { version = 1, notes = { ["thrall doomhammer"] = { status = "positive" } } } })
+    local elv = chat_addons.elvui(env, fake)
+    local prat = chat_addons.prat(env, fake)
+    fake.fire("ADDON_LOADED", "PlayerCodex", false)
+    fake.fire("PLAYER_LOGIN")
+    assert.same({ "ElvUI", "Prat" }, ns.Compat.Active())
+    local icon = ns.Icons.ChatString("positive")
+    assert.equals(icon, elv.CH:GetPluginIcon("Player-1-00000001", "Thrall-Doomhammer"))
+    assert.is_truthy(prat.line("CHAT_MSG_SAY", "hi", "Thrall-Doomhammer"):find(icon, 1, true))
+    assert.same(LOGIN, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("creates none while Guard runs a restriction cycle, fails once and builds its report", function()
+    local ns, env, fake = ui.load()
+    local T = env.Enum.AddOnRestrictionType
+    ns.Guard.Start()
+    ns.Guard.OnChange(function() end)
+    fake.changeRestriction(T.Chat, true)
+    fake.flush()
+    fake.changeRestriction(T.Chat, false)
+    fake.flush()
+    fake.fire("PLAYER_ENTERING_WORLD")
+    ns.Guard.Safe(function() error("boom", 0) end)()
+    guard_ring.acknowledge(ns.Guard.Errors()[1])
+    ns.Guard.Record("a note")
+    ns.Guard.DebugReport()
+    assert.same({}, addon.leaks(env))
+  end)
+
+  for _, client in ipairs({ "forever", "retail" }) do
+    it("creates none while Client and Names resolve names on " .. client, function()
+      local ns, env = ui.load({ client = client })
+      local Names = ns.Names
+      assert.is_true(Names.Init({ surnames = ns.Client.UsesSurnames(), playerRealm = ns.Client.PlayerRealm,
+        canRead = ns.Guard.CanRead }))
+      assert.is_string(Names.Key("Thrall"))
+      Names.FromParts("Thrall", "Doomhammer")
+      Names.FromLink("player:Thrall-Kazzak:1")
+      Names.FromChatSender("Thrall")
+      assert.is_string(Names.Display("Thrall"))
+      -- three inputs memoised above, so N510 crosses the 512 cap and clears the memo
+      for i = 1, 513 do Names.Key("N" .. i) end
+      assert.equals(4, Names.MemoCount())
+      assert.same({}, addon.leaks(env))
+    end)
+  end
+
+  it("creates none while Format and Icons run", function()
+    local ns, env = ui.load()
+    local Format, Icons = ns.Format, ns.Icons
+    assert.is_true(Format.Init({ canRead = ns.Guard.CanRead, classColors = classes.raidClassColors(),
+      classNames = classes.localizedNames(), date = env.date }))
+    local now = 1795953600
+    assert.equals("2 days ago", Format.RelativeDate(now - 2 * 86400, now))
+    assert.equals("1w ago", Format.CompactAge(now - 7 * 86400, now))
+    assert.equals("21 Nov", Format.Date(1795262400, now))
+    assert.equals("Level 60 Orc Warrior", Format.Details({ level = 60, race = "Orc", class = "WARRIOR" }))
+    assert.equals(1, (Format.ClassColor("ROGUE")))
+    assert.is_true(select(2, Format.Truncate("abcdef", 1, 3)))
+    for _, s in ipairs(Icons.STATUSES) do
+      assert.is_string(Icons.Texture(s, Icons.SIZES.row))
+      assert.is_string(Icons.ChatString(s))
+      assert.is_number(Icons.TextColor(s))
+      assert.is_number(Icons.FillColor(s))
+      assert.is_string(Icons.Path(s))
+    end
+    assert.same({}, addon.leaks(env))
+  end)
+
+  -- Every file before Init: Init's frame is the one frame that registers at load, by
+  -- design (spec/addon/init_spec.lua).
+  it("registers no event and starts no timer while the addon loads (Format and Icons add none)", function()
+    local ns, _, fake = ui.load({ files = ui.filesBefore("Core/Init.lua") })
+    assert.is_table(ns.Format)
+    assert.is_table(ns.Icons)
+    assert.is_nil(fake.find(function(w) return w.events and next(w.events) ~= nil end))
+    assert.same({}, fake.timerDelays)
+  end)
+
+  -- TASK-011: the chat hover, through the client's own dispatch (unnamed frames: a named
+  -- fake frame is a global write).
+  it("creates none while ChatHover shows and hides a note and a source registers", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {
+      ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive", comment = "ok" } } } })
+    local chat = fake.newFrame("Frame", nil, env.UIParent)
+    fake.hyperlinkEnter(chat, "player:Thrall-Doomhammer:1:SAY", "|Hx|h[x]|h")
+    assert.is_true(fake.tooltip.shown)
+    fake.hyperlinkLeave(chat)
+    assert.is_false(fake.tooltip.shown)
+    assert.is_true(ns.ChatHover.RegisterSource(function() end))
+    assert.same(LOGIN, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("creates only the note window's names while it builds, saves, deletes, moves and asks", function()
+    local ns, env, fake = ui.load()
+    local W = ns.NoteWindow
+    W.Open("thrall doomhammer", { name = "Thrall Doomhammer", class = "WARRIOR" })
+    local f = env.PlayerCodexNoteWindow
+    fake.type(f.Field:GetEditBox(), "x")
+    fake.click(f.Statuses[1])
+    fake.enter(f.Statuses[3])
+    fake.leave(f.Statuses[3])
+    fake.drag(f, 4, 4)
+    W.Open("jaina proudmoore", {})
+    fake.clickPopup(fake.shownPopups()[1], 1)
+    fake.type(f.Field:GetEditBox(), "y")
+    fake.click(f.SaveButton)
+    W.Open("jaina proudmoore", {})
+    fake.click(f.DeleteButton)
+    fake.clickPopup(fake.shownPopups()[1], 1)
+    W.Open("jaina proudmoore", {})
+    fake.escape()
+    assert.same({}, addon.leaks(env))
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexNoteWindow = true,
+      PlayerCodexNoteWindowCloseButton = true }, written)
+  end)
+
+  it("writes SLASH_PLAYERCODEX1 and nothing else while /charactercodex registers and runs", function()
+    local ns, env, fake = ui.load({ db = { version = 1, notes = {} } })
+    ns.Slash.SetListOpener(function() end)
+    for _, text in ipairs({ "/charactercodex", "/charactercodex debug", "/charactercodex Thrall",
+      "/charactercodex Thrall Doomhammer", "/charactercodex -" }) do
+      assert.is_true(fake.slashCommand(text))
+    end
+    local writes = {}
+    for _, name in ipairs(addon.writes(env)) do
+      if not name:match("^PlayerCodex") then writes[#writes + 1] = name end
+    end
+    assert.same({ "SLASH_PLAYERCODEX1" }, writes)
+    assert.same({}, addon.leaks(env))
+  end)
+
+  -- TASK-017: the Chattynator adapter waits for Chattynator, hooks it, shows and hides a
+  -- note through it (the fake's global is Chattynator's, assigned as the client does).
+  it("creates none while the Chattynator adapter waits, hooks and hovers", function()
+    local chattynator = require("spec.helpers.chattynator")
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {
+      ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive", comment = "ok" } } } })
+    local c = chattynator.install(fake, env)
+    c.load()
+    fake.flush()
+    assert.is_true(ns.CompatChattynator.Active())
+    c.hover("player:Thrall-Doomhammer:1:SAY")
+    assert.is_true(fake.tooltip.shown)
+    c.leave()
+    assert.same(LOGIN, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("creates none while the menu entry is added, drawn, hovered and clicked (only the window's names)", function()
+    local _, env, fake = ui.load({ db = { version = 1, client = "forever",
+      notes = { ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive" } } } })
+    fake.units.target = { guid = "Player-1-00000001", name = "Thrall", second = "Doomhammer", player = true,
+      class = { "Shaman", "SHAMAN", 7 }, race = { "Orc", "Orc", 2 }, level = 60, guild = { "Horde Elite", "Officer", 1 } }
+    local root = fake.openUnitPopup("TARGET", { unit = "target" })
+    local e = root.elements[#root.elements]
+    assert.equals("Edit Codex Note", e.text)
+    fake.renderMenu(e)
+    local hidden = fake.openMenu("MENU_UNIT_FRIEND", nil, { name = "Thrall" })
+    fake.hoverMenu(hidden.elements[#hidden.elements])
+    assert.is_true(fake.clickMenu(e))
+    assert.same({}, addon.leaks(env))
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexNoteWindow = true,
+      PlayerCodexNoteWindowCloseButton = true }, written)
+  end)
+
+  -- TASK-013: the list window through /charactercodex, every control and a PvP match.
+  it("creates only the list window's names while it builds, filters, deletes and moves", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {
+      ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive", comment = "Rend" },
+      ["jaina proudmoore"] = { name = "Jaina Proudmoore", status = "negative", comment = "x" } } } })
+    assert.is_true(fake.slashCommand("/charactercodex"))
+    local f = env.PlayerCodexListWindow
+    fake.type(f.Search, "rend")
+    fake.flush()
+    fake.click(f.Toggles[3])
+    fake.hover(f.Toggles[3])
+    fake.flush()
+    local row = f.ScrollBox:GetFrames()[1]
+    fake.hover(row)
+    fake.hover(row.Delete)
+    fake.click(row.Delete)
+    fake.clickPopup(fake.shownPopups()[1], 1)
+    fake.flush()
+    fake.drag(f, 4, 4)
+    ns.ListWindow.SetImportSource({ State = function() return true, "x" end, Start = function() end })
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    fake.flush()
+    fake.hover(f.Options)
+    fake.click(f.Options)
+    fake.escape()
+    assert.same({}, addon.leaks(env))
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexListWindow = true,
+      PlayerCodexListWindowCloseButton = true, PlayerCodexListWindowInset = true, PlayerCodexListWindowSearch = true,
+      PlayerCodexListWindowSearchSearchIcon = true, PlayerCodexListWindowSearchClearButton = true }, written)
+  end)
+
+  -- TASK-015: the core, Import and Dialogs (Slash's login write is its own case).
+  it("creates none while Import counts, previews, imports and reports", function()
+    local files = {}
+    for i, f in ipairs(CORE) do files[i] = f end
+    files[#files + 1] = "Core/Import.lua"
+    files[#files + 1] = "UI/Dialogs.lua"
+    local cn = { realm = { Kazzak = { notes = { Thrall = "x", Jaina = "y" }, ratings = { Thrall = 1 } } } }
+    local ns, env, fake = ui.load({ client = "retail", files = files, db = { version = 1, client = "retail", notes = {} },
+      globals = { CharacterNotesDB = cn } })
+    assert.is_true((ns.Import.Source.State()))
+    ns.Import.Source.Start()
+    local shown = fake.shownPopups()
+    fake.clickPopup(shown[#shown], 1)
+    ns.Import.Source.Start()
+    assert.equals(2, ns.Store.Count())
+    assert.same({ "PlayerCodexDB" }, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+    local popups = {}
+    for which in pairs(fake.popupDialogs) do
+      if which:find("IMPORT") then popups[#popups + 1] = which end
+    end
+    table.sort(popups)
+    assert.same({ "PLAYERCODEX_IMPORT", "PLAYERCODEX_IMPORT_RESULT" }, popups)
+  end)
+
+  -- TASK-014: the settings panel through the Settings fake (Blizzard_SettingsPanel.lua).
+  it("creates only its named widgets while the settings panel registers, shows, toggles and refreshes", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {} } })
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    fake.click(env.PlayerCodexSettingsChatIcons)
+    fake.click(env.PlayerCodexSettingsTooltipNotes)
+    ns.SettingsPanel.SetImportSource({ State = function() return true, "x", "positive" end, Start = function() end })
+    ns.Store.Save("thrall doomhammer", {})
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    fake.flush()
+    fake.settings.close()
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexSettingsChatIcons = true, PlayerCodexSettingsChatIconsText = true,
+      PlayerCodexSettingsTooltipNotes = true, PlayerCodexSettingsTooltipNotesText = true,
+      PlayerCodexSettingsImport = true }, written)
+    assert.same({}, addon.leaks(env))
+  end)
+
+  describe("the leak check", function()
+    local root
+    before_each(function() root = shell.tmpdir() end)
+    after_each(function() shell.rm(root) end)
+
+    it("names a global set in an event handler, a rawset one and a named frame", function()
+      shell.write(root .. "/PlayerCodex/Core/A.lua", [[
+        PlayerCodexDB = PlayerCodexDB or {}
+        CreateFrame("Frame", "PlayerCodexOwnFrame")
+        local f = CreateFrame("Frame", "LeakyFrame")
+        f:RegisterEvent("PLAYER_LOGIN")
+        f:SetScript("OnEvent", function()
+          leaked = 1
+          rawset(_G, "Hidden", 2)
+        end)
+      ]])
+      local _, env = ui.load({ dir = root .. "/PlayerCodex", files = { "Core/A.lua" }, strict_safe = false })
+      assert.same({ "Hidden (rawset)", "LeakyFrame", "leaked" }, addon.leaks(env))
+    end)
+  end)
+end)

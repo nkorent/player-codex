@@ -1,0 +1,402 @@
+---
+name: Player Codex
+description: Personal player notes for WoW Forever, drawn in Forever's own stock interface with one added system of three flat status icons.
+colors:
+  gold: "#ffd100"
+  highlight-white: "#ffffff"
+  title-ink: "#f2ead8"
+  muted-warm: "#a39b8f"
+  preview-ink: "#c9c1b2"
+  placeholder-ink: "#8f887d"
+  source-ink: "#8f877b"
+  disabled-grey: "#7f7f7f"
+  window-ground: "#171717"
+  window-ground-deep: "#0f0f0f"
+  title-strip: "#26150b"
+  title-strip-deep: "#1f1108"
+  metal-outline: "#080808"
+  metal-bronze-dark: "#6e4c28"
+  metal-bronze: "#8a6c48"
+  metal-crest: "#a88c64"
+  metal-shade: "#3c2712"
+  metal-shade-deep: "#42290b"
+  title-rule-crest: "#c8aa78"
+  inset-well: "#0a0a0a"
+  inset-edge: "#3a2c1a"
+  tooltip-edge: "#a88a62"
+  tooltip-ground: "rgba(18,18,29,.91)"
+  copper: "#7a5232"
+  copper-mid: "#604028"
+  copper-outline: "#0e0a06"
+  popup-ground: "rgba(6,10,13,.93)"
+  popup-plate: "#1c1c1e"
+  panel-red: "#680202"
+  panel-red-deep: "#3e0202"
+  panel-rim: "#363337"
+  panel-outline: "#0b0e10"
+  close-red: "#74170b"
+  close-x: "#f0c602"
+  selected-plate: "rgba(255,209,0,.08)"
+  selected-outline: "rgba(255,209,0,.55)"
+  icon-outline: "rgba(13,13,13,.8)"
+  status-positive: "#3cb83a"
+  status-positive-text: "#6fe064"
+  status-neutral: "#eaab22"
+  status-neutral-glyph: "#2b1c00"
+  status-neutral-text: "#ffcf4a"
+  status-negative: "#dc3b2c"
+  status-negative-text: "#ff6e5c"
+  class-warrior: "#c69b6d"
+  class-paladin: "#f48cba"
+  class-hunter: "#aad372"
+  class-rogue: "#fff468"
+  class-priest: "#ffffff"
+  class-shaman: "#0070dd"
+  class-mage: "#3fc7eb"
+  class-warlock: "#8788ee"
+  class-druid: "#ff7c0a"
+typography:
+  header-name:
+    fontFamily: "Friz Quadrata (GameFontNormalLarge); board stand-in Marcellus"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.25
+  tooltip-title:
+    fontFamily: "Friz Quadrata (GameTooltipHeaderText); board stand-in Marcellus"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.25
+  title:
+    fontFamily: "Friz Quadrata (frame TitleText); board stand-in Marcellus"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.25
+    letterSpacing: "0.01em"
+  body:
+    fontFamily: "Friz Quadrata (GameFontNormal / GameFontHighlight); board stand-in Marcellus"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "14px"
+  label-small:
+    fontFamily: "Friz Quadrata (GameFontNormalSmall / GameFontHighlightSmall); board stand-in Marcellus"
+    fontSize: "11px"
+    fontWeight: 400
+    lineHeight: 1.25
+  meta:
+    fontFamily: "Friz Quadrata (GameFontDisableSmall); board stand-in Marcellus"
+    fontSize: "10px"
+    fontWeight: 400
+    lineHeight: 1.25
+  chat:
+    fontFamily: "Arial Narrow (ChatFontNormal)"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.28
+rounded:
+  frame: "0px"
+  tooltip: "2px"
+  button: "4px"
+  status-hit: "4px"
+spacing:
+  hairline: "1px"
+  title-rule: "4px"
+  status-gap: "6px"
+  frame-edge: "7px"
+  button-gap: "8px"
+  button-edge: "12px"
+  frame-gutter: "14px"
+  label-x: "16px"
+  titlebar: "20px"
+  button-height: "22px"
+  row-height: "38px"
+components:
+  button-panel:
+    backgroundColor: "{colors.panel-red}"
+    textColor: "{colors.gold}"
+    typography: "{typography.body}"
+    rounded: "{rounded.button}"
+    padding: "0 9px"
+    height: "22px"
+    width: "84px"
+  button-panel-disabled:
+    textColor: "{colors.disabled-grey}"
+  status-button:
+    textColor: "{colors.muted-warm}"
+    typography: "{typography.label-small}"
+    rounded: "{rounded.status-hit}"
+    padding: "6px 0 5px"
+    width: "88px"
+    size: "28px"
+  status-button-selected:
+    backgroundColor: "{colors.selected-plate}"
+  status-button-selected-negative:
+    backgroundColor: "{colors.selected-plate}"
+    textColor: "{colors.status-negative-text}"
+  note-field:
+    backgroundColor: "{colors.inset-well}"
+    textColor: "{colors.highlight-white}"
+    typography: "{typography.body}"
+    padding: "6px 8px"
+    height: "80px"
+  tooltip:
+    backgroundColor: "{colors.tooltip-ground}"
+    textColor: "{colors.highlight-white}"
+    rounded: "{rounded.tooltip}"
+    padding: "7px 10px 9px"
+    width: "268px"
+  menu-item:
+    backgroundColor: "{colors.tooltip-ground}"
+    textColor: "{colors.highlight-white}"
+    padding: "0 8px"
+    height: "18px"
+  list-row:
+    textColor: "{colors.preview-ink}"
+    padding: "0 12px 0 34px"
+    height: "38px"
+  note-window:
+    backgroundColor: "{colors.window-ground}"
+    rounded: "{rounded.frame}"
+    width: "340px"
+    height: "326px"
+  list-window:
+    backgroundColor: "{colors.window-ground}"
+    rounded: "{rounded.frame}"
+    width: "420px"
+    height: "466px"
+  popup:
+    backgroundColor: "{colors.popup-ground}"
+    rounded: "{rounded.frame}"
+    width: "340px"
+    height: "164px"
+---
+
+# Design System: Player Codex
+
+All sizes in this file are **UI units at UI scale 1.0**, the units the Lua build passes to `SetSize`, `SetPoint` and font objects. The reference board (`design/mockups/index.html`) draws them in CSS px and zooms the game area ×1.2.
+
+Nearly every colour, face and frame part here is Blizzard stock art, inherited from a template or font object. The frame, popup, button, close-button and tooltip values are **observed stock values**, sampled from stock Forever screenshots by `design/mockups/tools/make-board-art.py` and baked into the board-only textures in `design/mockups/img/`. Those textures are a reference for the board only. The addon gets this art from Blizzard templates and ships none of it. The only art Player Codex ships is the codex icon and the three status icon TGAs.
+
+**Clients.** Player Codex supports WoW Forever and Retail (modern mainline). Classic flavors are not supported. The board shows Forever's stock art. On Retail the same Blizzard templates draw Retail's own frame, button and tooltip art automatically. The addon never hard-codes Forever textures, so the observed stock values below describe Forever only. The status icons, layout, copy and localization rules apply identically on both clients.
+
+## Overview
+
+**Creative North Star: "A Page of Forever's Own Interface"**
+
+Player Codex should read as a frame Blizzard shipped. Its windows are stock Forever frames: the metal window frame (a thin bronze bar with chamfered corners), a dark-brown title strip over a bronze rule, a red close button with a yellow X, and a near-black ground. Popups use the copper frame with faceted diamond rivets. Buttons are matte dark red inside a grey metal rim, with gold text. Insets are near-black with a thin bronze edge. Labels are gold Friz over white body text, names are class-coloured, and the GameTooltip is a blue-violet charcoal inside a 2-unit bronze edge. Density is in-game density: 12-unit body text, 22-unit buttons, 38-unit rows. Everything sits close and stays legible over a busy 3D scene.
+
+The system adds one thing: three flat status icons. A green circle with a white check, an amber circle with a dark bar, and a red danger triangle with a white exclamation mark. Each is one solid fill, a thin dark outline and a glyph. The same art appears in the note window, before the name in chat, in both tooltips, on the right-click entry and on each list row. Shape carries the meaning and colour confirms it.
+
+Confirmed rejections: grey AceGUI panels, 2004-era dialog borders, a clickable "[note]" text link in chat (direction contract), and glossy, gradient, ringed or glowing status icons (owner direction).
+
+**Key Characteristics:**
+- Stock Blizzard templates provide every frame, button, field, tooltip and menu. Nothing is skinned by hand.
+- One codebase for Forever and Retail: each client's templates supply its own frame art, while the status icons, layout, copy and localization stay identical.
+- One added asset family: three flat 64×64 status icons, drawn at 12 to 28 units.
+- Gold labels, white body text, warm grey for secondary lines, class colour for player names.
+- Status shows where the player already looks (chat, tooltip, menu), not in popups.
+- Selection is Blizzard's checked-button plate, never a glow or a scale-up.
+- Order and copy follow Blizzard conventions: Save then Cancel on the right, Delete on the left, the menu entry appended after a divider.
+
+## Colors
+
+The palette is Forever's own: near-black grounds, bronze and copper metal, matte red buttons, a cool translucent tooltip, Blizzard's gold and white for text, plus three flat status hues that never stand alone.
+
+### Primary
+- **Blizzard Gold** (`gold`): `NORMAL_FONT_COLOR`. Field labels ("Standing", "Note"), menu headers, panel button text, settings checkbox labels and inline references to the "Codex Note" entry. It is the voice of the interface, not a highlight colour. At low alpha it also forms the selected plate (`selected-plate`, `selected-outline`) and the hover washes.
+
+### Secondary (status system)
+- **Status Green** (`status-positive`) with **Lifted Green** (`status-positive-text`): positive. White check.
+- **Status Amber** (`status-neutral`) with **Lifted Amber** (`status-neutral-text`): neutral, and the system's caution colour. Its bar glyph is dark (`status-neutral-glyph`), because white would not hold contrast on amber.
+- **Status Red** (`status-negative`) with **Lifted Red** (`status-negative-text`): negative. White exclamation mark.
+- **Icon Outline** (`icon-outline`): the shared thin dark outline around every icon, so it holds on any chat background.
+
+Icon geometry on a 64 grid (sources `assets/source/status-*.svg`):
+- Positive: outline circle r30, fill circle r26.5, check `M19 33 L28 42 L45 23`, stroke 8, round caps and joins.
+- Neutral: outline circle r30, fill circle r26.5, bar `M19.5 32 L44.5 32`, stroke 8, round caps.
+- Negative: triangle `M32 6 L59 54 L5 54 Z` as outline (stroke 9, round joins), fill triangle `M32 9.5 L56 51.5 L8 51.5 Z` (stroke 4.5 in the fill colour, round joins), exclamation stem 6.5×18 at (28.75, 21) with radius 3.25, and a dot r3.8 at (32, 45.5).
+
+### Tertiary (class colours)
+- `RAID_CLASS_COLORS` for player names in the note header, chat, tooltips and list rows (`class-warrior` … `class-druid`). The build reads them from the game API and never hard-codes them. The values match Forever's table and are recorded so the board and any later mockups agree with the game.
+
+### Neutral (observed stock values)
+- **Window Ground** (`window-ground` → `window-ground-deep`): the near-black body of `PortraitFrameTemplate` / `ButtonFrameTemplate`. The board adds a faint white bloom at the top left (3.5%).
+- **Metal Frame Bar** (`PortraitFrameTemplate` / `ButtonFrameTemplate` NineSlice): a 7-unit bar with chamfered corners (chamfer 5), whose profile runs from the outer edge inward as `metal-outline` (8,8,8) → `metal-bronze-dark` (110,76,40) → `metal-bronze` (138,108,72) → `metal-crest` (168,140,100) → `metal-shade` (60,39,18) → `metal-shade-deep` (66,41,11) → (1,1,1).
+- **Title Strip** (`title-strip` → `title-strip-deep`), 20 high, carrying **Title Ink** (`title-ink`), over a 4-unit bronze rule (`#a37b47` → `title-rule-crest` at 35% → `#4b2f10` at 70% → `#020202`).
+- **Inset Well** (`inset-well`) with **Inset Edge** (`inset-edge`): `InsetFrameTemplate`, for the note field, list rows, search boxes and the empty state.
+- **Tooltip** (`GameTooltip`): a dark outline, a 2-unit bronze edge (`tooltip-edge` on top, (156,120,76) on the sides), a dark gutter fading over 4 units from (2,2,3) to (15,15,25), then **Tooltip Ground** (`tooltip-ground`). The context menu uses the same edge and ground; that value is unverified, because no stock menu capture exists.
+- **Copper Popup Frame** (`StaticPopup`): a 6-unit square bar, from the outer edge inward `copper-outline` (14,10,6) → `copper` (122,82,50) → `copper-mid` (96,64,40) → (78,52,32) → (118,79,48) → (21,15,9), on **Popup Ground** (`popup-ground`). Each corner carries an 11-unit faceted diamond rivet: top-left (226,178,128), top-right (160,110,68), bottom-right (86,55,30), bottom-left (122,82,50), outlined in (16,10,5). The title plate is `popup-plate` inside the same copper bar, overlapping the top edge.
+- **Panel Red** (`UIPanelButtonTemplate`): a dark outline (`panel-outline`), a 3-unit grey metal rim (top (88,87,90) → (80,79,81) → (68,66,70); sides (62,59,63) → `panel-rim` → (44,41,45); bottom (56,55,56) → (40,36,38) → (26,19,20)), a 1-unit (16,0,0) inner line, then a matte red interior that runs about `panel-red-deep` → `panel-red` → `panel-red-deep` top to bottom, with fine grain.
+- **Close Button** (`UIPanelCloseButton`): a chamfered square (chamfer 4) with a (14,8,4) outline, a 2-unit bronze rim (lit top and left (150,120,80) → (110,78,44); shaded bottom and right (110,84,54) → (70,48,24)), a (40,12,6) inner line, a dark-red ground (`close-red` above, (80,17,10) below) and a yellow X (`close-x`) with a (47,20,4) shadow.
+- **Highlight White** (`highlight-white`): `HIGHLIGHT_FONT_COLOR`, for body text, note text, menu items and tooltip lines.
+- **Warm Muted** (`muted-warm`): secondary lines such as the level · race · class · guild line, unselected status labels, "Added 21 Nov · edited 3 days ago" and the note count.
+- **Preview Ink** (`preview-ink`): the one-line note preview in list rows.
+- **Placeholder Ink** (`placeholder-ink`) and **Source Ink** (`source-ink`): the empty field's prompt and the "Player Codex" source line in tooltips.
+- **Disabled Grey** (`disabled-grey`): `DISABLED_FONT_COLOR`, for the disabled menu entry, search prompts and disabled button text.
+
+Chat channel colours are the client's defaults (General/Trade `#ffc0c0`, Guild `#40ff40`, Whisper `#ff80ff`, Say `#ffffff`, System `#ffff00`). Player Codex never changes them.
+
+### Named Rules
+**The Shape-First Rule.** Status is a check in a circle, a bar in a circle, or an exclamation mark in a triangle. Colour only confirms it. No surface may show status as colour alone, as a plain dot, or with a glyph from outside these three.
+
+**The Flat Icon Rule.** Every status icon is one solid fill, a thin dark outline and a glyph. No gradient, gloss highlight, metal ring, bevel or glow, at any size or state.
+
+**The Two-Tone Status Rule.** Each status has an icon fill hue and a lifted hue for text. Status text on a dark ground always uses the lifted hue. The icon fill hue is never used for text.
+
+**The Amber Means Caution Rule.** Neutral amber also marks caution states: the counter near its limit and restriction pauses. No other warning colour exists.
+
+## Typography
+
+**Display / Body Font:** Friz Quadrata, through the game's font objects. The board uses Marcellus as a stand-in, with Palatino for digits. The build ships no font.
+**Chat Font:** Arial Narrow, through the client's `ChatFontNormal`. Player Codex never sets the chat font.
+
+**Character:** Friz is the game's own engraved, slightly flared humanist face. With the client's 1-unit black shadow it stays legible over any scene. It is the reason the windows read as Blizzard's.
+
+### Hierarchy
+- **Header Name** (16, class colour): the player's name at the top of the note window. Nearest object: `GameFontNormalLarge`, recoloured.
+- **Tooltip Title** (14): the first tooltip line, the player's name with their status icon. `GameTooltipHeaderText`.
+- **Title** (12, Title Ink, 0.01em): the frame title strip ("Codex Note", "Player Codex", "Options"). This is the template's own TitleText.
+- **Body** (12, line 14): note text, menu items and button labels. `GameFontHighlight` for white text and `GameFontNormal` for gold. The note field's 14-unit line gives exactly five visible lines in an 80-unit inset.
+- **Label Small** (11): status labels, the level · race · class · guild subline, the list preview and settings descriptions. `GameFontHighlightSmall` / `GameFontNormalSmall`.
+- **Meta** (10): the character counter, added/edited dates and row dates. `GameFontDisableSmall` or a small object recoloured to Warm Muted.
+- **Chat** (14, line 1.28): the client's chat lines. Status icons inside them use `|T…:0|t`, so they follow the chat font height (12 at 14 pt).
+
+The board also uses 13 for list row names and 17 for the settings canvas heading. In the build both come from the nearest stock object, not new sizes.
+
+### Named Rules
+**The Gold Label, White Body Rule.** Labels and headers are gold. What the player wrote, and anything they act on in a menu, is white. Secondary facts are Warm Muted. Player names are class colour.
+
+**The No Shipped Font Rule.** Every string uses a Blizzard font object. Never ship or `SetFont` a custom face. Marcellus exists only on the board.
+
+## Layout
+
+Frames are fixed-size and anchored, as in-game windows are. They are movable, remember their position and close on Esc. Nothing in the game reflows.
+
+- **Note window** 340×326. Portrait ring 64 at (−10, −10), overlapping the top-left corner. Close button 22 at (−6, −6) from the top right. Title strip 20. Header text starts at x62, y30. "Standing" label at (16, 76). Status row at (24, 93): three 88-wide hit areas, 6 apart, with 28-unit icons and labels beneath. "Note" label at (16, 154) with the counter right-aligned at 16 from the edge. Inset field from y171, 80 high, 14 from each side. Dates line at y260. Buttons 10 from the bottom, 12 from the edges, Save 8 left of Cancel.
+- **List window** 420×466. Search box 212×20 at (62, 31). Three 18-unit filter icons top right, 4 apart. Optional restriction strip, 20 high, at y60. Row inset from y86 to 38 above the bottom. Rows are 38 high with the icon 16 at (10, 6), name at x34, date right-aligned, preview at y21. The note count sits bottom left and Options bottom right.
+- **Empty list** 420×296, with the empty state centred in the inset (max width 280 for the copy).
+- **Settings canvas**: the Blizzard Options frame. Category tree 180 wide on the left, two columns 28 apart on the right, 12 between checkbox rows.
+- **Import confirmation**: a 340×164 StaticPopup with a 30-high title plate overlapping the top edge by 20 and the buttons centred, 10 apart, 14 from the bottom.
+- Rhythm: frame edge 7, frame gutter 14, label inset 16, button edge 12, status gap 6, button gap 8.
+
+### Named Rules
+**The Blizzard Order Rule.** Destructive actions sit on the left (Delete). Confirm and dismiss sit on the right as Save, then Cancel. Our menu entry goes after a divider at the very end, so Blizzard's own entries never move.
+
+## Elevation & Depth
+
+Depth comes from Blizzard's material, not from a shadow scale. Frames lift off the world through the metal bar's own light-to-dark profile and one soft drop. Insets sink with an inner shadow. Tooltips and menus float on their bronze edge and dark gutter. Text carries the client's 1-unit black shadow everywhere. Nothing glows.
+
+### Shadow Vocabulary
+- **Frame drop** (`box-shadow: 0 10px 28px rgba(0,0,0,.6)`): windows and the popup, under the metal or copper bar.
+- **Inset sink** (`box-shadow: inset 0 1px 5px rgba(0,0,0,.9)`): `InsetFrameTemplate` wells.
+- **Tooltip drop** (`box-shadow: 0 4px 14px rgba(0,0,0,.55)`): GameTooltip. Menus use `0 6px 16px rgba(0,0,0,.55)`.
+- **Text shadow** (1-unit black, both diagonals): the font object default.
+
+### Named Rules
+**The Stock Art Rule.** Every frame, border, button, field, tooltip and menu must be reproducible from Forever's stock templates and textures. The status icons and the codex icon are the only art Player Codex ships. The board's textures in `design/mockups/img/` are reference only and never ship.
+
+**The Checked-Plate Rule.** Selection is shown the way Blizzard shows a checked button: full colour on a faint gold plate with a 1-unit gold outline. Never a glow, a halo, a drop-shadow or a scale-up.
+
+## Shapes
+
+Square frames whose metal bar has chamfered corners (5). The copper popup is square-cornered, with faceted diamond rivets at the corners. The only circles are the portrait ring (64, overlapping the top-left corner), the positive and neutral icons, and the round scrollbar thumb. The negative icon is a round-jointed triangle. Buttons have rounded ends (4). Tooltips and menus round to 2. The status hit areas round to 4. The close button is a 22-unit chamfered square (chamfer 4).
+
+## Components
+
+### Buttons (`UIPanelButtonTemplate`)
+- **Shape:** rounded ends (4), 22 high, at least 84 wide (import 200 to 210, wider only when its text needs it), padding 9 each side. Delete follows the same 84 minimum.
+- **Default:** the matte Panel Red interior inside the grey metal rim and dark outline, gold label text.
+- **Hover / Active:** brighten (board ×1.28). Pressed darkens (×0.88) and the label drops 1 unit. In the build the template's own highlight and pushed states apply.
+- **Disabled:** desaturated and dimmed, with grey text. A disabled button always has a one-line reason beneath it ("Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import.").
+
+### Close Button (`UIPanelCloseButton`)
+- 22 units, overlapping the frame's top-right corner at (−6, −6). Hover brightens. On list rows a 16-unit copy is the reveal-on-hover delete.
+
+### Status Icon Button (signature)
+- **What:** a 28-unit status icon over its label ("Positive", "Neutral", "Negative") in an 88-wide hit area. Three of them form a radio group under the gold label "Standing".
+- **Idle:** greyed out (`SetDesaturated(true)`, `SetVertexColor(.55,.55,.55)`), label Warm Muted.
+- **Hover:** partly lifted (board: 40% grey, 0.85 brightness), label light warm grey (`#d8d0c2`). The build also shows a hover label tooltip.
+- **Selected:** full colour on the checked plate (`selected-plate` fill, 1-unit inset `selected-outline`, radius 4). The label takes the status's lifted hue. No glow and no scale. Exactly one icon is selected, and new notes default to Neutral.
+- **Sizes:** 64 source art. 28 in the note window, 22 in the empty state, 18 for list filters, 16 on list rows, 13 in tooltips and menus, 12 in chat (`|T…:0|t`).
+- **Assets:** `assets/source/status-{positive,neutral,negative}.svg`, shipped as 64×64 TGA: `Media/Status-Positive.tga`, `Media/Status-Neutral.tga`, `Media/Status-Negative.tga`.
+
+### Note Field (`ScrollingEditBoxTemplate` in `InsetFrameTemplate`)
+- **Style:** an Inset Well with its bronze edge. White Body text on a 14-unit line, five lines visible, then a `MinimalScrollBar` (8 wide, bronze thumb).
+- **Placeholder:** "What should you remember about them?" in Placeholder Ink, with the caret already in the field.
+- **Counter:** "104 / 1000" in Meta, Warm Muted. It turns Lifted Amber from 900 and typing stops at 1000. Enter adds a new line.
+
+### Tooltips (`GameTooltip`)
+- **Chat hover:** status icon and name in class colour (14). Then the status in its lifted hue with "edited 3 days ago" on the right, the level · race · class · guild line, a 7-unit gap, the note in white, and the source line (codex icon at 12, "Player Codex" in Source Ink). The tooltip is at most 268 wide and the note wraps to about 8 lines with "…".
+- **Unit tooltip:** Blizzard's lines unchanged, then a gap, then the status icon (13) and status in its lifted hue on the left with "Player Codex" in Source Ink on the right, then the note truncated to about 4 lines with "…" (shorter than the chat hover, because the unit tooltip already carries Blizzard's lines).
+
+### Context Menu Entry (`Menu.ModifyMenu`)
+- Appended after `CreateDivider()` as a single `CreateButton()`. The entry reads "Codex Note" when no note exists, or "Edit Codex Note" with the player's 13-unit status icon when one does.
+- During a match where the name is hidden it is **disabled, not hidden**, and its tooltip explains: "Not available during this match. The player's name is hidden by Blizzard until the match ends."
+- Item rows are 18 high, inset 8, with a gold-to-transparent hover wash. The menu frame shares the tooltip edge (unverified, see Colors).
+
+### List Window (`ButtonFrameTemplate`, `SearchBoxTemplate`, `ScrollBox`)
+- **Search:** an inset 20 high with a magnifier and the prompt "Search notes". It filters names and note text.
+- **Filters:** three status icon toggles. All are on by default.
+- **Rows:** status icon, class-coloured name, compact relative date ("3d ago", "1w ago", "today"), one-line preview in Preview Ink. Rows are sorted newest first. Hover adds a gold wash and reveals the 16-unit close-button delete, which asks for confirmation.
+- **Restriction strip:** amber-tinted, with a pause mark in Lifted Amber: "Chat icons paused: PvP match. Back when it ends." (the restriction's short name from `Format.RestrictionName`; "Paused while Blizzard restricts addons. Back when it ends." when no restriction is named) It shows only while a restriction is active.
+- **Footer:** "128 notes" on the left and Options on the right.
+
+### Empty State
+- The three status icons at 22, then "Your codex is empty" (14, white), then "Right-click any player, on their portrait or their name in chat, and choose **Codex Note**." (11.5, Warm Muted, "Codex Note" in gold).
+- When Character Notes is loaded, it adds an "Import from Character Notes" button and the line "42 notes found in Character Notes". Without Character Notes, both are absent.
+
+### Settings and Import (Settings canvas, `StaticPopup`)
+- Two gold-labelled checkboxes ("Show status icons in chat", "Show notes in player tooltips"), a status line ("Status Active", amber "Paused: PvP match" while restricted) with the note count ("128 notes") on the line under it, and an Import block.
+- The confirmation is the copper StaticPopup with its title plate. It reports before acting: "Found 42 notes in Character Notes." / "39 will be imported." in Lifted Green / "3 you already have will be skipped." in Warm Muted. Buttons: Import, Cancel.
+
+### Copy Conventions
+- The window title is "Codex Note" and the list title is "Player Codex". The menu entry is "Codex Note", or "Edit Codex Note" when a note exists.
+- The status group is labelled "Standing" and the states are "Positive", "Neutral", "Negative". The field label is "Note". The icons are "status icons" in all copy.
+- Dates are relative and lower-case: "edited 3 days ago", "Added 21 Nov · edited today". Rows use the compact form ("3d ago").
+- Copy explains Blizzard restrictions plainly and promises recovery ("Back when it ends."). It never blames the player.
+- **Fixed strings** (enUS source; all go through `L`):
+  - **Disabled menu entry, name hidden:** "Not available during this match. The player's name is hidden by Blizzard until the match ends."
+  - **Disabled menu entry, no surname (Forever):** "Full name unavailable here. Player Codex needs the full first and last name."
+  - **Delete confirmation:** "Delete your note on %s?". Buttons: Delete, Cancel.
+  - **Discard confirmation:** "Discard your unsaved changes to %s?". Buttons: Discard, Keep editing.
+  - **Row delete tooltip:** "Delete note".
+  - **No search results:** "No notes match your search." (Warm Muted, no Import button). When every status filter is off: "Turn on a status filter to see notes."
+  - **Import, not loaded:** "Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."
+  - **Import, restricted:** "Paused while Blizzard restricts addons. Back when it ends." (amber)
+  - **Import, nothing new:** "Nothing new to import. All %d notes are already in your codex." Button: Okay.
+  - **Import summary:** "Imported %d notes." plus "Skipped %d: already in your codex, duplicates or unreadable." Button: Okay.
+  - **Slash, no surname (Forever):** "Use the full name, for example /charactercodex Thrall Doomhammer."
+  - **Slash help:** "Commands:", then "/charactercodex <name>: open your note on that character", "/charactercodex debug: print the addon's state for a bug report", and "/charactercodex: open your codex" once the list exists.
+  - **Slash replies:** one-line replies start with "Player Codex:" in Blizzard Gold, the text after it in white.
+- Popups put the confirming action first (button1) and Cancel second, and close on Esc (`hideOnEscape`).
+- Strings are sentence case with no exclamation marks. English (`enUS`) is the source text; every string is localized (see Localization below).
+
+### Localization
+- The addon follows the game client's locale (`GetLocale()`, which is the language set in the Battle.net launcher). It ships all 11 WoW client locales: enUS, deDE, frFR, esES, esMX, ptBR, itIT, ruRU, koKR, zhCN, zhTW. A missing key falls back to enUS.
+- Text grows up to about 40% in German, French and Russian, and needs a taller line in koKR/zhCN/zhTW. Buttons size to their text (`FitToText`, min width 84). Status labels may wrap to two lines within their 88-unit hit area. Header and body lines truncate with an ellipsis, never overflow a frame.
+- A status label wraps to two lines of Label Small: its icon sits 4 from the top of the 56-unit hit area and the label 2 under it. In zhCN and zhTW (a 15-unit line) a label stays on one line, five glyphs at most.
+- The gold labels ("Standing", "Note"), the header, the details and the dates line stay on one line and are cut with "..." at the window's right gutter.
+- Tooltip notes are cut by columns: a CJK character counts as two, so a CJK line is as long on screen as a Latin one. The chat hover's name line wraps at 268 instead of widening the tooltip.
+- In Settings the status line wraps in the left column, with the note count under it; a toggle's label wraps to two lines; the import button widens past 210 for a long label.
+- The list's restriction strip wraps to two lines and grows; the empty list grows only when a long translation needs it.
+- Line heights are the font's own (`GetLineHeight`, Fonts.xml per alphabet), as Blizzard's own layouts count them; the long and CJK pseudo-locales carry the extra room instead of a taller line.
+- Fonts come from the game's font objects, which already switch to the right CJK/Cyrillic faces per locale. Never set a font file.
+- Blizzard's own strings (menu entries such as "Copy Character Name", class and race names) come from the client, already localized. Never re-translate them.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** build every frame from Blizzard templates (`PortraitFrameTemplate`, `ButtonFrameTemplate`, `UIPanelButtonTemplate`, `UIPanelCloseButton`, `InsetFrameTemplate`, `ScrollingEditBoxTemplate`, `SearchBoxTemplate`, `GameTooltip`, `StaticPopup`, the Settings canvas) so Forever's art arrives on its own.
+- **Do** use the same flat status icon art at every size and on every surface: window, chat, tooltips, menu, list.
+- **Do** show the selected status as full colour on the gold checked plate (`selected-plate` fill, 1-unit `selected-outline`), with idle icons desaturated at vertex 0.55.
+- **Do** write status text in the lifted hue (`status-*-text`), never the icon fill hue.
+- **Do** keep Blizzard order: Delete on the left, Save then Cancel on the right, the menu entry after a divider at the end.
+- **Do** disable rather than hide an entry Blizzard's restrictions block, and say why in one line.
+- **Do** use amber for every caution state (counter at 900, restriction pauses) and show the restriction strip only while a restriction is active.
+
+### Don't:
+- **Don't** use grey AceGUI panels, 2004-era dialog borders, or a "[note]" text link in chat.
+- **Don't** give a status icon a gradient, gloss, metal ring, bevel or glow, and don't mark selection with a glow or a scale-up.
+- **Don't** show status as colour alone or as a plain dot. It is always a check, a bar or an exclamation-mark triangle.
+- **Don't** ship, embed or `SetFont` a custom font. Marcellus is a board stand-in for Friz Quadrata.
+- **Don't** hand-skin a frame, button or tooltip that a stock template already draws, don't ship the board's reference textures, and don't hard-code Forever textures (Retail must get its own art from the same templates).
+- **Don't** add a second accent colour or a separate warning red. Gold, the three statuses and class colours are the whole palette beyond Forever's neutrals.

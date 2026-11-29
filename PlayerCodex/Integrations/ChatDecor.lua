@@ -1,0 +1,95 @@
+local _, ns = ...
+
+-- ChatDecor (DR-006): the status icon before a noted sender's name, inside the player
+-- link, on stock chat (CHAT-001/002/003). Registers through Init at PLAYER_LOGIN:
+-- nothing touches the game at file load.
+--   ChatDecor.Decorate(text, status)  Icons.ChatString(status) .. text; text as it is
+--                   when it is unreadable or not a string, when status is not a status,
+--                   or when text already holds Icons.MARKER (COMPAT-003: run twice, one
+--                   icon). No gates: callers check the lock and the setting. Also the Prat
+--                   adapter's prefix (TASK-016)
+--   ChatDecor.DecorateSender(nameText, sender)  nameText decorated with the status of
+--                   the note keyed by sender (the chat event's sender argument, never the
+--                   text: CHAT-011); nameText as it is while paused, when either value is
+--                   unreadable, or when nobody is noted under that key. One Store.Get
+--   ChatDecor.SenderIcon(sender)  Icons.ChatString of the note keyed by sender, or nil:
+--                   while paused, for an unreadable value or one that is no string, for a
+--                   GUID ("Player-<server>-<id>": ElvUI asks with the GUID first) and when
+--                   nobody is noted. Never "" (ElvUI stops asking at "", TASK-016). One
+--                   Store.Get, none for a GUID
+--   ChatDecor.RewriteSystem(msg)  msg with the icon at the start of the text of each
+--                   |Hplayer:<data>|h[<text>]|h link to a noted character (CHAT-002);
+--                   msg as it is while paused or when it is unreadable. One value.
+--                   Stateless: a second run adds nothing. One Store.Get per player link
+-- Paused: Guard.IsChatLocked() (asked first, before any argument is touched:
+-- SAFE-009, CHAT-008/009) or the chatIcons setting is not on (nil before the store
+-- loads counts as off).
+-- The filters (ChatFrameFilters.lua): the sender name filter is called as
+-- (event, decoratedName, text, sender, ...) and returns the name; the CHAT_MSG_SYSTEM
+-- message filter as (chatFrame, event, msg, ...) and returns discard, msg, .... Each is
+-- one Guard.Safe wrapper, built once, whose fallback returns the input unchanged.
+local ChatDecor = {}
+ns.ChatDecor = ChatDecor
+
+local Guard, Names, Store, Icons = ns.Guard, ns.Names, ns.Store, ns.Icons
+
+-- |Hplayer:<data>|h[<text>]|h: the opening up to "[", the link data and the text.
+local LINK = "(|H(player:[^|]*)|h%[)(.-)%]|h"
+
+local function paused()
+  return Guard.IsChatLocked() or Store.Setting("chatIcons") ~= true
+end
+
+-- The status of the note under key, or nil (one Store.Get).
+local function statusOf(key)
+  if key == nil then return nil end
+  local note = Store.Get(key)
+  if note == nil then return nil end
+  return note.status
+end
+
+function ChatDecor.Decorate(text, status)
+  if not Guard.CanRead(text) or type(text) ~= "string" then return text end
+  local icon = Icons.ChatString(status)
+  if icon == nil or text:find(Icons.MARKER, 1, true) then return text end
+  return icon .. text
+end
+
+function ChatDecor.DecorateSender(nameText, sender)
+  if paused() then return nameText end
+  if not Guard.CanRead(sender) or not Guard.CanRead(nameText) then return nameText end
+  return ChatDecor.Decorate(nameText, statusOf((Names.FromChatSender(sender))))
+end
+
+-- A player GUID: "Player-<server id>-<hex id>". It names no note.
+local GUID = "^Player%-%d+%-%x+$"
+
+function ChatDecor.SenderIcon(sender)
+  if paused() then return nil end
+  if not Guard.CanRead(sender) or type(sender) ~= "string" or sender:find(GUID) then return nil end
+  return Icons.ChatString(statusOf((Names.FromChatSender(sender))))
+end
+
+-- One link: the icon at the start of its text when its player is noted.
+local function relink(open, data, text)
+  return open .. ChatDecor.Decorate(text, statusOf((Names.FromLink(data)))) .. "]|h"
+end
+
+function ChatDecor.RewriteSystem(msg)
+  if paused() then return msg end
+  if not Guard.CanRead(msg) or type(msg) ~= "string" then return msg end
+  return (msg:gsub(LINK, relink))
+end
+
+local senderFilter = Guard.Safe(function(_, decoratedName, ...)
+  return ChatDecor.DecorateSender(decoratedName, (select(2, ...)))
+end, function(_, name) return name end)
+
+local systemFilter = Guard.Safe(function(_, _, msg, ...)
+  return false, ChatDecor.RewriteSystem(msg), ...
+end, function(_, _, msg, ...) return false, msg, ... end)
+
+ns.Init.Register("ChatDecor", function()
+  ChatFrameUtil.AddSenderNameFilter(senderFilter)
+  ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", systemFilter)
+end)
