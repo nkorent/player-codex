@@ -38,7 +38,15 @@ local function chars(s)
   return n
 end
 
-local FRESH = { chatIcons = true, tooltipNotes = true, windows = {} }
+-- The M6 defaults (TASK-025): Group Finder notes on, icon only, the default words.
+local M6 = { lfgNotes = true, markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
+  markerWords = { positive = "", neutral = "", negative = "" } }
+local function settings(t)
+  local out = deepcopy(M6)
+  for k, v in pairs(t) do out[k] = v end
+  return out
+end
+local FRESH = settings({ chatIcons = true, tooltipNotes = true, windows = {} })
 local INF = 1 / 0
 
 describe("Store", function()
@@ -53,7 +61,7 @@ describe("Store", function()
   end
 
   before_each(function()
-    ns, env = addon.load({ "Core/Util.lua", "Core/Guard.lua", "Core/Store.lua" })
+    ns, env = addon.load({ "Core/Util.lua", "Core/Guard.lua", "Core/Format.lua", "Core/Store.lua" })
     calls = secret.install(env)
     Store = ns.Store
     clock = 1000
@@ -82,7 +90,7 @@ describe("Store", function()
       assert.equals(1, db.version)
       assert.equals("forever", db.client)
       assert.same(fixture("v0").notes, db.notes)
-      assert.same({ chatIcons = false, tooltipNotes = true, windows = {} }, db.settings)
+      assert.same(settings({ chatIcons = false, tooltipNotes = true, windows = {} }), db.settings)
     end)
 
     it("leaves the complete version 1 fixture exactly as it is", function()
@@ -293,8 +301,8 @@ describe("Store", function()
       it("keeps false toggles, the windows' contents and unknown settings", function()
         local w = { NoteWindow = { "CENTER", 1, 2 } }
         local t = Store.Migrate({ settings = { chatIcons = false, tooltipNotes = false, windows = w, future = 7 } }, "forever")
-        assert.same({ chatIcons = false, tooltipNotes = false, windows = { NoteWindow = { "CENTER", 1, 2 } }, future = 7 },
-          t.settings)
+        assert.same(settings({ chatIcons = false, tooltipNotes = false, windows = { NoteWindow = { "CENTER", 1, 2 } },
+          future = 7 }), t.settings)
         assert.is_true(rawequal(w, t.settings.windows))
       end)
 
@@ -365,7 +373,7 @@ describe("Store", function()
     end)
 
     it("runs without Guard (pure)", function()
-      local pure = addon.load({ "Core/Store.lua" })
+      local pure = addon.load({ "Core/Util.lua", "Core/Format.lua", "Core/Store.lua" })
       assert.is_nil(pure.Guard)
       assert.same(freshStore("retail"), (pure.Store.Migrate(nil, "retail")))
     end)
@@ -805,6 +813,122 @@ describe("Store", function()
       load(fixture("newer"))
       assert.is_nil(Store.Setting("theme"))
       assert.is_nil(Store.Setting(nil))
+    end)
+  end)
+
+  -- ST: the marker settings (TASK-025; MARK-001..005, 009, 010, 014). Every refusal leaves the
+  -- store as it was and tells nobody.
+  describe("marker settings (MARK-001..014)", function()
+    local db, heard
+    before_each(function()
+      db = load(nil)
+      heard = {}
+      Store.OnChange(function(kind, name) heard[#heard + 1] = kind .. ":" .. name end)
+    end)
+
+    it("ST-show defaults: icon on, word off, the default words, Group Finder notes on", function()
+      assert.is_true(Store.Setting("markerShowIcon"))
+      assert.is_false(Store.Setting("markerShowWord"))
+      assert.equals("default", Store.Setting("markerWordSource"))
+      assert.same({ positive = "", neutral = "", negative = "" }, Store.Setting("markerWords"))
+      assert.is_true(Store.Setting("lfgNotes"))
+      assert.same({ "default", "custom" }, Store.WORD_SOURCES)
+    end)
+
+    it("ST-show refuses turning the icon off while the word is off, and the word off while the icon is off", function()
+      assert.is_false(Store.SetSetting("markerShowIcon", false))
+      assert.same(FRESH, db.settings)
+      assert.same({}, heard)
+      assert.is_true(Store.SetSetting("markerShowWord", true))
+      assert.is_true(Store.SetSetting("markerShowIcon", false))
+      assert.is_false(Store.SetSetting("markerShowWord", false))
+      assert.is_false(db.settings.markerShowIcon)
+      assert.is_true(db.settings.markerShowWord)
+      assert.same({ "setting:markerShowWord", "setting:markerShowIcon" }, heard)
+      assert.is_true(Store.SetSetting("markerShowIcon", true))
+      assert.is_true(Store.SetSetting("markerShowWord", false))
+      assert.is_true(Store.SetSetting("markerShowIcon", true)) -- unchanged: true, nobody told
+      assert.equals(4, #heard)
+    end)
+
+    it("ST-show takes only \"default\" or \"custom\" as the word source", function()
+      for _, v in ipairs({ "x", "Custom", "", "default " }) do
+        assert.is_false(Store.SetSetting("markerWordSource", v), v)
+      end
+      assert.is_false(Store.SetSetting("markerWordSource", 1))
+      assert.equals("default", db.settings.markerWordSource)
+      assert.is_true(Store.SetSetting("markerWordSource", "custom"))
+      assert.equals("custom", Store.Setting("markerWordSource"))
+      assert.same({ "setting:markerWordSource" }, heard)
+    end)
+
+    it("ST-words stores a new table of the three words, each cleaned; a missing or non-string word is \"\"", function()
+      local given = { negative = "  Ninja looter ok  ", positive = 7, extra = "x" }
+      assert.is_true(Store.SetSetting("markerWords", given))
+      assert.same({ positive = "", neutral = "", negative = "Ninja looter" }, db.settings.markerWords)
+      assert.is_false(rawequal(given, db.settings.markerWords))
+      assert.same({ negative = "  Ninja looter ok  ", positive = 7, extra = "x" }, given) -- the caller's table untouched
+      assert.is_true(Store.SetSetting("markerWords", { positive = ("界"):rep(13), neutral = "a\nb" }))
+      assert.same({ positive = ("界"):rep(12), neutral = "ab", negative = "" }, Store.Setting("markerWords"))
+      assert.is_false(Store.SetSetting("markerWords", "Ninja"))
+      assert.same({ "setting:markerWords", "setting:markerWords" }, heard)
+    end)
+
+    it("ST-words keeps identical words for two statuses (MARK-014)", function()
+      assert.is_true(Store.SetSetting("markerWords", { positive = "Same", neutral = "Same", negative = "Same" }))
+      assert.same({ positive = "Same", neutral = "Same", negative = "Same" }, Store.Setting("markerWords"))
+    end)
+
+    it("ST-words stores a secret word as \"\", vetted, with no error", function()
+      local s = secret.new("string")
+      assert.is_true(Store.SetSetting("markerWords", { positive = s, negative = "Bad" }))
+      assert.same({ positive = "", neutral = "", negative = "Bad" }, Store.Setting("markerWords"))
+      assert.is_true(calls.vetted(s))
+      assert.same({}, ns.Guard.Errors())
+    end)
+
+    it("ST-words survives a Migrate round trip and a reload", function()
+      Store.SetSetting("markerShowWord", true)
+      Store.SetSetting("markerWordSource", "custom")
+      Store.SetSetting("markerWords", { negative = "Ninja" })
+      local copy = deepcopy(db)
+      assert.same(copy, (Store.Migrate(deepcopy(db), "forever")))
+      load(copy)
+      assert.equals("Ninja", Store.Setting("markerWords").negative)
+      assert.equals("custom", Store.Setting("markerWordSource"))
+    end)
+
+    it("ST-migrate loads both choices off as icon on, an unknown source as default, malformed words cleaned", function()
+      local t = Store.Migrate({ settings = { markerShowIcon = false, markerShowWord = false, markerWordSource = 5,
+        markerWords = { positive = 7 } } }, "forever")
+      assert.is_true(t.settings.markerShowIcon)
+      assert.is_false(t.settings.markerShowWord)
+      assert.equals("default", t.settings.markerWordSource)
+      assert.same({ positive = "", neutral = "", negative = "" }, t.settings.markerWords)
+      assert.equals("default", Store.Migrate({ settings = { markerWordSource = "bogus" } }, "forever").settings.markerWordSource)
+      assert.equals("custom", Store.Migrate({ settings = { markerWordSource = "custom" } }, "forever").settings.markerWordSource)
+    end)
+
+    it("ST-migrate2 non-boolean choices take their default; long, control and non-table words are repaired", function()
+      local words = { positive = ("界"):rep(13), neutral = "a\nb\0c", negative = "  Ok  ", extra = 1 }
+      local t = Store.Migrate({ settings = { markerShowIcon = "yes", markerShowWord = 1, markerWords = words } }, "forever")
+      assert.is_true(t.settings.markerShowIcon)
+      assert.is_false(t.settings.markerShowWord)
+      assert.same({ positive = ("界"):rep(12), neutral = "abc", negative = "Ok", extra = 1 }, t.settings.markerWords)
+      assert.is_true(rawequal(words, t.settings.markerWords)) -- repaired in place, as the windows table is kept
+      assert.same({ positive = "", neutral = "", negative = "" },
+        Store.Migrate({ settings = { markerWords = "x" } }, "forever").settings.markerWords)
+      local word = Store.Migrate({ settings = { markerShowIcon = false, markerShowWord = true } }, "forever").settings
+      assert.is_false(word.markerShowIcon) -- word only is a valid choice: kept
+      assert.is_true(word.markerShowWord)
+    end)
+
+    it("ST-migrate keeps identical stored words and gives each store its own words table", function()
+      local t = Store.Migrate({ settings = { markerWords = { positive = "Same", neutral = "Same", negative = "Same" } } }, "forever")
+      assert.same({ positive = "Same", neutral = "Same", negative = "Same" }, t.settings.markerWords)
+      local a, b = Store.Migrate({}, "forever"), Store.Migrate({}, "forever")
+      a.settings.markerWords.positive = "x"
+      assert.equals("", b.settings.markerWords.positive)
     end)
   end)
 

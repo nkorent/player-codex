@@ -8,6 +8,7 @@
 local addon = require("spec.helpers.addon")
 local contained = require("spec.helpers.contained")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local function hex(h) return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 } end
@@ -152,6 +153,53 @@ describe("Tooltip", function()
       assert.same({ { " " }, statusLine("negative"), { "second", 1, 1, 1, wrap = true } }, hover())
       ns.Store.Delete("thrall doomhammer")
       unchanged()
+    end)
+  end)
+
+  -- TT-style (TASK-025; MARK-018, MARK-012/013, MARK-024): the status line's left in the chosen
+  -- style, in the lifted hue (DESIGN.md through spec/helpers/marker_style.lua).
+  describe("TT-style the marker style (MARK-018)", function()
+    local function left()
+      local line = hover()[2]
+      assert.equals("Player Codex", line.right)
+      assert.same(style.BYTES.negative, style.bytes(line[2], line[3], line[4]))
+      return line[1]
+    end
+    before_each(function() load({ db = db({ ["thrall doomhammer"] = note("negative", "x") }) }) end)
+
+    it("word only: Bad; both: the 13-unit icon, a space and Bad; icon only: the 0.1 line", function()
+      assert.equals(MEDIA .. "Negative:13|t Negative", left())
+      style.set(ns, false, true)
+      assert.equals("Bad", left())
+      style.set(ns, true, true)
+      assert.equals(MEDIA .. "Negative:13|t Bad", left())
+    end)
+
+    it("a 12-letter CJK word is cut with … to the 21 columns beside Player Codex", function()
+      style.set(ns, true, true)
+      style.custom(ns, { negative = ("\231\149\140"):rep(12) })
+      assert.equals(MEDIA .. "Negative:13|t " .. ("\231\149\140"):rep(10) .. "\226\128\166", left())
+    end)
+
+    it("word only: a 12-letter CJK word stays whole beside Player Codex (no icon columns kept)", function()
+      style.set(ns, false, true)
+      style.custom(ns, { negative = ("\231\149\140"):rep(12) })
+      assert.equals(("\231\149\140"):rep(12), left())
+    end)
+
+    it("a custom word shows escaped", function()
+      style.set(ns, true, true)
+      style.custom(ns, { negative = "|cffNinja" })
+      assert.equals(MEDIA .. "Negative:13|t ||cffNinja", left())
+    end)
+
+    it("TT-switch a change mid-session shows on the next tooltip", function()
+      assert.equals(MEDIA .. "Negative:13|t Negative", left())
+      style.set(ns, false, true)
+      style.custom(ns, { negative = "Ninja" })
+      assert.equals("Ninja", left())
+      ns.Store.SetSetting("markerWordSource", "default")
+      assert.equals("Bad", left())
     end)
   end)
 
@@ -328,7 +376,8 @@ describe("Tooltip", function()
         { "Format.Escape", function() return { ns.Format, "Escape" } end },
         { "Icons.Texture", function() return { ns.Icons, "Texture" } end },
         { "Icons.TextColor", function() return { ns.Icons, "TextColor" } end },
-        { "NoteTooltip.StatusLabel", function() return { ns.NoteTooltip, "StatusLabel" } end },
+        { "Marker.TooltipLabel", function() return { ns.Marker, "TooltipLabel" } end },
+        { "Marker.Word", function() return { ns.Marker, "Word" } end },
         { "NoteTooltip.Comment", function() return { ns.NoteTooltip, "Comment" } end },
         { "NoteTooltip.AddGap", function() return { ns.NoteTooltip, "AddGap" } end },
         { "UnitName", function() return { env, "UnitName" } end },

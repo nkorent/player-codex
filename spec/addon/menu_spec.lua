@@ -8,6 +8,7 @@
 -- Menu and the UI files only: no other integration registers anything.
 local contained = require("spec.helpers.contained")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local MEDIA = "Interface\\AddOns\\PlayerCodex\\Media\\Status-"
@@ -239,6 +240,62 @@ describe("MenuEntry", function()
             assert.equals("Edit Codex Note", frame.fontString:GetText())
           end)
         end
+
+        -- MN-style (TASK-025; MARK-021, MARK-013): the icon initializer while the icon shows, the
+        -- escaped rating word in its lifted hue after the text while the word shows.
+        local function colored(status, word)
+          return "|cff" .. style.HEX[status] .. word .. "|r"
+        end
+
+        it("MN-style word only: Edit Codex Note and the coloured word, no icon initializer", function()
+          style.set(ns, false, true)
+          local e = entry(fake.openUnitPopup("PARTY", { unit = "target" }))
+          assert.equals("Edit Codex Note " .. colored("negative", "Bad"), e.text)
+          assert.same({}, e.initializers)
+          local frame = fake.renderMenu(e)
+          assert.equals(1, select("#", frame:GetRegions()))
+          assert.equals("Edit Codex Note " .. colored("negative", "Bad"), frame.fontString:GetText())
+          e = entry(fake.openUnitPopup("PARTY", { unit = "party1" }))
+          assert.equals("Edit Codex Note " .. colored("positive", "Good"), e.text)
+        end)
+
+        it("MN-style both: the icon initializer and the word; icon only: the 0.1 entry", function()
+          style.set(ns, true, true)
+          local e = entry(fake.openUnitPopup("PARTY", { unit = "target" }))
+          assert.equals("Edit Codex Note " .. colored("negative", "Bad"), e.text)
+          assert.equals(1, #e.initializers)
+          local regions = { fake.renderMenu(e):GetRegions() }
+          assert.equals(MEDIA .. "Negative", regions[2]:GetTexture())
+          style.set(ns, true, false)
+          e = entry(fake.openUnitPopup("PARTY", { unit = "target" }))
+          assert.equals("Edit Codex Note", e.text)
+          assert.equals(1, #e.initializers)
+        end)
+
+        it("MN-style a custom word shows escaped and whole; an unnoted player reads Codex Note in every mode", function()
+          style.set(ns, false, true)
+          style.custom(ns, { negative = "|cffNinja" })
+          assert.equals("Edit Codex Note " .. colored("negative", "||cffNinja"),
+            entry(fake.openUnitPopup("PARTY", { unit = "target" })).text)
+          style.custom(ns, { negative = ("\231\149\140"):rep(12) })
+          assert.equals("Edit Codex Note " .. colored("negative", ("\231\149\140"):rep(12)),
+            entry(fake.openUnitPopup("PARTY", { unit = "target" })).text)
+          for _, mode in ipairs(style.MODES) do
+            style.set(ns, mode[2], mode[3])
+            local e = entry(fake.openUnitPopup("FOCUS", { unit = "focus" }))
+            assert.equals("Codex Note", e.text, mode[1])
+            assert.same({}, e.initializers, mode[1])
+          end
+        end)
+
+        it("MN-style the disabled entry carries no marker, and the word shows during a PvP match", function()
+          style.set(ns, false, true)
+          assert.equals("Codex Note", entry(fake.openMenu("MENU_UNIT_FRIEND", nil, { name = secret.new("string") })).text)
+          fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+          fake.flush()
+          assert.equals("Edit Codex Note " .. colored("negative", "Bad"),
+            entry(fake.openUnitPopup("PARTY", { unit = "target" })).text)
+        end)
 
         it("is disabled, with the hidden-name tooltip, for a secret name and no unit", function()
           local window = openWindow()

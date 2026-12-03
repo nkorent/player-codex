@@ -66,6 +66,7 @@ Locale.ENGLISH_PLURALS = {
   ["Skipped %d: already in your codex, duplicates or unreadable."] = {
     one = "Skipped %d: already in your codex, duplicates or unreadable.",
     other = "Skipped %d: already in your codex, duplicates or unreadable." },
+  ["and %d more"] = { one = "and %d more", other = "and %d more" },
 }
 
 local translations = {}

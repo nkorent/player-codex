@@ -5,7 +5,7 @@
 -- prints), the Chattynator adapter reads only C_AddOns, C_Timer, Chattynator and
 -- CreateFrame, Menu reads Menu and the unit APIs, Compat reads only C_AddOns, C_Timer and
 -- CreateFrame, the ElvUI and Prat adapters read only their addon's global, and
--- SettingsPanel reads only CreateFrame, Settings and C_Timer, ListWindow only the frame,
+-- SettingsPanel reads only CreateFrame, Settings, C_Timer, GameTooltip and IsShiftKeyDown, ListWindow only the frame,
 -- ScrollBox, tooltip, timer and settings globals it builds and acts with, Import reads
 -- only CharacterNotesDB, and the 10 translation files read no global at all.
 local addon = require("spec.helpers.addon")
@@ -39,6 +39,15 @@ describe("purity", function()
 
   it("Icons reads no global but Lua's own", function()
     assert.same({}, clientReads("PlayerCodex/Core/Icons.lua"))
+  end)
+
+  it("Marker reads no global but Lua's own (MK-pure)", function()
+    assert.same({}, clientReads("PlayerCodex/Core/Marker.lua"))
+  end)
+
+  it("MarkerSlot reads no global but Lua's own: only the regions it made on the parent it was handed", function()
+    assert.same({}, clientReads("PlayerCodex/UI/MarkerSlot.lua"))
+    assert.same({ "table" }, rules.globalReads("PlayerCodex/UI/MarkerSlot.lua"))
   end)
 
   it("Store reads no global but Lua's own", function()
@@ -78,6 +87,25 @@ describe("purity", function()
 
   it("Compat reads exactly C_AddOns, C_Timer and CreateFrame, besides Lua's own", function()
     assert.same({ "C_AddOns", "C_Timer", "CreateFrame" }, clientReads("PlayerCodex/Integrations/Compat/Compat.lua"))
+  end)
+
+  -- TASK-027: GroupFinder reads only C_LFGList (its helpers none); Forever its hook targets,
+  -- hooksecurefunc, and what its tooltip and its placement need.
+  it("GroupFinder reads exactly C_LFGList, besides Lua's own", function()
+    assert.same({ "C_LFGList" }, clientReads("PlayerCodex/Integrations/GroupFinder/GroupFinder.lua"))
+  end)
+
+  it("the Forever Group Finder reads exactly its hook targets, hooksecurefunc and its tooltip's globals", function()
+    assert.same({ "C_Timer", "CreateFrame", "LFGBrowseSearchEntryTooltip", "LFGBrowseSearchEntryTooltip_UpdateAndShow",
+      "LFGBrowseSearchEntry_Update", "UIParent", "hooksecurefunc" }, clientReads("PlayerCodex/Integrations/GroupFinder/Forever.lua"))
+  end)
+
+  -- TASK-028: Retail its hook targets, hooksecurefunc, C_LFGList (the applicant's name), GameTooltip
+  -- (the applicant's note block) and GetMouseFoci (an update under the cursor).
+  it("the Retail Group Finder reads exactly its hook targets, hooksecurefunc, C_LFGList, GameTooltip and GetMouseFoci", function()
+    assert.same({ "C_LFGList", "GameTooltip", "GetMouseFoci", "LFGListApplicationViewer_UpdateApplicantMember",
+      "LFGListSearchEntry_Update", "LFGListUtil_SetSearchEntryTooltip", "hooksecurefunc" },
+      clientReads("PlayerCodex/Integrations/GroupFinder/Retail.lua"))
   end)
 
   it("the ElvUI adapter reads exactly ElvUI, besides Lua's own", function()
@@ -124,8 +152,9 @@ describe("purity", function()
     assert.same({ "PlayerCodex/Integrations/Slash.lua reads print" }, seen)
   end)
 
-  it("SettingsPanel reads exactly CreateFrame, Settings and C_Timer, besides Lua's own", function()
-    assert.same({ "C_Timer", "CreateFrame", "Settings" }, clientReads("PlayerCodex/UI/SettingsPanel.lua"))
+  it("SettingsPanel reads exactly CreateFrame, Settings, C_Timer, GameTooltip and IsShiftKeyDown, besides Lua's own", function()
+    assert.same({ "C_Timer", "CreateFrame", "GameTooltip", "IsShiftKeyDown", "Settings" },
+      clientReads("PlayerCodex/UI/SettingsPanel.lua"))
   end)
 
   it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()

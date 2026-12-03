@@ -17,6 +17,9 @@ local ui = require("spec.helpers.ui")
 local facts = dofile("spec/fixtures/blizzard/facts.lua")
 
 local function fixture(name) return dofile("spec/fixtures/store/" .. name .. ".lua") end
+-- A fresh store's settings (Store DEFAULTS, M6 keys included).
+local FRESH_SETTINGS = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true, markerShowIcon = true,
+  markerShowWord = false, markerWordSource = "default", markerWords = { positive = "", neutral = "", negative = "" } }
 local ADDON = "PlayerCodex"
 local CORE = ui.filesBefore("Core/Init.lua")
 CORE[#CORE + 1] = "Core/Init.lua"
@@ -198,7 +201,7 @@ describe("Init", function()
       boot()
       assert.is_nil(env.PlayerCodexDB)
       addonLoaded()
-      assert.same({ version = 1, client = "forever", notes = {}, settings = { chatIcons = true, tooltipNotes = true, windows = {} } },
+      assert.same({ version = 1, client = "forever", notes = {}, settings = FRESH_SETTINGS },
         env.PlayerCodexDB)
       assert.same({ "PlayerCodexDB" }, addon.writes(env))
       assert.is_true(ns.Store.Save("k", {}))
@@ -210,7 +213,7 @@ describe("Init", function()
         boot({ db = case[2] })
         assert.equals(case[2], env.PlayerCodexDB)
         addonLoaded()
-        assert.same({ version = 1, client = "forever", notes = {}, settings = { chatIcons = true, tooltipNotes = true, windows = {} } },
+        assert.same({ version = 1, client = "forever", notes = {}, settings = FRESH_SETTINGS },
           env.PlayerCodexDB)
         assert.is_true(ns.Store.Save("k", {}))
         assert.equals("k", env.PlayerCodexDB.notes.k.name)

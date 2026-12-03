@@ -2,7 +2,7 @@
 
 What no automated test can prove. Install the Player Codex beta from CurseForge, then work through **Must-check** first and **Nice-to-check** when you have the setup at hand.
 
-- **Must-check items block the beta.** Any failure there is fixed in a 0.1.x beta before the release.
+- **Must-check items block the beta.** Any failure there is fixed in a 0.2.x beta.
 - **Nice-to-check items** are worth a look; a failure there becomes a follow-up, not a blocker.
 - Quotes: text in straight double quotes is what the addon shows, and `tools/check-docs.lua` and its spec check it against the addon's strings; text from Blizzard, what you type, counters and other languages sit in curly quotes (“like this”).
 - Each item has an id to quote in a report (`BG-01`) and the clients it applies to: **[Forever]**, **[Retail]** or **[Both]** (run it on each client).
@@ -10,10 +10,11 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 
 ## Before you start
 
-1. Install the beta: in the CurseForge app pick the beta file, or unpack `PlayerCodex-0.1.0.zip` into `Interface/AddOns/` of `_forever_` and of `_retail_`.
+1. Install the beta: in the CurseForge app pick the beta file, or unpack `PlayerCodex-0.2.0.zip` into `Interface/AddOns/` of `_forever_` and of `_retail_`.
 2. In game, type `/console scriptErrors 1` (Lua errors show in a window) and `/console taintLog 1` (the client writes `Logs/taint.log` in its folder, flushed on `/reload` or logout). Turn the log off at the end with `/console taintLog 0`.
 3. Note three players you will meet again, one with each standing: positive, neutral and negative.
-4. Report a failure with: the id, the client, what you did, what you saw, a screenshot for anything visual, and the output of `/charactercodex debug`.
+4. For the Group Finder items, note a few players you see listed there with `/charactercodex <their name>`: a leader, a solo player and a member of someone's group.
+5. Report a failure with: the id, the client, what you did, what you saw, a screenshot for anything visual, and the output of `/charactercodex debug`.
 
 ## Must-check: test these first on the CurseForge beta
 
@@ -27,7 +28,7 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 - [ ] **BG-06** [Forever] During the match nothing in chat changes: no status icons, hovering a name shows no Player Codex tooltip, and unit tooltips show no note lines. No error.
 - [ ] **BG-07** [Forever] After you leave, new chat lines from noted players get their icon again, hover shows the note and unit tooltips show it, all without `/reload`.
 - [ ] **BG-08** [Forever] `/reload` inside a match, then finish it and leave: icons, hover and tooltip notes come back.
-- [ ] **BG-09** [Forever] During the match, `/charactercodex` opens your codex with the amber strip "Chat icons paused: PvP match. Back when it ends."; search, the standing filters, opening a note and deleting one all work, and Options is disabled with its tooltip. `/charactercodex <teammate's full name>` opens their note. After the match the strip goes away and Options works.
+- [ ] **BG-09** [Forever] During the match, `/charactercodex` opens your codex with the amber strip "Chat ratings paused: PvP match. Back when it ends."; search, the standing filters, opening a note and deleting one all work, and Options is disabled with its tooltip. `/charactercodex <teammate's full name>` opens their note. After the match the strip goes away and Options works.
 - [ ] **BG-10** [Forever] On the scoreboard, during and after the match, right-click a player far away from you: write down whether **Codex Note** appears.
 - [ ] **BG-11** [Forever] After the run, `/reload` and open `Logs/taint.log`: no line names PlayerCodex. No “Interface action blocked” message appeared in chat during the run.
 
@@ -58,12 +59,12 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 
 ### Debug report and safety net
 
-- [ ] **DB-01** [Both] Outside instances, `/charactercodex debug` prints the client line with its build and interface number, "Secret restrictions", a Restrictions line with every restriction `off`, "Chat locked (cached): no", "Adapters: none" (Blizzard chat), "Recent errors: none". After a long session it still reads "Recent errors: none".
+- [ ] **DB-01** [Both] Outside instances, `/charactercodex debug` prints the client line with its build and interface number, "Secret restrictions", a Restrictions line with every restriction `off`, "Chat locked (cached): no", "Adapters: none" (Blizzard chat; it lists `GroupFinder` on Forever once the Group Finder has been opened, and `GroupFinder Retail` on Retail), "Recent errors: none". After a long session it still reads "Recent errors: none".
 - [ ] **DB-02** [Both] A forced failure is caught. Outside instances, paste `/run local s=PlayerCodexDB.settings PlayerCodexDB.settings=setmetatable({},{__index=function() error("Player Codex checklist probe") end}) C_Timer.After(10,function() PlayerCodexDB.settings=s end)`, then within 10 seconds `/say` one line and do nothing else. The line shows as usual and no Lua error window appears. After the 10 seconds `/charactercodex debug` lists the probe's message with a file and line under "Recent errors"; `/reload` clears it. (At worst the probe resets the two settings and the window position, never your notes.)
 
 ### Retail smoke test and stock art
 
-- [ ] **RT-01** [Both] The AddOns list shows Player Codex 0.1.0 with its icon, not out of date. On Retail, `/charactercodex debug` shows the 12.x client line.
+- [ ] **RT-01** [Both] The AddOns list shows Player Codex 0.2.0 with its icon, not out of date. On Retail, `/charactercodex debug` shows the 12.x client line.
 - [ ] **RT-02** [Both] The note window, the codex list, the settings page and the popups use the client's own art: Forever's bronze frames on Forever, Retail's frames on Retail, with stock buttons, close button and tooltips.
 - [ ] **RT-03** [Retail] `/charactercodex <name>` opens the note of a player on your realm, `/charactercodex <name>-<OtherRealm>` another player's.
 - [ ] **RT-04** [Retail] A battleground or arena on Retail, with `/console scriptErrors 1` and `/console taintLog 1`: no Lua error (BG-01), the note window from a teammate's portrait (BG-02), the debug report in the match (BG-05), chat untouched during it and decorated again after it (BG-06, BG-07), and no PlayerCodex line in `taint.log` (BG-11).
@@ -77,7 +78,52 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 
 ### Text measurements
 
-- [ ] **LO-04** [Both] The layout tests measure text with a model; check it against the client once. Paste `/run for _,t in ipairs({{"GameFontNormal","Delete"},{"GameFontHighlightSmall","Positive"}}) do local f=UIParent:CreateFontString(nil,"ARTWORK",t[1]) f:SetText(t[2]) print(t[1],f:GetStringWidth(),f:GetStringHeight(),f:GetLineHeight()) end` and write down the six numbers. The model says 39.6, 12, 12 and 44, 10, 10. Then `/run local f=UIParent:CreateFontString(nil,"ARTWORK","GameFontNormal") f:SetWidth(50) f:SetText("Delete Delete") print(f:GetStringHeight(),f:GetLineHeight())`: the model says 24 and 12 (two lines). A width more than 10% off, or a two-line height that is not twice the line height, means the model needs a tune (a 0.1.x follow-up for the layout tests).
+- [ ] **LO-04** [Both] The layout tests measure text with a model; check it against the client once. Paste `/run for _,t in ipairs({{"GameFontNormal","Delete"},{"GameFontHighlightSmall","Positive"}}) do local f=UIParent:CreateFontString(nil,"ARTWORK",t[1]) f:SetText(t[2]) print(t[1],f:GetStringWidth(),f:GetStringHeight(),f:GetLineHeight()) end` and write down the six numbers. The model says 39.6, 12, 12 and 44, 10, 10. Then `/run local f=UIParent:CreateFontString(nil,"ARTWORK","GameFontNormal") f:SetWidth(50) f:SetText("Delete Delete") print(f:GetStringHeight(),f:GetLineHeight())`: the model says 24 and 12 (two lines). A width more than 10% off, or a two-line height that is not twice the line height, means the model needs a tune (a 0.2.x follow-up for the layout tests).
+- [ ] **LO-17** [Both] A comment without spaces. The client may draw a long unbroken word on one line, which would make a tooltip wider than 268. Give one noted player the comment `ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ` (the letters A to J ten times: paste it) and another a comment of ordinary words. Paste `/run C_Timer.After(5,function() print(GameTooltip:GetWidth(),GameTooltipTextLeft1:CanNonSpaceWrap()) end)`, then within 5 seconds hover the first player's name in chat; repeat for the second player, then for both players' unit tooltips. On Retail repeat on a search result or an applicant of theirs; on Forever compare their listing's Player Codex tooltip with Blizzard's beside it. The same width for both players means the long word wraps. A larger width, or text past the tooltip's edge, means it does not: report the numbers with a screenshot (a 0.2.x fix).
+
+### How ratings look
+
+- [ ] **MK-01** [Both] Every surface in each look. In Settings, with "Good / Neutral / Bad": icon only (the default), then both ("Show word" on), then word only ("Show icon" off). Each time, your three noted players in say, whisper, guild and a `/who` result, the chat hover, the unit tooltip, the codex list's rows and its filters' tooltips, the note window's standing labels, the right-click entry and the Group Finder (LF-02, PG-01) show the icon, the word or both: one marker per name, the words in green, amber and red. The note window's standing buttons and the list's filters keep their icons in every look.
+- [ ] **MK-02** [Both] The same three looks with "My own words" and a word in each box (for example “Ninja” for negative): every surface of MK-01 shows your words. An emptied box shows its default word again, and so do the surfaces.
+- [ ] **MK-03** [Both] Chat addons, in each look and with your own words. ElvUI (chat module on) shows the marker before the name's brackets, word only as “Bad [Thrallica]:”. Prat and Chattynator show exactly one marker inside the name link. Hovering a noted name in each of the three shows the note with the rating word.
+- [ ] **MK-04** [Both] Glass, in each look: one marker in the name. Hovering a name in Glass shows no note, as in the previous beta (Glass gives addons no hover).
+- [ ] **MK-05** [Both] Word only: the rating word in chat has exactly the colour of an ordinary colour code. Player Codex marks its words with the alpha byte `fe` instead of `ff` (OQ-011): `/run print("|cffff6e5cBad|r |cfeff6e5cBad|r")` must print two identical red words. The decorated name still whispers on left-click and opens the menu on right-click.
+- [ ] **MK-06** [Both] Own words that look like codes: `|cffNinja`, `|Hx|h`, a single `|` and 12 CJK letters (“忍者忍者忍者忍者忍者忍者”) show as typed, never as a colour, link or icon, in chat, the chat hover, the unit tooltip, the list, the right-click entry and the Group Finder. A word of only spaces shows the default word. After you close Options and open it again, the word box itself still shows `|cffNinja` as typed (write down if it shows a colour instead).
+- [ ] **MK-07** [Both] The 12 CJK letters as the negative word, both shown: the chat hover's rating line and the unit tooltip's status line cut the word with “…”, and neither tooltip is wider than with “Bad”. Paste `/run C_Timer.After(5,function() print(GameTooltip:GetWidth()) end)`, then hover within 5 seconds, once with each word, and write down the widths.
+- [ ] **MK-08** [Both] On a German or Russian client, with "Show word" on and "Good / Neutral / Bad": chat, the chat hover, the unit tooltip, the list, the right-click entry and the Group Finder show the client's words (German “Gut”, “Neutral”, “Schlecht”; Russian “Хорошо”, “Нейтрально”, “Плохо”), each inside its line and its frame.
+- [ ] **MK-09** [Both] With the codex list and a note window open, switch the look and edit a word: both windows relabel at once. Chat lines printed before keep the marker they were printed with; new lines show the new one.
+
+### Settings column
+
+- [ ] **ST-09** [Both] A disabled control still explains itself. With "Show word" off, hover "Show icon" (disabled, checked): the tooltip reads "At least one of icon or word stays on."; hover the two radios and a word box: "Turn on Show word to choose the words.". Turn "Show word" on with "Good / Neutral / Bad" chosen and hover a word box: "Choose My own words to type your own.". The disabled word box shows its tooltip too (the client may skip a disabled box's hover: write down if it does) and a click in it takes no focus and no caret; the tooltip goes when the cursor leaves.
+- [ ] **ST-10** [Both] Escape over the settings. In a focused word box one Esc only leaves the box (the Options window stays open); with no box focused, Esc closes Options. With a Player Codex popup up (an import preview, "Nothing new" or the summary), the first Esc closes the popup only. Write down where Esc ranks among the game's own Esc handlers if anything else closes first.
+- [ ] **ST-11** [Both] The canvas is the size the column assumes. `/run local c=PlayerCodexSettingsScroll:GetParent() print(c:GetWidth(),c:GetHeight())` prints 665 and 601; write down any other numbers. The column's right edge, the divider and the scroll bar sit inside the canvas, with no sideways scroll, with the Options window at its default size and at the smallest one.
+- [ ] **ST-12** [Both] The scroll bar shows only when the column is taller than the canvas (a long language, or the import block with a long reason), the mouse wheel over any part of the column scrolls it, and the bar hides again when the column fits. In English with the import block hidden there is no bar.
+- [ ] **ST-13** [Both] Tab in a word box moves to the next box (Good, Neutral, Bad, then Good again), Shift+Tab back; Enter leaves the box and Options stays open. Typing keeps inner spaces: with "My own words" and "Show word" on, type `Ninja looter` in the negative box. The space stays in the box after Tab and after closing and reopening Options. The chat line, the chat hover and the unit tooltip show `Ninja looter` with the space. Clicking a label ("Show icon", "My own words", a toggle's text) toggles its control. Typing a 13th letter is refused, and an emptied box shows its default word in grey again.
+- [ ] **ST-14** [Both] At the smallest and at the largest UI scale (OQ-012): the page scrolls only when its column is taller than the canvas, the mouse wheel scrolls it, and no label, box, preview or import line crosses the canvas's right edge or runs under the scroll bar.
+- [ ] **ST-15** [Both] On a German or Russian client: LO-10 blocks this beta too. The "Good / Neutral / Bad" radio's preview shows the client's three words beside it, inside the column.
+
+### Group Finder on Forever
+
+- [ ] **LF-01** [Forever] The first open of a session: `/reload`, then open the Group Finder's browse list. Noted players' listings show their markers at once, without another `/reload`, and `/charactercodex debug` now lists `GroupFinder` on the Adapters line.
+- [ ] **LF-02** [Forever] Browse rows, in each look of MK-01 and with your own words: a noted solo player (the marker where the name starts), a noted leader (the marker right after the crown), a group where only a member is noted (“+” and that member's marker), a noted leader with noted members (the leader's marker, then “+” and the most severe member's), several noted players. The name moves right once and never runs into the role counts. The line under the name stays exactly where it is on a row without a marker.
+- [ ] **LF-03** [Forever] A raid listing of more than 10 members with a noted member after the tenth: the row shows “+” and that member's marker, and the Player Codex tooltip names that member, though Blizzard's tooltip lists only ten.
+- [ ] **LF-04** [Forever] The Player Codex tooltip, at the smallest and at the largest UI scale. It opens with the codex icon and "Player Codex", then each noted player with "leader" after the leader's name, the rating and the comment, at most two lines of it. It sits under Blizzard's group tooltip at the same left edge; with the list near the bottom of the screen, to its right; near the right edge, to its left; it covers Blizzard's only when none of the three fits. It hides when you leave the row and follows a refresh. Write down if, on a first hover, it shows for a moment in another spot before it moves (it is placed one frame after Blizzard's), and if a long comment with a long word takes three lines.
+- [ ] **LF-05** [Forever] The longest name you can find, ideally with the Discord or new-player icon, and the 12 CJK letters as your word, word only and both, at the smallest and at the largest UI scale: the marker, “+” and the name overlap nothing, not the role counts, the line under the name or the right-hand column (`DataDisplay`). A listing with a long activity line keeps that line exactly where it is without our marker.
+- [ ] **LF-06** [Forever] With `/console taintLog 1` and markers shown: sign up for a listing, invite a listed player and whisper one from the list. No “Interface action failed” and no blocked message appear; after `/reload`, `taint.log` has no PlayerCodex line (OQ-010).
+- [ ] **LF-07** [Forever] With markers showing in the open list, enter a battleground (or let the match start): no marker, no Player Codex tooltip and no Lua error. A row that had a marker may keep a blank gap in front of the name, and the line under it may move right with the name, until the list refreshes; write down how long it lasts. Opening the Group Finder inside the match shows no marker either. After the match the markers come back on the list's next refresh, without `/reload`.
+- [ ] **LF-08** [Forever] "Show notes in the Group Finder" off with the list open: on the next refresh the markers and the Player Codex tooltip are gone, and the names and their second lines are where Blizzard puts them. On again: the markers are back on the next refresh.
+- [ ] **LF-09** [Forever] Outside instances (OQ-008): write down any noted player's listing without a marker (a name the game hides gets none). After browsing, `/charactercodex debug` shows "Recent errors: none".
+
+### Group Finder on Retail
+
+- [ ] **PG-01** [Retail] Premade Groups search results, in each look of MK-01 and with your own words: a group whose leader is noted shows the marker right after its title; a group with a noted member, if the game names that member (OQ-009: write down whether players who are not your friends are named); a long title, which narrows only when it must; a voice-chat listing, where the marker follows the voice icon; a listing you applied to. The lines under the title never move, and nothing touches the role counts.
+- [ ] **PG-02** [Retail] A search result's tooltip: Blizzard's lines unchanged, then a gap and the Player Codex list (the codex icon and "Player Codex", each noted player, the rating and the comment). The tooltip grows to fit and refreshes under the cursor.
+- [ ] **PG-03** [Retail] Applicants (list a group and have a friend apply, ideally one with a leaver or friend icon): the marker sits in front of the name and never reaches the role icons. Hovering the name adds the note block, the rating with "Player Codex" and then the note; a new applicant arriving while you hover still shows one block. Hovering a role icon shows Blizzard's lines only (a known limit).
+- [ ] **PG-04** [Retail] With `/console taintLog 1` and markers shown: sign up for a group, then in your own listing invite an applicant, decline one and whisper one. No “Interface action failed” and no blocked message appear; after `/reload`, `taint.log` has no PlayerCodex line (OQ-010).
+- [ ] **PG-05** [Retail] In a battleground and in an arena, open Premade Groups: no marker, no Player Codex line and no Lua error. The markers return on the first refresh after the match.
+- [ ] **PG-06** [Retail] "Show notes in the Group Finder" off: on the next refresh the markers are gone and no tooltip gets a Player Codex line. On again: back on the next refresh.
+- [ ] **PG-07** [Retail] The longest title you can find and the 12 CJK letters as your word, word only and both, and an applicant with that word: the marker overlaps nothing, not the role counts, the right-hand column (`DataDisplay`) or the applicant's role icons. Outside instances, write down any noted group without a marker (a title the game hides gets none).
 
 ## Nice-to-check
 
@@ -110,18 +156,18 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 
 ### Settings
 
-- [ ] **ST-01** [Both] Options, AddOns, Player Codex shows the title where Blizzard's own category titles sit, with the divider under it (on Forever, if the divider is missing nothing errors, only the rule is gone), two gold checkboxes, "Status", "Active" and the note count after a “·”, and the import block. `/fstack` names `PlayerCodexSettingsChatIconsText`.
-- [ ] **ST-02** [Both] "Show status icons in chat" off: new chat lines are plain at once; on: icons again. "Show notes in player tooltips" off: no note lines. Both survive `/reload` and a relog.
-- [ ] **ST-03** [Both] In a battleground the status reads "Paused: PvP match" in amber and "Active" after, without reopening; the checkboxes still work; the import button is disabled during the match and enabled again after it without a reload; `/charactercodex debug` lists no recent error.
+- [ ] **ST-01** [Both] Options, AddOns, Player Codex shows the title where Blizzard's own category titles sit, with the divider under it (on Forever, if the divider is missing nothing errors, only the rule is gone), then one column: three gold toggles ("Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder"); "How ratings look" with the checkboxes "Show icon" (the three status icons beside it) and "Show word", the radios "Good / Neutral / Bad" (the three words beside it) and "My own words", and three word boxes named after the standings; then "Status" with "Active" and the note count under it, and the import block. Nothing runs past the right edge or under the scroll bar. `/fstack` names `PlayerCodexSettingsChatIconsText`.
+- [ ] **ST-02** [Both] "Show ratings in chat" off: new chat lines are plain at once; on: ratings again. "Show notes in player tooltips" off: no note lines. "Show notes in the Group Finder" off and on: the box follows (what it does in the Group Finder: LF-08, PG-06). All three survive `/reload` and a relog.
+- [ ] **ST-03** [Both] In a battleground the status reads "Paused: PvP match" in amber and "Active" after, without reopening; the toggles and checkboxes still work; the import button is disabled during the match and enabled again after it without a reload; `/charactercodex debug` lists no recent error.
 - [ ] **ST-04** [Both] Switching to another category and back, closing and reopening, always shows fresh values, never doubled.
-- [ ] **ST-05** [Both] Blizzard's Defaults button changes neither checkbox. Decide whether it should turn both back on (a follow-up if so).
+- [ ] **ST-05** [Both] Blizzard's Defaults button changes none of the toggles, checkboxes, radios or words. Decide whether it should turn them back to their defaults (a follow-up if so).
 - [ ] **ST-06** [Both] With Character Notes disabled and `/reload`: the import button is disabled with the hint to enable it and reload.
 - [ ] **ST-07** [Both] The import preview, the "Nothing new" popup and the summary are legible on the popup background (the green and muted lines too), and Esc closes each.
 - [ ] **ST-08** [Both] Open the import preview, then enter a battleground and confirm it inside the match: nothing is imported and no error appears.
 
 ### Taint
 
-- [ ] **TN-01** [Both] With `/console taintLog 1`: open the codex list and the settings page in and out of combat, toggle both checkboxes, close the settings with Esc and reopen them, search, delete a note and run an import (once while dead too), then `/reload`. `taint.log` has no PlayerCodex line, and Blizzard's own Options (key bindings, Apply) still work.
+- [ ] **TN-01** [Both] With `/console taintLog 1`: open the codex list and the settings page in and out of combat, toggle all three toggles, Show icon and Show word, switch the radios and type in a word box, close the settings with Esc and reopen them, search, delete a note and run an import (once while dead too), then `/reload`. `taint.log` has no PlayerCodex line, and Blizzard's own Options (key bindings, Apply) still work.
 
 ### Slash command
 
@@ -171,7 +217,7 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 - [ ] **LO-07** [Both] Note window on a Simplified Chinese or Korean client: "Standing" clears the status row, the standing labels stay on one line, and the counter, the field and the dates sit apart.
 - [ ] **LO-08** [Both] Chat hover in a long language: with a short name the tooltip is 268 wide plus Blizzard's padding (write the width down); a long cross-realm name wraps instead of widening it; a Chinese or Korean note of 400 characters shows about 8 lines ending in “…”.
 - [ ] **LO-09** [Both] Unit tooltip: a long note, Latin and Chinese or Korean, fits the tooltip's width and shows about 4 lines.
-- [ ] **LO-10** [Both] Settings page in a long language: the checkbox labels wrap in the left column; the paused line wraps with the note count under it, clear of the import block; the import button is wide enough for its text. Shrink the Options window: the status still clears the import block.
+- [ ] **LO-10** [Both] Settings page in a long language: the toggle, checkbox, radio and word labels wrap inside the column; the paused line wraps with the note count under it, clear of the import block; nothing runs under the scroll bar; the import button is wide enough for its text. Shrink the Options window: the status still clears the import block.
 - [ ] **LO-11** [Both] Codex list while paused, in a long language: the strip wraps to two lines and the rows start under it. The empty list in Chinese or Korean with Character Notes loaded grows instead of overlapping Options.
 - [ ] **LO-12** [Both] Popups and menu in a long language: the Delete, Discard and import popups fit their text; the disabled entry's tooltip wraps at a normal width (write down how wide).
 - [ ] **LO-13** [Both] In every language the player's name in the note window sits at the top of the header.
@@ -206,4 +252,4 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 - [ ] **VP-01** [Both] The CurseForge file page lists the beta for WoW Forever and Retail, and the CurseForge app offers it on both clients.
 - [ ] **VP-02** [Both] On a Classic client, if one is available: Player Codex is not offered or does not load (Classic is not supported).
 - [ ] **VP-03** [Retail] When Retail 12.1.7 goes live: CH-01, CH-02, CH-06, IM-04 and SV-03 again (chat name masking and region-unique names change there). If Character Notes then files names under a ruleset instead of a realm, report how `/dump CharacterNotesDB.realm` looks.
-- [ ] **VP-04** [Retail] After each Retail patch: if the AddOns list marks Player Codex out of date, the TOC's interface list and the CurseForge game versions need the new patch (a 0.1.x beta).
+- [ ] **VP-04** [Retail] After each Retail patch: if the AddOns list marks Player Codex out of date, the TOC's interface list and the CurseForge game versions need the new patch (a 0.2.x beta).

@@ -391,6 +391,131 @@ describe("Format", function()
     end)
   end)
 
+  -- CW: a custom rating word as Store keeps it (MARK-009). The counts are UTF-8 characters,
+  -- counted here independently of Format.
+  describe("CleanWord (MARK-009)", function()
+    local function letters(s) local n = 0; for _ in s:gmatch("[^\128-\191]") do n = n + 1 end; return n end
+
+    it("CW1 removes control characters and trims the edges; leading spaces take no letter's place", function()
+      assert.equals("abcdefghijkl", Format.CleanWord("   abcdefghijklm"))
+      assert.equals("Ninja", Format.CleanWord("  Ninja\n "))
+      assert.equals("Ninja", Format.CleanWord("Nin\0ja\127"))
+      assert.equals("Ni nja", Format.CleanWord("\tNi\31 nja\r"))
+      assert.equals("", Format.CleanWord(" \t\n "))
+    end)
+
+    it("CW2 keeps at most 12 UTF-8 letters, never cutting one, and trims a cut that ends in a space", function()
+      assert.equals(12, Format.MAX_WORD)
+      assert.equals(("ж"):rep(12), Format.CleanWord(("ж"):rep(13)))
+      assert.equals(("界"):rep(12), Format.CleanWord(("界"):rep(20)))
+      assert.equals(("a"):rep(12), Format.CleanWord(("a"):rep(12)))
+      assert.equals("Ninja looter", Format.CleanWord("Ninja looter ok"))
+      assert.equals("Ninjalooter", Format.CleanWord("Ninjalooter abc"))
+      assert.equals(Format.MAX_WORD, letters(Format.CleanWord(("é"):rep(40))))
+    end)
+
+    it("CW3 gives \"\" for anything but a string", function()
+      for _, v in ipairs({ 42, true, {}, function() end }) do assert.equals("", Format.CleanWord(v)) end
+      assert.equals("", Format.CleanWord(nil))
+    end)
+
+    it("CW4 keeps pipes as typed (Marker escapes them when it shows the word)", function()
+      assert.equals("|cffNinja", Format.CleanWord("|cffNinja"))
+    end)
+
+    it("CW5 keeps a 4-byte letter whole and counts it as one of the 12", function()
+      local G = "\240\160\128\128" -- U+20000, a wide letter
+      assert.equals(G:rep(12), Format.CleanWord(G:rep(13)))
+      assert.equals(G:rep(12), Format.CleanWord(G:rep(12)))
+      assert.equals("ab" .. G:rep(10), Format.CleanWord("ab" .. G:rep(40)))
+      assert.equals(12, letters(Format.CleanWord(G:rep(40))))
+    end)
+
+    it("CW6 drops stray continuation bytes and dangling leads instead of keeping them (any byte string)", function()
+      assert.equals("a", Format.CleanWord("a" .. ("\128"):rep(2 ^ 20))) -- not a megabyte
+      assert.equals("abcdefghijkl", Format.CleanWord("abcdefghijkl" .. ("\191"):rep(2 ^ 20)))
+      assert.equals("", Format.CleanWord(("\128"):rep(100)))
+      assert.equals("abcdefghijk", Format.CleanWord("abcdefghijk\228")) -- a 3-byte lead with nothing after it
+      assert.equals("x", Format.CleanWord("\228\184x")) -- cut short by a plain letter
+      assert.equals("x", Format.CleanWord("\240\160\128x")) -- a 4-byte letter one byte short
+      assert.equals("ab", Format.CleanWord("a\192\193\245\248\255b")) -- bytes no UTF-8 letter starts with
+      assert.equals("ab", Format.CleanWord("a\192\128b")) -- an overlong 2-byte lead, and the byte after it
+      assert.equals("ab", Format.CleanWord("a\245\128\128\128b")) -- a lead past U+10FFFF, and its tail
+      assert.equals("ж", Format.CleanWord("\208\182\182")) -- the stray continuation after a whole letter
+    end)
+
+    it("CW9 keeps a whole letter at each edge of every byte range (nothing a player can type is lost)", function()
+      local kept = {
+        ["~ (126, the last printable ASCII)"] = "~",
+        ["NBSP U+00A0 (lead 194, the first 2-byte lead)"] = "\194\160",
+        ["inverted ? U+00BF (194 191)"] = "\194\191",
+        ["e acute U+00E9 (lead 195)"] = "\195\169",
+        ["y diaeresis U+00FF (195 191)"] = "\195\191",
+        ["U+07FF (lead 223, the last 2-byte lead)"] = "\223\191",
+        ["Thai ko kai U+0E01 (lead 224)"] = "\224\184\129",
+        ["Devanagari a U+0905 (lead 224)"] = "\224\164\133",
+        ["U+0800 (224 160 128, the first 3-byte letter)"] = "\224\160\128",
+        ["CJK U+754C (lead 231)"] = "\231\149\140",
+        ["fullwidth A U+FF21 (lead 239)"] = "\239\188\161",
+        ["U+FFFF (lead 239, the last 3-byte letter)"] = "\239\191\191",
+        ["U+10000 (lead 240, the first 4-byte letter)"] = "\240\144\128\128",
+        ["U+20000 (lead 240)"] = "\240\160\128\128",
+        ["U+10FFFF (lead 244, the last letter)"] = "\244\143\191\191",
+      }
+      assert.equals("a b", Format.CleanWord("a b")) -- 32, the first printable byte
+      for what, letter in pairs(kept) do
+        assert.equals(letter, Format.CleanWord(letter), what)
+        assert.equals("a" .. letter .. "b", Format.CleanWord("a" .. letter .. "b"), what) -- and between others
+        assert.equals(12, letters(Format.CleanWord(letter:rep(13))), what)
+      end
+    end)
+
+    it("CW10 drops the byte before each range starts (31, 127, 128, 192, 193, 245) and keeps its neighbours", function()
+      assert.equals("ab", Format.CleanWord("a\31b")) -- 31 goes, 32 stays (CW1, CW9)
+      assert.equals("ab", Format.CleanWord("a\127b")) -- 127 goes, 126 stays (CW9)
+      assert.equals("ab", Format.CleanWord("a\128b")) -- the first continuation byte, alone
+      assert.equals("ab", Format.CleanWord("a\191b")) -- the last
+      assert.equals("ab", Format.CleanWord("a\192b"))
+      assert.equals("ab", Format.CleanWord("a\193b"))
+      assert.equals("ab", Format.CleanWord("a\245b"))
+      assert.equals("ab", Format.CleanWord("a\255b"))
+    end)
+
+    it("CW11 drops a lead whose next byte is not a continuation byte (127, 192, 255), and that byte too", function()
+      assert.equals("ab", Format.CleanWord("a\228\127\128b")) -- DEL after a lead: no letter, DEL and the stray gone
+      assert.equals("ab", Format.CleanWord("a\228\192\128b"))
+      assert.equals("ab", Format.CleanWord("a\228\184\255b"))
+      assert.equals("ab", Format.CleanWord("a\195\127b"))
+      assert.equals("ab", Format.CleanWord("a\195\192b"))
+      assert.equals("ab", Format.CleanWord("a\240\144\128\127b"))
+      assert.equals("ab", Format.CleanWord("a\240\144\128\192b"))
+    end)
+
+    it("CW7 never returns more than 12 letters or 48 bytes, whatever the bytes", function()
+      local all = {}
+      for b = 0, 255 do all[#all + 1] = string.char(b) end
+      local every = table.concat(all):rep(64)
+      local runs = { every, ("\255"):rep(5000), "a" .. ("\128"):rep(5000), ("\128"):rep(5000) .. "a", ("\224\128"):rep(5000), ("\240\128\128"):rep(5000),
+        ("\226\130\172"):rep(5000), ("\226\130"):rep(5000) .. "a", " " .. ("\128 "):rep(5000) .. "z" }
+      for i, run in ipairs(runs) do
+        local word = Format.CleanWord(run)
+        assert.is_true(#word <= 4 * Format.MAX_WORD, i)
+        assert.is_true(letters(word) <= Format.MAX_WORD, i)
+        assert.equals(word, Format.CleanWord(word), i) -- already clean: it stays as it is
+      end
+    end)
+  end)
+
+  describe("Columns", function()
+    it("CW8 counts one column a character and two a wide one, as Truncate does; 0 for a non-string", function()
+      assert.equals(0, Format.Columns(""))
+      assert.equals(3, Format.Columns("abc"))
+      assert.equals(6, Format.Columns("é界ж界")) -- 1 + 2 + 1 + 2
+      assert.equals(0, Format.Columns(nil))
+      assert.equals(0, Format.Columns(42))
+    end)
+  end)
+
   describe("Details", function()
     before_each(function() init() end)
 

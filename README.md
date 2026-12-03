@@ -2,9 +2,9 @@
 
 # Player Codex
 
-Remember every player you meet: rate them, write a note, see it next to their name in chat.
+Remember every player you meet: rate them, write a note, see it in chat and in the Group Finder.
 
-Right-click any player and choose **Codex Note**. Pick their standing (positive, neutral or negative) and write a few lines. From then on a status icon sits next to their name in chat, and hovering the name shows your note. Built for Blizzard's addon restrictions: no Lua errors in battlegrounds, arenas, dungeons or raids.
+Right-click any player and choose **Codex Note**. Pick their standing (positive, neutral or negative) and write a few lines. From then on their rating sits next to their name in chat, as an icon, a word or both, and shows in the Group Finder too; hovering the name shows your note. Built for Blizzard's addon restrictions: no Lua errors in battlegrounds, arenas, dungeons or raids.
 
 ## Supported game versions
 
@@ -16,13 +16,15 @@ Right-click any player and choose **Codex Note**. Pick their standing (positive,
 
 - **Right-click from anywhere.** The Codex Note entry is added at the end of player menus: target and focus portraits, party and raid frames, names in chat, the friends, guild and community lists, recent allies and the PvP scoreboard. Blizzard's own entries, such as Copy Character Name, keep working.
 - **A quick note window.** Three standings and a note of up to 1000 characters. Enter starts a new line.
-- **Status icons in chat.** A green check, an amber bar or a red warning sign in front of a noted player's name, in say, whisper, guild, party, raid, channels, /who results and online notices. Hover the name to read your note.
+- **Ratings in chat.** A green check, an amber bar or a red warning sign in front of a noted player's name, or the rating word, or both, in say, whisper, guild, party, raid, channels, /who results and online notices. Hover the name to read your note.
 - **Notes in tooltips.** Mouse over a noted player to see their standing and note.
+- **How ratings look.** Show the icon, the word or both: "Show icon" (on by default) and "Show word". The words are "Good / Neutral / Bad", in green, amber and red and translated into every language, or "My own words": one word per standing, up to 12 letters. The choice applies everywhere a rating shows: chat, both tooltips, the codex list, the right-click entry and the Group Finder.
+- **Group Finder.** On WoW Forever, the LFG browse list shows a marker in front of a noted leader or solo player, and “+” with the marker of a noted member of the group. Hovering a listing with a noted player adds a Player Codex tooltip beside Blizzard's: each noted player (up to five, members of a raid beyond the ten Blizzard lists included), their rating and your note. On Retail, a Premade Groups search result shows a marker after the group's title when its leader, or a member the game names, is noted, and its tooltip ends with the same list. In your own listing, a noted applicant gets a marker in front of the name, and hovering the name adds your note. Player Codex only shows: it never hides, sorts or declines anyone.
 - **Your whole codex.** `/charactercodex` lists every note, newest first, with search and standing filters.
 - **Import from Character Notes.** Your notes and ratings come over after a preview. Notes you already wrote in Player Codex are never overwritten.
-- **Safe in PvP.** While Blizzard hides chat from addons (PvP matches, dungeons, raids, boss encounters), Player Codex pauses and resumes on its own. You can still note a teammate from their portrait in the middle of a battleground.
+- **Safe in PvP.** While Blizzard hides chat from addons (PvP matches, dungeons, raids, boss encounters), Player Codex pauses in chat, tooltips and the Group Finder, and resumes on its own. You can still note a teammate from their portrait in the middle of a battleground.
 - **Looks like the game.** Blizzard's own windows, buttons and tooltips, so it matches Forever and Retail alike.
-- **Color-blind friendly.** Every standing has its own shape as well as its own color.
+- **Color-blind friendly.** A rating is never color alone: each standing's icon has its own shape, and the word names it.
 - **11 languages:** English, German, French, Spanish (EU and Latin America), Brazilian Portuguese, Italian, Russian, Korean, and Simplified and Traditional Chinese, all the languages of the WoW client. It follows your game client's language. The translations were drafted with Blizzard's own terms; corrections from native speakers are welcome (the terms are listed in `docs/localization/glossary.md` of the source).
 - **Private.** Notes stay on your computer, account-wide, shared by all your characters on that client. Nothing is ever sent to chat or to other players.
 
@@ -43,28 +45,33 @@ Right-click any player and choose **Codex Note**. Pick their standing (positive,
 
 Options, AddOns, Player Codex:
 
-- **Show status icons in chat**: on by default.
+- **Show ratings in chat**: on by default.
 - **Show notes in player tooltips**: on by default.
+- **Show notes in the Group Finder**: on by default.
+- **Show icon**: on by default.
+- **Show word**: off by default. With the word on, choose "Good / Neutral / Bad" or "My own words", up to 12 letters each. At least one of icon or word stays on.
 - **Import from Character Notes**: enable Character Notes in the AddOns list, type `/reload`, then import. You see how many notes will be imported and skipped before anything changes.
 
-The page also shows whether Player Codex is active or paused, and how many notes you have.
+The page is one column; it scrolls inside the Options window when it does not fit. It also shows whether Player Codex is active or paused, and how many notes you have.
 
 ## Chat addons
 
-- **Blizzard chat:** status icons, and hovering a name shows your note.
-- **ElvUI** (with its chat module on): status icons, through ElvUI's own chat hook, and hovering a name shows your note.
-- **Prat:** status icons, through Prat's own chat hook, and hovering a name shows your note.
-- **Chattynator:** status icons, and hovering a name shows your note.
-- **Glass:** status icons show, but hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- **Blizzard chat:** ratings, and hovering a name shows your note.
+- **ElvUI** (with its chat module on): ratings, through ElvUI's own chat hook, before the name's brackets, and hovering a name shows your note.
+- **Prat:** ratings, through Prat's own chat hook, and hovering a name shows your note.
+- **Chattynator:** ratings, and hovering a name shows your note.
+- **Glass:** ratings show, but hovering a name shows no note, because Glass gives addons no way to react to hovering.
 
 Other chat addons are not supported.
 
 ## Known limitations
 
-- During PvP matches, dungeons, raids and boss encounters chat icons, hover notes and tooltip notes pause until it ends: Blizzard hides chat and unit details from addons there. The right-click entry, the note window and `/charactercodex` keep working.
+- During PvP matches, dungeons, raids and boss encounters chat ratings, hover notes, tooltip notes and Group Finder markers pause until it ends: Blizzard hides chat and unit details from addons there. The right-click entry, the note window and `/charactercodex` keep working.
 - In a match Blizzard may hide a player's name. The menu entry is then disabled and says why.
 - On WoW Forever a note needs the full “First Surname”. Where a menu gives only a first name, the entry is disabled.
-- Lines already in chat keep their old icon when you change a note; new lines show the change.
+- Lines already in chat keep their old rating when you change a note or how ratings look; new lines show the change. Group Finder rows show it on the game's next refresh of the list.
+- Retail's Premade Groups may not name a group's members; such a search result reflects its leader only.
+- On Retail, hovering an applicant's role icons shows Blizzard's tooltip only; hover the applicant's name for your note.
 - The standing buttons are picked with the mouse; they take no keyboard focus.
 - With Chattynator's level or class-colour name options on, a noted name may lose its level or colour.
 - Import reads Character Notes while it is loaded in the same session; its CSV export is not supported.
@@ -89,7 +96,7 @@ The addon needs nothing but the game. To work on it you need LuaJIT, LuaRocks fo
 | Copy into your game folders | `tools/deploy.sh PlayerCodex` |
 
 - [DESIGN.md](DESIGN.md) is the visual system; [spec/MUTATION_LOG.md](spec/MUTATION_LOG.md) records the mutation results; [docs/testing/in-game-checklist.md](docs/testing/in-game-checklist.md) is what is tested by hand in game.
-- Releases: put the version in the TOC's `## Version:` and a `## <version>` section in [CHANGELOG.md](CHANGELOG.md), then push the tag `v<version>`. The release workflow checks, tests, builds and uploads the beta to CurseForge.
+- Releases: put the version in the TOC's `## Version:` (`spec/helpers/toc.lua` and `spec/sanity_spec.lua` pin it too) and a `## <version>` section in [CHANGELOG.md](CHANGELOG.md), then push the tag `v<version>`. The release workflow checks, tests, builds and uploads the beta to CurseForge.
 
 ## License
 

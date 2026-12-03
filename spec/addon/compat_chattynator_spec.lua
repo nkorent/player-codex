@@ -191,6 +191,22 @@ describe("CompatChattynator", function()
       assert.equals(1, #fake.senderNameFilters)
     end)
 
+    it("CY-style word only and both: one marker from the sender filter Chattynator runs (COMPAT-001)", function()
+      local style = require("spec.helpers.marker_style")
+      boot()
+      local function line(name)
+        return env.ChatFrameUtil.ProcessSenderNameFilters("CHAT_MSG_SAY", name, "hi", cl.sender, "", "", "", "", 0, 0,
+          "", 0, 7, "Player-1-00000001", 0, false, {})
+      end
+      style.set(ns, false, true)
+      assert.equals("|cfe" .. style.HEX.negative .. "Bad|r Vexmora", line("Vexmora"))
+      style.set(ns, true, true)
+      local out = line("Vexmora")
+      assert.equals(1, select(2, out:gsub("Status%-Negative", "")))
+      assert.equals(1, select(2, out:gsub("|cfe", "")))
+      assert.equals(out, line(out))
+    end)
+
     it("adds no client call but C_AddOns.IsAddOnLoaded", function() -- IC3
       local function counts(files)
         boot({ files = files })

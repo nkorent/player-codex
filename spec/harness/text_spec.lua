@@ -34,6 +34,7 @@ describe("text model", function()
       GameTooltipHeaderText = { 14, 14, 12, 16, 16 },
       GameFontNormalLarge = { 16, 16, 14, 17, 17 },
       GameFontHighlightHuge = { 20, 20, 20, 20, 20 },
+      ChatFontNormal = { 14, 14, 13, 14, 14 }, -- NumberFont_Shadow_Med (Mainline/Fonts.xml:775-810)
     }
     for font, heights in pairs(HEIGHTS) do
       for i, l in ipairs(LOCALES) do assert.equals(heights[i], text.size(font, l), font .. " " .. l) end

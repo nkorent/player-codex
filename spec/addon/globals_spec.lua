@@ -65,6 +65,46 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
   end)
 
+  it("creates only PlayerCodexGroupTooltip while the Group Finder hooks, draws rows and shows its tooltip", function()
+    local lfg = require("spec.helpers.lfg_forever")
+    local ns, env, fake = ui.load({ db = { version = 1, notes = { ["thrallica doomhammer"] = { status = "negative" } } } })
+    local F = lfg.install(fake, env)
+    F.load()
+    fake.flush()
+    F.results[1] = { leaderName = "Thrallica Doomhammer", numMembers = 2, members = {
+      { name = "Thrallica Doomhammer", isLeader = true }, { name = "Trol Llolo", isLeader = false } } }
+    local row = F.row(1)
+    F.hover(row)
+    fake.flush()
+    F.leave()
+    assert.is_true(ns.Store.SetSetting("lfgNotes", false))
+    F.update(row)
+    assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexGroupTooltip" }, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
+  it("creates none while the Retail Group Finder hooks, draws rows and applicants and adds tooltip lines", function()
+    local lfg = require("spec.helpers.lfg_retail")
+    local ns, env, fake = ui.load({ client = "retail", db = { version = 1, client = "retail", notes = {
+      ["thrallica-silvermoon"] = { status = "negative" }, ["jaina-silvermoon"] = { status = "neutral" } } } })
+    local F = lfg.install(fake, env)
+    F.load()
+    fake.flush()
+    F.results[1] = { name = "Chill keys", leaderName = "Thrallica-Silvermoon", numMembers = 1, members = {
+      { name = "Thrallica-Silvermoon", isLeader = true } } }
+    F.applicants[3] = { members = { { name = "Jaina-Silvermoon" } } }
+    local row = F.row(1)
+    fake.hover(row)
+    local button = F.applicant(3)
+    fake.hover(button.Members[1])
+    F.updateApplicant(button)
+    fake.hover(nil)
+    assert.is_true(ns.Store.SetSetting("lfgNotes", false))
+    F.update(row)
+    assert.same(LOGIN, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
   it("creates none while Guard runs a restriction cycle, fails once and builds its report", function()
     local ns, env, fake = ui.load()
     local T = env.Enum.AddOnRestrictionType
@@ -289,6 +329,12 @@ describe("global hygiene", function()
     fake.settings.select(fake.settings.added[1])
     fake.click(env.PlayerCodexSettingsChatIcons)
     fake.click(env.PlayerCodexSettingsTooltipNotes)
+    fake.click(env.PlayerCodexSettingsGroupFinder)
+    fake.click(env.PlayerCodexSettingsShowWord)
+    fake.click(env.PlayerCodexSettingsWordsCustom)
+    fake.click(env.PlayerCodexSettingsWordNeutral)
+    fake.type(env.PlayerCodexSettingsWordNeutral, "Meh")
+    fake.pressEnter(env.PlayerCodexSettingsWordNeutral)
     ns.SettingsPanel.SetImportSource({ State = function() return true, "x", "positive" end, Start = function() end })
     ns.Store.Save("thrall doomhammer", {})
     fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
@@ -298,6 +344,13 @@ describe("global hygiene", function()
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexSettingsChatIcons = true, PlayerCodexSettingsChatIconsText = true,
       PlayerCodexSettingsTooltipNotes = true, PlayerCodexSettingsTooltipNotesText = true,
+      PlayerCodexSettingsGroupFinder = true, PlayerCodexSettingsGroupFinderText = true,
+      PlayerCodexSettingsShowIcon = true, PlayerCodexSettingsShowIconText = true,
+      PlayerCodexSettingsShowWord = true, PlayerCodexSettingsShowWordText = true,
+      PlayerCodexSettingsWordsDefault = true, PlayerCodexSettingsWordsDefaultText = true,
+      PlayerCodexSettingsWordsCustom = true, PlayerCodexSettingsWordsCustomText = true,
+      PlayerCodexSettingsWordPositive = true, PlayerCodexSettingsWordNeutral = true,
+      PlayerCodexSettingsWordNegative = true, PlayerCodexSettingsScroll = true,
       PlayerCodexSettingsImport = true }, written)
     assert.same({}, addon.leaks(env))
   end)

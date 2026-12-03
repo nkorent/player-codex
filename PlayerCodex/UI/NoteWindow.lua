@@ -22,10 +22,15 @@ local _, ns = ...
 -- are mouse-driven: Blizzard's radio buttons take no keyboard focus.
 -- Long translations (LOC-006, TASK-020): the gold labels, the header, the details and the dates
 -- stay on one line and are cut with "..."; a status label wraps to two lines under its icon.
+-- Status buttons keep their icons whatever the marker choices; their labels and hover tooltips
+-- name the rating word (Marker.Word, escaped: MARK-022), set on every show and again when a
+-- marker setting (MARKER_KEYS) changes while the window is open (NOTE-017). Only the text
+-- changes: idle, hover and selected colours stay as they are.
 local NoteWindow = {}
 ns.NoteWindow = NoteWindow
 
 local Guard, Store, Format, Icons, Dialogs, Util = ns.Guard, ns.Store, ns.Format, ns.Icons, ns.Dialogs, ns.Util
+local Marker = ns.Marker
 local WindowPosition = ns.WindowPosition
 local L, Locale = ns.L, ns.Locale
 
@@ -35,8 +40,9 @@ local CAUTION = 900 -- the counter turns Lifted Amber from here (NOTE-008)
 local MIN_BUTTON = 84 -- FitToText, at least this wide (DESIGN.md Buttons, LOC-006)
 local LINE = 14 -- the field's line (DESIGN.md Body)
 local DOT = " \194\183 " -- " · "
+local LABEL_ROOM = 56 - 4 - 28 - 2 -- a status button's height under its icon and the gap
 local DETAILS = { "level", "race", "class", "guild" }
-local LABELS = { positive = L["Positive"], neutral = L["Neutral"], negative = L["Negative"] }
+local MARKER_KEYS = { markerShowIcon = true, markerShowWord = true, markerWordSource = true, markerWords = true }
 
 -- DESIGN.md: selected-plate / selected-outline are Blizzard Gold at .08 / .55; idle icons
 -- at vertex .55; hover lifts to 40% grey at .85 with the label in #d8d0c2.
@@ -117,12 +123,27 @@ end
 
 local onStatusClick = Guard.Safe(function(b) choose(b.status) end)
 
+-- The status's rating word as a label shows it.
+local function label(status) return Format.Escape(Marker.Word(status)) end
+
+local function statusTip(b)
+  GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+  GameTooltip:SetText(label(b.status))
+  GameTooltip:Show()
+end
+
+-- Every button's label, and the tooltip of one that has it, from the words now in use.
+local function relabel()
+  for _, b in ipairs(frame.Statuses) do
+    b.Label:SetText(label(b.status))
+    if GameTooltip:IsShown() and GameTooltip:IsOwned(b) then statusTip(b) end
+  end
+end
+
 local onStatusEnter = Guard.Safe(function(b)
   b.hover = true
   paint(b)
-  GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-  GameTooltip:SetText(LABELS[b.status])
-  GameTooltip:Show()
+  statusTip(b)
 end)
 
 local onStatusLeave = Guard.Safe(function(b)
@@ -163,8 +184,8 @@ local function statusButton(status, i)
   b.Label = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   b.Label:SetPoint("TOP", b.Icon, "BOTTOM", 0, -2)
   b.Label:SetWidth(84)
-  b.Label:SetMaxLines(2) -- two lines of Label Small fit under the icon (LOC-006)
-  b.Label:SetText(LABELS[status])
+  -- the lines the button holds under the icon: two of Label Small, one in zhCN/zhTW (LOC-006)
+  b.Label:SetMaxLines(math.max(1, math.floor(LABEL_ROOM / b.Label:GetLineHeight())))
   b:SetScript("OnClick", onStatusClick)
   b:SetScript("OnEnter", onStatusEnter)
   b:SetScript("OnLeave", onStatusLeave)
@@ -250,6 +271,7 @@ local function show(key, context)
   frame.Details:SetText(Format.Details(details))
   frame.Dates:SetText(datesText(note, time()))
   frame.DeleteButton:SetShown(state.exists)
+  relabel()
   local text = Format.Escape(state.comment)
   fit(text)
   field:SetText(text)
@@ -366,6 +388,9 @@ local function build()
   frame.SaveButton:SetPoint("BOTTOMRIGHT", frame.CancelButton, "BOTTOMLEFT", -8, 0)
   frame.SaveButton:SetScript("OnClick", save)
 
+  Store.OnChange(function(kind, name)
+    if kind == "setting" and MARKER_KEYS[name] and frame:IsShown() then relabel() end
+  end)
   WindowPosition.Restore(frame, "NoteWindow", "CENTER") -- NOTE-014
   frame:Hide()
 end

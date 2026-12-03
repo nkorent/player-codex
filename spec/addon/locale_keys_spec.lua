@@ -30,6 +30,9 @@ local ALLOW = {
   -- Compat (TASK-016): an addon name, which the debug report's "Adapters:" line prints
   -- as it is, like the ElvUI and Prat names Compat.Watch receives as call arguments.
   { file = "Integrations/Compat/Compat.lua", value = "Chattynator", why = "an addon name in the Adapters list" },
+  -- GroupFinder Retail (TASK-028): the adapter's name, which Compat prints as it is in the
+  -- Adapters line and the "adapter off" note, like the Forever adapter's "GroupFinder".
+  { file = "Integrations/GroupFinder/Retail.lua", value = "GroupFinder Retail", why = "an adapter name in the Adapters list" },
   -- Locale core
   { file = "Locales/Locale.lua", set = ENGLISH_FORMS,
     why = "the English forms of plural keys (Locale.ENGLISH_PLURALS), checked below" },
@@ -166,6 +169,19 @@ describe("Locale keys in the addon", function()
       "Delete your note on %s?", "Discard your unsaved changes to %s?", "Discard", "Keep editing" }) do
       assert(lines[want], "not an extracted key: " .. want)
     end
+  end)
+
+  it("include the three rating words, translated in all 10 locales, the strip's ratings copy and not the old one (TASK-025)", function()
+    local lines = keyLines()
+    for _, key in ipairs({ "Good@@rating word", "Neutral@@rating word", "Bad@@rating word",
+      "Chat ratings paused: %s. Back when it ends." }) do
+      assert(lines[key], "not an extracted key: " .. key)
+      for _, code in ipairs(LC.CODES) do
+        local t = LC.load(ROOT, code)
+        assert(type(t[key]) == "string" and t[key] ~= "", code .. ": " .. key)
+      end
+    end
+    assert(not lines["Chat icons paused: %s. Back when it ends."], "the old strip key is still extracted")
   end)
 
   it("never use a key both as a plural and as a plain key", function()

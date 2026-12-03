@@ -8,10 +8,14 @@ local _, ns = ...
 --       is unreadable, for any other link type or a name Names cannot key, and when the
 --       player has no note (CHAT-006/012): GameTooltip is not touched. Else it fills
 --       GameTooltip, owned by owner above its top left and at least WIDTH wide:
---         1. the 13-unit status icon and the name, in class colour (RAID_CLASS_COLORS),
---            wrapping at the tooltip's width (a long name never widens it past WIDTH)
---         2. the status label in its lifted hue (Icons.TextColor), "edited <relative
---            date>" on the right in Warm Muted (nothing there for a note without a time)
+--         1. Marker.NamePrefix (the 13-unit status icon while it shows, MARK-019) and the
+--            name, in class colour (RAID_CLASS_COLORS), wrapping at the tooltip's width (a
+--            long name never widens it past WIDTH)
+--         2. the rating word (Marker.Word) in its lifted hue (Icons.TextColor), cut with "…"
+--            to the columns the line has beside "edited <relative date>"
+--            (NoteTooltip.WordRoom), then escaped; the date on the right in Warm Muted
+--            (nothing there for a note without a time). A double line does not wrap: the
+--            cut keeps the tooltip at WIDTH (MARK-019)
 --         3. the details line in Warm Muted, when anything is known (Format.Details)
 --         4. a gap, then the comment in white: at most MAX_LINES lines of about
 --            LINE_CHARS columns, ending in "…" when cut (NoteTooltip.AddComment)
@@ -39,6 +43,7 @@ local ChatHover = {}
 ns.ChatHover = ChatHover
 
 local Guard, Names, Store, Format, Icons, Init = ns.Guard, ns.Names, ns.Store, ns.Format, ns.Icons, ns.Init
+local Marker = ns.Marker
 local L, Locale = ns.L, ns.Locale
 
 ChatHover.WIDTH = 268 -- DESIGN.md: the tooltip is at most 268 wide
@@ -69,9 +74,11 @@ function ChatHover.Show(owner, linkData)
   active = owner
   tip:SetMinimumWidth(ChatHover.WIDTH)
   local cr, cg, cb = Format.ClassColor(note.class)
-  tip:AddLine(Icons.Texture(status, Icons.SIZES.tooltip) .. " " .. Format.Escape(note.name), cr, cg, cb, true)
+  tip:AddLine(Marker.NamePrefix(status) .. Format.Escape(note.name), cr, cg, cb, true)
   local r, g, b = Icons.TextColor(status)
-  tip:AddDoubleLine(NoteTooltip.StatusLabel(status), edited(note), r, g, b, muted.r, muted.g, muted.b)
+  local date = edited(note)
+  local word = Format.Escape((Format.Truncate(Marker.Word(status), 1, NoteTooltip.WordRoom(date, 0))))
+  tip:AddDoubleLine(word, date, r, g, b, muted.r, muted.g, muted.b)
   local details = Format.Details(note)
   if details ~= "" then tip:AddLine(details, muted.r, muted.g, muted.b, true) end
   NoteTooltip.AddGap(tip)

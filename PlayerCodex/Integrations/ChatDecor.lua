@@ -1,18 +1,19 @@
 local _, ns = ...
 
--- ChatDecor (DR-006): the status icon before a noted sender's name, inside the player
--- link, on stock chat (CHAT-001/002/003). Registers through Init at PLAYER_LOGIN:
--- nothing touches the game at file load.
---   ChatDecor.Decorate(text, status)  Icons.ChatString(status) .. text; text as it is
---                   when it is unreadable or not a string, when status is not a status,
---                   or when text already holds Icons.MARKER (COMPAT-003: run twice, one
---                   icon). No gates: callers check the lock and the setting. Also the Prat
---                   adapter's prefix (TASK-016)
+-- ChatDecor (DR-006): the marker before a noted sender's name, inside the player link, on
+-- stock chat (CHAT-001/002/003, MARK-015). Registers through Init at PLAYER_LOGIN: nothing
+-- touches the game at file load.
+--   ChatDecor.Decorate(text, status)  Marker.Chat(status) .. text (the icon, the coloured
+--                   word or both, DR-015); text as it is when it is unreadable or not a
+--                   string, when status is not a status, or when text is already decorated
+--                   (Marker.IsDecorated: COMPAT-003, MARK-017, run twice, one marker). No
+--                   gates: callers check the lock and the setting. Also the Prat adapter's
+--                   prefix (TASK-016)
 --   ChatDecor.DecorateSender(nameText, sender)  nameText decorated with the status of
 --                   the note keyed by sender (the chat event's sender argument, never the
 --                   text: CHAT-011); nameText as it is while paused, when either value is
 --                   unreadable, or when nobody is noted under that key. One Store.Get
---   ChatDecor.SenderIcon(sender)  Icons.ChatString of the note keyed by sender, or nil:
+--   ChatDecor.SenderIcon(sender)  Marker.Chat of the note keyed by sender, or nil:
 --                   while paused, for an unreadable value or one that is no string, for a
 --                   GUID ("Player-<server>-<id>": ElvUI asks with the GUID first) and when
 --                   nobody is noted. Never "" (ElvUI stops asking at "", TASK-016). One
@@ -31,7 +32,7 @@ local _, ns = ...
 local ChatDecor = {}
 ns.ChatDecor = ChatDecor
 
-local Guard, Names, Store, Icons = ns.Guard, ns.Names, ns.Store, ns.Icons
+local Guard, Names, Store, Marker = ns.Guard, ns.Names, ns.Store, ns.Marker
 
 -- |Hplayer:<data>|h[<text>]|h: the opening up to "[", the link data and the text.
 local LINK = "(|H(player:[^|]*)|h%[)(.-)%]|h"
@@ -50,9 +51,9 @@ end
 
 function ChatDecor.Decorate(text, status)
   if not Guard.CanRead(text) or type(text) ~= "string" then return text end
-  local icon = Icons.ChatString(status)
-  if icon == nil or text:find(Icons.MARKER, 1, true) then return text end
-  return icon .. text
+  local marker = Marker.Chat(status)
+  if marker == nil or Marker.IsDecorated(text) then return text end
+  return marker .. text
 end
 
 function ChatDecor.DecorateSender(nameText, sender)
@@ -67,7 +68,7 @@ local GUID = "^Player%-%d+%-%x+$"
 function ChatDecor.SenderIcon(sender)
   if paused() then return nil end
   if not Guard.CanRead(sender) or type(sender) ~= "string" or sender:find(GUID) then return nil end
-  return Icons.ChatString(statusOf((Names.FromChatSender(sender))))
+  return Marker.Chat(statusOf((Names.FromChatSender(sender))))
 end
 
 -- One link: the icon at the start of its text when its player is noted.

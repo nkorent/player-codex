@@ -15,7 +15,8 @@
 --   layout.drawn(fake, w)  the box w is drawn in: a frame's rect, a text's widest drawn line
 --       placed by its justifyH (default centre) and justifyV (default middle)
 --   layout.apart(fake, list | root)  no two drawn boxes overlap (touching is fine)
---   layout.tooltip(fake[, max]) -> width, problems  GameTooltip's content width:
+--   layout.tooltip(fake[, max[, tip]]) -> width, problems  GameTooltip's (or tip's: a tooltip
+--       from GameTooltipTemplate, spec/helpers/lfg_forever.lua) content width:
 --       max(minimum width, the widest non-wrapping line); line 1 is in the header font, a
 --       double line is its two texts plus DOUBLE_GAP; a problem for each non-wrapping line
 --       wider than max and for each wrapped line with a word (or wide character) wider
@@ -126,8 +127,9 @@ function layout.apart(fake, regions)
   return problems
 end
 
-function layout.tooltip(fake, maxWidth)
-  local tip, widest, problems = fake.tooltip, 0, {}
+function layout.tooltip(fake, maxWidth, tip)
+  local widest, problems = 0, {}
+  tip = tip or fake.tooltip
   for i, line in ipairs(tip.lines) do
     local size = text.size(i == 1 and "GameTooltipHeaderText" or "GameTooltipText", fake.locale)
     if not line.wrap then

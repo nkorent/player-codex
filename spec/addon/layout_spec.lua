@@ -12,6 +12,7 @@
 -- never change the layout or the model for it.
 local layout = require("spec.helpers.layout")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local text = require("spec.helpers.text")
 local ui = require("spec.helpers.ui")
 
@@ -416,6 +417,87 @@ for _, P in ipairs(layout.profiles()) do
     end)
 
     -------------------------------------------------------------------------
+    -- LY-words (TASK-025; MARK-020, MARK-023, LOC-006): the widest custom word, 12 CJK letters,
+    -- on every surface that shows a word, with the word only and with both.
+    describe("LY-words rating words", function()
+      local WIDEST = ("\231\149\140"):rep(12) -- 12 x U+754C
+      local WORDS = { positive = WIDEST, neutral = WIDEST, negative = WIDEST }
+      local function styled(mode, notes, words)
+        boot({ db = db(notes) })
+        style.set(ns, mode[2], mode[3])
+        if words then style.custom(ns, words) end
+      end
+
+      for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+        for _, w in ipairs({ { "the default words" }, { "12 CJK letters", WORDS } }) do
+          it("LY-words list rows, " .. mode[1] .. ", " .. w[1] .. ": nothing crosses the row or overlaps the date", function()
+            styled(mode, many(12), w[2])
+            ns.ListWindow.Open()
+            local f = env.PlayerCodexListWindow
+            fits(f)
+            for _, row in ipairs(f.ScrollBox:GetFrames()) do
+              assert.is_true(row.Word:IsShown())
+              assert.is_true(within(fake, row.Word, row))
+              assert.same({}, layout.apart(fake, { row.Word, row.Name, row.Date, row.Preview }))
+              assert.is_true(right(fake, row.Word) < left(fake, row.Name))
+              assert.is_true(right(fake, row.Name) <= left(fake, row.Date) + EPS)
+            end
+          end)
+
+          it("LY-words-2 note window, " .. mode[1] .. ", " .. w[1] .. ": each label in its 88-unit button, at most two lines", function()
+            styled(mode, { [KEY] = stored(nil, 3) }, w[2])
+            ns.NoteWindow.Open(KEY, {})
+            local f = env.PlayerCodexNoteWindow
+            for _, b in ipairs(f.Statuses) do
+              assert.is_true(fake.textLayout(b.Label).lines <= 2, b.status)
+              assert.is_true(within(fake, b.Label, b), b.status)
+              assert.is_true(top(fake, b.Label) <= bottom(fake, b.Icon) + EPS, b.status)
+            end
+            fits(f)
+          end)
+
+          it("LY-words-2 chat hover and unit tooltip, " .. mode[1] .. ", " .. w[1] .. ": every line within 268", function()
+            styled(mode, { [KEY] = stored(nil, 400) }, w[2])
+            local chat = fake.newFrame("Frame", nil, env.UIParent)
+            fake.hyperlinkEnter(chat, "player:Thrall-Doomhammer:42:SAY", "|Hx|h[x]|h")
+            assert.equals(MAX_TOOLTIP, tooltipFits()) -- line 2: the word, the gap and the date fit
+            env.GameTooltip:Hide()
+            fake.units.mouseover = { guid = "Player-1-00000001", name = "Thrall", second = "Doomhammer", player = true,
+              lines = { "Thrall Doomhammer", "Level 60 Orc Warrior (Player)" } }
+            fake.tooltip:SetOwner(env.UIParent, "ANCHOR_NONE")
+            fake.tooltip:SetUnit("mouseover")
+            assert.is_true(tooltipFits() <= MAX_TOOLTIP)
+          end)
+        end
+      end
+
+      it("LY-words-2 the menu entry carries the whole widest word, never cut", function()
+        styled(style.MODES[2], { [KEY] = stored(nil, 3) }, WORDS)
+        fake.units.target = { guid = "Player-1-00000001", name = "Thrall", second = "Doomhammer", player = true }
+        local root = fake.openUnitPopup("TARGET", { unit = "target" })
+        local e = root.elements[#root.elements]
+        assert.equals(L("Edit Codex Note") .. " |cff" .. style.HEX.positive .. WIDEST .. "|r", e.text)
+      end)
+
+      it("LY-words a slot keeps the widest word within its budget: MarkerSlot.Set, budget 60", function()
+        styled(style.MODES[2], {}, WORDS)
+        local parent = fake.newFrame("Frame", nil, env.UIParent)
+        parent:SetSize(200, 20)
+        parent:SetPoint("TOPLEFT", env.UIParent, "TOPLEFT", 0, 0)
+        local slot = ns.MarkerSlot.New(parent)
+        slot.tex:SetPoint("LEFT", parent, "LEFT", 0, 0)
+        local width = ns.MarkerSlot.Set(slot, "negative", { size = 16, budget = 60 })
+        assert.is_true(width <= 60 + EPS)
+        if slot.text:IsShown() then
+          assert.is_true(right(fake, slot.text) - left(fake, slot.text) <= 60 + EPS)
+          assert.equals("\226\128\166", slot.text:GetText():sub(-3))
+        else
+          assert.is_true(slot.tex:IsShown()) -- a font too large for one letter and "…": the icon
+        end
+      end)
+    end)
+
+    -------------------------------------------------------------------------
     describe("LS settings", function()
       local function openSettings(opts)
         boot({ db = db(), files = opts.files, globals = { CharacterNotesDB = opts.cn } })
@@ -431,40 +513,97 @@ for _, P in ipairs(layout.profiles()) do
       }
       local LOCKS = { { "unlocked" }, { "named lock", lockNamed }, { "generic lock", lockGeneric } }
 
-      for _, s in ipairs(SOURCES) do
-        for _, l in ipairs(LOCKS) do
-          it("LS1 " .. s[1] .. ", " .. l[1] .. ": every text inside the canvas, none overlapping", function()
-            local f = openSettings({ files = s[2].files, cn = s[2].cn, lock = l[2] })
-            fits(f)
-          end)
+      -- LY-settings (TASK-026; SET-005..007, LOC-006): one column in the scroll frame. Every
+      -- region in the scroll child stays inside it and left of the canvas's right edge less the
+      -- bar's gutter (665 - 14), and no text or control overlaps another (a control and its own
+      -- label or placeholder excepted), in three marker states, the widest own word included.
+      local CJK12 = ("界"):rep(12)
+      local MODES = {
+        { "the word off", function() end },
+        { "the default words", function() ns.Store.SetSetting("markerShowWord", true) end },
+        { "own words of 12 CJK letters", function()
+          ns.Store.SetSetting("markerShowWord", true)
+          ns.Store.SetSetting("markerWordSource", "custom")
+          ns.Store.SetSetting("markerWords", { positive = CJK12, neutral = CJK12, negative = CJK12 })
+        end },
+      }
+      local function descendants(root)
+        local out = {}
+        for _, w in ipairs(fake.widgets) do
+          local up = w.parent
+          while up and not rawequal(up, root) do up = up.parent end
+          if up and w:IsVisible() then out[#out + 1] = w end
+        end
+        return out
+      end
+      local function settled(f, mode, lock)
+        mode()
+        if lock then lock() end
+        fake.flush()
+        return f, env.PlayerCodexSettingsScroll, env.PlayerCodexSettingsScroll:GetScrollChild()
+      end
+      local function columnFits(f, column)
+        local fl, _, fr = fake.rect(f)
+        local cl, cb, cr, ct = fake.rect(column)
+        assert.equals(fr - 14, cr)
+        local shown = descendants(column)
+        for _, w in ipairs(shown) do
+          local l, b, r, t = fake.rect(w)
+          local what = tostring(w.name or w.text or w.texture or w.kind)
+          assert.is_true(r <= fr - 14 + EPS, what .. " crosses the gutter")
+          assert.is_true(l >= fl - EPS and b >= cb - EPS and t <= ct + EPS, what .. " leaves the scroll child")
+        end
+        assert.same({}, layout.inside(fake, column))
+        -- the scroll child is as tall as its lowest region: no blank scroll space, no bar for
+        -- nothing. The import block's own Frame is left out: relayout computes its height, so
+        -- counting it would check the column against itself.
+        local lowest = math.huge
+        for _, w in ipairs(shown) do
+          if w.kind ~= "Frame" then lowest = math.min(lowest, (select(2, fake.rect(w)))) end
+        end
+        assert.near(ct - lowest, column:GetHeight(), 1e-6, "the column is not as tall as its content")
+        -- texts and controls apart, a control and its own label or placeholder excepted
+        local parts = {}
+        for _, w in ipairs(shown) do
+          if (w.kind == "FontString" and (w.text or "") ~= "") or w.kind == "CheckButton" or w.kind == "EditBox"
+            or w.kind == "Button" or (w.kind == "Texture" and w.parent == column and w.texture) then
+            parts[#parts + 1] = w
+          end
+        end
+        for i = 1, #parts do
+          for j = i + 1, #parts do
+            local a, c = parts[i], parts[j]
+            if not rawequal(a.parent, c) and not rawequal(c.parent, a) then
+              assert.same({}, layout.apart(fake, { a, c }))
+            end
+          end
+        end
+        for _, box in ipairs({ env.PlayerCodexSettingsWordPositive, env.PlayerCodexSettingsWordNeutral,
+          env.PlayerCodexSettingsWordNegative }) do
+          assert.is_true(text.width(box:GetText(), text.size("ChatFontNormal", fake.locale)) <= box:GetWidth(),
+            "a word overflows its box")
         end
       end
 
-      -- DESIGN.md Layout: two columns 28 apart about the canvas's middle.
-      for _, l in ipairs(LOCKS) do
-        it("LS3 the left column ends 14 short of the middle and the import block starts 14 past it (" .. l[1] .. ")", function()
-          local f = openSettings({ lock = l[2] })
-          local fl, _, fr = fake.rect(f)
-          local middle = (fl + fr) / 2
-          local left, block = {}, {}
-          for _, fs in ipairs(layout.texts(f)) do
-            local parent = fs:GetParent()
-            if parent.kind == "CheckButton" or parent == f then
-              if fs:GetText() ~= L("Player Codex") then left[#left + 1] = fs end
-            else
-              block[#block + 1] = fs
+      for _, s in ipairs(SOURCES) do
+        for _, m in ipairs(MODES) do
+          it("LY-settings " .. s[1] .. ", " .. m[1] .. ": the column fits, nothing overlaps, every reason fits a tooltip", function()
+            local f, _, column = settled(openSettings({ files = s[2].files, cn = s[2].cn }), m[2])
+            columnFits(f, column)
+            for _, c in ipairs({ env.PlayerCodexSettingsShowIcon, env.PlayerCodexSettingsShowWord,
+              env.PlayerCodexSettingsWordsDefault, env.PlayerCodexSettingsWordsCustom,
+              env.PlayerCodexSettingsWordPositive }) do
+              fake.hover(c)
+              if fake.tooltip.shown then tooltipFits() end
             end
-          end
-          assert.equals(5, #left) -- two check box labels, "Status", the state and the count
-          assert.equals(4, #block) -- the heading, the description, the button's text, the reason
-          for _, fs in ipairs(left) do
-            local _, _, r = fake.rect(fs)
-            assert.is_true(r <= middle - 14 + EPS, fs:GetText() .. " passes the left column")
-          end
-          for _, fs in ipairs(block) do
-            local l2 = fake.rect(fs)
-            assert.is_true(l2 >= middle + 14 - EPS, fs:GetText() .. " starts in the left column")
-          end
+            fake.hover(nil)
+          end)
+        end
+      end
+      for _, l in ipairs(LOCKS) do
+        it("LY-settings " .. l[1] .. ", own words of 12 CJK letters: the column fits and nothing overlaps", function()
+          local f, _, column = settled(openSettings({ cn = characterNotes(42) }), MODES[3][2], l[2])
+          columnFits(f, column)
         end)
       end
 
@@ -475,7 +614,7 @@ for _, P in ipairs(layout.profiles()) do
         for _, fs in ipairs(layout.texts(f)) do
           if fs:GetParent().kind == "CheckButton" then labels[#labels + 1] = fs end
         end
-        assert.equals(2, #labels)
+        assert.equals(7, #labels) -- three toggles, Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
       end)
     end)
@@ -553,9 +692,9 @@ describe("overlong translations", function()
   end)
 
   it("LS2 settings: a long label is cut at two lines, the import button grows, the reason wraps", function()
-    local twelve = ("Zeige die Statussymbole "):rep(4)
+    local twelve = ("Zeige die Statussymbole "):rep(8)
     local overrides = {
-      ["Show status icons in chat"] = twelve,
+      ["Show ratings in chat"] = twelve,
       ["Paused while Blizzard restricts addons."] = ("Pausiert solange Blizzard "):rep(3),
       ["Import from Character Notes"] = "Importieren aus Character Notes jetzt sofort",
       ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
@@ -639,3 +778,224 @@ describe("English sizes", function()
     assert.same({}, layout.inside(fake, fake.settings.current.frame))
   end)
 end)
+
+-- TASK-027 (LFG-010..012, LFG-014; DESIGN.md Group Finder): Forever's browse rows and the
+-- Player Codex tooltip in every profile, with the word only and with both, the widest own word
+-- (12 CJK letters) for leader and member, through the fake Blizzard_GroupFinder_VanillaStyle.
+local lfg = require("spec.helpers.lfg_forever")
+for _, P in ipairs(layout.profiles()) do
+  describe("Group Finder layouts in " .. P.name, function()
+    local WIDEST = ("\231\149\140"):rep(12)
+    local LONG = { "Thrallicaxyz Doomhammerxyz", "Garroshxyzab Hellscreamxy" } -- 12 + 12 letters
+    local ns, env, fake, F
+    local function boot(mode, notes)
+      ns, env, fake = layout.load(P, { db = { version = 1, client = "forever", notes = notes } })
+      F = lfg.install(fake, env)
+      F.load()
+      fake.flush()
+      style.set(ns, mode[2], mode[3])
+      style.custom(ns, { positive = WIDEST, neutral = WIDEST, negative = WIDEST })
+    end
+    local function n(status, comment)
+      return { name = "x", status = status, comment = comment or "", created = 1, updated = 1, source = "codex" }
+    end
+    local function result(names, extra)
+      local members = {}
+      for i, name in ipairs(names) do members[i] = { name = name, classFilename = "MAGE", level = 60, isLeader = i == 1 } end
+      local r = { leaderName = names[1], numMembers = #names, members = members }
+      for k, v in pairs(extra or {}) do r[k] = v end
+      return r
+    end
+
+    for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+      for _, shape in ipairs({ { "a group row", { LONG[1], LONG[2] } }, { "a solo row", { LONG[1] } },
+        { "a member-only row", { "Unnotedxyzab Leaderxyzabc", LONG[2] } } }) do
+        it("FL-widest " .. shape[1] .. ", " .. mode[1] .. ": the line ends by Blizzard's longest, the slot in 40%, clear of DataDisplay", function()
+          boot(mode, { ["thrallicaxyz doomhammerxyz"] = n("negative"), ["garroshxyzab hellscreamxy"] = n("positive") })
+          F.results[1] = result(shape[2], { discord = true, newPlayerFriendly = true })
+          assert.is_true(ns.Store.SetSetting("lfgNotes", false))
+          local row = F.row(1) -- Blizzard's own line: the longest name at its cap
+          local blizzardEnd, nameEnd = right(fake, row.NewPlayerFriendlyIcon), right(fake, row.Name)
+          assert.is_true(ns.Store.SetSetting("lfgNotes", true))
+          F.update(row)
+          local ours = {}
+          for i, r in ipairs({ row:GetRegions() }) do
+            if i > 7 and r:IsShown() then ours[#ours + 1] = r end
+          end
+          assert.is_true(#ours >= 1)
+          local room, slotLeft, slotRight = 200 - 16 - 4 - 20 - 1, math.huge, -math.huge
+          for _, r in ipairs(ours) do
+            local l, _, rr = layout.drawn(fake, r)
+            slotLeft, slotRight = math.min(slotLeft, l), math.max(slotRight, rr)
+          end
+          assert.is_true(slotRight - slotLeft <= 0.4 * room + EPS)
+          assert.is_true(right(fake, row.NewPlayerFriendlyIcon) <= blizzardEnd + EPS)
+          assert.is_true(right(fake, row.Name) <= nameEnd + EPS)
+          assert.is_true(slotRight <= left(fake, row.Name) + EPS)
+          for _, r in ipairs(ours) do assert.same({}, layout.apart(fake, { r, row.DataDisplay })) end
+        end)
+      end
+
+      -- ActivityName (Browse.xml:187-190) is counter-anchored: where Blizzard's unshifted layout puts it,
+      -- so the widest text Blizzard's own layout fits left of the role icons (104 from DataDisplay's
+      -- right: PRD-LFG-REQ-012) still ends there with our slot in front of the name.
+      for _, activity in ipairs({ "Scarlet Monastery - Graveyard and the Catacombs", "4 activities listed here" }) do
+        for _, shape in ipairs({ { "a group row", { LONG[1], LONG[2] } }, { "a solo row", { LONG[1] } } }) do
+          it("FL-activity " .. shape[1] .. ", " .. mode[1] .. ", " .. activity:sub(1, 12) .. ": stays where Blizzard puts it, left of the role icons", function()
+            boot(mode, { ["thrallicaxyz doomhammerxyz"] = n("negative"), ["garroshxyzab hellscreamxy"] = n("positive") })
+            local extra = { discord = true, newPlayerFriendly = true }
+            assert.is_true(ns.Store.SetSetting("lfgNotes", false))
+            local row, icons, fits
+            for k = #activity, 1, -1 do -- the longest start of the text Blizzard's own line still fits
+              extra.activity = activity:sub(1, k)
+              F.results[1] = result(shape[2], extra)
+              row = row or F.row(1)
+              F.update(row)
+              icons = right(fake, row.DataDisplay) - 104
+              if select(3, layout.drawn(fake, row.ActivityName)) <= icons then fits = k break end
+            end
+            assert.is_true(fits ~= nil and fits >= 4)
+            local bl, bb, br, bt = layout.drawn(fake, row.ActivityName)
+            assert.is_true(ns.Store.SetSetting("lfgNotes", true))
+            F.update(row)
+            local ours = 0
+            for i, r in ipairs({ row:GetRegions() }) do
+              if i > 7 and r:IsShown() then ours = ours + 1 end
+            end
+            assert.is_true(ours >= 1)
+            local al, ab, ar, at = layout.drawn(fake, row.ActivityName)
+            for i, v in ipairs({ al, ab, ar, at }) do assert.is_true(math.abs(v - ({ bl, bb, br, bt })[i]) < EPS) end
+            assert.is_true(ar <= icons + EPS)
+          end)
+        end
+      end
+
+      it("FT-widest " .. mode[1] .. ": the tooltip stays 268 wide, the leader tag, the widest word and and %d more", function()
+        local notes, names = {}, {}
+        for i = 1, 7 do
+          names[i] = ("Playerxyz%02d Surnamexyzab"):format(i)
+          notes[names[i]:lower()] = n("negative", ("A long comment about a player we met in Warsong Gulch. "):rep(3))
+        end
+        boot(mode, notes)
+        F.results[1] = result(names)
+        F.hover(F.row(1))
+        local tip = env.PlayerCodexGroupTooltip
+        local width, problems = layout.tooltip(fake, 268, tip)
+        assert.same({}, problems)
+        assert.equals(268, width)
+        assert.is_truthy(tip.lines[2][1]:find(ns.L["leader"], 1, true))
+        assert.is_truthy(tip.lines[3][1]:find(WIDEST, 1, true))
+        assert.equals(ns.Locale.plural(2, "and %d more"), tip.lines[12][1])
+      end)
+    end
+  end)
+end
+
+-- TASK-028 (LFG-010..012, LFG-014, LFG-022..025; DESIGN.md Group Finder): Retail's search row,
+-- applicant row and the lines we add to GameTooltip in every profile, with the word only and with
+-- both and the widest own word (12 CJK letters), through the fake Blizzard_GroupFinder LFGList.
+local lfgRetail = require("spec.helpers.lfg_retail")
+for _, P in ipairs(layout.profiles()) do
+  describe("Retail Group Finder layouts in " .. P.name, function()
+    local WIDEST = ("\231\149\140"):rep(12)
+    local TITLE = ("Chill M+ keys, no leavers, all welcome "):rep(2)
+    local COMMENT = ("A long comment about a player we met in Warsong Gulch. "):rep(6):sub(1, 300)
+    local ns, env, fake, F
+    local function boot(mode, notes)
+      ns, env, fake = layout.load(P, { client = "retail", db = { version = 1, client = "retail", notes = notes } })
+      F = lfgRetail.install(fake, env)
+      F.load()
+      fake.flush()
+      style.set(ns, mode[2], mode[3])
+      style.custom(ns, { positive = WIDEST, neutral = WIDEST, negative = WIDEST })
+    end
+    local function n(status, comment)
+      return { name = "x", status = status, comment = comment or "", created = 1, updated = 1, source = "codex" }
+    end
+    -- Our shown regions on a frame (they follow the regions Blizzard's template made) and their span.
+    local function ours(frame, before)
+      local out, l, r = {}, math.huge, -math.huge
+      for i, region in ipairs({ frame:GetRegions() }) do
+        if i > before and region:IsShown() then
+          out[#out + 1] = region
+          local a, _, b = layout.drawn(fake, region)
+          l, r = math.min(l, a), math.max(r, b)
+        end
+      end
+      return out, l, r
+    end
+
+    for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+      it("RL-widest the longest title, " .. mode[1] .. ": listed, with voice, applied and both, the slot ends by 10 + the cap, clear of DataDisplay", function()
+        boot(mode, { ["thrallica-silvermoon"] = n("negative") })
+        for _, c in ipairs({ { {}, 176, 176 }, { { voice = true }, 176, 154 }, { { appStatus = "applied" }, 165, 165 },
+          { { voice = true, appStatus = "applied" }, 165, 143 } }) do
+          local r = { name = TITLE, leaderName = "Thrallica-Silvermoon", numMembers = 1,
+            members = { { name = "Thrallica-Silvermoon", isLeader = true } } }
+          for k, v in pairs(c[1]) do r[k] = v end
+          F.results[1] = r
+          assert.is_true(ns.Store.SetSetting("lfgNotes", false))
+          local row = F.row(1)
+          local under = { fake.rect(row.ActivityName) } -- Blizzard's line under the title
+          assert.is_true(ns.Store.SetSetting("lfgNotes", true))
+          F.update(row)
+          assert.same(under, { fake.rect(row.ActivityName) })
+          local regions, l, rr = ours(row, lfgRetail.ROW_REGIONS)
+          assert.is_true(#regions >= 1)
+          assert.is_true(rr <= left(fake, row) + 10 + c[2] + EPS)
+          assert.is_true(rr - l <= 0.4 * c[3] + EPS)
+          assert.is_true(l >= right(fake, row.VoiceChat:IsShown() and row.VoiceChat or row.Name) - EPS)
+          for _, region in ipairs(regions) do
+            if row.DataDisplay:IsShown() then assert.same({}, layout.apart(fake, { region, row.DataDisplay })) end
+          end
+        end
+      end)
+
+      it("RL-widest the applicant row with the leaver and friend icons, " .. mode[1] .. ": nothing reaches the role icons at 104", function()
+        boot(mode, { ["jaina-silvermoon"] = n("neutral") })
+        F.applicants[3] = { members = { { name = "Jaina-Silvermoon", isLeaver = true, relationship = "friend" } } }
+        local m = F.applicant(3).Members[1]
+        local regions, l, rr = ours(m, lfgRetail.MEMBER_REGIONS)
+        assert.is_true(#regions >= 1)
+        assert.is_true(rr - l <= 0.4 * (95 - 37) + EPS)
+        assert.is_true(rr <= left(fake, m.Name) + EPS)
+        assert.is_true(right(fake, m.Name) <= left(fake, m) + 95 + EPS)
+        for _, region in ipairs(regions) do
+          assert.same({}, layout.apart(fake, { region, m.RoleIcon1, m.FriendIcon }))
+        end
+        assert.same({}, layout.apart(fake, { m.Name, m.RoleIcon1 }))
+      end)
+
+      it("RT-widest " .. mode[1] .. ": our search lines and the applicant note block wrap within 268 and widen nothing past it", function()
+        local notes, members = { ["jaina-silvermoon"] = n("neutral", COMMENT) }, {}
+        for i = 1, 7 do
+          local name = ("Playerxyz%02d-Silvermoon"):format(i)
+          notes[name:lower()] = n("negative", COMMENT)
+          members[i] = { name = name, isLeader = i == 1 }
+        end
+        boot(mode, notes)
+        F.results[1] = { name = TITLE, leaderName = members[1].name, numMembers = 7, members = members }
+        F.applicants[3] = { members = { { name = "Jaina-Silvermoon" } } }
+        local row, m = F.row(1), F.applicant(3).Members[1]
+        for _, target in ipairs({ row, m }) do
+          assert.is_true(ns.Store.SetSetting("lfgNotes", false))
+          fake.hover(target)
+          local own = layout.tooltip(fake)
+          fake.hover(nil)
+          assert.is_true(ns.Store.SetSetting("lfgNotes", true))
+          fake.hover(target)
+          local width, problems = layout.tooltip(fake, 268)
+          assert.same({}, problems)
+          assert.is_true(width <= math.max(own, 268) + EPS)
+          fake.hover(nil)
+        end
+        fake.hover(row)
+        local lines = fake.tooltip.lines
+        local first = #lines - 11 -- the logo line: then 5 x 2 lines and "and %d more"
+        assert.is_truthy(lines[first + 1][1]:find(ns.L["leader"], 1, true))
+        assert.is_truthy(lines[first + 2][1]:find(WIDEST, 1, true))
+        assert.equals(ns.Locale.plural(2, "and %d more"), lines[#lines][1])
+      end)
+    end
+  end)
+end

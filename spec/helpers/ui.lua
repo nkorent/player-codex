@@ -64,20 +64,30 @@
 --   visible(w)    w and every parent are shown
 --   click(w, button)  PreClick, OnClick, PostClick (args: button or "LeftButton",
 --                 down = false); toggles a CheckButton; a disabled or hidden button
---                 (it or a parent not shown) ignores it, as the client sends it no click
+--                 (it or a parent not shown) ignores it, as the client sends it no click;
+--                 an enabled, visible edit box takes the keyboard focus instead (TASK-026)
+--   wheel(w, delta)  the mouse wheel over w (1 up, -1 down): its OnMouseWheel(w, delta),
+--                 when w is visible (TASK-026)
+--   shift(down)   IsShiftKeyDown() returns down (default false; TASK-026)
+--   highlighted(editBox)  the box's text is highlighted (HighlightText's start ~= stop)
 --   enter(w), leave(w)  OnEnter / OnLeave; hiding w under the mouse runs OnLeave
 --   hover(w)      the cursor moves onto w (nil: off every frame): IsMouseOver is true for w
 --                 and its parents; the frame that had the mouse focus gets OnLeave, then w
 --                 OnEnter (a disabled button only with SetMotionScriptsWhileDisabled(true))
+--   hover(w, above)  above: other frames the cursor is over too, listed before w in GetMouseFoci
+--                 (the client lists every frame under the cursor, the topmost first); they get no
+--                 OnEnter or OnLeave
 --   mouseFocus    the frame under the cursor (fake.hover; a ScrollBox row laid out where the
 --                 cursor rests takes it: spec/helpers/scrollbox.lua)
+--   mouseAbove    the frames fake.hover(w, above) was given, or nil
 --   type(editBox, s)  sets the text as typing does: OnTextChanged(self, true); the
 --                 letters past the box's SetMaxLetters are refused
 --   pressEnter(editBox)  OnEnterPressed (a box inserts nothing itself: the script does)
 --   drag(w, dx, dy)  OnDragStart, w's first point moves by dx, dy, OnDragStop
 --   escape() -> what  the Escape key: a focused visible edit box's OnEscapePressed,
---                 else the shown hideOnEscape popups, else every shown UISpecialFrames
---                 frame hides; "editbox", "dialog", "window" or "menu" (nothing took it)
+--                 else the shown hideOnEscape popups, else the shown Settings panel closes,
+--                 else every shown UISpecialFrames frame hides; "editbox", "dialog",
+--                 "settings", "window" or "menu" (nothing took it)
 --   hideUIPanel(frame)  HideUIPanel for an addon's frame: refused in combat (blocked
 --                 counts the refusals), else frame:Hide()
 --   securecall(fn, ...)  securecallfunction: an error goes to the error handler
@@ -246,9 +256,14 @@ function W:SetAllPoints(rel)
   self.allPoints = rel
 end
 
-function W:SetSize(w, h) self.width, self.height = w, h end
-function W:SetWidth(w) self.width = w end
-function W:SetHeight(h) self.height = h end
+-- A scroll child's new size re-measures its scroll frame (W:SetScrollChild below).
+local scrollRanges
+local function resized(self)
+  if self.scrollParent then scrollRanges(self.scrollParent) end
+end
+function W:SetSize(w, h) self.width, self.height = w, h; resized(self) end
+function W:SetWidth(w) self.width = w; resized(self) end
+function W:SetHeight(h) self.height = h; resized(self) end
 function W:GetWidth() return self.width or 0 end
 function W:GetHeight() return self.height or 0 end
 function W:GetSize() return self:GetWidth(), self:GetHeight() end
@@ -501,6 +516,13 @@ function W:StopMovingOrSizing()
   if by and p then p[4], p[5] = p[4] + by[1], p[5] + by[2] end
 end
 function W:SetClampedToScreen(v) self.clamped = v end
+-- The clickable area's insets from the frame's edges (a negative inset reaches past the edge:
+-- SimpleFrameAPIDocumentation SetHitRectInsets / GetHitRectInsets).
+function W:SetHitRectInsets(l, r, t, b) self.hitRect = { l, r, t, b } end
+function W:GetHitRectInsets()
+  local h = self.hitRect or { 0, 0, 0, 0 }
+  return h[1], h[2], h[3], h[4]
+end
 
 -- Button parts.
 function W:SetHighlightTexture(t, blend) self.highlight = t; self.highlightBlend = blend end
@@ -520,10 +542,47 @@ function W:SetMotionScriptsWhileDisabled(v) self.motionWhileDisabled = v and tru
 function W:GetMotionScriptsWhileDisabled() return self.motionWhileDisabled == true end
 
 -- Scroll and edit.
-function W:SetScrollChild(c) self.scrollChild = c end
+-- A ScrollFrame (C side; SimpleScrollFrameAPIDocumentation.lua:65-120 names the calls): the
+-- scroll child is drawn from the frame's top-left, moved up by the vertical scroll (its own
+-- points are not used: fake.rect); each range is how far the child passes the frame, 0 when it
+-- fits. A new child, or a new size of it, re-measures both ranges and runs
+-- OnScrollRangeChanged(self, xrange, yrange) when one changed (the client re-measures on its
+-- next layout pass: the fake does it at once). SetVerticalScroll runs OnVerticalScroll(self,
+-- offset) when the offset changes. The frame's size is its drawn rect (an anchored frame's
+-- GetWidth / GetHeight on the client; the fake's return only SetSize).
+local function frameSize(sf)
+  local ok, l, b, r, t = pcall(sf._client.rect, sf)
+  if not ok then return sf.width or 0, sf.height or 0 end
+  return r - l, t - b
+end
+local function ranges(sf)
+  local c = sf.scrollChild
+  if not c then return 0, 0 end
+  local w, h = frameSize(sf)
+  return math.max(0, (c.width or 0) - w), math.max(0, (c.height or 0) - h)
+end
+scrollRanges = function(sf)
+  local x, y = ranges(sf)
+  if x == sf.xrange and y == sf.yrange then return end
+  sf.xrange, sf.yrange = x, y
+  run(sf, "OnScrollRangeChanged", x, y)
+end
+function W:SetScrollChild(c)
+  if self.scrollChild then self.scrollChild.scrollParent = nil end
+  self.scrollChild, c.scrollParent = c, self
+  scrollRanges(self)
+end
 function W:GetScrollChild() return self.scrollChild end
-function W:SetVerticalScroll(v) self.verticalScroll = v end
+function W:SetVerticalScroll(v)
+  if v == self.verticalScroll then return end
+  self.verticalScroll = v
+  run(self, "OnVerticalScroll", v)
+end
 function W:GetVerticalScroll() return self.verticalScroll or 0 end
+function W:GetVerticalScrollRange() return (select(2, ranges(self))) end
+function W:GetHorizontalScrollRange() return (ranges(self)) end
+function W:GetHorizontalScroll() return self.horizontalScroll or 0 end
+function W:UpdateScrollChildRect() scrollRanges(self) end
 -- One edit box has the keyboard focus at a time: taking it takes it from the box that had it
 -- (OnEditFocusLost there), then OnEditFocusGained here; ClearFocus runs OnEditFocusLost on the
 -- box that had it and nothing on one that had not (SearchBoxTemplate's clear button and icon
@@ -545,7 +604,9 @@ function W:ClearFocus()
   run(self, "OnEditFocusLost")
 end
 function W:HasFocus() return self.focused == true end
-function W:HighlightText() self.highlighted = true end
+-- HighlightText(start = 0, stop = -1) selects the text from start to stop, all of it by
+-- default; HighlightText(0, 0) selects nothing (SimpleEditBoxAPIDocumentation.lua:435-444).
+function W:HighlightText(start, stop) self.highlightRange = { start or 0, stop or -1 } end
 function W:SetMaxLetters(n) self.maxLetters = n end
 -- Letters are UTF-8 characters (SetMaxLetters counts letters, SetMaxBytes bytes:
 -- SimpleEditBoxAPIDocumentation.lua:759-777); escape sequences count as their letters
@@ -560,6 +621,10 @@ function W:GetMaxLetters() return self.maxLetters or 0 end
 function W:SetMultiLine(v) self.multiLine = v and true or false end
 function W:IsMultiLine() return self.multiLine == true end
 function W:SetAutoFocus(v) self.autoFocus = v and true or false end
+-- An edit box takes the focus when shown unless told otherwise: autoFocus defaults to true
+-- (Blizzard_SharedXML/UI.xsd:1065, EditBoxType). The fake keeps the flag; it does not focus
+-- a box on show.
+function W:IsAutoFocus() return self.autoFocus ~= false end
 
 ---------------------------------------------------------------------------
 -- The method sets of the client's widget types (retail engine, 1.60.1). Only
@@ -807,6 +872,64 @@ local function portraitBase(w, fake)
   function w:SetPortraitToAsset(texture) self:GetPortrait():SetTexture(texture) end
 end
 
+-- The part of ScrollBarMixin a MinimalScrollBar's owner drives (Blizzard_SharedXML/Shared/
+-- Scroll/ScrollBar.lua and ScrollController.lua, Forever = live; the thumb, track, steppers
+-- and interpolation are not modelled):
+--   OnLoad: visible extent 0 (ScrollBar.lua:9-12); pan extent .1 and scrolling allowed
+--     (ScrollController.lua:83-90); a callback registry with the OnScroll event (:1-7)
+--   SetHideIfUnscrollable / SetHideTrackIfThumbExceedsTrack store the flag and Update (:209-217)
+--   Update: only while hideIfUnscrollable is set, the bar is shown exactly while it has a
+--     scrollable extent (:219-265, the last step)
+--   HasScrollableExtent: the visible extent strictly between MathUtil.Epsilon (.000001) and
+--     1 - Epsilon (:181-183; MathUtil.lua:4, 87-89)
+--   Set/GetVisibleExtentPercentage (Saturate, then Update: :133-141), Set/GetPanExtentPercentage
+--     (ScrollController.lua:144-150), GetScrollPercentage (:160-162), SetScrollPercentage
+--     without interpolation (:162-179: Saturate, Update, then OnScroll(percentage))
+--   ScrollStepInDirection(d): ScrollInDirection(pan extent, d) (:117-119), which adds pan x d to
+--     the percentage while scrolling is allowed (ScrollController.lua:128-142)
+-- Returns the registry's unchecked add (the template's own registrations are the client's).
+local EPSILON = 0.000001
+local function saturate(v) return math.max(0, math.min(1, v)) end
+local function scrollBarMixin(bar, fake)
+  bar.visibleExtentPercentage, bar.panExtentPercentage, bar.scrollPercentage, bar.allowScroll = 0, 0.1, 0, true
+  local add = callbackRegistry(bar, fake, "ScrollBar")
+  function bar:Update()
+    if self.hideIfUnscrollable then self:SetShown(self:HasScrollableExtent()) end
+  end
+  function bar:SetHideIfUnscrollable(hide)
+    self.hideIfUnscrollable = hide
+    self:Update()
+  end
+  function bar:SetHideTrackIfThumbExceedsTrack(hide)
+    self.hideTrackIfThumbExceedsTrack = hide
+    self:Update()
+  end
+  function bar:HasScrollableExtent()
+    local p = self:GetVisibleExtentPercentage()
+    return p > EPSILON and p < 1 - EPSILON
+  end
+  function bar:SetVisibleExtentPercentage(p)
+    self.visibleExtentPercentage = saturate(p)
+    self:Update()
+  end
+  function bar:GetVisibleExtentPercentage() return self.visibleExtentPercentage or 0 end
+  function bar:SetPanExtentPercentage(p) self.panExtentPercentage = saturate(p) end
+  function bar:GetPanExtentPercentage() return self.panExtentPercentage end
+  function bar:GetScrollPercentage() return self.scrollPercentage or 0 end
+  function bar:SetScrollPercentage(p)
+    self.scrollPercentage = saturate(p)
+    self:Update()
+    self:TriggerEvent("OnScroll", self.scrollPercentage)
+  end
+  function bar:IsScrollAllowed() return self.allowScroll end
+  function bar:ScrollInDirection(p, direction)
+    if not self:IsScrollAllowed() then return end
+    self:SetScrollPercentage(saturate(self:GetScrollPercentage() + p * direction))
+  end
+  function bar:ScrollStepInDirection(direction) self:ScrollInDirection(self:GetPanExtentPercentage(), direction) end
+  return add
+end
+
 ui.LINE_HEIGHT = 14 -- DESIGN.md Body: GameFontHighlight on a 14-unit line
 
 ui.TEMPLATES = {
@@ -856,9 +979,100 @@ ui.TEMPLATES = {
     w.Bg = w:CreateTexture(nil, "BACKGROUND")
     w.NineSlice = fake.newFrame("Frame", nil, w)
   end,
-  -- Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml:15-16 (an EventFrame, 8x560).
-  MinimalScrollBar = function(w)
+  -- Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml:15-16 (an EventFrame, 8x560, inheriting
+  -- VerticalScrollBarTemplate, so ScrollBarMixin: scrollBarMixin above).
+  MinimalScrollBar = function(w, fake)
     w:SetSize(8, 560)
+    w.addCallback = scrollBarMixin(w, fake)
+  end,
+  -- SecureUIPanelTemplates.xml:24-36 and ScrollFrame_OnLoad (SecureUIPanelTemplates.lua:1-33),
+  -- Forever = live: a ScrollFrame whose OnLoad makes .ScrollBar, an EventFrame of
+  -- SCROLL_FRAME_SCROLL_BAR_TEMPLATE "MinimalScrollBar" placed from the frame's TOPRIGHT +6, +2
+  -- to its BOTTOMRIGHT +6, +5 (SCROLL_FRAME_SCROLL_BAR_OFFSET_LEFT/TOP/BOTTOM, Mainline/
+  -- ScrollDefine.lua:1-4: outside the frame, right of it), hide-if-unscrollable as the frame's
+  -- scrollBarHideIfUnscrollable key says (nil from CreateFrame: OnLoad runs before an addon can
+  -- set a key), shown, then ScrollUtil.InitScrollFrameWithScrollBar (Shared/Scroll/
+  -- ScrollUtil.lua:215-272):
+  --   OnVerticalScroll(offset): the bar to offset / range (0 without a range)
+  --   pan extent 30; OnScrollRangeChanged(_, _, yrange): the same, then the bar's visible extent
+  --     height / (yrange + height) and its pan extent Saturate(30 / range) (0 without a range)
+  --   OnMouseWheel(value): the bar steps by -value
+  --   the bar's OnScroll(percentage): the vertical scroll becomes percentage x range
+  -- height is the frame's drawn height (frameSize: the client's GetHeight of an anchored frame).
+  ScrollFrameTemplate = function(w, fake)
+    local bar = fake.newFrame("EventFrame", nil, w, "MinimalScrollBar")
+    w.ScrollBar = bar
+    bar:SetHideIfUnscrollable(w.scrollBarHideIfUnscrollable)
+    bar:SetHideTrackIfThumbExceedsTrack(w.scrollBarHideTrackIfThumbExceedsTrack)
+    bar:SetPoint("TOPLEFT", w, "TOPRIGHT", 6, 2)
+    bar:SetPoint("BOTTOMLEFT", w, "BOTTOMRIGHT", 6, 5)
+    bar:Show()
+    local function onVerticalScroll(sf, offset)
+      local range = sf:GetVerticalScrollRange()
+      bar:SetScrollPercentage(range > 0 and offset / range or 0)
+    end
+    w.scripts.OnVerticalScroll = onVerticalScroll
+    w.panExtent = 30
+    w.scripts.OnScrollRangeChanged = function(sf, _, yrange)
+      onVerticalScroll(sf, sf:GetVerticalScroll())
+      local _, height = frameSize(sf)
+      bar:SetVisibleExtentPercentage(height > 0 and height / (yrange + height) or 0)
+      local range = sf:GetVerticalScrollRange()
+      bar:SetPanExtentPercentage(range > 0 and saturate(w.panExtent / range) or 0)
+    end
+    w.scripts.OnMouseWheel = function(_, value) bar:ScrollStepInDirection(-value) end
+    bar.addCallback("OnScroll", function(_, p) w:SetVerticalScroll(p * w:GetVerticalScrollRange()) end, w)
+    bar:Update()
+  end,
+  -- Shared/Button/CheckButtonTemplates.xml:4-24 (Forever = live): 16x16; $parentText as .text
+  -- (lower case only), GameFontNormalSmall, LEFT on the button's RIGHT +5, 0; the
+  -- Interface\Buttons\UI-RadioButton normal, highlight (ADD) and checked textures; no script of
+  -- its own (the client flips the checked state before OnClick, as for any CheckButton).
+  UIRadioButtonTemplate = function(w)
+    w:SetSize(16, 16)
+    w.text = w:CreateFontString(w.name and (w.name .. "Text"), "BACKGROUND", "GameFontNormalSmall")
+    w.text:SetPoint("LEFT", w, "RIGHT", 5, 0)
+    w:SetNormalTexture("Interface\\Buttons\\UI-RadioButton")
+    w:SetHighlightTexture("Interface\\Buttons\\UI-RadioButton", "ADD")
+    w.checkedTexture = "Interface\\Buttons\\UI-RadioButton"
+  end,
+  -- Shared/InputBox/InputBoxTemplates.xml:4-11, 42-70 and InputBoxTemplates.lua:1-19 (Forever =
+  -- live): InputBoxScriptTemplate (enableMouse) + InputBoxVisualTemplate. The template's own
+  -- scripts (SetScript replaces one, HookScript keeps it):
+  --   OnTabPressed EditBox_OnTabPressed: the box's previousEditBox takes the focus when
+  --     IsShiftKeyDown() and it has one, else its nextEditBox does
+  --   OnEscapePressed EditBox_ClearFocus
+  --   OnEditFocusGained EditBox_HighlightText (HighlightText()) and OnEditFocusLost
+  --     EditBox_ClearHighlight (HighlightText(0, 0)): the stock focus highlight
+  -- The textures Left (atlas common-search-border-left, 8x20 at LEFT -5, 0: it reaches 5 left of
+  -- the box), Right (8x20 at RIGHT) and Middle (20 high, between them); text in ChatFontNormal.
+  -- No autoFocus key: the EditBox default (true) holds.
+  InputBoxTemplate = function(w, fake)
+    w:EnableMouse(true)
+    w.Left = w:CreateTexture(nil, "BACKGROUND")
+    w.Left:SetAtlas("common-search-border-left", false)
+    w.Left:SetSize(8, 20)
+    w.Left:SetPoint("LEFT", -5, 0)
+    w.Right = w:CreateTexture(nil, "BACKGROUND")
+    w.Right:SetAtlas("common-search-border-right", false)
+    w.Right:SetSize(8, 20)
+    w.Right:SetPoint("RIGHT", 0, 0)
+    w.Middle = w:CreateTexture(nil, "BACKGROUND")
+    w.Middle:SetAtlas("common-search-border-middle", false)
+    w.Middle:SetSize(10, 20)
+    w.Middle:SetPoint("LEFT", w.Left, "RIGHT")
+    w.Middle:SetPoint("RIGHT", w.Right, "LEFT")
+    w:SetFontObject("ChatFontNormal")
+    w.scripts.OnTabPressed = function(self)
+      if self.previousEditBox and fake.globals.IsShiftKeyDown() then
+        self.previousEditBox:SetFocus()
+      elseif self.nextEditBox then
+        self.nextEditBox:SetFocus()
+      end
+    end
+    w.scripts.OnEscapePressed = function(self) self:ClearFocus() end
+    w.scripts.OnEditFocusGained = function(self) self:HighlightText() end
+    w.scripts.OnEditFocusLost = function(self) self:HighlightText(0, 0) end
   end,
   -- Blizzard_SharedXML/Shared/Scroll/ScrollTemplates.xml:21-44 and ScrollTemplates.lua:1-260
   -- (ScrollingEditBoxMixin), with the EventEditBox of Shared/Frame/EventEditBox.{xml,lua}:
@@ -1032,12 +1246,27 @@ local function newClient(client)
   end
   function fake.click(w, button)
     if w.enabled == false or not w:IsVisible() then return end
+    -- a click in an edit box puts the caret there: it takes the keyboard focus (C side; a
+    -- disabled box takes no click: EditBox:Disable, in-game checklist ST-09)
+    if w.kind == "EditBox" then return w:SetFocus() end
     button = button or "LeftButton"
     if w.kind == "CheckButton" then w.checked = not w.checked end
     run(w, "PreClick", button, false)
     run(w, "OnClick", button, false)
     run(w, "PostClick", button, false)
   end
+  -- The mouse wheel over w: its OnMouseWheel(w, delta) while w is visible (a frame with that
+  -- script takes the wheel: C side, in-game checklist ST-12).
+  function fake.wheel(w, delta)
+    if w:IsVisible() then run(w, "OnMouseWheel", delta) end
+  end
+  local shiftDown = false
+  function fake.shift(down) shiftDown = down and true or false end
+  function fake.highlighted(box)
+    local h = box.highlightRange
+    return h ~= nil and h[1] ~= h[2]
+  end
+  fake.isShiftKeyDown = function() return shiftDown end
   function fake.enter(w)
     w.mouseOver = true
     run(w, "OnEnter", false)
@@ -1054,7 +1283,8 @@ local function newClient(client)
   local function motion(w)
     return w.enabled ~= false or w.motionWhileDisabled == true or not ui.API[w.kind].SetMotionScriptsWhileDisabled
   end
-  function fake.hover(w)
+  function fake.hover(w, above)
+    fake.mouseAbove = above
     for _, x in ipairs(fake.widgets) do x.mouseOver = nil end
     local p = w
     while p do p.mouseOver = true; p = p.parent end
@@ -1150,7 +1380,7 @@ local function newClient(client)
   end
 
   -- The Escape key. A focused, visible edit box takes it first (OnEscapePressed; C-side
-  -- keyboard focus, in-game checklist). Else the TOGGLEGAMEMENU binding's handlers run by
+  -- keyboard focus, in-game checklist ST-10). Else the TOGGLEGAMEMENU binding's handlers run by
   -- priority (Blizzard_GameMenuEsc.lua:6-61, 99-113): the shown StaticPopups first
   -- (Dialog = 1, StaticPopup_EscapePressed, GameDialog.lua:3), then CloseAllWindows
   -- (AddOnPost = 9), whose CloseSpecialWindows hides every shown frame named in
@@ -1163,6 +1393,13 @@ local function newClient(client)
       return "editbox"
     end
     if fake.escapePopups() then return "dialog" end
+    -- SettingsPanel_EscapePressed closes the shown Settings panel (live Blizzard_Settings_Shared/
+    -- Blizzard_SettingsPanel.lua:40-46; its place in the Escape handlers is C side, in-game
+    -- checklist ST-10: after the popups here)
+    if fake.settings.panel:IsShown() then
+      fake.settings.close()
+      return "settings"
+    end
     local closed = false
     for _, name in pairs(fake.globals.UISpecialFrames) do
       local f = env[name]
@@ -1208,6 +1445,16 @@ local function newClient(client)
     if depth > 64 then error("fake.rect: anchor loop", 0) end
     local hit = cache[w]
     if hit then return hit[1], hit[2], hit[3], hit[4] end
+    -- a scroll child: from its scroll frame's top-left, moved up by the vertical scroll and
+    -- left by the horizontal one, at its own size (W:SetScrollChild)
+    local sf = w.scrollParent
+    if sf then
+      local l, _, _, t = rectOf(sf, cache, depth + 1)
+      local x, y = l - (sf.horizontalScroll or 0), t + (sf.verticalScroll or 0)
+      local width, height = w.width or 0, w.height or 0
+      cache[w] = { x, y - height, x + width, y }
+      return x, y - height, x + width, y
+    end
     local isText = w.kind == "FontString"
     local left, width, anchored = axis(w, 1, function()
       if (w.width or 0) > 0 or not isText then return w.width or 0 end
@@ -1241,6 +1488,8 @@ local function newClient(client)
   g.CreateFrame = createFrame
   g.InCombatLockdown = function() return combat end
   g.SEARCH = "Search" -- GlobalStrings (C side), enUS
+  -- IsShiftKeyDown() -> down (InputDocumentation.lua:236-243); fake.shift sets it
+  g.IsShiftKeyDown = function() return fake.isShiftKeyDown() end
   -- ScrollUtil (Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua): the scroll bar is bound
   -- 1:1 to a scroll box (:100-111, :149-151, raising for a bar bound to another box);
   -- AddManagedScrollBarVisibilityBehavior (:350-354) is recorded in
@@ -1339,6 +1588,42 @@ local function newClient(client)
   end
   g.GameTooltip = tip
   fake.tooltip = tip
+
+  -- TASK-027: hooksecurefunc([tbl,] name, hook) (C side; warcraft.wiki.gg API_hooksecurefunc):
+  -- tbl[name] (a global without tbl) becomes a function that calls the original with every
+  -- argument, then hook with the same arguments, and returns the original's results (hook's
+  -- are dropped; an error in hook goes to the error handler). It raises for a target that is
+  -- no function. The new global is the client's write (addon.assign), not the addon's.
+  -- strict_safe checks hook. fake.hooks records each call: { tbl = tbl or nil, name, hook }.
+  fake.hooks = {}
+  g.hooksecurefunc = function(a, b, c)
+    local tbl, name, hook = a, b, c
+    if type(a) ~= "table" then tbl, name, hook = nil, a, b end
+    local original
+    if tbl then original = tbl[name] else original = env[name] end
+    if type(original) ~= "function" then error("hooksecurefunc(): " .. tostring(name) .. " is not a function", 2) end
+    if type(hook) ~= "function" then error("Usage: hooksecurefunc([table,] \"functionName\", hookfunc)", 2) end
+    fake.requireWrapped("hooksecurefunc(" .. tostring(name) .. ")", hook)
+    local function hooked(...)
+      local results = packArgs(original(...))
+      local ok, err = pcall(hook, ...)
+      if not ok then fake.reportError(err) end
+      return unpack(results, 1, results.n)
+    end
+    if tbl then tbl[name] = hooked else addon.assign(env, name, hooked) end
+    fake.hooks[#fake.hooks + 1] = { tbl = tbl, name = name, hook = hook }
+  end
+  -- TASK-028: GetMouseFoci() -> the list of frames under the cursor, the topmost first, a new
+  -- list each call (C side; warcraft.wiki.gg API_GetMouseFoci; InputDocumentation.lua:54 gives a
+  -- table of ScriptRegion; Blizzard walks the whole list: LFGList.lua:2139-2148, 3464-3473, and
+  -- Menu.lua:67 takes its first as "the top focus"). Here the frames fake.hover(w, above) was
+  -- given, then w, the frame under the cursor; none when it is off every frame.
+  g.GetMouseFoci = function()
+    local out = {}
+    for _, f in ipairs(fake.mouseAbove or {}) do out[#out + 1] = f end
+    if fake.mouseFocus then out[#out + 1] = fake.mouseFocus end
+    return out
+  end
 
   apis.install(g, fake, client)
 

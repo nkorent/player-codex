@@ -15,7 +15,8 @@
 --
 -- What each file kind is checked for:
 --   .lua  send, font, hook, secure, lib (comments stripped; strings kept), and global
---         (on the bytecode, spec/helpers/bcglobals.lua; allowlist in own_globals.lua)
+--         (on the bytecode, spec/helpers/bcglobals.lua; allowlist in own_globals.lua);
+--         hook: hooksecurefunc anywhere, but for the DR-014 allowlist (rules.HOOK_ALLOWED)
 --   .xml  send, font, hook, secure, lib (raw text)
 --   .toc  lib (raw text)
 local shell = require("spec.helpers.shell")
@@ -26,7 +27,7 @@ M.RULES = {
   send = "chat or addon-message sending (NFR-005/007)",
   font = "SetFont or a font file (No Shipped Font)",
   global = "a write to a global or into one outside our names, or _G / getfenv / setfenv / getglobal / setglobal (NFR-003)",
-  hook = "hooksecurefunc (NFR-003)",
+  hook = "hooksecurefunc outside the DR-014 allowlist (NFR-003)",
   lib = "an embedded library: LibStub or Libs\\ (NFR-011)",
   secure = "a secure template or handler (NFR-003)",
 }
@@ -112,10 +113,28 @@ local function matchesRule(spec, line)
   return false
 end
 
+-- DR-014: the one allowed hook form, hooksecurefunc("<name>", ...) with a string-literal first
+-- argument naming one of these globals, in a .lua file right under
+-- PlayerCodex/Integrations/GroupFinder/. Any other mention of hooksecurefunc is a violation.
+M.HOOK_ALLOWED = {
+  LFGBrowseSearchEntry_Update = true, LFGBrowseSearchEntryTooltip_UpdateAndShow = true,
+  LFGListSearchEntry_Update = true, LFGListUtil_SetSearchEntryTooltip = true,
+  LFGListApplicationViewer_UpdateApplicantMember = true,
+}
+local HOOK_FILES = "PlayerCodex/Integrations/GroupFinder/[^/]+%.lua$"
+
+local function allowedHooks(file, line)
+  if not file:find(HOOK_FILES) then return false end
+  local rest = line:gsub("%f[%w_]hooksecurefunc%s*%(%s*([\"'])([%w_]+)%1%s*,", function(_, target)
+    if M.HOOK_ALLOWED[target] then return "" end
+  end)
+  return not rest:find(word("hooksecurefunc"))
+end
+
 local function checkText(textLines, names, file, raw, out)
   for n, line in ipairs(textLines) do
     for _, name in ipairs(names) do
-      if matchesRule(TEXT_RULES[name], line) then
+      if matchesRule(TEXT_RULES[name], line) and not (name == "hook" and allowedHooks(file, line)) then
         out[#out + 1] = { rule = name, file = file, line = n, text = raw[n] }
       end
     end

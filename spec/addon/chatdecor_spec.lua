@@ -16,6 +16,7 @@
 local contained = require("spec.helpers.contained")
 local rules = require("spec.helpers.static_rules")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local FILES = ui.filesBefore("Core/Init.lua")
@@ -277,6 +278,80 @@ describe("ChatDecor", function()
   end)
 
   ---------------------------------------------------------------------------
+  -- CD-style: the marker in the chosen style (TASK-025; MARK-015..017, MARK-024)
+  describe("the marker style (MARK-015..017)", function()
+    local WORD = { positive = "Good", neutral = "Neutral", negative = "Bad" }
+    local function marker(mode, status)
+      return (mode[2] and ICON[status] or "") .. (mode[3] and style.chatWord(status, WORD[status]) or "")
+    end
+
+    for _, mode in ipairs(style.MODES) do
+      it("CD-style " .. mode[1] .. ": one marker before the name, decorated once or twice, sender and system lines", function()
+        load("forever")
+        style.set(ns, mode[2], mode[3])
+        for _, status in ipairs(STATUSES) do
+          local once = line("CHAT_MSG_SAY", "|cffc79c6eThrall|r", SENDER.forever[status])
+          assert.equals(marker(mode, status) .. "|cffc79c6eThrall|r", once)
+          assert.equals(once, line("CHAT_MSG_SAY", once, SENDER.forever[status]))
+          assert.equals(once, ns.ChatDecor.DecorateSender(once, SENDER.forever.negative)) -- another status adds nothing
+          assert.equals(once, ns.ChatDecor.Decorate(once, status))
+        end
+        local want = "|Hplayer:Jaina-Proudmoore|h[" .. marker(mode, "negative") .. "Jaina]|h has come online."
+        assert.equals(want, select(2, system(NOTED_LINK)))
+        assert.equals(want, ns.ChatDecor.RewriteSystem(want))
+        assert.equals(SENDER.forever.none, line("CHAT_MSG_SAY", SENDER.forever.none, SENDER.forever.none))
+      end)
+    end
+
+    it("CD-style word only: [Bad Thrallica] in the link, with the word in Lifted Red", function()
+      load("forever")
+      style.set(ns, false, true)
+      assert.equals("|cfeff6e5cBad|r Thrallica", line("CHAT_MSG_SAY", "Thrallica", SENDER.forever.negative))
+    end)
+
+    it("CD-style a custom word shows escaped, so it forms no code", function()
+      load("forever")
+      style.set(ns, true, true)
+      style.custom(ns, { negative = "|cffNinja|r" })
+      local out = line("CHAT_MSG_SAY", "Jaina", SENDER.forever.negative)
+      assert.equals(ICON.negative .. "|cfeff6e5c||cffNinja||r|r Jaina", out)
+      assert.equals(out, line("CHAT_MSG_SAY", out, SENDER.forever.negative))
+    end)
+
+    it("CD-elvui the ElvUI plugin string is the same marker: the word only gives |cfe6fe064Good|r ", function()
+      load("forever")
+      assert.equals(ICON.positive, ns.ChatDecor.SenderIcon(SENDER.forever.positive))
+      style.set(ns, false, true)
+      assert.equals("|cfe6fe064Good|r ", ns.ChatDecor.SenderIcon(SENDER.forever.positive))
+      style.set(ns, true, true)
+      assert.equals(ICON.positive .. "|cfe6fe064Good|r ", ns.ChatDecor.SenderIcon(SENDER.forever.positive))
+      assert.is_nil(ns.ChatDecor.SenderIcon(SENDER.forever.none)) -- nil, never ""
+      assert.is_nil(ns.ChatDecor.SenderIcon("Player-1-00000001"))
+    end)
+
+    it("CD-switch a change mid-session shows on the next line; a line already decorated keeps its marker", function()
+      load("forever")
+      local old = line("CHAT_MSG_SAY", "Jaina", SENDER.forever.negative)
+      assert.equals(ICON.negative .. "Jaina", old)
+      style.set(ns, false, true)
+      assert.equals(style.chatWord("negative", "Bad") .. "Jaina", line("CHAT_MSG_SAY", "Jaina", SENDER.forever.negative))
+      assert.equals(old, line("CHAT_MSG_SAY", old, SENDER.forever.negative)) -- one marker, the old look kept
+      style.custom(ns, { negative = "Ninja" })
+      assert.equals(style.chatWord("negative", "Ninja") .. "Jaina", line("CHAT_MSG_SAY", "Jaina", SENDER.forever.negative))
+      style.set(ns, true, false)
+      assert.equals(ICON.negative .. "Jaina", line("CHAT_MSG_SAY", "Jaina", SENDER.forever.negative))
+    end)
+
+    it("CD-style while locked nothing is decorated in any mode, and no Store setting is read", function()
+      load("forever")
+      style.set(ns, true, true)
+      lock()
+      local setting = ui.spy(ns.Store, "Setting")
+      assert.equals("Jaina", line("CHAT_MSG_SAY", "Jaina", SENDER.forever.negative))
+      assert.equals(0, setting.n)
+    end)
+  end)
+
   describe("system lines (CHAT-002)", function()
     local TWO = "|Hplayer:Thrall-Doomhammer|h[Thrall-Doomhammer]|h, |Hplayer:Garrosh-Hellscream|h[Garrosh]|h and "
       .. "|Hplayer:Jaina-Proudmoore:12:SYSTEM|h[|cff3fc7ebJaina|r]|h: Jaina-Proudmoore"
@@ -490,7 +565,9 @@ describe("ChatDecor", function()
       assert.is_true(s.CanRead.n >= 2)
       assert.equals(1, s["Names.FromChatSender"].n)
       assert.equals(1, s["Store.Get"].n)
-      assert.equals(1, s["Store.Setting"].n)
+      local read = {}
+      for i, call in ipairs(s["Store.Setting"].calls) do read[i] = call[1] end
+      assert.same({ "chatIcons", "markerShowIcon", "markerShowWord" }, read) -- the gate, then Marker.Chat
       assert.equals(NOTED_LINK_DECORATED, ns.ChatDecor.RewriteSystem(NOTED_LINK))
       assert.equals(1, s["Names.FromLink"].n)
     end)

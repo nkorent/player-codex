@@ -52,6 +52,14 @@ local _, ns = ...
 --     Escape: Unescape(Escape(s)) == s for every string. The note window shows the stored
 --     comment as Escape(comment) in its edit box and stores Unescape(box text), so the
 --     stored comment is the text the player sees; nil for a non-string.
+--   Format.Columns(text) -> n  the columns text takes as Truncate counts them (a wide character
+--     two, any other one); 0 for a non-string
+--   Format.MAX_WORD          12: the letters a custom rating word keeps (Marker.MAX_WORD)
+--   Format.CleanWord(s) -> word  a custom rating word as Store keeps it (MARK-009): "" for a
+--     non-string. Keeps only whole, well-formed UTF-8 letters: control characters (bytes 0-31
+--     and 127), stray continuation bytes, cut-short sequences and bytes no letter starts with
+--     are dropped. Leading spaces are skipped, at most MAX_WORD letters are kept (so at most
+--     4 x MAX_WORD bytes, for any byte string) and the trailing spaces are trimmed
 --   Format.RestrictionName(name)  the short localized name of a locking restriction, as
 --     Guard.ActiveRestrictions lists it (Encounter, ChallengeMode, PvPMatch, Map, Chat):
 --     "boss encounter", "Mythic+ dungeon", "PvP match", "restricted area", "chat lockdown";
@@ -182,6 +190,45 @@ function Format.Unescape(text)
   return (text:gsub("||", "|"))
 end
 
+Format.MAX_WORD = 12
+
+-- How many continuation bytes (128-191) the UTF-8 letter that starts with lead has; nil for a
+-- byte no letter starts with: a control character (0-31, 127), a stray continuation byte,
+-- 192, 193 and 245-255.
+local function tail(lead)
+  if lead >= 32 and lead < 127 then return 0 end
+  if lead >= 194 and lead <= 223 then return 1 end
+  if lead >= 224 and lead <= 239 then return 2 end
+  if lead >= 240 and lead <= 244 then return 3 end
+  return nil
+end
+
+-- The whole letter that starts at byte i of s, or nil: no letter starts there, or it is cut short.
+local function letterAt(s, i)
+  local extra = tail(s:byte(i))
+  if not extra then return nil end
+  for j = i + 1, i + extra do
+    local b = s:byte(j)
+    if not b or b < 128 or b > 191 then return nil end
+  end
+  return s:sub(i, i + extra)
+end
+
+function Format.CleanWord(s)
+  if type(s) ~= "string" then return "" end
+  local out, i = {}, 1
+  while i <= #s and #out < Format.MAX_WORD do
+    local letter = letterAt(s, i)
+    if letter == nil then
+      i = i + 1 -- dropped: a control character, or a byte that is no whole letter
+    else
+      i = i + #letter
+      if letter ~= " " or #out > 0 then out[#out + 1] = letter end -- no leading spaces
+    end
+  end
+  return Util.trim(table.concat(out))
+end
+
 function Format.Details(note)
   if type(note) ~= "table" then return "" end
   local head = {}
@@ -279,6 +326,11 @@ local function words(par)
     pos = last + 1
     return gapAt, at, pos
   end
+end
+
+function Format.Columns(text)
+  if type(text) ~= "string" then return 0 end
+  return colLen(text)
 end
 
 function Format.Truncate(text, maxLines, width)

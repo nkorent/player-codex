@@ -3,6 +3,8 @@
 local shell = require("spec.helpers.shell")
 
 local SCRIPT = shell.ROOT .. "/tools/build.sh"
+-- the real addon's zip is named from its TOC (a release bumps it)
+local REAL_VERSION = require("spec.helpers.toc").parse(shell.ROOT .. "/PlayerCodex/PlayerCodex_Mainline.toc").meta.Version
 
 local TOC = table.concat({
   "## Interface: 120105, 120107, 16001",
@@ -49,7 +51,7 @@ describe("tools/build.sh", function()
   it("packages the real addon with LICENSE and README under PlayerCodex/", function()
     local code, out = build(shell.ROOT .. "/PlayerCodex")
     assert.equals(0, code, out)
-    local zip = dist .. "/PlayerCodex-0.1.0.zip"
+    local zip = dist .. "/PlayerCodex-" .. REAL_VERSION .. ".zip"
     local set = entries(zip)
     assert.is_true(set["PlayerCodex/PlayerCodex_Mainline.toc"])
     assert.is_true(set["PlayerCodex/LICENSE"])
@@ -61,7 +63,7 @@ describe("tools/build.sh", function()
     local code, out = build(shell.ROOT .. "/PlayerCodex")
     assert.equals(0, code, out)
     local media = {}
-    for name in pairs(entries(dist .. "/PlayerCodex-0.1.0.zip")) do
+    for name in pairs(entries(dist .. "/PlayerCodex-" .. REAL_VERSION .. ".zip")) do
       if name:find("^PlayerCodex/Media/.") then media[#media + 1] = name end
     end
     table.sort(media)

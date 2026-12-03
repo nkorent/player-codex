@@ -164,12 +164,12 @@ describe("Locale wiring", function()
     ["%s %s: print the addon's state for a bug report"] = "reporte",
     ["Added %s"] = "Agregada",
     ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "Accesorios",
-    ["Chat icons paused: %s. Back when it ends."] = "Íconos",
     ["Mythic+ dungeon"] = "calabozo mítico+",
     ["Paused while Blizzard restricts addons."] = "accesorios",
     ["Paused while Blizzard restricts addons. Back when it ends."] = "accesorios",
     ["Show notes in player tooltips"] = "descripciones emergentes",
-    ["Show status icons in chat"] = "íconos",
+    ["At least one of icon or word stays on."] = "ícono",
+    ["Show icon"] = "ícono",
     ["boss encounter"] = "encuentro contra un jefe",
   }
 
@@ -331,7 +331,7 @@ describe("Locale on each client", function()
         collect()
 
         lock()
-        assert.equals(T["Chat icons paused: %s. Back when it ends."]:format(T["PvP match"]), list.Strip.Text:GetText())
+        assert.equals(T["Chat ratings paused: %s. Back when it ends."]:format(T["PvP match"]), list.Strip.Text:GetText())
         collect()
         assertNoEnglish(englishPieces(T), texts, client)
       end)

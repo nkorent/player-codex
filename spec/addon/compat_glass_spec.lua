@@ -55,8 +55,25 @@ describe("Glass", function()
       "Thrall-Doomhammer", "", "", "", "", 0, 0, "", 0, 7, "Player-1-00000001", 0, false, {}))
   end)
 
+  it("GL-style with Glass loaded, the sender filter gives the word only and both too (COMPAT-001)", function()
+    local style = require("spec.helpers.marker_style")
+    local ns, env = ui.load({ db = { version = 1, client = "forever", notes = {
+      ["thrall doomhammer"] = { name = "Thrall Doomhammer", status = "positive", comment = "", created = 1,
+        updated = 1, source = "codex" } } } })
+    local function line(name)
+      return env.ChatFrameUtil.ProcessSenderNameFilters("CHAT_MSG_SAY", name, "hi", "Thrall-Doomhammer", "", "", "",
+        "", 0, 0, "", 0, 7, "Player-1-00000001", 0, false, {})
+    end
+    style.set(ns, false, true)
+    assert.equals("|cfe" .. style.HEX.positive .. "Good|r Thrall", line("Thrall"))
+    style.set(ns, true, true)
+    local out = line("Thrall")
+    assert.equals(ICON .. "|cfe" .. style.HEX.positive .. "Good|r Thrall", out)
+    assert.equals(out, line(out))
+  end)
+
   it("is documented as icons only, with no hover (README and the in-game checklist)", function() -- GS3
-    assert.truthy(read("README.md"):find("**Glass:** status icons show, but hovering a name shows no note", 1, true))
+    assert.truthy(read("README.md"):find("**Glass:** ratings show, but hovering a name shows no note", 1, true))
     local checklist = read("docs/testing/in-game-checklist.md")
     assert.truthy(checklist:find("Glass", 1, true))
     assert.truthy(checklist:find("no Player Codex tooltip", 1, true))

@@ -12,15 +12,21 @@ local _, ns = ...
 -- visible rows only (NFR-009). While Guard.IsChatLocked(): the amber strip, Options disabled
 -- with its reason, the import source never asked (SAFE-009: only saved notes and the search
 -- box's own text, vetted, are read). Open renders at once; a typed letter, a toggle, a Store
--- save/delete or a Guard change schedules one pass on the next frame; a hidden window does no
--- work, and the snapshot, with the folded text a search matches against, is rebuilt only after
--- a Store change.
+-- save/delete, a marker setting (MARKER_KEYS, LIST-015) or a Guard change schedules one pass on
+-- the next frame; a hidden window does no work, and the snapshot, with the folded text a search
+-- matches against, is rebuilt only after a save or delete.
+-- Markers (DR-015, MARK-020/022): a row shows the 16-unit status icon while it shows and the
+-- rating word (escaped, lifted hue) at the start of its name line while the word shows; with
+-- the word alone the icon column closes up, so name line and preview share one left edge. The
+-- status toggles keep their icons; their tooltips name Marker.Word, also one shown when a
+-- marker setting changes.
 -- Long translations (LOC-006, TASK-020): the strip wraps to two lines and grows, the empty
 -- state's heading, copy and import line wrap, and the empty window grows only when they need it.
 local ListWindow = {}
 ns.ListWindow = ListWindow
 
 local Guard, Store, Format, Icons, Names, Util = ns.Guard, ns.Store, ns.Format, ns.Icons, ns.Names, ns.Util
+local Marker = ns.Marker
 local L, Locale = ns.L, ns.Locale
 local WindowPosition = ns.WindowPosition
 
@@ -37,7 +43,9 @@ local PREVIEW_TOP = 21 -- the preview's top edge under the row's (DESIGN.md: pre
 local MIN_BUTTON = 84 -- FitToText, at least this wide (DESIGN.md Buttons, LOC-006)
 local IMPORT_BUTTON = 200 -- the empty state's import button (DESIGN.md: 200 to 210)
 local IDLE = 0.55 -- an off toggle's vertex (Checked-Plate)
-local LABELS = { positive = L["Positive"], neutral = L["Neutral"], negative = L["Negative"] }
+local ICON_X, TEXT_X = 10, 34 -- a row's icon column, and where its name line and preview start after it
+local WORD_GAP = 4 -- between a row's rating word and its name
+local MARKER_KEYS = { markerShowIcon = true, markerShowWord = true, markerWordSource = true, markerWords = true }
 local GOLD_R, GOLD_G, GOLD_B = Util.rgb("ffd100") -- DESIGN gold (plates, washes)
 local AMBER_R, AMBER_G, AMBER_B = Util.rgb("eaab22") -- DESIGN status-neutral (the strip's tint)
 local GOLD, MUTED = "|cffffd100", "|cffa39b8f" -- gold and muted-warm, inline
@@ -146,17 +154,18 @@ local function buildRow(row)
   row.Wash:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.1)
   row.Icon = row:CreateTexture(nil, "ARTWORK")
   row.Icon:SetSize(Icons.SIZES.row, Icons.SIZES.row)
-  row.Icon:SetPoint("TOPLEFT", 10, -6)
+  row.Icon:SetPoint("TOPLEFT", ICON_X, -6)
   row.Date = row:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
   row.Date:SetJustifyH("RIGHT")
   row.Date:SetTextColor(color(Format.Colors.WarmMuted))
   row.Name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  row.Name:SetPoint("TOPLEFT", 34, -4)
   row.Name:SetPoint("RIGHT", row.Date, "LEFT", -6, 0)
   row.Name:SetJustifyH("LEFT")
   row.Name:SetWordWrap(false)
+  -- the rating word, centred on the name line, its right edge WORD_GAP short of the name
+  row.Word = row:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+  row.Word:SetPoint("RIGHT", row.Name, "LEFT", -WORD_GAP, 0)
   row.Preview = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  row.Preview:SetPoint("TOPLEFT", 34, -PREVIEW_TOP)
   row.Preview:SetJustifyH("LEFT")
   row.Preview:SetWordWrap(false)
   row.Preview:SetTextColor(color(Format.Colors.PreviewInk))
@@ -176,7 +185,19 @@ local initRow = Guard.Safe(function(row, index)
   local key = shown[index]
   local note = notes[key]
   row.key = key
-  row.Icon:SetTexture(Icons.Path(note.status))
+  local status, icon, word = note.status, Marker.ShowIcon(), Marker.ShowWord()
+  local x = icon and TEXT_X or ICON_X
+  row.Icon:SetTexture(Icons.Path(status))
+  row.Icon:SetShown(icon)
+  local nameX = x
+  if word then
+    row.Word:SetText(Format.Escape(Marker.Word(status)))
+    row.Word:SetTextColor(Icons.TextColor(status))
+    nameX = x + row.Word:GetStringWidth() + WORD_GAP
+  end
+  row.Word:SetShown(word)
+  row.Name:SetPoint("TOPLEFT", nameX, -4)
+  row.Preview:SetPoint("TOPLEFT", x, -PREVIEW_TOP)
   local name = Format.Escape(note.name)
   local k, full = Names.Key(key)
   if k and not full then name = name .. " " .. NO_SURNAME end
@@ -202,7 +223,8 @@ local onToggle = Guard.Safe(function(b)
   paintToggle(b)
   schedule(true)
 end)
-local onToggleEnter = Guard.Safe(function(b) tip(b, LABELS[b.status]) end)
+local function toggleTip(b) tip(b, Format.Escape(Marker.Word(b.status))) end
+local onToggleEnter = Guard.Safe(toggleTip)
 local onTipLeave = Guard.Safe(untip)
 
 -- A 1-unit edge along one side of a plate or the strip.
@@ -248,7 +270,7 @@ end
 -- Strip, import, layout and the pass
 local function stripText()
   local name = Format.RestrictionName(Guard.ActiveRestrictions()[1])
-  if name then return Locale.format("Chat icons paused: %s. Back when it ends.", name) end
+  if name then return Locale.format("Chat ratings paused: %s. Back when it ends.", name) end
   return L["Paused while Blizzard restricts addons. Back when it ends."]
 end
 
@@ -340,9 +362,16 @@ function schedule(filtering)
   pending = true
 end
 
-local onStore = function(kind)
-  if kind == "setting" then return end
-  stale = true
+local onStore = function(kind, key)
+  if kind ~= "setting" then
+    stale = true
+  elseif MARKER_KEYS[key] then
+    for _, b in ipairs(frame.Toggles) do
+      if GameTooltip:IsShown() and GameTooltip:IsOwned(b) then toggleTip(b) end
+    end
+  else
+    return
+  end
   schedule()
 end
 local onGuard = function() schedule() end

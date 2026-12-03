@@ -51,6 +51,11 @@ or a failing baseline. Add a catalog entry for every new rule a spec relies on.
 | After TASK-019 (iteration 2) | task/TASK-019 | TASK-020's LY01-LY96 rerun with the ten real `Locales/<code>.lua` in layout_spec's profiles, scoped to layout_spec and text_spec (540 tests): 88 / 96 killed, the 8 scoped survivors (LY11-LY15 Truncate, LY52, LY53, LY56) killed on TASK-020's own scope (format, note window, chat hover, settings, list window, dialogs, import, ui harness; 1458 tests): 96 / 96 killed | TR65 (TASK-020's equivalent `layout.load` mutant, observable now) KILLED; TR01-TR65 rerun after the merge and the ruRU shortening, scoped to locale_keys, locale_wiring, locale, locale_check harness, sanity, purity, slash, static, format, note window, layout and text (1452 tests): 65 / 65 killed |
 | After TASK-021 | task/TASK-021 | not rerun (no addon, helper or fake change) | 62 TASK-021 mutants (DK01-DK62; DK51-DK62 the executor probes) 62 / 62 killed, scoped to check_docs_spec and compat_glass_spec (54 green, 1 pending); 5 / 5 KILLED (3428 green, 1 pending) on the whole suite |
 | After TASK-021 (validation, iteration 1) | task/TASK-021 | not rerun (no addon, helper or fake change) | 67 more TASK-021 mutants (DK63-DK129: the docs' claims against the code, the TOC and the locale table, and the new text checks of tools/check-docs.lua) 67 / 67 killed, scoped (126 green, 1 pending), 64 of them SURVIVED the suite before their check was added (DK100 and DK124 were pins, DK123 followed DK87); DK01-DK62 rerun: 62 / 62 killed; DK63, DK87, DK96, DK108, DK129 on the whole suite: 5 / 5 KILLED (3500 green, 1 pending) |
+| After TASK-025 | task/TASK-025 | not rerun (Guard, Locale, Util unchanged) | 154 TASK-025 mutants (MR01-MR156 without MR81, MR99; MR134, MR135 the executor's probes, MR136-MR156 the validation's) 154 / 154 killed; 32 re-anchored (ST24, ST85, ST86, ST88, CD10, CD11, CD13, CD14, CH16, CH17, NW34, NW35, UT15-UT17, UT20, UT22, UT23, UT28, UT29, UT33, UT37, ME23, CA06, CA07, LW37, LW53, LW54, LW96, LW97, LY03, DK87) killed; 15 retired; every entry on a changed file rerun (ST, CD, CA, CH, CY, UT, ME, LW, NW, LY, FM, SP, CI, TR, DK, MD, SL on their files): 981 / 981 killed, scoped (the TOC entries on the whole suite, 4399 green) |
+| After TASK-027 | task/TASK-027 | not rerun (Guard and Util unchanged) | 160 TASK-027 mutants (GR01-GR160; GR124-GR126 the executor's probes P6-P8, GR127-GR160 validation iteration 1) 160 / 160 killed, scoped; the existing entries on the files it changed rerun: static_rules.lua and layout.lua (S04-S11, LF01-LF06, TR65, LY40-LY44, LY62, LY63, LY65, LY73, LY82-LY86, LY89-LY93) 34 / 34 killed, the locale tables and Locale.lua's plurals (TR01-TR09, TR11, TR12, TR37, TR39, TR41, TR42, TR50-TR56, TR64, MR128-MR130, LP01-LP04, CI77-CI80) 34 / 34 killed; probes P2, P3 (two-hunk) killed |
+| After TASK-026 | task/TASK-026 | F68 (the Escape fake's hunk) rerun with the new fakes: 1 / 1 killed | 122 TASK-026 mutants (SC01-SC122; SC119-SC122 the executor's probes, promoted) 122 / 122 killed; 21 re-anchored (SP23, SP35, SP42, SP84, SP93, SP96, SP98, SP103, SP109, SP110, SP113, SP119, LY17-LY19, LY77, LY78, LY96, TR48, DK76, DK89) killed; 13 retired; every entry on SettingsPanel.lua rerun (SP, LY, SC01-SC92, SC119-SC121): 190 / 190 killed, scoped (the whole suite 4463 green) |
+| After TASK-028 | task/TASK-028 | not rerun (no shared fake edited but one `GetMouseFoci` line added to ui.lua; every catalog anchor still occurs once) | 101 TASK-028 mutants (RP01-RP101; RP92, RP93 the executor's RR-anchor rule, RP94-RP101 its probes P5, P6, P11, P13, E2a, E2b, P4, promoted) 101 / 101 killed, scoped; MR93 re-anchored and the whole `NoteTooltip.lua` family (CH64-CH70, UT15-UT17, UT20, UT22, UT23, UT28, UT29, UT33, MR90-MR94) rerun with RP91: 22 / 22 killed; 18 fresh probes: 17 killed (7 of them after a new spec, promoted), E1 equivalent |
+| After TASK-029 | task/TASK-029 | not rerun (no addon, helper or fake change but the TOC version) | 38 TASK-029 mutants (RD01-RD30; RD26-RD30 the executor's probes, promoted; DK44, DK45, DK50, DK63, DK68, DK69, DK91, DK92 re-anchored) 38 / 38 killed, scoped to check_docs_spec |
 
 The first after-run left S02 alive (the bytecode rule's local-copy tracking had no
 fixture that compiles to MOV); bad/global.lua gained `alias.Show = t` and the rerun
@@ -4662,3 +4667,1326 @@ CK18-CK21 and the blank-text CK3 case; DK58-DK62 were killed at once and are kep
 - **The text model's numbers in LO-04** (39.6 / 12 / 12, 44 / 10 / 10, 24 / 12) follow TASK-020's
   `spec/helpers/text.lua` (0.55 x the font height per character, Fonts.xml heights); a retune
   there needs LO-04 updated.
+
+## Mutants added by TASK-025
+
+TASK-025 adds the marker renderer (`Core/Marker.lua`, pure) and the frame helper
+(`UI/MarkerSlot.lua`), `Format.MAX_WORD`/`CleanWord`/`Columns`, the five M6 settings in Store
+(refusals and repairs), and switches every surface that shows a rating to them: stock chat,
+the ElvUI plugin string, Prat, Chattynator, Glass, the chat hover, the unit tooltip
+(`NoteTooltip.AddNoteBlock`, `WordRoom`), the list rows and filter tooltips, the note window's
+labels and the menu entry. The list strip reads "Chat ratings paused: %s. Back when it ends."
+in all 11 locales.
+
+The catalog gains 133 MR entries: MR01-MR135 without MR81 and MR99 (the planner's prototype
+dropped two equivalents before numbering was final; the ids are not reused). MR134 and MR135
+are the executor's probes XP05 and XP06, promoted after a spec pinned them (below).
+
+Runs (all through `tools/mutate.sh --catalog`, at most two at once, scoped with `MUTATE_SPECS`
+to the specs that load each file plus static, globals, purity and sanity; the TOC entries on
+the whole suite, 4399 green):
+
+| Group | Files | Scope (besides the hygiene specs) | Result |
+|---|---|---|---|
+| A | Core/Format, Store, Marker, UI/MarkerSlot (FM, SP, ST, CI, MR) | format, store, marker, marker_slot, init, import, note_tooltip, chat_hover, tooltip, settings, list_window, note_window (1316 tests) | 296 / 296 killed |
+| B | ChatDecor, ChatHover, Tooltip, NoteTooltip (CD, CA, CH, CY, UT, MR) | chatdecor, compat, compat_chattynator, compat_glass, chat_hover, tooltip, note_tooltip, marker, init (588) | 172 / 172 killed |
+| C | Menu (ME, MR) | menu, init, locale_keys (481) | 63 / 63 killed |
+| D | ListWindow (LW, MR) | list_window, window_position, locale_wiring, init, slash | 139 / 139 killed |
+| E | NoteWindow (NW, MR) | note_window, dialogs, window_position, init, slash, locale_wiring (552) | 199 / 199 killed |
+| F | the LY entries on Format, ChatHover, ListWindow, NoteWindow | layout, list_window, note_window, chat_hover, format, locale_wiring (1474) | 41 / 41 killed |
+| G | Locales (TR, MR), in-game checklist (DK) | locale_keys, locale_wiring, locale, check_docs, compat_glass, list_window, slash, init, settings, layout (1426) | 51 / 51 killed |
+| T | the TOC (MD, CD, NW, LW, SL, CY, ME, CA, SP, CI, TR, MR) | the whole suite (4399) | 18 / 18 killed |
+| N | MR134, MR135 | marker, list_window, chatdecor, tooltip, static (367) | 2 / 2 killed |
+
+That is every catalog entry on a file this task changed: 981 / 981 killed, with no scoped
+survivor to rerun. The ST and CD families, which the planner had rerun on the prototype, ran
+again here on the final code. The "Killed by" column comes from a separate TAP pass that
+applies each MR mutant to a copy and runs the specs of its file (the tag of the failing test,
+or its name).
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| MR01 | `Core/Format.lua` | CleanWord: control characters are kept | KILLED (734 / 4 / 0, scoped; re-anchored in iteration 1) | CW1, ST-words, ST-migrate2, MK-blank |
+| MR02 | `Core/Format.lua` | CleanWord: DEL (127) is kept | KILLED (737 / 1 / 0, scoped; re-anchored in iteration 1) | CW1 |
+| MR03 | `Core/Format.lua` | CleanWord: the trailing edge is not trimmed | KILLED (734 / 4 / 0, scoped; re-anchored in iteration 1) | CW1, ST-words, ST-migrate2, MK-blank |
+| MR04 | `Core/Format.lua` | CleanWord: a non-string is returned as it is | KILLED (734 / 4 / 0, scoped; re-anchored in iteration 1) | CW3, ST-words, ST-migrate, MK-blank |
+| MR05 | `Core/Format.lua` | CleanWord: 13 letters kept | KILLED (731 / 7 / 0, scoped; re-anchored in iteration 1) | CW2, ST-words, ST-migrate2, MK-blank |
+| MR06 | `Core/Format.lua` | CleanWord: a letter cut short by the end of the string is kept (a dangling lead) | KILLED (737 / 1 / 0, scoped; re-anchored in iteration 1) | CW6 |
+| MR07 | `Core/Format.lua` | CleanWord: leading spaces take a letter's place | KILLED (736 / 2 / 0, scoped; re-anchored in iteration 1) | CW1, MK-blank |
+| MR08 | `Core/Format.lua` | MAX_WORD is 13 | KILLED (1311 / 5 / 0, scoped) | CW2, ST-words, ST-migrate2, MK-show (+1 more) |
+| MR09 | `Core/Format.lua` | Columns: a non-string counts as 1 | KILLED (1315 / 1 / 0, scoped) | CW6 |
+| MR10 | `Core/Format.lua` | Columns: bytes, not columns | KILLED (1314 / 2 / 0, scoped) | CW6 |
+| MR11 | `Core/Store.lua` | DEFAULTS: the word shows by default | KILLED (1258 / 58 / 0, scoped) | store_spec: fresh store (FRESH) (+30 more) |
+| MR12 | `Core/Store.lua` | DEFAULTS: Group Finder notes off | KILLED (1289 / 27 / 0, scoped) | store_spec: fresh store (FRESH) (+23 more) |
+| MR13 | `Core/Store.lua` | DEFAULTS: the custom source by default | KILLED (1286 / 30 / 0, scoped) | store_spec: fresh store (FRESH) (+26 more) |
+| MR14 | `Core/Store.lua` | WORD_SOURCES: custom is not a source | KILLED (1290 / 4 / 22, scoped) | ST-show, ST-words, ST-migrate (+6 more) |
+| MR15 | `Core/Store.lua` | Migrate: both choices off is kept (MARK-003) | KILLED (1315 / 1 / 0, scoped) | ST-migrate |
+| MR16 | `Core/Store.lua` | Migrate: both off turns the word on instead | KILLED (1315 / 1 / 0, scoped) | ST-migrate |
+| MR17 | `Core/Store.lua` | Migrate: an unknown source is kept (MARK-005) | KILLED (1315 / 1 / 0, scoped) | ST-migrate |
+| MR18 | `Core/Store.lua` | Migrate: the stored words are not cleaned (MARK-010) | KILLED (1314 / 2 / 0, scoped) | ST-migrate, ST-migrate2 |
+| MR19 | `Core/Store.lua` | Migrate: a table default is shared between stores | KILLED (1314 / 2 / 0, scoped) | Store Migrate settings gives each store its own windows table, ST-migrate |
+| MR20 | `Core/Store.lua` | SetSetting: the icon may go off while the word is off (MARK-002) | KILLED (1315 / 1 / 0, scoped) | ST-show |
+| MR21 | `Core/Store.lua` | SetSetting: the word may go off while the icon is off (MARK-002) | KILLED (1315 / 1 / 0, scoped) | ST-show |
+| MR22 | `Core/Store.lua` | SetSetting: turning the icon on is refused while the word is off | KILLED (1315 / 1 / 0, scoped) | ST-show |
+| MR23 | `Core/Store.lua` | SetSetting: the icon checks itself, not the word | KILLED (1315 / 1 / 0, scoped) | ST-show |
+| MR24 | `Core/Store.lua` | SetSetting: any word source is stored (MARK-005) | KILLED (1315 / 1 / 0, scoped) | ST-show |
+| MR25 | `Core/Store.lua` | SetSetting: the words are stored as given (MARK-009) | KILLED (1313 / 2 / 1, scoped) | ST-words |
+| MR26 | `Core/Store.lua` | SetSetting: a refused marker choice still reports success | KILLED (1314 / 2 / 0, scoped) | ST-show |
+| MR27 | `Core/Store.lua` | cleanWords: a secret word is cleaned unvetted (raises) | KILLED (1315 / 0 / 1, scoped) | ST-words |
+| MR28 | `Core/Store.lua` | cleanWords: the caller's table is cleaned in place and kept | KILLED (1315 / 1 / 0, scoped) | ST-words |
+| MR29 | `Core/Marker.lua` | ShowWord: on whenever the store is not loaded | KILLED (1315 / 1 / 0, scoped) | MK-show |
+| MR30 | `Core/Marker.lua` | ShowIcon: both off reads as nothing (never-empty broken) | KILLED (1315 / 1 / 0, scoped) | MK-show |
+| MR31 | `Core/Marker.lua` | ShowIcon: the icon shows whatever is stored | KILLED (1300 / 16 / 0, scoped) | MK-show, MK-blank, MK-chat (+11 more) |
+| MR32 | `Core/Marker.lua` | WordSource: any stored value is the source | KILLED (1315 / 1 / 0, scoped) | MK-show |
+| MR33 | `Core/Marker.lua` | Word: the word shows even while it is off (MARK-008) | KILLED (1295 / 21 / 0, scoped) | MK-words, marker_spec: NamePrefix/TooltipLabel, TIP-001 (+12 more) |
+| MR34 | `Core/Marker.lua` | Word: the custom source is ignored (MARK-007) | KILLED (1296 / 20 / 0, scoped) | MK-words, MK-blank, MK-chat, MK-escape (+8 more) |
+| MR35 | `Core/Marker.lua` | Word: a blank custom word shows as blank (MARK-011) | KILLED (1312 / 4 / 0, scoped) | MK-words, MK-blank |
+| MR36 | `Core/Marker.lua` | Word: a stored word is shown uncleaned | KILLED (1315 / 1 / 0, scoped) | MK-blank |
+| MR37 | `Core/Marker.lua` | Word: a non-status gets a word | KILLED (1313 / 3 / 0, scoped) | MK-words, Marker NamePrefix and TooltipLabel (MARK-018, MARK-019) give "" and ni |
+| MR38 | `Core/Marker.lua` | defaultWord: positive reads Neutral | KILLED (1301 / 15 / 0, scoped) | MK-words, MK-chat (+5 more) |
+| MR39 | `Core/Marker.lua` | defaultWord: neutral reads Bad | KILLED (1303 / 13 / 0, scoped) | MK-words, MK-blank (+4 more) |
+| MR40 | `Core/Marker.lua` | defaultWord: the status label key, not the rating word's | KILLED (1315 / 1 / 0, scoped) | MK-words |
+| MR41 | `Core/Marker.lua` | statusLabel: positive reads Neutral | KILLED (1306 / 10 / 0, scoped) | MK-words, marker_spec: NamePrefix/TooltipLabel, TIP-001 (+1 more) |
+| MR42 | `Core/Marker.lua` | statusLabel: neutral reads Negative | KILLED (1308 / 8 / 0, scoped) | MK-words, marker_spec: NamePrefix/TooltipLabel, TIP-001 (+1 more) |
+| MR43 | `Core/Marker.lua` | statusLabel: negative reads Positive | KILLED (1299 / 17 / 0, scoped) | MK-words, marker_spec: NamePrefix/TooltipLabel, TIP-001 (+10 more) |
+| MR44 | `Core/Marker.lua` | HEX: negative in the fill hue (Two-Tone Status) | KILLED (1313 / 3 / 0, scoped) | MK-chat, MK-escape, CD-style (+4 more) |
+| MR45 | `Core/Marker.lua` | HEX: positive in neutral's hue | KILLED (1312 / 4 / 0, scoped) | MK-chat, MK-escape (+3 more) |
+| MR46 | `Core/Marker.lua` | NamePrefix: the icon while it is off | KILLED (1311 / 5 / 0, scoped) | MK-escape, marker_spec: NamePrefix/TooltipLabel, TT-style (+1 more) |
+| MR47 | `Core/Marker.lua` | NamePrefix: the icon at the row size (16), not 13 | KILLED (1295 / 21 / 0, scoped) | marker_spec: NamePrefix/TooltipLabel and its cut, TIP-001 (+17 more) |
+| MR48 | `Core/Marker.lua` | NamePrefix: no space after the icon | KILLED (1298 / 18 / 0, scoped) | marker_spec: NamePrefix/TooltipLabel and its cut, TIP-001 (+14 more) |
+| MR49 | `Core/Marker.lua` | TooltipLabel: the word unescaped (MARK-012) | KILLED (1313 / 3 / 0, scoped) | MK-escape, marker_spec: TooltipLabel cut, TT-style |
+| MR50 | `Core/Marker.lua` | TooltipLabel: no icon | KILLED (1303 / 12 / 1, scoped) | marker_spec: NamePrefix/TooltipLabel and its cut, TIP-001 (+9 more) |
+| MR51 | `Core/Marker.lua` | TooltipLabel: the columns are ignored (the tooltip widens past 268) | KILLED (1314 / 2 / 0, scoped) | marker_spec: TooltipLabel cut, TT-style |
+| MR52 | `Core/Marker.lua` | Chat: the icon while it is off | KILLED (1311 / 5 / 0, scoped) | MK-blank, MK-chat (+6 more) |
+| MR53 | `Core/Marker.lua` | Chat: the icon at 13, not the chat font height (CHAT-003) | KILLED (1311 / 5 / 0, scoped) | MK-chat, ChatDecor registration (D1, D10) registers during a restriction and de (+38 more) |
+| MR54 | `Core/Marker.lua` | Chat: no word while it shows | KILLED (1310 / 6 / 0, scoped) | MK-blank, MK-chat (+9 more) |
+| MR55 | `Core/Marker.lua` | Chat: the word unescaped (MARK-012) | KILLED (1315 / 1 / 0, scoped) | MK-escape, CD-style |
+| MR56 | `Core/Marker.lua` | Chat: no space after the word ([BadThrallica]) | KILLED (1312 / 4 / 0, scoped) | MK-blank, MK-chat, MK-escape (+6 more) |
+| MR57 | `Core/Marker.lua` | Chat: the word before the icon | KILLED (1312 / 4 / 0, scoped) | MK-blank, MK-chat, MK-escape (+6 more) |
+| MR58 | `Core/Marker.lua` | SIGNATURE: the alpha ff every colour code has (a coloured name reads decorated) | KILLED (1309 / 7 / 0, scoped) | MK-show, MK-blank, MK-chat (+27 more) |
+| MR59 | `Core/Marker.lua` | Chat: a non-status gives "" (ElvUI stops asking) | KILLED (1315 / 1 / 0, scoped) | MK-chat, CD-elvui |
+| MR60 | `Core/Marker.lua` | IsDecorated: the word's signature is not looked for (twice decorated, two words) | KILLED (1315 / 1 / 0, scoped) | MK-decorated, CD-style |
+| MR61 | `Core/Marker.lua` | IsDecorated: the icon is not looked for | KILLED (1315 / 1 / 0, scoped) | MK-decorated, AC2, CD-style (+3 more) |
+| MR62 | `Core/Marker.lua` | IsDecorated: a pattern find (\|c.e matches any colour) | KILLED (1315 / 1 / 0, scoped) | MK-decorated |
+| MR63 | `Core/Marker.lua` | IsDecorated: only a marker at the very start counts | KILLED (1315 / 1 / 0, scoped) | MK-decorated, ChatDecor Decorate (D5) an icon anywhere in the text counts, a colour- |
+| MR64 | `Core/Marker.lua` | IsDecorated: a non-string is searched (raises) | KILLED (1315 / 0 / 1, scoped) | MK-decorated |
+| MR65 | `UI/MarkerSlot.lua` | New: the regions start shown | KILLED (1315 / 1 / 0, scoped) | MS-new |
+| MR66 | `UI/MarkerSlot.lua` | New: the word in another font object | KILLED (1312 / 4 / 0, scoped) | MS-new, MS-fit, MS-min |
+| MR67 | `UI/MarkerSlot.lua` | fit: the budget is ignored | KILLED (1311 / 5 / 0, scoped) | MS-fit (+1 more) |
+| MR68 | `UI/MarkerSlot.lua` | fit: no ellipsis after a cut | KILLED (1312 / 4 / 0, scoped) | MS-fit, MS-min |
+| MR69 | `UI/MarkerSlot.lua` | fit: escaped before the cut (a \|\| pair can be split) | KILLED (1315 / 1 / 0, scoped) | MS-fit |
+| MR70 | `UI/MarkerSlot.lua` | fit: the cut keeps a trailing space before … | KILLED (1315 / 1 / 0, scoped) | MS-fit |
+| MR71 | `UI/MarkerSlot.lua` | fit: the word unescaped (MARK-012) | KILLED (1315 / 1 / 0, scoped) | MS-fit |
+| MR72 | `UI/MarkerSlot.lua` | fit: a cut that does not fit counts as fitting (no icon fallback) | KILLED (1315 / 1 / 0, scoped) | MS-min |
+| MR73 | `UI/MarkerSlot.lua` | letters: bytes, not UTF-8 letters (a CJK letter split) | KILLED (1315 / 1 / 0, scoped) | MS-fit |
+| MR74 | `UI/MarkerSlot.lua` | Set: no icon fallback when the word cannot show (an empty slot) | KILLED (1315 / 1 / 0, scoped) | MS-min |
+| MR75 | `UI/MarkerSlot.lua` | Set: the word while it is off | KILLED (1314 / 2 / 0, scoped) | MS-modes, MS-reuse |
+| MR76 | `UI/MarkerSlot.lua` | Set: the word in white, not its lifted hue | KILLED (1315 / 1 / 0, scoped) | MS-modes |
+| MR77 | `UI/MarkerSlot.lua` | Set: no gap between icon and word | KILLED (1315 / 1 / 0, scoped) | MS-modes |
+| MR78 | `UI/MarkerSlot.lua` | Set: the gap is not counted in the width | KILLED (1315 / 1 / 0, scoped) | MS-modes |
+| MR79 | `UI/MarkerSlot.lua` | Set: the word alone over the hidden icon's right edge, not the slot's start | KILLED (1314 / 2 / 0, scoped) | MS-modes, MS-reuse |
+| MR80 | `UI/MarkerSlot.lua` | Set: the word's width is not counted | KILLED (1313 / 3 / 0, scoped) | MS-modes, MS-fit, MS-min |
+| MR82 | `UI/MarkerSlot.lua` | Set: the icon's texture is not set | KILLED (1313 / 3 / 0, scoped) | MS-modes, MS-min, MS-reuse |
+| MR83 | `UI/MarkerSlot.lua` | Set: a non-status leaves the slot as it was | KILLED (1315 / 1 / 0, scoped) | MS-hide |
+| MR84 | `UI/MarkerSlot.lua` | Hide: the word stays shown | KILLED (1314 / 2 / 0, scoped) | MS-new, MS-hide |
+| MR85 | `Integrations/ChatDecor.lua` | SenderIcon: the icon string whatever the choices (MARK-016) | KILLED (586 / 2 / 0, scoped) | CD-elvui |
+| MR86 | `Integrations/ChatDecor.lua` | Decorate: only the icon counts as decorated (a word doubles) | KILLED (587 / 1 / 0, scoped) | CD-style |
+| MR87 | `Integrations/ChatHover.lua` | line 1: the icon whatever the choices (MARK-019) | KILLED (587 / 1 / 0, scoped) | CH-style |
+| MR88 | `Integrations/ChatHover.lua` | line 2: the word unescaped (MARK-012) | KILLED (587 / 1 / 0, scoped) | CH-style |
+| MR89 | `Integrations/ChatHover.lua` | line 2: the word not cut beside the date (the tooltip widens past 268) | KILLED (587 / 1 / 0, scoped) | CH-style |
+| MR90 | `UI/NoteTooltip.lua` | WordRoom: the right text is not counted | KILLED (584 / 4 / 0, scoped) | WR1, WR2, TT-style, CH-style |
+| MR91 | `UI/NoteTooltip.lua` | WordRoom: no minimum (an empty marker "…") | KILLED (587 / 1 / 0, scoped) | WR2 |
+| MR92 | `UI/NoteTooltip.lua` | WordRoom: the client's gap is not counted | KILLED (584 / 4 / 0, scoped) | WR1, WR2, TT-style, CH-style |
+| MR93 | `UI/NoteTooltip.lua` | AddNoteBlock: the marker uncut, whatever its width | KILLED (587 / 1 / 0, scoped) | TT-style |
+| MR94 | `UI/NoteTooltip.lua` | AddNoteBlock: the icon's columns are not counted | KILLED (587 / 1 / 0, scoped) | TT-style |
+| MR95 | `Integrations/Menu.lua` | Resolve: the icon initializer while the icon is off (MARK-021) | KILLED (430 / 2 / 0, scoped) | MN-style |
+| MR96 | `Integrations/Menu.lua` | Resolve: no word while it shows (MARK-021) | KILLED (424 / 8 / 0, scoped) | MN-style (+4 more) |
+| MR97 | `Integrations/Menu.lua` | Resolve: the word unescaped (MARK-012) | KILLED (430 / 2 / 0, scoped) | MN-style |
+| MR98 | `Integrations/Menu.lua` | colored: the word in the fill hue | KILLED (424 / 8 / 0, scoped) | MN-style (+4 more) |
+| MR100 | `Integrations/Menu.lua` | the word is not added to the label | KILLED (424 / 8 / 0, scoped) | MN-style (+4 more) |
+| MR101 | `Integrations/Menu.lua` | the word runs into the label | KILLED (424 / 8 / 0, scoped) | MN-style (+4 more) |
+| MR102 | `UI/ListWindow.lua` | row: the icon while it is off | KILLED (479 / 2 / 0, scoped) | LW-style |
+| MR103 | `UI/ListWindow.lua` | row: the icon column never closes up (MARK-020) | KILLED (480 / 1 / 0, scoped) | LW-style |
+| MR104 | `UI/ListWindow.lua` | row: the word is never shown | KILLED (477 / 4 / 0, scoped) | LW-style |
+| MR105 | `UI/ListWindow.lua` | row: the word unescaped (MARK-012) | KILLED (480 / 1 / 0, scoped) | LW-style |
+| MR106 | `UI/ListWindow.lua` | row: the word in white, not its lifted hue | KILLED (479 / 2 / 0, scoped) | LW-style |
+| MR107 | `UI/ListWindow.lua` | row: the name does not move past the word (they overlap) | KILLED (479 / 2 / 0, scoped) | LW-style |
+| MR108 | `UI/ListWindow.lua` | row: the word in the name's font | KILLED (480 / 1 / 0, scoped) | LW-style |
+| MR109 | `UI/ListWindow.lua` | row: the preview stays at 34 with the word only | KILLED (480 / 1 / 0, scoped) | LW-style |
+| MR110 | `UI/ListWindow.lua` | row: the word over the name, not before it | KILLED (479 / 2 / 0, scoped) | LW-style |
+| MR111 | `UI/ListWindow.lua` | toggles: the tooltip names the status label, not the word (MARK-022) | KILLED (479 / 2 / 0, scoped) | LW-tips |
+| MR112 | `UI/ListWindow.lua` | store: a marker setting schedules no pass (LIST-015) | KILLED (479 / 2 / 0, scoped) | LW-style, LW-tips |
+| MR113 | `UI/ListWindow.lua` | store: a marker setting rebuilds the snapshot | KILLED (480 / 1 / 0, scoped) | LW-style |
+| MR114 | `UI/ListWindow.lua` | store: an open toggle tooltip keeps the old word | KILLED (480 / 1 / 0, scoped) | LW-tips |
+| MR115 | `UI/ListWindow.lua` | store: every toggle takes the tooltip (owned or not) | KILLED (480 / 1 / 0, scoped) | LW-tips |
+| MR116 | `UI/ListWindow.lua` | MARKER_KEYS: the custom words are not one | KILLED (480 / 1 / 0, scoped) | LW-style |
+| MR117 | `UI/ListWindow.lua` | strip: the 0.1 copy | KILLED (459 / 22 / 0, scoped) | RS2, RS5, WT2 (+18 more) |
+| MR118 | `UI/NoteWindow.lua` | labels: the status labels whatever the choices (MARK-022) | KILLED (546 / 6 / 0, scoped) | NW-style (+2 more) |
+| MR119 | `UI/NoteWindow.lua` | labels: the word unescaped (MARK-012) | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR120 | `UI/NoteWindow.lua` | relabel: an open tooltip keeps the old word | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR121 | `UI/NoteWindow.lua` | show: no relabel (a change while hidden shows old labels) | KILLED (537 / 15 / 0, scoped) | NS1, NW-style (+1 more) |
+| MR122 | `UI/NoteWindow.lua` | OnChange: a marker setting does not relabel the open window (NOTE-017) | KILLED (549 / 3 / 0, scoped) | NW-style |
+| MR123 | `UI/NoteWindow.lua` | OnChange: any setting relabels | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR124 | `UI/NoteWindow.lua` | OnChange: a hidden window relabels too | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR125 | `UI/NoteWindow.lua` | labels: two lines in zhCN fonts too (the label leaves its button) | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR126 | `PlayerCodex_Mainline.toc` | Marker is not in the TOC | KILLED (3609 / 347 / 1093) | the addon TOC reports no problems for the real addon tree, MK-show (+26 more) |
+| MR127 | `PlayerCodex_Mainline.toc` | MarkerSlot is not in the TOC | KILLED (4377 / 1 / 21) | the addon TOC reports no problems for the real addon tree, MarkerSlot before_each |
+| MR128 | `Locales/deDE.lua` | deDE: the rating word Bad left in English | KILLED (1425 / 1 / 0, scoped) | locale_keys: the lint |
+| MR129 | `Locales/zhCN.lua` | zhCN: no Good rating word | KILLED (1423 / 3 / 0, scoped) | locale_keys: the TASK-025 keys, locale_keys: the lint, WT2 |
+| MR131 | `UI/NoteWindow.lua` | MARKER_KEYS: the custom words are not one (a new word leaves the old label) | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR132 | `UI/ListWindow.lua` | store: a hidden tooltip's last owner shows it again | KILLED (480 / 1 / 0, scoped) | LW-tips |
+| MR133 | `UI/NoteWindow.lua` | relabel: a hidden tooltip's last owner shows it again | KILLED (551 / 1 / 0, scoped) | NW-style |
+| MR130 | `Locales/frFR.lua` | frFR: the strip keeps the old key | KILLED (1422 / 3 / 1, scoped) | locale_keys: the TASK-025 keys, locale_keys: the lint, WT2, CL2 |
+| MR134 | `Core/Marker.lua` | ShowIcon: any stored value but false shows the icon (a forced non-boolean beside the word) | KILLED (366 / 1 / 0, scoped) | MK-show |
+| MR135 | `UI/ListWindow.lua` | store: every setting but chatIcons redraws the rows | KILLED (366 / 1 / 0, scoped) | LW-style |
+| MR136 | `UI/ListWindow.lua` | MARKER_KEYS: the word source is not one | KILLED (1131 / 1 / 0, scoped) | LW-style-keys |
+| MR137 | `UI/ListWindow.lua` | MARKER_KEYS: the icon choice is not one | KILLED (1131 / 1 / 0, scoped) | LW-style-keys |
+| MR138 | `UI/NoteWindow.lua` | MARKER_KEYS: the word source is not one | KILLED (1131 / 1 / 0, scoped) | NW relabel |
+| MR139 | `Integrations/ChatHover.lua` | hover word: escaped before it is cut | KILLED (1131 / 1 / 0, scoped) | CH pipe word |
+| MR140 | `UI/MarkerSlot.lua` | letters: a 4-byte letter is not one | KILLED (737 / 1 / 0, scoped) | MS-fit 4-byte |
+| MR141 | `Core/Format.lua` | CleanWord: a 4-byte letter is dropped | KILLED (736 / 2 / 0, scoped) | CW5 |
+| MR142 | `Core/Format.lua` | CleanWord: the bytes after a lead are not checked | KILLED (736 / 2 / 0, scoped) | CW6 |
+| MR143 | `Core/Format.lua` | CleanWord: a stray continuation byte starts a letter | KILLED (737 / 1 / 0, scoped) | CW6 |
+| MR144 | `Core/Format.lua` | CleanWord: no cap on the letters kept | KILLED (731 / 7 / 0, scoped) | CW2, CW5, CW7 (+ Store, Marker) |
+| MR145 | `Core/Format.lua` | CleanWord: 192 and 193 lead a 2-byte letter | KILLED (737 / 1 / 0, scoped) | CW6 |
+| MR146 | `Core/Format.lua` | CleanWord: 245-247 lead a 4-byte letter | KILLED (737 / 1 / 0, scoped) | CW6 |
+| MR147 | `Core/Format.lua` | CleanWord: 194 does not lead a 2-byte letter | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR148 | `Core/Format.lua` | CleanWord: 223 does not lead a 2-byte letter | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR149 | `Core/Format.lua` | CleanWord: 224 does not lead a 3-byte letter (Thai, Devanagari) | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR150 | `Core/Format.lua` | CleanWord: 239 does not lead a 3-byte letter | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR151 | `Core/Format.lua` | CleanWord: 244 does not lead a 4-byte letter | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR152 | `Core/Format.lua` | CleanWord: the tilde (126) is dropped | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR153 | `Core/Format.lua` | CleanWord: 192 is accepted as a continuation byte | KILLED (730 / 1 / 0, scoped) | CW11 |
+| MR154 | `Core/Format.lua` | CleanWord: DEL (127) is accepted as a continuation byte | KILLED (730 / 1 / 0, scoped) | CW11 |
+| MR155 | `Core/Format.lua` | CleanWord: 224 leads a 2-byte letter | KILLED (730 / 1 / 0, scoped) | CW9 |
+| MR156 | `Core/Format.lua` | CleanWord: 240 leads a 3-byte letter | KILLED (727 / 4 / 0, scoped) | CW9 |
+
+### Re-anchored entries
+
+The code these quoted now asks Marker (ChatDecor, ChatHover, Menu, the note block moved from
+`Integrations/Tooltip.lua` into `NoteTooltip.AddNoteBlock`), or Store and the windows were
+restructured; DK87 follows BG-09's new strip copy. Each keeps its intent on the new text.
+MR01-MR07 were re-anchored again in validation iteration 1, when `CleanWord` was rewritten to
+keep only whole, well-formed UTF-8 letters; each was rerun and is KILLED.
+
+| Mutant | Bug | After |
+| --- | --- | --- |
+| ST24 | Migrate: every store shares the default windows table | KILLED (1314 / 2 / 0, scoped) |
+| ST85 | SetSetting: tells about a value that did not change | KILLED (1314 / 2 / 0, scoped) |
+| ST86 | SetSetting: an unchanged value reports failure | KILLED (1270 / 2 / 44, scoped) |
+| ST88 | SetSetting: the value is not stored | KILLED (1254 / 31 / 31, scoped) |
+| CD10 | Decorate: an unknown status is concatenated | KILLED (584 / 2 / 40, scoped) |
+| CD11 | Decorate: not idempotent (COMPAT-003) | KILLED (576 / 12 / 0, scoped) |
+| CD13 | Decorate: the icon after the name | KILLED (529 / 59 / 0, scoped) |
+| CD14 | Decorate: always the positive icon | KILLED (543 / 45 / 0, scoped) |
+| CH16 | Show: the raw status token, not its label | KILLED (578 / 10 / 0, scoped) |
+| CH17 | Show: the edited date in Source Ink | KILLED (586 / 2 / 0, scoped) |
+| NW34 | the tooltip shows the status id, not its label | KILLED (549 / 3 / 0, scoped) |
+| NW35 | the tooltip is never shown | KILLED (550 / 2 / 0, scoped) |
+| UT15 | no gap line | KILLED (565 / 20 / 3, scoped) |
+| UT16 | the gap after the status line | KILLED (577 / 10 / 2, scoped) |
+| UT17 | status text in the icon fill hue (Two-Tone Status) | KILLED (577 / 10 / 1, scoped) |
+| UT20 | every status shows the neutral label | KILLED (579 / 9 / 0, scoped) |
+| UT22 | the source label in the status hue, not Source Ink | KILLED (582 / 6 / 0, scoped) |
+| UT23 | no source label | KILLED (578 / 10 / 0, scoped) |
+| UT28 | the comment is not escaped (\|c, \|H, \|T run) | KILLED (585 / 2 / 1, scoped) |
+| UT29 | escaped before the cut (a pipe pair can be cut to \|…) | KILLED (587 / 1 / 0, scoped) |
+| UT33 | lines added before the comment is worked out (a failure leaves half a note) | KILLED (587 / 0 / 2, scoped) |
+| UT37 | a note is never shown | KILLED (558 / 16 / 14, scoped) |
+| ME23 | Resolve: always the neutral icon | KILLED (424 / 8 / 0, scoped) |
+| CA06 | SenderIcon: "" for nobody (ElvUI then never asks with the sender) | KILLED (586 / 2 / 0, scoped) |
+| CA07 | SenderIcon: keyed as link data, not as a sender | KILLED (577 / 11 / 0, scoped) |
+| LW37 | toggle tooltip: the raw status | KILLED (478 / 3 / 0, scoped) |
+| LW53 | store: a setting change re-renders | KILLED (479 / 2 / 0, scoped) |
+| LW54 | store: a save does not rebuild | KILLED (463 / 18 / 0, scoped) |
+| LW96 | preview at the name's line | KILLED (480 / 1 / 0, scoped) |
+| LW97 | name at x 10 | KILLED (476 / 5 / 0, scoped) |
+| LY03 | status label: no two-line cap | KILLED (1465 / 9 / 0, scoped) |
+| DK87 | checklist BG-09: a strip text the addon does not show | KILLED (1425 / 1 / 0, scoped) |
+
+### Retired entries (deleted from the catalog)
+
+- CD12 (only an icon at the very start counts) and CD15 (a fixed-size chat icon): the test
+  and the icon moved to `Marker.IsDecorated` and `Marker.Chat` (MR60-MR64, MR53).
+- CH12 (the hover's title icon at 16): moved to `Marker.NamePrefix` (MR47).
+- CH60-CH63 (`NoteTooltip.StatusLabel`): the function is gone; `Marker.Word`'s status labels
+  are MR41-MR43.
+- NW08 (the LABELS table): gone; the labels are `Marker.Word` (MR118, MR41-MR43).
+- UT18, UT19, UT21 (the tooltip icon's size, no icon, the raw key): moved to Marker (MR47,
+  MR50, MR41-MR43).
+- UT30-UT32 (the unit tooltip's own comment line): the comment line is one shared private
+  `addComment` now; CH67-CH69 cover it from both tooltips.
+- CA08 (a fixed-size ElvUI icon): it is `Marker.Chat`'s icon now (MR53, MR85).
+
+### Fresh probes (the executor's, a scratch catalog)
+
+Thirteen probes beyond the catalog, scoped to every spec this task touched (1924 tests):
+
+- Killed at once (7): Migrate forcing the icon on beside the word; the fit loop never trying
+  one letter; the hover's word cut as if an icon led it; the slot's texture never sized; the
+  note block's lines and columns swapped; a list row's word never hidden again; `CleanWord`
+  keeping 11 letters.
+- Survived, then pinned (2): XP05, `ShowIcon` reading any stored value but false as on (a
+  forced `markerShowIcon = "yes"` beside the word showed the icon): marker_spec's MK-show
+  forced case now asserts only `true` shows it; promoted as MR134. XP06, every setting but
+  `chatIcons` redrawing the list: LW-style now also writes `tooltipNotes` and `lfgNotes` and
+  expects no timer; promoted as MR135.
+- Survived, equivalent (4), below.
+
+### Equivalent mutants (not in the catalog)
+
+- **The note window's `LABEL_ROOM` without its 2-unit gap (24, not 22):** the label's line
+  heights are 10 (roman), 11 (koKR) and 15 (zhCN/zhTW); `floor(22 / h)` and `floor(24 / h)`
+  agree for each (2, 2, 1). They differ only for a 12-unit line, which no client font has.
+- **The menu's `colored` rounding down:** the lifted hues are whole bytes over 255
+  (6f e0 64, ff cf 4a, ff 6e 5c), and `floor(b / 255 * 255)` is `b` for each in LuaJIT, so the
+  hex is the same.
+- **Cleaning `markerWords` only when it is a table:** `SetSetting` refuses a value of the
+  wrong type before it gets there.
+- **The word added to a disabled menu entry's label:** the disabled entry returns before the
+  label line, and an enabled one always has a reason of nil.
+- From the planner: a `ClearAllPoints` before the slot word's `SetPoint` changes nothing
+  (both anchors are "LEFT", which `SetPoint` replaces), and was left out of the code.
+
+### Validation iteration 1: the security and test-quality findings (MR136-MR146)
+
+- security-reviewer-iter1-1 (major): `CleanWord` counted only the bytes that start a letter,
+  so a run of continuation bytes, or any malformed UTF-8, came back whole (5 MiB in, 5 MiB
+  out). It is rewritten to rebuild the word from whole letters only (stray continuation bytes,
+  cut-short sequences, 192, 193 and 245-255 are dropped), stopping at 12 letters, so at most
+  48 bytes for any byte string. CW5 (which blessed a 1 MiB result) is replaced by CW5-CW7;
+  MR141-MR146 and the re-anchored MR01-MR07 pin the new code.
+- test-quality-reviewer-iter1-1/2: single-key live relabel in the list (the word source, the
+  icon choice) and the note window (the word source): MR136-MR138.
+- test-quality-reviewer-iter1-3: the hover's cut before escape: MR139 (twelve pipes fit as
+  typed, 24 escaped).
+- test-quality-reviewer-iter1-4 (the 4-byte letter in `CleanWord` and in the slot's cut):
+  MR140, MR141.
+
+Runs (two at most at once, scoped with `MUTATE_SPECS` plus static, sanity and globals):
+MR01-MR08 and MR140-MR146 on format, store, marker, marker_slot (738 baseline): 15 / 15
+killed; MR136-MR139 on list_window, note_window, chat_hover, layout (1132 baseline): 4 / 4
+killed. The whole suite is 4404 green.
+
+### Validation iteration 2: CleanWord's byte-class edges (MR147-MR156)
+
+test-quality-reviewer-iter2-1 (major): the rewritten `CleanWord` was only spot-checked, and 8
+of 14 boundary probes survived (194-, 223-, 224-, 239- and 244-led letters, the tilde, 192 and
+DEL accepted after a lead). New specs: CW9 keeps a whole letter at each edge of every range
+(`~`, NBSP, `\195\191`, `\223\191`, Thai and Devanagari, `\239\188\161`, `\239\191\191`,
+U+10000, U+20000, U+10FFFF, each alone, between others and thirteen in a row cut to twelve);
+CW10 drops 31, 127, 128, 191, 192, 193, 245 and 255 between letters; CW11 drops a lead
+whose next byte is 127, 192 or 255, and that byte. No code bug: a test gap only. MR147-MR154
+are the reviewer's probes; MR155, MR156 widen the 2-byte and 3-byte upper edges. Run on
+format, store, marker (731 baseline) with static, sanity and globals: 10 / 10 killed. The
+whole suite is 4407 green.
+
+### Limits
+
+- **`|cfe` renders like `|cff`** is an in-game fact the fakes cannot prove (OQ-011): the
+  in-game check for TASK-029 carries it.
+- **Text widths are the model's** (`spec/helpers/text.lua`): the word cuts in the two
+  tooltips (`NoteTooltip.WordRoom`) count columns as `Format.Truncate` does, an estimate;
+  LY-words-2 checks the result within 268 in every profile.
+
+## Mutants added by TASK-027
+
+TASK-027 adds the Group Finder: the shared core `Integrations/GroupFinder/GroupFinder.lua`
+(`Paused`, `Noted`, `Worst`, `FillTooltip`, `FitName`) and the Forever integration
+`Integrations/GroupFinder/Forever.lua` (two allowlisted `hooksecurefunc` post-hooks, one
+`HookScript("OnHide")` and the next-frame placement, four `Guard.Safe` entry points, each
+paused first). The static `hook` rule becomes DR-014's allowlist. The specs run on a faithful
+fake of Blizzard_GroupFinder_VanillaStyle and `C_LFGList` (`spec/helpers/lfg_forever.lua`,
+pinned by `spec/harness/lfg_forever_spec.lua`) and the client's `hooksecurefunc`
+(`spec/helpers/ui.lua`). "leader" and "and %d more" are in all 11 locales.
+
+The catalog gains 160 GR entries (GR01-GR160): GR01-GR123 are the plan's, GR124-GR126 the
+executor's probes P6-P8, promoted once a spec pinned them (below), GR127-GR160 validation
+iteration 1's. No id collided (TASK-026
+uses SC).
+
+Where main differed from the plan's prototype (it was built on TASK-025's prototype): main's
+`Format.CleanWord` rewrite, `NoteTooltip.WordRoom`/`LINE_COLUMNS` and `MarkerSlot.Set`'s
+word-only budget changed nothing here. `NoteTooltip.Comment`, `lfgNotes` (Store, default true,
+stored by TASK-025) and `spec/helpers/marker_style.lua` are on main as the plan assumed, and
+every shared spec helper, spec and locale table this task edits was byte-identical to the
+prototype's base, so the prototype's change set applied as it was. Only DESIGN.md had moved
+(TASK-026's "Disabled reasons" bullet): the "Group Finder tooltip" bullet was moved by hand.
+
+Runs (all through `tools/mutate.sh --catalog`, at most two at once, scoped with `MUTATE_SPECS`):
+
+| Group | Entries | Scope | Result |
+|---|---|---|---|
+| A | GR01-GR60 | groupfinder, groupfinder_forever, harness lfg_forever, layout, static (984 tests) | 60 / 60 killed |
+| B | GR61-GR113, GR117-GR123 | the same five (984) | 60 / 60 killed |
+| C | GR124-GR126 | the same five, with the probe specs (987) | 3 / 3 killed |
+| L | GR114-GR116 | locale_keys (25) | 3 / 3 killed |
+| X | S04-S11, LF01-LF06 (static_rules.lua), TR65, LY40-LY44, LY62, LY63, LY65, LY73, LY82-LY86, LY89-LY93 (layout.lua) | static, harness text, layout, purity (954) | 34 / 34 killed |
+| Y | TR01-TR09, TR11, TR12, TR37, TR39, TR41, TR42, TR50-TR56, TR64, MR128-MR130 (the tables this task changed), LP01-LP04, CI77-CI80 (Locale.lua) | locale_keys, locale_wiring, locale, format, import, layout, check_docs (1393) | 34 / 34 killed |
+
+The TOC entries GR90 and GR91 were killed in the scoped run (a real kill). The other TOC
+entries (MD27, CD38, NW178, LW143, SL37, CY40, ME52, CA45, SP54, LW71, CI67, TR13-TR17, MR126,
+MR127) and the other entries on `spec/helpers/ui.lua` (F07-F106, CH80-CH85, UT38-UT44, SL65,
+CA48, SP74-SP77, SP122, SP123, LW84-LW88, LY34-LY39, LY48-LY50, LY60, LY61) were not rerun: this task only added lines there (two TOC lines; one block before
+`apis.install`), no entry quotes an edited line, and every anchor still occurs once.
+
+The "Killed by" column comes from a separate TAP pass that applies each mutant to a copy and
+runs groupfinder, groupfinder_forever, harness lfg_forever and static (the test's tag, or its
+name for a static or harness test); GR21 and GR59 fail none of those and were found with
+layout_spec (FT-widest, FL-widest).
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| GR01 | `Integrations/GroupFinder/GroupFinder.lua` | Paused: the lock is ignored (LFG-003) | KILLED (976 / 8 / 0, scoped) | GF-paused, FR-locked (+4 more) |
+| GR02 | `Integrations/GroupFinder/GroupFinder.lua` | Paused: the setting is read before the lock (SAFE-009) | KILLED (978 / 6 / 0, scoped) | GF-paused, FR-locked (+2 more) |
+| GR03 | `Integrations/GroupFinder/GroupFinder.lua` | Paused: a missing setting counts as on | KILLED (982 / 2 / 0, scoped) | GF-paused, GroupFinder.Paused asks the lock first and only then the set |
+| GR04 | `Integrations/GroupFinder/GroupFinder.lua` | Paused: lfgNotes is ignored (LFG-001) | KILLED (980 / 4 / 0, scoped) | GF-paused, FR-setting, FT-off, GroupFinder.Paused asks the lock first and only then the set |
+| GR05 | `Integrations/GroupFinder/GroupFinder.lua` | vetted: the type is asked before Guard.CanRead | KILLED (982 / 2 / 0, scoped) | GF-secret, vetted vets v with Guard.CanRead before any other use |
+| GR06 | `Integrations/GroupFinder/GroupFinder.lua` | vetted: a secret of the right kind passes (LFG-005) | KILLED (977 / 4 / 4, scoped) | GF-secret (+5 more) |
+| GR07 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: the result id is not vetted | KILLED (979 / 3 / 2, scoped) | GF-secret (+1 more) |
+| GR08 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: numMembers is not vetted | KILLED (982 / 1 / 1, scoped) | GF-secret |
+| GR09 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: the leader is never read | KILLED (918 / 59 / 7, scoped) | GF-noted, GF-secret (+15 more) |
+| GR10 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: 41 members scanned (LFG-019) | KILLED (983 / 1 / 0, scoped) | GF-secret |
+| GR11 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: the member flagged isLeader is listed as a member | KILLED (981 / 3 / 0, scoped) | GF-secret, FR-locked |
+| GR12 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: isLeader is not vetted | KILLED (983 / 1 / 0, scoped) | GF-secret |
+| GR13 | `Integrations/GroupFinder/GroupFinder.lua` | add: a first name alone keys a note (LFG-006) | KILLED (983 / 1 / 0, scoped) | GF-secret |
+| GR14 | `Integrations/GroupFinder/GroupFinder.lua` | add: a key listed twice (the leader once) | KILLED (982 / 2 / 0, scoped) | GF-noted, GF-secret |
+| GR15 | `Integrations/GroupFinder/GroupFinder.lua` | add: no entry is the leader | KILLED (950 / 32 / 2, scoped) | GF-noted, FR-leader, FR-member (+6 more) |
+| GR16 | `Integrations/GroupFinder/GroupFinder.lua` | add: an unnoted name is listed | KILLED (972 / 7 / 14, scoped) | GF-noted, GF-secret (+11 more) |
+| GR17 | `Integrations/GroupFinder/GroupFinder.lua` | sort: the leader last | KILLED (951 / 32 / 1, scoped) | GF-noted, GF-secret (+5 more) |
+| GR18 | `Integrations/GroupFinder/GroupFinder.lua` | sort: the least severe first | KILLED (983 / 1 / 0, scoped) | GF-noted |
+| GR19 | `Integrations/GroupFinder/GroupFinder.lua` | sort: names in reverse | KILLED (983 / 1 / 0, scoped) | GF-noted |
+| GR20 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: not sorted | KILLED (983 / 1 / 0, scoped) | GF-noted |
+| GR21 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: the total stops at MAX_PLAYERS (no and N more) | KILLED (960 / 0 / 24, scoped) | FT-widest (+20 more) |
+| GR22 | `Integrations/GroupFinder/GroupFinder.lua` | Worst: the leader is never skipped | KILLED (978 / 6 / 0, scoped) | GF-worst, FR-leader, FR-solo, FR-setting (+2 more) |
+| GR23 | `Integrations/GroupFinder/GroupFinder.lua` | Worst: the least severe (LFG-009) | KILLED (982 / 2 / 0, scoped) | GF-worst, FR-member |
+| GR24 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: no logo line | KILLED (950 / 31 / 3, scoped) | GF-tooltip (+6 more) |
+| GR25 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: every noted player listed | KILLED (959 / 25 / 0, scoped) | GF-tooltip |
+| GR26 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the leader tag on every name | KILLED (981 / 3 / 0, scoped) | GF-tooltip, FT-raid |
+| GR27 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the name unescaped | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR28 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the word unescaped (MARK-012) | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR29 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the comment cut to 3 lines | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR30 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the separator in white | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR31 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the word in the fill hue | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR32 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: names in white, not class colour | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR33 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: and N more counts every noted player | KILLED (959 / 25 / 0, scoped) | GF-tooltip |
+| GR34 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: and 0 more after exactly 5 | KILLED (983 / 1 / 0, scoped) | GF-tooltip |
+| GR35 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: the name line does not wrap | KILLED (982 / 2 / 0, scoped) | GF-tooltip |
+| GR36 | `Integrations/GroupFinder/GroupFinder.lua` | FitName: a short name gets a fixed width too | KILLED (982 / 2 / 0, scoped) | GF-fit, FR-leader |
+| GR37 | `Integrations/GroupFinder/GroupFinder.lua` | FitName: no floor (a negative width) | KILLED (983 / 1 / 0, scoped) | GF-fit |
+| GR38 | `Integrations/GroupFinder/GroupFinder.lua` | FitName: the slot is not taken from the room (LFG-012) | KILLED (934 / 50 / 0, scoped) | GF-fit |
+| GR39 | `Integrations/GroupFinder/GroupFinder.lua` | FitName: the text width is not vetted | KILLED (982 / 1 / 2, scoped) | GF-fit, FR-secret, suite after_each |
+| GR40 | `Integrations/GroupFinder/GroupFinder.lua` | FillTooltip: a blank comment still adds the separator | KILLED (982 / 2 / 0, scoped) | GF-tooltip |
+| GR41 | `Integrations/GroupFinder/Forever.lua` | number: the type is asked before Guard.CanRead | KILLED (983 / 1 / 0, scoped) | number vets v with Guard.CanRead before any other use |
+| GR42 | `Integrations/GroupFinder/Forever.lua` | frame: a secret row is indexed | KILLED (982 / 2 / 0, scoped) | FR-secret, frame vets v with Guard.CanRead before any other use |
+| GR43 | `Integrations/GroupFinder/Forever.lua` | shown: IsShown is truth-tested unvetted | KILLED (983 / 1 / 0, scoped) | shown vets v with Guard.CanRead before any other use |
+| GR44 | `Integrations/GroupFinder/Forever.lua` | hideAll: the tooltip stays (LFG-004) | KILLED (979 / 5 / 0, scoped) | FR-locked (+1 more) |
+| GR45 | `Integrations/GroupFinder/Forever.lua` | hideAll: the slots stay (LFG-003) | KILLED (978 / 6 / 0, scoped) | FR-setting, FR-locked (+2 more) |
+| GR46 | `Integrations/GroupFinder/Forever.lua` | hideSlot: the + stays | KILLED (977 / 7 / 0, scoped) | FR-pool, FR-locked (+3 more) |
+| GR47 | `Integrations/GroupFinder/Forever.lua` | drawRow: the row is not vetted | KILLED (983 / 1 / 1, scoped) | FR-secret, suite after_each |
+| GR48 | `Integrations/GroupFinder/Forever.lua` | drawRow: a pooled row keeps its slot (LFG-008) | KILLED (982 / 2 / 0, scoped) | FR-pool, FR-secret, FR-delisted |
+| GR49 | `Integrations/GroupFinder/Forever.lua` | drawRow: a member shown as the leader | KILLED (983 / 1 / 0, scoped) | FR-member |
+| GR50 | `Integrations/GroupFinder/Forever.lua` | drawRow: the member part counts the leader | KILLED (979 / 5 / 0, scoped) | FR-leader, FR-solo, FR-setting, FR-split (+1 more) |
+| GR51 | `Integrations/GroupFinder/Forever.lua` | drawRow: an unreadable name width still moves the name | KILLED (983 / 1 / 0, scoped) | FR-secret |
+| GR52 | `Integrations/GroupFinder/Forever.lua` | drawRow: the name is not moved (LFG-018) | KILLED (932 / 52 / 0, scoped) | FR-leader, FR-member, FR-solo, FR-setting |
+| GR53 | `Integrations/GroupFinder/Forever.lua` | drawRow: the shift is added to the current offset (twice moves twice) | KILLED (983 / 1 / 0, scoped) | FR-twice |
+| GR54 | `Integrations/GroupFinder/Forever.lua` | drawRow: no gap between slot and name | KILLED (980 / 4 / 0, scoped) | FR-leader, FR-member, FR-solo, FR-setting |
+| GR55 | `Integrations/GroupFinder/Forever.lua` | geometry: solo and group anchors swapped | KILLED (956 / 28 / 0, scoped) | FR-leader, FR-member, FR-solo, FR-setting (+1 more) |
+| GR56 | `Integrations/GroupFinder/Forever.lua` | geometry: the icons' widths are not taken from the room | KILLED (935 / 49 / 0, scoped) | FR-plus |
+| GR57 | `Integrations/GroupFinder/Forever.lua` | geometry: an unreadable icon width counts as 0 | KILLED (983 / 1 / 0, scoped) | FR-secret |
+| GR58 | `Integrations/GroupFinder/Forever.lua` | fill: no room kept for the member part (the slot passes 40%) | KILLED (958 / 26 / 0, scoped) | FR-split, FR-plus |
+| GR59 | `Integrations/GroupFinder/Forever.lua` | wordBudget: the icon is not taken from the word's budget | KILLED (960 / 24 / 0, scoped) | FL-widest (+20 more) |
+| GR60 | `Integrations/GroupFinder/Forever.lua` | fill: the + keeps its font's colour | KILLED (982 / 0 / 2, scoped) | FR-member |
+| GR61 | `Integrations/GroupFinder/Forever.lua` | fill: the + touches the leader's part | KILLED (983 / 1 / 0, scoped) | FR-member |
+| GR62 | `Integrations/GroupFinder/Forever.lua` | fill: the member's marker over the + | KILLED (982 / 2 / 0, scoped) | FR-member, FR-plus |
+| GR63 | `Integrations/GroupFinder/Forever.lua` | row icons at 13, not Icons.SIZES.row | KILLED (981 / 3 / 0, scoped) | FR-leader, FR-member, FR-solo |
+| GR64 | `Integrations/GroupFinder/Forever.lua` | place: the slot above the name line's middle | KILLED (983 / 1 / 0, scoped) | FR-leader |
+| GR65 | `Integrations/GroupFinder/Forever.lua` | slotFor: the + in another font than the word | KILLED (983 / 1 / 0, scoped) | FR-member |
+| GR66 | `Integrations/GroupFinder/Forever.lua` | showTip: one noted player is not enough | KILLED (979 / 1 / 4, scoped) | FT-show, FT-hide, FT-lock, FT-none (+1 more) |
+| GR67 | `Integrations/GroupFinder/Forever.lua` | showTip: owned by UIParent, not Blizzard's tooltip | KILLED (983 / 1 / 0, scoped) | FT-show |
+| GR68 | `Integrations/GroupFinder/Forever.lua` | showTip: no 268 width | KILLED (958 / 26 / 0, scoped) | FT-show, FT-edge |
+| GR69 | `Integrations/GroupFinder/Forever.lua` | showTip: the placement is never queued (LFG-020) | KILLED (977 / 3 / 4, scoped) | FR-locked (+4 more) |
+| GR70 | `Integrations/GroupFinder/Forever.lua` | showTip: a timer for every refresh | KILLED (983 / 1 / 0, scoped) | FT-show |
+| GR71 | `Integrations/GroupFinder/Forever.lua` | showTip: a refresh drops the spot | KILLED (983 / 1 / 0, scoped) | FT-edge |
+| GR72 | `Integrations/GroupFinder/Forever.lua` | spot: below fits without our height | KILLED (982 / 2 / 0, scoped) | FT-edge |
+| GR73 | `Integrations/GroupFinder/Forever.lua` | spot: right fits without our width | KILLED (983 / 1 / 0, scoped) | FT-edge |
+| GR74 | `Integrations/GroupFinder/Forever.lua` | spot: left where right fits (order) | KILLED (982 / 2 / 0, scoped) | FT-edge |
+| GR75 | `Integrations/GroupFinder/Forever.lua` | spot: none fits goes right, not below clamped | KILLED (983 / 1 / 0, scoped) | FT-edge |
+| GR76 | `Integrations/GroupFinder/Forever.lua` | spot: below ignores the screen's right edge | KILLED (983 / 1 / 0, scoped) | FT-edge |
+| GR77 | `Integrations/GroupFinder/Forever.lua` | placeTip: the spot is not applied | KILLED (982 / 2 / 0, scoped) | FT-edge |
+| GR78 | `Integrations/GroupFinder/Forever.lua` | anchor: right of Blizzard's with no gap | KILLED (982 / 2 / 0, scoped) | FT-edge |
+| GR79 | `Integrations/GroupFinder/Forever.lua` | rowHook: the lock check moved below the first read (SAFE-009) | KILLED (979 / 5 / 0, scoped) | FR-setting, FR-locked, FT-lock (+1 more) |
+| GR80 | `Integrations/GroupFinder/Forever.lua` | tipHook: the lock check moved below the first read (SAFE-009) | KILLED (981 / 3 / 0, scoped) | FR-locked, FT-lock, tipHook starts with the lock check (SAFE-009) |
+| GR81 | `Integrations/GroupFinder/Forever.lua` | hideHook: hides only when paused | KILLED (982 / 2 / 0, scoped) | FT-edge, FT-hide |
+| GR82 | `Integrations/GroupFinder/Forever.lua` | placeHook: the lock check moved below the placement (SAFE-009) | KILLED (982 / 2 / 0, scoped) | FR-locked, placeHook starts with the lock check (SAFE-009) |
+| GR83 | `Integrations/GroupFinder/Forever.lua` | rowHook: never paused | KILLED (979 / 5 / 0, scoped) | FR-setting, FR-locked, FT-lock (+1 more) |
+| GR84 | `Integrations/GroupFinder/Forever.lua` | activate: hooks without a tooltip frame | KILLED (982 / 2 / 2, scoped) | FL-missing, suite after_each |
+| GR85 | `Integrations/GroupFinder/Forever.lua` | activate: the tooltip update gets the row hook | KILLED (946 / 25 / 13, scoped) | FR-locked (+11 more) |
+| GR86 | `Integrations/GroupFinder/Forever.lua` | activate: OnHide is not hooked (LFG-021) | KILLED (979 / 4 / 1, scoped) | FR-locked, FT-edge, FT-hide, FL-load (+1 more) |
+| GR87 | `Integrations/GroupFinder/Forever.lua` | activate: reports itself off | KILLED (983 / 1 / 0, scoped) | FL-load |
+| GR88 | `Integrations/GroupFinder/Forever.lua` | watches Blizzard_GroupFinder (Retail's) instead | KILLED (877 / 82 / 25, scoped) | FR-leader, FR-member, FR-solo (+33 more) |
+| GR89 | `Integrations/GroupFinder/Forever.lua` | activates at file load, not through Init (LFG-002) | KILLED (983 / 1 / 0, scoped) | FL-load |
+| GR90 | `PlayerCodex_Mainline.toc` | Forever.lua is not in the TOC | KILLED (877 / 82 / 25, scoped) | FR-leader, FR-member, FR-solo (+33 more) |
+| GR91 | `PlayerCodex_Mainline.toc` | GroupFinder.lua is not in the TOC | KILLED (847 / 80 / 160, scoped) | GF-paused, GF-noted (+65 more) |
+| GR92 | `spec/helpers/static_rules.lua` | hook rule: the allowlist applies anywhere | KILLED (982 / 2 / 0, scoped) | the hook rule fails any other hooksecurefunc there: another , the hook rule fails an allowlisted hook anywhere else |
+| GR93 | `spec/helpers/static_rules.lua` | hook rule: any string-named global passes | KILLED (983 / 1 / 0, scoped) | the hook rule fails any other hooksecurefunc there: another  |
+| GR94 | `spec/helpers/static_rules.lua` | hook rule: a line with one allowed hook passes whole | KILLED (983 / 1 / 0, scoped) | the hook rule fails any other hooksecurefunc there: another  |
+| GR95 | `spec/helpers/static_rules.lua` | hook rule: a sixth global allowed | KILLED (983 / 1 / 0, scoped) | the hook rule allows exactly DR-014's five globals |
+| GR96 | `spec/helpers/static_rules.lua` | hook rule: sub-folders and XML allowed | KILLED (983 / 1 / 0, scoped) | the hook rule fails any other hooksecurefunc there: another  |
+| GR97 | `spec/helpers/lfg_forever.lua` | fake: the solo name at the crown's TOPRIGHT | KILLED (981 / 3 / 0, scoped) | FR-pool, FR-setting, FK2 |
+| GR98 | `spec/helpers/lfg_forever.lua` | fake: the name's width is not reset | KILLED (980 / 4 / 0, scoped) | FR-pool, FR-locked, FR-secret, FK4 |
+| GR99 | `spec/helpers/lfg_forever.lua` | fake: the cap ignores the Discord icon | KILLED (983 / 1 / 0, scoped) | FK4 |
+| GR100 | `spec/helpers/lfg_forever.lua` | fake: OnEnter calls the tooltip function it saw at load | KILLED (945 / 26 / 13, scoped) | FR-locked (+12 more) |
+| GR101 | `spec/helpers/lfg_forever.lua` | fake: the tooltip lists members past 10 | KILLED (982 / 2 / 0, scoped) | FT-raid, FK6 |
+| GR102 | `spec/helpers/lfg_forever.lua` | fake: Blizzard's own reads are counted as the addon's | KILLED (981 / 3 / 0, scoped) | FR-locked, FT-lock, FK7 |
+| GR103 | `spec/helpers/lfg_forever.lua` | fake: loading fires no ADDON_LOADED | KILLED (877 / 82 / 25, scoped) | FR-leader, FR-member, FR-solo (+33 more) |
+| GR104 | `spec/helpers/lfg_forever.lua` | fake: the tooltip is not clamped | KILLED (982 / 2 / 0, scoped) | FT-edge, FK8 |
+| GR105 | `spec/helpers/lfg_forever.lua` | fake: a secret argument is accepted | KILLED (983 / 1 / 0, scoped) | FK7 |
+| GR106 | `spec/helpers/lfg_forever.lua` | fake: a hidden Discord icon keeps its width | KILLED (983 / 1 / 0, scoped) | FK10 |
+| GR107 | `spec/helpers/lfg_forever.lua` | fake: Show does not lay a template tooltip out | KILLED (980 / 4 / 0, scoped) | FT-edge, FK9 |
+| GR108 | `spec/helpers/lfg_forever.lua` | fake: an update under the cursor does not end in OnEnter | KILLED (983 / 1 / 0, scoped) | FK5 |
+| GR109 | `spec/helpers/ui.lua` | hooksecurefunc: the hook runs before the original | KILLED (929 / 55 / 0, scoped) | FR-leader, FR-member, FR-solo, FR-twice (+3 more) |
+| GR110 | `spec/helpers/ui.lua` | hooksecurefunc: the original's results are lost | KILLED (982 / 2 / 0, scoped) | HS1, HS2 |
+| GR111 | `spec/helpers/ui.lua` | hooksecurefunc: the global counts as the addon's write | KILLED (983 / 1 / 0, scoped) | HS1 |
+| GR112 | `spec/helpers/ui.lua` | hooksecurefunc: strict_safe does not check the hook | KILLED (983 / 1 / 0, scoped) | HS3 |
+| GR113 | `spec/helpers/ui.lua` | hooksecurefunc: a missing target is accepted | KILLED (983 / 1 / 0, scoped) | HS2 |
+| GR114 | `Locales/deDE.lua` | deDE: leader left in English | KILLED (24 / 1 / 0, scoped) |  |
+| GR115 | `Locales/zhCN.lua` | zhCN: no and %d more | KILLED (23 / 1 / 1, scoped) |  |
+| GR116 | `Locales/Locale.lua` | and %d more has no English forms | KILLED (23 / 1 / 1, scoped) |  |
+| GR117 | `Integrations/GroupFinder/Forever.lua` | rowHook: paused, it returns with our regions shown (LFG-003) | KILLED (980 / 4 / 0, scoped) | FR-setting, FR-locked, rowHook starts with the lock check (SAFE-009) |
+| GR118 | `Integrations/GroupFinder/Forever.lua` | tipHook: paused, it returns with ours shown (LFG-004) | KILLED (982 / 2 / 0, scoped) | FR-locked, tipHook starts with the lock check (SAFE-009) |
+| GR119 | `Integrations/GroupFinder/Forever.lua` | hideHook: paused, it hides nothing | KILLED (982 / 2 / 0, scoped) | FR-locked, hideHook starts with the lock check (SAFE-009) |
+| GR120 | `Integrations/GroupFinder/Forever.lua` | placeHook: paused, it returns with ours shown | KILLED (982 / 2 / 0, scoped) | FR-locked, placeHook starts with the lock check (SAFE-009) |
+| GR121 | `Integrations/GroupFinder/Forever.lua` | showTip: a new show starts at the last spot | KILLED (983 / 1 / 0, scoped) | FT-edge |
+| GR122 | `Integrations/GroupFinder/Forever.lua` | the tooltip is not clamped to the screen | KILLED (983 / 1 / 0, scoped) | FT-edge |
+| GR123 | `Integrations/GroupFinder/Forever.lua` | the tooltip in the default strata, under the Group Finder | KILLED (983 / 1 / 0, scoped) | FT-show |
+| GR124 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: a member with an unreadable leader flag is skipped (probe P6) | KILLED (986 / 1 / 0, scoped) | GF-secret |
+| GR125 | `Integrations/GroupFinder/Forever.lua` | geometry: an unreadable offset key is used (probe P7) | KILLED (986 / 1 / 1, scoped) | FR-secret, suite after_each |
+| GR126 | `Integrations/GroupFinder/Forever.lua` | spot: an unreadable position is compared (probe P8) | KILLED (986 / 1 / 0, scoped) | FT-edge |
+
+### Validation iteration 1
+
+Findings fixed here: design-consistency-1 (ActivityName), code-quality-1 and test-quality-1 to 6
+(the pending flag, the tooltip refresh, per-read secret vetting, the spot edges, non-interference,
+the FitName floor), security-1 and security-2.
+
+- **ActivityName** (design-consistency-1): no longer a known limit. It is counter-anchored to the
+  name's BOTTOMLEFT at x = -slot width while the slot shifts the name, and put back at 0, -2 when
+  the slot is hidden, the row has nobody noted, `lfgNotes` is off, or the hooks are paused (that
+  write reads nothing). Specs: FR-activity (drawn exactly where Blizzard's unshifted layout puts
+  it for a long activity and for "3 activities", solo, group and with icons; once however often
+  the hook runs; a recycled row, a setting and a lock restore it; a row never noted is never
+  touched), FL-activity (in every profile and style mode its right edge stays at or left of
+  DataDisplay's right less 104, for the widest text Blizzard's own line fits), FK11 (the fake's
+  ActivityName: 0 x 15, TOPLEFT on the name's BOTTOMLEFT, text from the update). GR151-GR155.
+- **Surviving probes, now killed:** P5/E1 (`hideTip` without `pending = false`, GR128; no longer
+  an equivalent mutant: a lock while a placement is queued strands the next show), the
+  pending flag after a placement (GR127), P6 the stale placement (GR133), P7 and Q35 the refresh
+  of a shown tooltip (GR129, GR130), P3 and P4 the left width and the exact-fit right edge
+  (GR131, GR132), P10 to P14 and the per-operand secret reads (GR134-GR150: NameMaxWidth,
+  PartyIcon, Name, ActivityName, the side icons, each of the seven reads in `spot`, the two
+  `C_LFGList` answers, and the type halves of `frame`, `number` and `vetted`, tested with a
+  secret and with a readable number or string), Q16/Q17 non-interference (GR159, GR160: unlocked,
+  every Blizzard frame is wrapped and the hooks may only call Name:SetPoint, Name:SetWidth and
+  ActivityName:SetPoint), Q20 the FitName floor (GR158). P1 (`l >= 0`) and `t <= sh` were dead
+  terms (Blizzard's tooltip is clamped to the screen, Browse.xml:361); they and the `sh` read are
+  removed from `spot`, and GR72, GR73, GR74, GR76 and GR126 re-anchored on the new lines.
+- **security-2:** `Noted` and `FitName` ask `Paused()` themselves (GR156, GR157; GF-lock, and
+  the static lock-first rule for both).
+
+Runs (one at a time, `MUTATE_SPECS` = groupfinder, groupfinder_forever, static, sanity, globals;
+326 tests, baseline passing): GR127-GR160 34 / 34 killed (GR149 first survived, then a
+readable-string case for the number keys killed it); GR72-GR76 and GR126 re-anchored, 6 / 6
+killed. The whole catalog GR01-GR126 was rerun on the same specs plus harness lfg_forever, purity
+and locale_keys (396): 124 / 126 killed; GR21 and GR59 are killed by layout_spec only (as before:
+FT-widest, FL-widest) and were rerun with it (1215 tests): 2 / 2 killed. GR152 also with it:
+killed.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| GR127 | `Integrations/GroupFinder/Forever.lua` | placeTip: the pending flag stays set after a placement (validation: code-quality-1) | KILLED (328 / 1 / 0, scoped) | FT-refresh |
+| GR128 | `Integrations/GroupFinder/Forever.lua` | hideTip: pending is not reset (validation: test-quality-1, was E1) | KILLED (327 / 2 / 0, scoped) | FT-lock, FT-hide |
+| GR129 | `Integrations/GroupFinder/Forever.lua` | showTip: a listing with nobody noted leaves the shown tooltip up (validation: test-quality-2, P7) | KILLED (328 / 1 / 0, scoped) | FT-refresh |
+| GR130 | `Integrations/GroupFinder/Forever.lua` | showTip: SetOwner only when not shown, a refresh appends (validation: test-quality-2, Q35) | KILLED (328 / 1 / 0, scoped) | FT-refresh |
+| GR131 | `Integrations/GroupFinder/Forever.lua` | spot: left fits without its width (validation: test-quality-4, P3) | KILLED (328 / 1 / 0, scoped) | FT-edge |
+| GR132 | `Integrations/GroupFinder/Forever.lua` | spot: right needs a pixel more than the screen has (validation: test-quality-4, P4) | KILLED (328 / 1 / 0, scoped) | FT-edge |
+| GR133 | `Integrations/GroupFinder/Forever.lua` | placeTip: a stale placement runs after the tooltip hid (validation: test-quality-1, P6) | KILLED (328 / 1 / 0, scoped) | FT-hide |
+| GR134 | `Integrations/GroupFinder/Forever.lua` | geometry: NameMaxWidth is not vetted (validation: test-quality-3, P10) | KILLED (326 / 3 / 3, scoped) | FR-secret |
+| GR135 | `Integrations/GroupFinder/Forever.lua` | geometry: PartyIcon is not vetted (validation: security-1) | KILLED (326 / 3 / 3, scoped) | FR-secret |
+| GR136 | `Integrations/GroupFinder/Forever.lua` | geometry: Name is not vetted (validation: security-1) | KILLED (326 / 3 / 3, scoped) | FR-secret |
+| GR137 | `Integrations/GroupFinder/Forever.lua` | geometry: ActivityName is not vetted (validation: design-consistency-1) | KILLED (325 / 4 / 4, scoped) | FR-secret |
+| GR138 | `Integrations/GroupFinder/Forever.lua` | geometry: a side icon is not vetted (validation: security-1, P11) | KILLED (323 / 6 / 6, scoped) | FR-secret |
+| GR139 | `Integrations/GroupFinder/Forever.lua` | spot: Blizzard's left is not checked for readability (validation: test-quality-3, per operand) | KILLED (327 / 2 / 0, scoped) | FT-edge |
+| GR140 | `Integrations/GroupFinder/Forever.lua` | spot: Blizzard's right is not checked for readability (validation: test-quality-3, per operand) | KILLED (328 / 1 / 1, scoped) | FT-edge |
+| GR141 | `Integrations/GroupFinder/Forever.lua` | spot: Blizzard's top is not checked for readability (validation: test-quality-3, per operand) | KILLED (328 / 1 / 1, scoped) | FT-edge |
+| GR142 | `Integrations/GroupFinder/Forever.lua` | spot: Blizzard's bottom is not checked for readability (validation: test-quality-3, P12) | KILLED (328 / 1 / 1, scoped) | FT-edge |
+| GR143 | `Integrations/GroupFinder/Forever.lua` | spot: our width is not checked for readability (validation: test-quality-3, per operand) | KILLED (328 / 1 / 1, scoped) | FT-edge |
+| GR144 | `Integrations/GroupFinder/Forever.lua` | spot: our height is not checked for readability (validation: test-quality-3, per operand) | KILLED (328 / 1 / 1, scoped) | FT-edge |
+| GR145 | `Integrations/GroupFinder/Forever.lua` | spot: the screen's width is not checked for readability (validation: test-quality-3, P13) | KILLED (328 / 1 / 1, scoped) | FT-edge |
+| GR146 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: GetSearchResultInfo's answer is not vetted (validation: test-quality-3, P8) | KILLED (327 / 2 / 2, scoped) | FR-secret |
+| GR147 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: GetSearchResultPlayerInfo's answer is not vetted (validation: test-quality-3, P9) | KILLED (327 / 2 / 2, scoped) | FR-secret |
+| GR148 | `Integrations/GroupFinder/Forever.lua` | frame: a readable non-table passes (validation: test-quality-3, P14) | KILLED (319 / 10 / 10, scoped) | FR-secret |
+| GR149 | `Integrations/GroupFinder/Forever.lua` | number: a readable non-number passes (validation: test-quality-3) | KILLED (326 / 3 / 3, scoped) | FR-secret |
+| GR150 | `Integrations/GroupFinder/GroupFinder.lua` | vetted: a readable value of the wrong type passes (validation: test-quality-3) | KILLED (323 / 6 / 2, scoped) | GF-secret, FR-secret |
+| GR151 | `Integrations/GroupFinder/Forever.lua` | hideSlot: ActivityName is not put back (validation: design-consistency-1) | KILLED (325 / 3 / 1, scoped) | FR-activity, FR-secret |
+| GR152 | `Integrations/GroupFinder/Forever.lua` | drawRow: ActivityName is not counter-anchored (validation: design-consistency-1) | KILLED (318 / 11 / 0, scoped) | FR-activity, FR-nointerference |
+| GR153 | `Integrations/GroupFinder/Forever.lua` | anchorActivity: the counter-offset points the wrong way (validation: design-consistency-1) | KILLED (320 / 9 / 0, scoped) | FR-activity |
+| GR154 | `Integrations/GroupFinder/Forever.lua` | anchorActivity: ActivityName loses its 2 units under the name (validation: design-consistency-1) | KILLED (317 / 11 / 1, scoped) | FR-activity, FR-secret |
+| GR155 | `Integrations/GroupFinder/Forever.lua` | anchorActivity: the counter-offset is half the shift (validation: design-consistency-1) | KILLED (321 / 8 / 0, scoped) | FR-activity |
+| GR156 | `Integrations/GroupFinder/GroupFinder.lua` | Noted: does not ask Paused() itself (validation: security-2) | KILLED (326 / 3 / 0, scoped) | GF-lock, the static pause-check rules |
+| GR157 | `Integrations/GroupFinder/GroupFinder.lua` | FitName: does not ask Paused() itself (validation: security-2) | KILLED (326 / 3 / 0, scoped) | GF-lock, the static pause-check rules |
+| GR158 | `Integrations/GroupFinder/GroupFinder.lua` | FitName: the floor is 0, as wide as the text (validation: test-quality-6, Q20) | KILLED (328 / 1 / 0, scoped) | GF-fit |
+| GR159 | `Integrations/GroupFinder/Forever.lua` | showTip: Blizzard's tooltip is dimmed (validation: test-quality-5, Q16) | KILLED (328 / 1 / 0, scoped) | FR-nointerference |
+| GR160 | `Integrations/GroupFinder/Forever.lua` | drawRow: Blizzard's row is dimmed (validation: test-quality-5, Q17) | KILLED (327 / 2 / 0, scoped) | FR-nointerference |
+
+### Fresh probes (the executor's, a scratch catalog)
+
+Nine probes beyond the plan's catalog, on the targeted specs (groupfinder, groupfinder_forever,
+harness lfg_forever), two of them by hand:
+
+- Killed at once (3): `FitName` setting the width when it equals the text's (GF-fit, FR-leader);
+  `drawRow` laying a slot out with nobody noted (FR-pool, FR-secret); `Worst` comparing the
+  first entry with nil (GF-worst and 15 more, and the Guard ring).
+- Survived, then pinned (3): P6, a member whose `isLeader` is unreadable skipped (the plan's
+  spec put the secret flag on the leader only): GF-secret "lists a member whose leader flag is
+  unreadable, vetted"; GR124. P7, an unreadable name offset key used in arithmetic: FR-secret
+  "an unreadable name offset key: no slot, the name left as it is"; GR125. P8, an unreadable
+  position of Blizzard's tooltip compared: FT-edge "an unreadable position of Blizzard's
+  tooltip: under it, nothing compared"; GR126. Each would have been a Lua error caught by
+  `Guard.Safe` in game (P7, P8) or a missing marker (P6).
+- P2 and P3 (two hunks, by hand): `ns.MarkerSlot` read once at the top of `Forever.lua`, and
+  `ns.NoteTooltip` at the top of `GroupFinder.lua` (each nil at load: UI/ loads after
+  Integrations/). Killed: 167 and 83 failing tests ("attempt to index upvalue 'MarkerSlot' /
+  'NoteTooltip' (a nil value)": FL-boot, every FR spec, GF-tooltip).
+- E1, below.
+
+### Equivalent mutants (not in the catalog)
+
+- **E1, `hideTip` without `pending = false`:** was equivalent on the executor's specs; validation iteration 1 found the case that tells it apart (a lock while a placement is queued) and pinned it: GR128, killed.
+
+### Limits
+
+- `DataDisplay`'s frame (200 wide at RIGHT -2) already lies under Blizzard's own longest name
+  line, so FL-widest checks our regions stay clear of it and the name line ends by Blizzard's.
+- A comment with a run of more than 40 columns without a space: `Format.Truncate` counts it as
+  split, the client draws it unbroken, wider than 268 (as in the chat hover).
+- No refresh of visible rows on a setting change: the next Blizzard update shows it (LFG-013).
+- The fake's stand-ins (crown 16, tooltip rows 14, padding 10, "Lvl") are not in Blizzard's
+  source; every assertion is relative to them. The real GameTooltip's layout is modelled
+  (`ui.TEMPLATES.GameTooltipTemplate` in lfg_forever.lua), not measured.
+## Mutants added by TASK-026
+
+TASK-026 rebuilds the settings panel as one column in `PlayerCodexSettingsScroll`, a
+`ScrollFrameTemplate` frame over the Options canvas less the bar's 14-unit gutter: the title and
+rule, three toggles ("Show ratings in chat", "Show notes in player tooltips", "Show notes in the
+Group Finder"), "How ratings look" (Show icon / Show word, the two word radios, three word
+boxes), the status line and the import block. The fakes gain `ScrollFrameTemplate` (with the
+ScrollBarMixin part of `MinimalScrollBar`), `UIRadioButtonTemplate`, `InputBoxTemplate`, the
+wheel, `IsShiftKeyDown`, a click into an edit box, Escape over the Settings panel, hit-rect
+insets and `ChatFontNormal`'s heights. Ten strings in all 11 locales; "Show status icons in
+chat" is gone.
+
+Main differed from the plan's assumptions (the plan was prototyped on TASK-025's prototype):
+TASK-025's MR ids were renumbered on main, so every re-anchored or retired entry was found by
+its file and `old` text, not its id; the rewritten `Format.CleanWord` (whole letters only,
+controls dropped, leading spaces skipped, trailing spaces trimmed) gives the same results for
+every word the SP-type and SP-words specs type ("  Meh \t" stores "Meh", "Ninja " stores
+"Ninja", "Ninja looter" keeps its space), so no spec changed. No SC id collided.
+
+Runs (all through `tools/mutate.sh --catalog`, at most two at once, scoped with
+`MUTATE_SPECS`; the hygiene specs are static, sanity, globals and purity):
+
+| Group | Entries | Scope | Result |
+|---|---|---|---|
+| A1, A2 | every entry on `UI/SettingsPanel.lua`: the SP and LY families and SC01-SC92 | settings, layout and the hygiene specs (974 tests) | 187 / 187 killed |
+| B2 | the fakes: F68, SC93-SC111, SC122 | ui (harness), text (harness), settings, note_window, list_window, layout and the hygiene specs (1461) | 21 / 21 killed |
+| C | the strings and docs: SC112-SC118, TR48, DK76, DK89 | locale_keys, locale_wiring, check_docs, locale and the hygiene specs (465) | 10 / 10 killed |
+| N | SC119-SC121 (promoted probes on SettingsPanel) | settings, layout and the hygiene specs (977) | 3 / 3 killed |
+
+No scoped survivor to rerun. The "Killed by" column comes from a separate TAP pass that applies
+each mutant to a copy and runs settings, static, purity and globals (the fakes: ui, text and
+settings; the strings: locale_keys, locale_wiring and check_docs); SP37 and SC21 fail only in
+layout_spec, so their killers come from a layout_spec pass. SC27 (`boxText` unvetted) is killed
+by the static vet-order row and, since the secret case below, by SP-type behaviourally too.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| SC01 | `UI/SettingsPanel.lua` | the gutter leaves out the bar's 6-unit gap (the bar runs past the canvas) | KILLED (820 / 154 / 0, scoped) | TG8, SP-scroll (+6 more) |
+| SC02 | `UI/SettingsPanel.lua` | the column as wide as the canvas: it scrolls sideways under the bar | KILLED (821 / 153 / 0, scoped) | TG8, SP-scroll (+5 more) |
+| SC03 | `UI/SettingsPanel.lua` | rows inset 12, not DESIGN's label-x 16 | KILLED (970 / 4 / 0, scoped) | TG8, SP-layout |
+| SC04 | `UI/SettingsPanel.lua` | the first toggle at 50, on the rule | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC05 | `UI/SettingsPanel.lua` | rows 8 apart, not 12 | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC06 | `UI/SettingsPanel.lua` | sections 12 apart, not 16 | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC07 | `UI/SettingsPanel.lua` | check rows counted 28 high: they overlap | KILLED (828 / 146 / 0, scoped) | SP-show, SP-layout |
+| SC08 | `UI/SettingsPanel.lua` | radio rows counted 20 high | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC09 | `UI/SettingsPanel.lua` | the boxes 16 high, under their template's 20-unit art | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC10 | `UI/SettingsPanel.lua` | the previews at 300, over the labels | KILLED (971 / 3 / 0, scoped) | SP-show, SP-source, SP-layout |
+| SC11 | `UI/SettingsPanel.lua` | the word boxes touch their labels | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC12 | `UI/SettingsPanel.lua` | boxes 120 wide: 12 CJK letters overflow | KILLED (901 / 73 / 0, scoped) | SP-words |
+| SC13 | `UI/SettingsPanel.lua` | the previewed icons touch | KILLED (973 / 1 / 0, scoped) | SP-show |
+| SC14 | `UI/SettingsPanel.lua` | the previewed words 2 apart | KILLED (973 / 1 / 0, scoped) | SP-source |
+| SC15 | `UI/SettingsPanel.lua` | enabled labels in white, not gold (Gold Label) | KILLED (971 / 3 / 0, scoped) | SP-show, SP-source, SP-layout |
+| SC16 | `UI/SettingsPanel.lua` | disabled text in Warm Muted, not Disabled Grey | KILLED (969 / 5 / 0, scoped) | SP-show, SP-source, SP-words (+1 more) |
+| SC17 | `UI/SettingsPanel.lua` | defaultWord: positive reads Neutral | KILLED (972 / 1 / 1, scoped) | SP-source, SP-words |
+| SC18 | `UI/SettingsPanel.lua` | defaultWord: neutral reads Bad | KILLED (972 / 2 / 0, scoped) | SP-source, SP-words |
+| SC19 | `UI/SettingsPanel.lua` | statusLabel: positive reads Neutral | KILLED (972 / 1 / 1, scoped) | SP-words, SP-layout |
+| SC20 | `UI/SettingsPanel.lua` | statusLabel: neutral reads Negative | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC21 | `UI/SettingsPanel.lua` | tip: the reason does not wrap (wider than 268 in long locales) | KILLED (911 / 63 / 0, scoped) | LY-settings (+59 more) |
+| SC22 | `UI/SettingsPanel.lua` | tip: a tooltip on an enabled control too | KILLED (969 / 5 / 0, scoped) | SP-show, SP-source (+1 more) |
+| SC23 | `UI/SettingsPanel.lua` | untip: hides a tooltip it does not own | KILLED (973 / 1 / 0, scoped) | SP-show |
+| SC24 | `UI/SettingsPanel.lua` | setReason: a shown reason never follows the state | KILLED (973 / 1 / 0, scoped) | SP-source |
+| SC25 | `UI/SettingsPanel.lua` | setReason: a reason pops up with the cursor elsewhere | KILLED (973 / 1 / 0, scoped) | SP-source |
+| SC26 | `UI/SettingsPanel.lua` | storedWord: a stored non-string goes into the box | KILLED (974 / 0 / 1, scoped) | the empty-ring hook |
+| SC27 | `UI/SettingsPanel.lua` | boxText: the box's text is not vetted (DR-010) | KILLED (973 / 1 / 0, scoped) | SP-type, the empty-ring hook |
+| SC28 | `UI/SettingsPanel.lua` | save: every text change saves, a refresh's own too | KILLED (968 / 5 / 1, scoped) | ST8, ST9, ST10, CT4 (+2 more) |
+| SC29 | `UI/SettingsPanel.lua` | save: the raw text is compared, so a trailing space saves | KILLED (973 / 1 / 0, scoped) | SP-type |
+| SC30 | `UI/SettingsPanel.lua` | save: the other two words are dropped | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC31 | `UI/SettingsPanel.lua` | save: the word goes to the positive slot | KILLED (968 / 6 / 0, scoped) | SP-words, SP-type (+2 more) |
+| SC32 | `UI/SettingsPanel.lua` | paintBox: a refresh rewrites the focused box | KILLED (971 / 3 / 0, scoped) | SP-type |
+| SC33 | `UI/SettingsPanel.lua` | paintBox: a box being disabled keeps the focus | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC34 | `UI/SettingsPanel.lua` | paintBox: the boxes are always enabled | KILLED (971 / 3 / 0, scoped) | SP-words, SP-keys |
+| SC35 | `UI/SettingsPanel.lua` | paintBox: the text in the icon fill hue (Two-Tone Status) | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC36 | `UI/SettingsPanel.lua` | paintBox: a disabled box keeps its lifted hue | KILLED (972 / 2 / 0, scoped) | SP-words |
+| SC37 | `UI/SettingsPanel.lua` | paintBox: a disabled placeholder in Placeholder Ink | KILLED (972 / 2 / 0, scoped) | SP-words |
+| SC38 | `UI/SettingsPanel.lua` | paintBox: an enabled placeholder in Warm Muted | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC39 | `UI/SettingsPanel.lua` | paintBox: the placeholder shows over a word | KILLED (972 / 2 / 0, scoped) | SP-words |
+| SC40 | `UI/SettingsPanel.lua` | paintCheck: a disabled label stays gold | KILLED (971 / 3 / 0, scoped) | SP-show, SP-source |
+| SC41 | `UI/SettingsPanel.lua` | paintCheck: an enabled control keeps a reason | KILLED (970 / 4 / 0, scoped) | SP-show, SP-source |
+| SC42 | `UI/SettingsPanel.lua` | paintControls: Show notes in the Group Finder shows tooltipNotes | KILLED (972 / 2 / 0, scoped) | SP-toggles |
+| SC43 | `UI/SettingsPanel.lua` | paintControls: Show icon never disabled (MARK-002) | KILLED (972 / 2 / 0, scoped) | SP-show |
+| SC44 | `UI/SettingsPanel.lua` | paintControls: Show word never disabled (MARK-002) | KILLED (973 / 1 / 0, scoped) | SP-show |
+| SC45 | `UI/SettingsPanel.lua` | paintControls: the radios enabled while the word is off | KILLED (973 / 1 / 0, scoped) | SP-source |
+| SC46 | `UI/SettingsPanel.lua` | paintControls: My own words checked for the default source | KILLED (972 / 2 / 0, scoped) | SP-source |
+| SC47 | `UI/SettingsPanel.lua` | paintControls: a box's reason is always the word-off one | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC48 | `UI/SettingsPanel.lua` | paintControls: the boxes enabled with the default words | KILLED (972 / 2 / 0, scoped) | SP-words, SP-keys |
+| SC49 | `UI/SettingsPanel.lua` | relayout: the count line is not counted | KILLED (936 / 38 / 0, scoped) | SP-scroll, SP-layout |
+| SC50 | `UI/SettingsPanel.lua` | relayout: the reason line is not counted | KILLED (859 / 115 / 0, scoped) | SP-scroll (+1 more) |
+| SC51 | `UI/SettingsPanel.lua` | relayout: the gap above the import block is not counted | KILLED (862 / 112 / 0, scoped) | SP-scroll |
+| SC52 | `UI/SettingsPanel.lua` | relayout: the scroll child keeps no height | KILLED (822 / 152 / 0, scoped) | SP-scroll (+2 more) |
+| SC53 | `UI/SettingsPanel.lua` | refresh: no relayout (the height never follows) | KILLED (819 / 146 / 9, scoped) | SP-scroll (+5 more) |
+| SC54 | `UI/SettingsPanel.lua` | toggles: Group Finder writes chatIcons | KILLED (972 / 2 / 0, scoped) | SP-toggles, SP-locked |
+| SC55 | `UI/SettingsPanel.lua` | Show icon writes the word's setting | KILLED (972 / 2 / 0, scoped) | SP-show |
+| SC56 | `UI/SettingsPanel.lua` | Show word stores its current state | KILLED (970 / 4 / 0, scoped) | SP-show, SP-source, SP-locked |
+| SC57 | `UI/SettingsPanel.lua` | My own words stores default | KILLED (972 / 2 / 0, scoped) | SP-source, SP-locked |
+| SC58 | `UI/SettingsPanel.lua` | choose: the section is not repainted until the next frame | KILLED (969 / 5 / 0, scoped) | SP-show, SP-source, SP-keys (+1 more) |
+| SC59 | `UI/SettingsPanel.lua` | label: the click target stops at the control (the label does not click) | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC60 | `UI/SettingsPanel.lua` | label: a label beside a preview runs under it | KILLED (972 / 2 / 0, scoped) | SP-show, SP-layout |
+| SC61 | `UI/SettingsPanel.lua` | checkbox: the label measured from the box's right edge, not 2 inside it | KILLED (972 / 2 / 0, scoped) | TG8, SP-layout |
+| SC62 | `UI/SettingsPanel.lua` | radio: the label measured without the template's 5-unit gap | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC63 | `UI/SettingsPanel.lua` | explained: a disabled control gets no hover, so no reason | KILLED (969 / 4 / 1, scoped) | SP-show, SP-source (+1 more) |
+| SC64 | `UI/SettingsPanel.lua` | Show icon gives no reason (not explained) | KILLED (972 / 2 / 0, scoped) | SP-show |
+| SC65 | `UI/SettingsPanel.lua` | the icon preview at 13, not the row size 16 | KILLED (973 / 1 / 0, scoped) | SP-show |
+| SC66 | `UI/SettingsPanel.lua` | the icon preview on the row's bottom edge, not its middle | KILLED (973 / 1 / 0, scoped) | SP-show |
+| SC67 | `UI/SettingsPanel.lua` | the previewed words in gold, not their lifted hues | KILLED (973 / 1 / 0, scoped) | SP-source |
+| SC68 | `UI/SettingsPanel.lua` | a box keeps 13 letters | KILLED (972 / 2 / 0, scoped) | SP-words |
+| SC69 | `UI/SettingsPanel.lua` | a box takes the focus by itself (autoFocus left on) | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC70 | `UI/SettingsPanel.lua` | the boxes start after the label inset, whatever the labels' width | KILLED (828 / 145 / 1, scoped) | SP-words |
+| SC71 | `UI/SettingsPanel.lua` | a box's label on its row's bottom edge, not its middle | KILLED (973 / 0 / 1, scoped) | SP-words |
+| SC72 | `UI/SettingsPanel.lua` | the placeholder in a small font, not the box's ChatFontNormal | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC73 | `UI/SettingsPanel.lua` | typing never hides the placeholder | KILLED (973 / 1 / 0, scoped) | SP-words |
+| SC74 | `UI/SettingsPanel.lua` | typing saves nothing | KILLED (966 / 8 / 0, scoped) | SP-words, SP-type (+4 more) |
+| SC75 | `UI/SettingsPanel.lua` | a disabled box keeps a focus it was given | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC76 | `UI/SettingsPanel.lua` | losing the focus leaves the typed text (no cleaned word) | KILLED (971 / 3 / 0, scoped) | SP-type |
+| SC77 | `UI/SettingsPanel.lua` | the focus-lost handler replaces the template's (the highlight stays) | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC78 | `UI/SettingsPanel.lua` | Enter keeps the focus | KILLED (972 / 2 / 0, scoped) | SP-type, SP-keys |
+| SC79 | `UI/SettingsPanel.lua` | Escape keeps the focus (so it never leaves the box) | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC80 | `UI/SettingsPanel.lua` | Shift+Tab moves forward too | KILLED (972 / 2 / 0, scoped) | SP-keys, purity SettingsPanel reads exactly CreateFrame, Settings, C_Timer, Gam |
+| SC81 | `UI/SettingsPanel.lua` | Tab from Negative stops there (no wrap) and the order is off by one | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC82 | `UI/SettingsPanel.lua` | Shift+Tab moves forward (the previous box is the next one) | KILLED (973 / 1 / 0, scoped) | SP-keys |
+| SC83 | `UI/SettingsPanel.lua` | a box gives no reason on hover | KILLED (972 / 2 / 0, scoped) | SP-words |
+| SC84 | `UI/SettingsPanel.lua` | the import block as wide as the column (it runs under the bar) | KILLED (863 / 111 / 0, scoped) | SP-layout |
+| SC85 | `UI/SettingsPanel.lua` | the reason line has no width (a long reason never wraps) | KILLED (967 / 7 / 0, scoped) | IM1, SP-scroll, SP-layout |
+| SC86 | `UI/SettingsPanel.lua` | the bar always shows (not hidden while nothing scrolls) | KILLED (972 / 2 / 0, scoped) | SP-scroll |
+| SC87 | `UI/SettingsPanel.lua` | the scroll frame over the whole canvas: the bar outside it | KILLED (973 / 1 / 0, scoped) | SP-scroll |
+| SC88 | `UI/SettingsPanel.lua` | the scroll child's width unset | KILLED (823 / 151 / 0, scoped) | SP-scroll (+1 more) |
+| SC89 | `UI/SettingsPanel.lua` | the rule anchored at the top centre only (its own size, under the bar) | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC90 | `UI/SettingsPanel.lua` | the state runs to the column's edge, into the gutter's margin | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC91 | `UI/SettingsPanel.lua` | the status line right under the boxes (no section gap) | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC92 | `UI/SettingsPanel.lua` | the radios one inset, level with the check boxes | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SC93 | `spec/helpers/ui.lua` | fake ScrollFrameTemplate: the bar inside the frame's right edge | KILLED (1459 / 2 / 0, scoped) | HS1, SP-scroll |
+| SC94 | `spec/helpers/ui.lua` | fake scroll bar: hideIfUnscrollable ignored | KILLED (1458 / 3 / 0, scoped) | HS3, SP-scroll |
+| SC95 | `spec/helpers/ui.lua` | fake scroll bar: a visible extent of 1 counts as scrollable | KILLED (1458 / 3 / 0, scoped) | HS3, SP-scroll |
+| SC96 | `spec/helpers/ui.lua` | fake rect: the scroll child does not move with the scroll | KILLED (1459 / 2 / 0, scoped) | HS4, SP-scroll |
+| SC97 | `spec/helpers/ui.lua` | fake ScrollFrame: a range below 0 when the child fits | KILLED (1460 / 1 / 0, scoped) | HS2 |
+| SC98 | `spec/helpers/ui.lua` | fake ScrollFrame: OnScrollRangeChanged without a change | KILLED (1460 / 1 / 0, scoped) | HS2 |
+| SC99 | `spec/helpers/ui.lua` | fake ScrollFrameTemplate: a wheel notch is 60 units | KILLED (1459 / 2 / 0, scoped) | HS4, SP-scroll |
+| SC100 | `spec/helpers/ui.lua` | fake ScrollFrameTemplate: the wheel scrolls the wrong way | KILLED (1459 / 2 / 0, scoped) | HS4, SP-scroll |
+| SC101 | `spec/helpers/ui.lua` | fake UIRadioButtonTemplate: the label 2 inside the button (the check box's offset) | KILLED (1460 / 1 / 0, scoped) | HS7 |
+| SC102 | `spec/helpers/ui.lua` | fake UIRadioButtonTemplate: a .Text alias it does not have | KILLED (1460 / 1 / 0, scoped) | HS7 |
+| SC103 | `spec/helpers/ui.lua` | fake InputBoxTemplate: the highlight stays after the focus goes | KILLED (1459 / 2 / 0, scoped) | HS9, SP-keys |
+| SC104 | `spec/helpers/ui.lua` | fake InputBoxTemplate: Tab ignores Shift | KILLED (1460 / 1 / 0, scoped) | HS10 |
+| SC105 | `spec/helpers/ui.lua` | fake InputBoxTemplate: the border starts at the box's left edge | KILLED (1460 / 1 / 0, scoped) | HS8 |
+| SC106 | `spec/helpers/ui.lua` | fake click: a disabled or hidden edit box takes the focus | KILLED (1460 / 1 / 0, scoped) | HS11 |
+| SC107 | `spec/helpers/ui.lua` | fake Escape: the Settings panel never closes | KILLED (1459 / 2 / 0, scoped) | HS12, SP-keys |
+| SC108 | `spec/helpers/ui.lua` | fake EditBox: autoFocus off by default | KILLED (1460 / 1 / 0, scoped) | HS8 |
+| SC109 | `spec/helpers/ui.lua` | fake HighlightText: nothing selected by default | KILLED (1459 / 2 / 0, scoped) | HS9, SP-keys |
+| SC110 | `spec/helpers/text.lua` | text model: ChatFontNormal 14 in koKR too | KILLED (1460 / 1 / 0, scoped) | TX1 |
+| SC111 | `spec/helpers/ui.lua` | fake SetHitRectInsets: not kept | KILLED (1459 / 2 / 0, scoped) | HS13, SP-layout |
+| SC112 | `Locales/deDE.lua` | deDE: Show word left in English | KILLED (464 / 1 / 0, scoped) | Locale files of the addon have exactly the source keys, matching place |
+| SC113 | `Locales/zhCN.lua` | zhCN: no How ratings look | KILLED (461 / 4 / 0, scoped) | Locale files of the addon have exactly the source keys, matching place, WT2, CL2, CL3 |
+| SC114 | `Locales/frFR.lua` | frFR: an exclamation mark in a reason | KILLED (464 / 1 / 0, scoped) | Locale files of the addon have exactly the source keys, matching place |
+| SC115 | `Locales/ruRU.lua` | ruRU: the 0.1 chat toggle key kept | KILLED (464 / 1 / 0, scoped) | Locale files of the addon have exactly the source keys, matching place |
+| SC116 | `DESIGN.md` | DESIGN: a fixed string the code does not have | KILLED (464 / 1 / 0, scoped) | FS1 |
+| SC117 | `README.md` | README: the Group Finder toggle off by default | KILLED (464 / 1 / 0, scoped) | DO13 |
+| SC118 | `README.md` | README: Show icon not named | KILLED (463 / 2 / 0, scoped) | DO4, DO13 |
+| SC119 | `UI/SettingsPanel.lua` | tip: the reason tooltip anchored left of the control | KILLED (976 / 1 / 0, scoped) | SP-show |
+| SC120 | `UI/SettingsPanel.lua` | a word box's OnLeave leaves its reason tooltip up | KILLED (976 / 1 / 0, scoped) | SP-words |
+| SC121 | `UI/SettingsPanel.lua` | save: an unreadable box text is saved anyway, wiping the stored word | KILLED (976 / 1 / 0, scoped) | SP-type |
+| SC122 | `spec/helpers/ui.lua` | fake scroll bar: SetScrollPercentage not clamped to 0..1 | KILLED (1460 / 1 / 0, scoped) | HS6 |
+
+### Re-anchored entries
+
+The code these quoted was rebuilt into the column (`row()`, `label()`, `relayout()`, the
+scroll child as parent), the esMX override moved from the old chat key to "Show icon", and the
+README and checklist ST-02 name the new label. Each keeps its intent on the new text. DK89's
+new text is "Show chat ratings": the planner's first try ("Show ratings") is a substring of a
+key, so DO11 let it pass.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| SP23 | `UI/SettingsPanel.lua` | refresh: the import block is never refreshed | KILLED (962 / 10 / 2, scoped) | IM3, IM4, IM5, IM6 (+8 more) |
+| SP35 | `UI/SettingsPanel.lua` | check box and radio labels keep the templates' small font (Gold Label) | KILLED (971 / 3 / 0, scoped) | TG8, SP-layout |
+| SP42 | `UI/SettingsPanel.lua` | the title in a body font | KILLED (973 / 1 / 0, scoped) | RG3 |
+| SP84 | `UI/SettingsPanel.lua` | the status state in the gold label font (Gold Label White Body) | KILLED (973 / 1 / 0, scoped) | ST1 |
+| SP93 | `UI/SettingsPanel.lua` | layout: the rule 5 down, not 50 (through the title) | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SP96 | `UI/SettingsPanel.lua` | layout: the state touches the Status label (gap 0, not 10) | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SP98 | `UI/SettingsPanel.lua` | layout: the description has no width (it runs out of the block on one line) | KILLED (927 / 47 / 0, scoped) | SP-layout |
+| SP103 | `UI/SettingsPanel.lua` | layout: the count in the gold label font | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| SP109 | `UI/SettingsPanel.lua` | parenting: the check boxes created with no parent (orphans on the player's screen) | KILLED (961 / 13 / 0, scoped) | RG7 |
+| SP110 | `UI/SettingsPanel.lua` | parenting: the import block created with no parent | KILLED (969 / 5 / 0, scoped) | RG7, SP-scroll (+1 more) |
+| SP113 | `UI/SettingsPanel.lua` | parenting: the rule created on a throwaway frame | KILLED (972 / 2 / 0, scoped) | RG7, SP-layout |
+| SP119 | `UI/SettingsPanel.lua` | refresh: the tooltip notes box stays stale while the chat lock is on | KILLED (972 / 2 / 0, scoped) | SET-003 |
+| LY17 | `UI/SettingsPanel.lua` | settings: a check box or radio label is not bounded | KILLED (970 / 4 / 0, scoped) | TG8, SP-layout |
+| LY18 | `UI/SettingsPanel.lua` | settings: a check box or radio label takes any number of lines | KILLED (971 / 3 / 0, scoped) | TG8, SP-layout |
+| LY19 | `UI/SettingsPanel.lua` | settings: the state has no width (it never wraps) | KILLED (973 / 1 / 0, scoped) | SP-layout |
+| LY77 | `UI/SettingsPanel.lua` | check box label: no SetJustifyH (centred, reviewer A52) | KILLED (961 / 13 / 0, scoped) | TG8 |
+| LY78 | `UI/SettingsPanel.lua` | check box label: right-justified | KILLED (961 / 13 / 0, scoped) | TG8 |
+| LY96 | `UI/SettingsPanel.lua` | settings: the state text starts 300 left of its label (a leftward overflow only inside() sees) | KILLED (827 / 147 / 0, scoped) | SP-layout |
+| TR48 | `Locales/esMX.lua` | esMX: the ícono override of Show icon dropped | KILLED (464 / 1 / 0, scoped) | WT3b |
+| DK76 | `README.md` | README: ratings in chat are off by default | KILLED (464 / 1 / 0, scoped) | DO13 |
+| DK89 | `docs/testing/in-game-checklist.md` | checklist ST-02: a checkbox label the page does not show | KILLED (464 / 1 / 0, scoped) | DO11 |
+
+### Retired entries (deleted from the catalog)
+
+The two-column geometry is gone:
+- SP43, SP88, SP89, SP99, SP100, SP101, SP102 (the toggle and Status anchors): they are `row()`
+  with TOP, LABEL_X, ROW_GAP and SECTION_GAP now (SC03-SC07, SC91).
+- SP85, SP86, SP87, SP94, SP97, LY22 (the right-hand import block's points and its fixed
+  height): they are `relayout()` and the block's width now (SC49-SC51, SC84, SP98).
+
+### Fresh probes (the executor's, a scratch catalog)
+
+Fourteen probes beyond the catalog (PR01-PR14), run through the TAP pass on settings, layout,
+ui (harness) and static:
+- Killed at once (7): a check box's or radio's OnLeave left empty; `storedWord` without its
+  table check (the empty-ring hook: indexing a non-table store); a toggle always shown checked;
+  the import block without its section gap; check boxes and radios never disabled; the fake's
+  `SetVerticalScroll` without its same-offset guard (a scroll loop); a hidden frame taking the
+  wheel (HS5).
+- Survived, then pinned and promoted (4):
+  - PR01 → SC119, the reason tooltip anchored left: SP-show now asserts ANCHOR_RIGHT, white,
+    wrapping.
+  - PR02 → SC120, a word box's OnLeave left empty: SP-words "leaving a disabled box hides its
+    reason".
+  - PR04 → SC121, `save` without its nil guard: a box text it cannot read (a secret) would
+    wipe the stored word. SP-type "a box text it cannot read is vetted first and saves
+    nothing" (this case also kills SC27).
+  - PR13 → SC122, the fake bar's `SetScrollPercentage` unclamped: HS6 now sets 2 and expects
+    1 (ScrollController.lua:178 saturates).
+- Survived, equivalent on the whole suite (4463 green; 3), below.
+
+### Equivalent mutants (not in the catalog)
+
+- **PR09, the placeholder's `boxText(box) == ""` read raw (`box:GetText() == ""`):** a secret
+  compared with "" is plainly false in Lua 5.1 (no `__eq` across types), as `boxText`'s nil
+  is; on the client the comparison would raise, so the code keeps the vetted read.
+  `spec/helpers/secret.lua` documents this limit.
+- **PR10, the placeholder without `SetWordWrap(false)`:** it holds one default word, narrower
+  than its 180-wide box in every profile (LY-settings checks the box text's width).
+- **PR14, the template's pan extent not clamped before `SetPanExtentPercentage`:** the setter
+  saturates itself (ScrollController.lua:148-150), so the stored value is the same.
+- From the planner (§8.5 of the plan, not rerun): our Escape handler equals the template's
+  `EditBox_ClearFocus` (only the static count of 21 sees it; kept because the task lists it);
+  `relayout` without `max` (the state has the label's font, so never fewer lines); the
+  last-checked rule written as `not (icon and not word)` (the same truth table); `show` setting
+  the text even when equal (only the cost changes: the save check returns at once).
+
+### Limits
+
+- **Not modelled by the fakes** (in-game checklist, TASK-029): the bar's thumb, track and
+  steppers; scroll interpolation; the client's offset clamp when the range shrinks; an edit
+  box focusing itself on show (the fake keeps the `autoFocus` flag only); a disabled EditBox's
+  motion scripts (the fake lets OnEnter through; the client runs it C side); the place of
+  Settings' Escape handler among the others (after the popups here).
+- **The column is a fixed 651 wide:** the Options canvas is 665 × 601 on both clients; a width
+  read at the first OnShow is not laid out yet.
+
+### Validation iteration 1: the code-quality and test-quality survivors (SC123-SC129)
+
+The reviews ran fresh probes against settings, layout and static and found seven that survived.
+Each is pinned by a spec now and promoted to the catalog; one run, scoped to settings, layout,
+static, sanity, globals and purity (992 tests, baseline green):
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| SC123 | `UI/SettingsPanel.lua` | `show`: the stored-word comparison reads the box's text raw (`box:GetText()`, not `boxText`) | KILLED (990 / 2 / 0, scoped) | SP-type "unreadable box text is vetted on every path", static "reads a box's text only inside boxText" |
+| SC124 | `UI/SettingsPanel.lua` | `paintBox`: the placeholder reads the box's text raw (the old probe PR09, equivalent until the vetting was asserted) | KILLED (990 / 2 / 0, scoped) | SP-type "unreadable box text is vetted on every path", static "reads a box's text only inside boxText" |
+| SC125 | `UI/SettingsPanel.lua` | `boxText`: a text that is not a string is handed on (a number would wipe the stored word) | KILLED (989 / 3 / 0, scoped) | SP-type "a box text that is a number / a boolean / a table saves nothing" |
+| SC126 | `UI/SettingsPanel.lua` | the word boxes also need Show icon: disabled, no reason, in word-only mode | KILLED (990 / 2 / 0, scoped) | SP-show matrix "word only, My own words chosen", "word only ... take focus and typing" |
+| SC127 | `UI/SettingsPanel.lua` | My own words also needs Show icon: its radio is disabled in word-only mode | KILLED (990 / 2 / 0, scoped) | SP-show matrix "word only", both source cells |
+| SC128 | `UI/SettingsPanel.lua` | `relayout`: the import block's height over-counts 60 in every non-English locale (English untouched) | KILLED (884 / 108 / 0, scoped) | LY-settings (`columnFits`, every profile) |
+| SC129 | `UI/SettingsPanel.lua` | `save`: an emptied box is not saved, so the old word stays stored | KILLED (991 / 1 / 0, scoped) | SP-words "emptying a box (nothing)" |
+
+What changed in the specs:
+- **SP-show matrix:** the three allowed (icon, word) pairs times default and own words, six
+  cells, each with the checked state, enabled state and reason of Show icon, Show word, both
+  radios and the three boxes; plus word-only with own words, where the boxes take the focus and
+  save typed words.
+- **SP-words:** emptying a box, and typing spaces only, stores "" and brings back the
+  placeholder after the focus is lost.
+- **SP-type:** an unreadable text is vetted on a refresh (unfocused and focused) and on focus
+  loss; a text that is a number, nothing, a boolean or a table saves nothing. static_spec: the
+  panel calls `GetText()` once, inside `boxText`.
+- **Column height:** `columnFits` (LY-settings) now asserts the scroll child is exactly as tall
+  as its lowest region in every profile (the long +40% pseudo-locale, the CJK one and every
+  translation), also locked and with the widest own words. The import block's own Frame is left
+  out of "lowest" there and in SP-scroll's `lowest()`: `relayout` sets its height, so counting
+  it checked the column against itself, and an over-count of the block (an unconditional 64 for
+  4 as well as SC128) survived both. The unconditional probe is killed now (879 / 113 / 0).
+
+The in-game-only items the fakes defer are in the checklist now (ST-09 disabled tooltips,
+ST-10 Escape, ST-11 the canvas size, ST-12 the bar and the wheel, ST-13 Tab and labels); the
+`spec/helpers/ui.lua` comments name them.
+
+## Mutants added by TASK-028
+
+TASK-028 adds Retail's Premade Groups: `Integrations/GroupFinder/Retail.lua` (three allowlisted
+`hooksecurefunc` post-hooks on `LFGListSearchEntry_Update`, `LFGListUtil_SetSearchEntryTooltip`
+and `LFGListApplicationViewer_UpdateApplicantMember`, one `HookScript("OnEnter")` per applicant
+member frame, four `Guard.Safe` entry points, each paused first) on TASK-027's core and
+TASK-025's `MarkerSlot` and `NoteTooltip.AddNoteBlock`. The specs run on a faithful fake of
+Retail's LFGList and `C_LFGList` (`spec/helpers/lfg_retail.lua`, pinned by
+`spec/harness/lfg_retail_spec.lua` RK1-RK11) and the client's `GetMouseFoci`
+(`spec/helpers/ui.lua`). It also folds in the minor todo `NoteTooltip.lua:76`: in word-only mode
+the note block keeps no columns for an icon it does not draw (RP91; MR93 re-anchored).
+
+Main differed from the plan's base (TASK-027's prototype): `GroupFinder.Noted` and `FitName` ask
+`Paused()` themselves, and TASK-026's settings column is merged. Neither changes Retail: every
+entry point asks first, so the RT-lock proof holds as written, and the prototype's code and
+specs applied unchanged on main (4844 to 4985 tests). The executor then added RR-anchor, the
+shown-state vetting and five probe-driven specs (4994 tests).
+
+Runs: `MUTATE_SPECS="spec/addon/groupfinder_retail_spec.lua spec/harness/lfg_retail_spec.lua
+spec/addon/layout_spec.lua spec/static_spec.lua"` (1161 to 1169 scoped tests), at most two runs
+at a time. RP01-RP46 first ran on the code before the shown-state change (46 / 46 killed), then
+again on the final code; every row below is the final code's run. RP91 and the `NoteTooltip.lua`
+family ran scoped to tooltip, note_tooltip, chat_hover, layout and groupfinder_retail (1099
+tests).
+
+The "Killed by" column comes from a separate TAP pass that applies each mutant to a copy and
+runs groupfinder_retail, harness lfg_retail, static and purity (the test's tag, or its name for a
+static test); RP08 and RP31 fail none of those and were found with layout_spec (RL-widest).
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| RP01 | `Integrations/GroupFinder/Retail.lua` | vetted: the type is asked before Guard.CanRead | KILLED (1165 / 4 / 0, scoped) | RR-secret, RA-secret (+2 more) |
+| RP02 | `Integrations/GroupFinder/Retail.lua` | vetted: a secret of the right kind passes (LFG-005) | KILLED (1157 / 12 / 3, scoped) | RR-secret (+12 more) |
+| RP03 | `Integrations/GroupFinder/Retail.lua` | yes: a boolean is compared unvetted | KILLED (1168 / 1 / 0, scoped) | yes vets v with Guard.CanRead before any other use |
+| RP04 | `Integrations/GroupFinder/Retail.lua` | hideAll: the title slots stay (LFG-003) | KILLED (1162 / 7 / 0, scoped) | RR-pool, RR-setting (+5 more) |
+| RP05 | `Integrations/GroupFinder/Retail.lua` | hideAll: the applicant slots stay (LFG-003) | KILLED (1164 / 5 / 0, scoped) | RT-lock (+4 more) |
+| RP06 | `Integrations/GroupFinder/Retail.lua` | hide: a shown slot is never hidden (LFG-008) | KILLED (1149 / 20 / 0, scoped) | RR-member, RR-secret (+18 more) |
+| RP07 | `Integrations/GroupFinder/Retail.lua` | slotFor: a new slot on every update | KILLED (1164 / 5 / 0, scoped) | RR-member, RR-pool (+3 more) |
+| RP08 | `Integrations/GroupFinder/Retail.lua` | fill: the icon is not taken from the word's budget | KILLED (1148 / 21 / 0, scoped) | RL-widest (+20 more) |
+| RP09 | `Integrations/GroupFinder/Retail.lua` | fill: the slot gets the whole room, not 40% (LFG-010) | KILLED (1120 / 49 / 0, scoped) | RA-setting |
+| RP10 | `Integrations/GroupFinder/Retail.lua` | slot icons at 16, not Icons.SIZES.tooltip (13) | KILLED (1163 / 6 / 0, scoped) | RR-title (+5 more) |
+| RP11 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: an application's room is 176 | KILLED (1144 / 25 / 0, scoped) | RR-title |
+| RP12 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: the voice icon is ignored | KILLED (1144 / 25 / 0, scoped) | RR-title |
+| RP13 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: voice takes nothing from the room | KILLED (1144 / 25 / 0, scoped) | RR-title |
+| RP14 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: the slot under the voice icon's line | KILLED (1168 / 1 / 0, scoped) | RR-title |
+| RP15 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: the slot under the voice icon (it follows the title) | KILLED (1144 / 25 / 0, scoped) | RR-title |
+| RP16 | `Integrations/GroupFinder/Retail.lua` | drawRow: the row is not vetted | KILLED (1168 / 1 / 1, scoped) | RR-secret, the Guard ring (after_each) |
+| RP17 | `Integrations/GroupFinder/Retail.lua` | drawRow: the leader is skipped (LFG-022) | KILLED (1123 / 41 / 5, scoped) | RR-title (+21 more) |
+| RP18 | `Integrations/GroupFinder/Retail.lua` | drawRow: the slot is not anchored | KILLED (1141 / 2 / 26, scoped) | RR-title (+3 more) |
+| RP19 | `Integrations/GroupFinder/Retail.lua` | drawRow: the slot touches the title | KILLED (1166 / 3 / 0, scoped) | RR-title (+2 more) |
+| RP20 | `Integrations/GroupFinder/Retail.lua` | drawRow: FitName counts no gap (title + slot past the cap) | KILLED (1141 / 28 / 0, scoped) | RR-title (+3 more) |
+| RP21 | `Integrations/GroupFinder/Retail.lua` | drawRow: an unreadable title width keeps the slot | KILLED (1168 / 1 / 0, scoped) | RR-secret |
+| RP22 | `Integrations/GroupFinder/Retail.lua` | TITLE_ROOM 186: the slot past Blizzard's cap | KILLED (1142 / 27 / 0, scoped) | RR-title, RR-setting (+1 more) |
+| RP23 | `Integrations/GroupFinder/Retail.lua` | addList: the tooltip is not vetted | KILLED (1168 / 1 / 1, scoped) | RR-secret, the Guard ring (after_each) |
+| RP24 | `Integrations/GroupFinder/Retail.lua` | addList: a listing with nobody noted gets the list's header | KILLED (1168 / 1 / 0, scoped) | RT-lines |
+| RP25 | `Integrations/GroupFinder/Retail.lua` | addList: no gap before our lines (LFG-023) | KILLED (1168 / 1 / 0, scoped) | RT-lines |
+| RP26 | `Integrations/GroupFinder/Retail.lua` | addList: no Show after our lines (LFG-023) | KILLED (1168 / 1 / 0, scoped) | RT-lines |
+| RP27 | `Integrations/GroupFinder/Retail.lua` | noteFor: the applicant ID and member index are not vetted | KILLED (1166 / 3 / 2, scoped) | RA-secret, the Guard ring (after_each) (+2 more) |
+| RP28 | `Integrations/GroupFinder/Retail.lua` | noteFor: a first name alone keys a note (LFG-006) | KILLED (1168 / 1 / 0, scoped) | RR-realm |
+| RP29 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: the friend icon is ignored | KILLED (1143 / 26 / 0, scoped) | RA-slot, RA-secret |
+| RP30 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: the leaver icon wins over the friend icon | KILLED (1144 / 25 / 0, scoped) | RA-slot |
+| RP31 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: the icons' widths are not taken from the room | KILLED (1148 / 21 / 0, scoped) | RL-widest (+20 more) |
+| RP32 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: an unreadable icon width counts as 0 | KILLED (1168 / 1 / 0, scoped) | RA-secret |
+| RP33 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: the room runs to the role icons at 104 | KILLED (1157 / 12 / 0, scoped) | RA-setting |
+| RP34 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: the name starts at x 0 | KILLED (1156 / 13 / 0, scoped) | RA-slot, RA-setting |
+| RP35 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the name is not shifted (LFG-024) | KILLED (1142 / 27 / 0, scoped) | RA-slot, RA-setting (+1 more) |
+| RP36 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the shift is added to the current offset (twice moves twice) | KILLED (1168 / 1 / 0, scoped) | RA-slot |
+| RP37 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the slot is not anchored | KILLED (1143 / 2 / 24, scoped) | RA-slot (+1 more) |
+| RP38 | `Integrations/GroupFinder/Retail.lua` | NAME_GAP 0: slot and name touch | KILLED (1161 / 8 / 0, scoped) | RR-title (+7 more) |
+| RP39 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: OnEnter hooked on every update | KILLED (1167 / 2 / 0, scoped) | RA-tip (+1 more) |
+| RP40 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: OnEnter never hooked (LFG-025) | KILLED (1158 / 4 / 7, scoped) | RR-secret, RT-lock (+9 more) |
+| RP41 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the hooked frame is not recorded | KILLED (1167 / 2 / 0, scoped) | RA-tip (+1 more) |
+| RP42 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the member frame is not vetted | KILLED (1168 / 1 / 1, scoped) | RR-secret, the Guard ring (after_each) |
+| RP43 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: a refresh under the cursor drops the block | KILLED (1166 / 3 / 0, scoped) | RT-lock, RA-secret (+1 more) |
+| RP44 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: every update adds a block (a role icon's tooltip gets two) | KILLED (1166 / 3 / 0, scoped) | RT-lock, RA-secret (+1 more) |
+| RP45 | `Integrations/GroupFinder/Retail.lua` | focused: a focus is compared unvetted | KILLED (1168 / 1 / 0, scoped) | focused vets f with Guard.CanRead before any other use |
+| RP46 | `Integrations/GroupFinder/Retail.lua` | focused: any frame under the cursor counts | KILLED (1168 / 1 / 0, scoped) | RA-tip |
+| RP47 | `Integrations/GroupFinder/Retail.lua` | addNote: the owner and shown state are not checked | KILLED (1167 / 2 / 0, scoped) | RA-tip (+1 more) |
+| RP48 | `Integrations/GroupFinder/Retail.lua` | addNote: a hidden tooltip still gets the block | KILLED (1168 / 1 / 0, scoped) | RA-tip |
+| RP49 | `Integrations/GroupFinder/Retail.lua` | addNote: no Show after the block | KILLED (1168 / 1 / 0, scoped) | RA-tip |
+| RP50 | `Integrations/GroupFinder/Retail.lua` | the note block's comment cut to 3 lines | KILLED (1168 / 1 / 0, scoped) | RA-tip |
+| RP51 | `Integrations/GroupFinder/Retail.lua` | enterHook: the member frame is not vetted | KILLED (1168 / 1 / 1, scoped) | RR-secret, the Guard ring (after_each) |
+| RP52 | `Integrations/GroupFinder/Retail.lua` | enterHook: applicant ID and member index swapped | KILLED (1165 / 4 / 0, scoped) | RA-secret, RA-tip (+2 more) |
+| RP53 | `Integrations/GroupFinder/Retail.lua` | rowHook: the lock check moved below the first read (SAFE-009) | KILLED (1167 / 2 / 0, scoped) | RT-lock, rowHook starts with the lock check (SAFE-009) |
+| RP54 | `Integrations/GroupFinder/Retail.lua` | tipHook: the lock check moved below the first read (SAFE-009) | KILLED (1167 / 2 / 0, scoped) | RT-lock, tipHook starts with the lock check (SAFE-009) |
+| RP55 | `Integrations/GroupFinder/Retail.lua` | applicantHook: the lock check moved below the first read (SAFE-009) | KILLED (1167 / 2 / 0, scoped) | RT-lock, applicantHook starts with the lock check (SAFE-009) |
+| RP56 | `Integrations/GroupFinder/Retail.lua` | enterHook: the lock check moved below the first read (SAFE-009) | KILLED (1167 / 2 / 0, scoped) | RT-lock, enterHook starts with the lock check (SAFE-009) |
+| RP57 | `Integrations/GroupFinder/Retail.lua` | rowHook: paused, it returns with our slots shown (LFG-003) | KILLED (1165 / 4 / 0, scoped) | RR-pool, RR-setting (+2 more) |
+| RP58 | `Integrations/GroupFinder/Retail.lua` | tipHook: paused, it returns with our slots shown | KILLED (1166 / 3 / 0, scoped) | RT-lock, tipHook starts with the lock check (SAFE-009) (+1 more) |
+| RP59 | `Integrations/GroupFinder/Retail.lua` | applicantHook: paused, it returns with our slots shown | KILLED (1166 / 3 / 0, scoped) | RT-lock, RA-setting (+1 more) |
+| RP60 | `Integrations/GroupFinder/Retail.lua` | enterHook: paused, it returns with our slots shown | KILLED (1167 / 2 / 0, scoped) | RT-lock, enterHook starts with the lock check (SAFE-009) |
+| RP61 | `Integrations/GroupFinder/Retail.lua` | activate: hooks without the row update | KILLED (1168 / 1 / 0, scoped) | RL-missing, the Retail Group Finder reads exactly its hook targets, hooksecurefunc |
+| RP62 | `Integrations/GroupFinder/Retail.lua` | activate: hooks without the tooltip function | KILLED (1168 / 1 / 1, scoped) | RL-missing, the Guard ring (after_each) (+1 more) |
+| RP63 | `Integrations/GroupFinder/Retail.lua` | activate: hooks without the applicant update | KILLED (1168 / 1 / 1, scoped) | RL-missing, the Guard ring (after_each) (+1 more) |
+| RP64 | `Integrations/GroupFinder/Retail.lua` | activate: the tooltip function gets the row hook | KILLED (1143 / 2 / 24, scoped) | RT-lines, RL-boot |
+| RP65 | `Integrations/GroupFinder/Retail.lua` | activate: the applicant update gets the row hook | KILLED (1121 / 42 / 6, scoped) | RR-secret, RR-realm (+22 more) |
+| RP66 | `Integrations/GroupFinder/Retail.lua` | activate: reports itself off | KILLED (1168 / 1 / 0, scoped) | RL-load |
+| RP67 | `Integrations/GroupFinder/Retail.lua` | watches VanillaStyle (Forever's) instead | KILLED (856 / 275 / 38, scoped) | RR-title (+48 more) |
+| RP68 | `Integrations/GroupFinder/Retail.lua` | activates at file load, not through Init (LFG-002) | KILLED (1168 / 1 / 0, scoped) | RL-load |
+| RP69 | `PlayerCodex_Mainline.toc` | Retail.lua is not in the TOC | KILLED (1048 / 83 / 38, scoped) | RR-title (+48 more) |
+| RP70 | `spec/helpers/lfg_retail.lua` | fake: an application's cap is 176 | KILLED (1168 / 1 / 0, scoped) | RK3 |
+| RP71 | `spec/helpers/lfg_retail.lua` | fake: voice takes nothing from the cap | KILLED (1168 / 1 / 0, scoped) | RK3 |
+| RP72 | `spec/helpers/lfg_retail.lua` | fake: the title's width is not reset | KILLED (1164 / 5 / 0, scoped) | RR-secret, RR-pool (+3 more) |
+| RP73 | `spec/helpers/lfg_retail.lua` | fake: the update re-anchors the title | KILLED (1168 / 1 / 0, scoped) | RK3 |
+| RP74 | `spec/helpers/lfg_retail.lua` | fake: DataDisplay stays shown for an application | KILLED (1143 / 26 / 0, scoped) | RR-title, RK3 |
+| RP75 | `spec/helpers/lfg_retail.lua` | fake: an update under the cursor does not end in OnEnter | KILLED (1168 / 1 / 0, scoped) | RK5 |
+| RP76 | `spec/helpers/lfg_retail.lua` | fake: OnEnter calls the tooltip function it saw at load | KILLED (1141 / 4 / 24, scoped) | RT-lines, RT-lock (+2 more) |
+| RP77 | `spec/helpers/lfg_retail.lua` | fake: the search tooltip is not shown at its end | KILLED (1166 / 3 / 0, scoped) | RT-lines, RK6 (+1 more) |
+| RP78 | `spec/helpers/lfg_retail.lua` | fake: a leaver's name stays at x 7 | KILLED (1167 / 2 / 0, scoped) | RA-secret, RK8 |
+| RP79 | `spec/helpers/lfg_retail.lua` | fake: a friend icon alone stays after the hidden leaver icon | KILLED (1168 / 1 / 0, scoped) | RK8 |
+| RP80 | `spec/helpers/lfg_retail.lua` | fake: a member update under the cursor does not end in OnEnter | KILLED (1166 / 3 / 0, scoped) | RA-secret, RA-tip (+1 more) |
+| RP81 | `spec/helpers/lfg_retail.lua` | fake: the applicant's realm is shown | KILLED (1168 / 1 / 0, scoped) | RK8 |
+| RP82 | `spec/helpers/lfg_retail.lua` | fake: later members are not indented | KILLED (1168 / 1 / 0, scoped) | RK8 |
+| RP83 | `spec/helpers/lfg_retail.lua` | fake: the member's OnEnter fills without a listing | KILLED (1166 / 3 / 0, scoped) | RA-tip, RK9 (+1 more) |
+| RP84 | `spec/helpers/lfg_retail.lua` | fake: a secret argument is accepted | KILLED (1168 / 1 / 0, scoped) | RK10 |
+| RP85 | `spec/helpers/lfg_retail.lua` | fake: Blizzard's own reads are counted as the addon's | KILLED (1161 / 5 / 3, scoped) | RR-secret (+7 more) |
+| RP86 | `spec/helpers/lfg_retail.lua` | fake: the role icons at 100 | KILLED (1167 / 2 / 0, scoped) | RA-slot, RK7 |
+| RP87 | `spec/helpers/lfg_retail.lua` | fake: the applicant name has no right anchor | KILLED (1161 / 8 / 0, scoped) | RA-slot, RK7 |
+| RP88 | `spec/helpers/lfg_retail.lua` | fake: loading fires no ADDON_LOADED | KILLED (1048 / 83 / 38, scoped) | RR-title (+48 more) |
+| RP89 | `spec/helpers/lfg_retail.lua` | fake: a width-0 title reports width 0 | KILLED (1164 / 5 / 0, scoped) | RR-secret, RR-pool (+3 more) |
+| RP90 | `spec/helpers/ui.lua` | GetMouseFoci: nothing is ever under the cursor | KILLED (1167 / 2 / 0, scoped) | RA-tip, RK11 |
+| RP92 | `Integrations/GroupFinder/Retail.lua` | drawRow: the title re-anchored where it already is (the anchor touched; no rect moves) | KILLED (1168 / 1 / 0, scoped) | RR-anchor |
+| RP93 | `Integrations/GroupFinder/Retail.lua` | drawRow: the line under the title re-anchored where it already is (no rect moves) | KILLED (1168 / 1 / 0, scoped) | RR-anchor |
+| RP94 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: an unreadable shown state is read as hidden (the slot on the voice icon) | KILLED (1167 / 2 / 0, scoped) | RR-secret (+1 more) |
+| RP95 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: the shown states are not vetted (a secret is truthy) | KILLED (1167 / 2 / 0, scoped) | RR-secret (+1 more) |
+| RP96 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: an unreadable icon state is read as hidden (the slot on the icon) | KILLED (1167 / 2 / 0, scoped) | RA-secret (+1 more) |
+| RP97 | `Integrations/GroupFinder/Retail.lua` | applicantGeometry: an icon's shown state is not vetted (a secret is truthy) | KILLED (1167 / 2 / 0, scoped) | RA-secret (+1 more) |
+| RP98 | `Integrations/GroupFinder/Retail.lua` | addNote: a tooltip another frame owns gets the block (Blizzard's OnEnter returned at once) | KILLED (1168 / 1 / 0, scoped) | RA-tip |
+| RP99 | `Integrations/GroupFinder/Retail.lua` | focused: GetMouseFoci's result is not vetted | KILLED (1168 / 1 / 1, scoped) | RA-secret, the Guard ring (after_each) |
+| RP100 | `Integrations/GroupFinder/Retail.lua` | enterHook: the member's parent is not vetted | KILLED (1168 / 1 / 1, scoped) | RA-secret, the Guard ring (after_each) |
+| RP101 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: OnEnter hooked only once a frame shows a noted applicant | KILLED (1168 / 1 / 0, scoped) | RA-tip |
+| RP91 | `UI/NoteTooltip.lua` | AddNoteBlock: the icon's columns kept with the icon off (a fitting word cut) | KILLED (1098 / 1 / 0, scoped) | tooltip_spec TT-style "word only: a 12-letter CJK word stays whole beside Player Codex" |
+
+### Re-anchored entries
+
+- **MR93** (`UI/NoteTooltip.lua`, "AddNoteBlock: the marker uncut, whatever its width"): its `old`
+  is now the line with `Marker.ShowIcon() and ICON_COLUMNS or 0`. Rerun with the whole
+  `NoteTooltip.lua` family (CH64-CH70, UT15-UT17, UT20, UT22, UT23, UT28, UT29, UT33,
+  MR90-MR94) and RP91: 22 / 22 killed (scoped, 1099 tests).
+- **RP11, RP12** were re-anchored on the shown-state change (below) and rerun with RP13-RP15
+  and RP29-RP32 on the final code: killed.
+
+### The rule for Retail rows (RR-anchor, RP92, RP93)
+
+The lines under the title never move and the title's anchor is never touched. RR-title and
+RL-widest compare `ActivityName`'s rect with `lfgNotes` off and on, but a re-anchor to the same
+spot moves no rect. RR-anchor counts every `SetPoint` / `ClearAllPoints` / `SetAllPoints` on
+`Name` and `ActivityName`, and `SetWidth` / `SetSize` on `ActivityName`, around each direct call
+of the row hook, in every state it meets: listed, voice, applied, voice and pending; a short and a
+long title; noted or not; word only; `lfgNotes` off; locked; unlocked again. RP92 (the title
+re-anchored where it is) and RP93 (the line under it re-anchored where it is) are killed by
+RR-anchor alone.
+
+### Fresh probes (the executor's, a scratch catalog)
+
+Eighteen probes beyond the plan's catalog, first on the targeted specs (groupfinder_retail,
+harness lfg_retail, static), three of them with two hunks:
+
+- Killed at once (8): P3 `Show` before our search lines (RT-lines); P8 the block's owner check
+  against the parent (RA-tip); P9 the leader's note instead of the most severe (RR-member); P10
+  an icon width read unvetted (RA-secret, the ring); P12 the applicant slot's room up to 104
+  (RA-setting); P14 a title slot laid out with nobody noted (RR-pool); P15 `Names.Key` instead
+  of `FromChatSender` (RR-realm, RT-lock's control); P7, the icon's gap kept in the word's
+  budget, survived the targeted specs and is killed by RL-widest in layout_spec (8 tests).
+- P1 and P2 (two hunks): `ns.MarkerSlot` and `ns.NoteTooltip` read once at the top of
+  `Retail.lua` (nil at load: UI/ loads after Integrations/). Killed: 44 and 6 failing tests
+  ("attempt to index upvalue": RR-title, RL-boot, RA-tip, every RR spec, and the ring).
+- Survived, then pinned (7), each promoted to the catalog:
+  - P5, P6, P11: `IsShown()` of `DataDisplay`, `VoiceChat` and the applicant's icons used
+    unvetted. A secret is truthy, so the slot would take the wrong room or sit on the icon. The
+    shown states now pass `vetted(…, "boolean")`, and an unreadable one gives no slot, as an
+    unreadable width does (RR-secret, RA-secret "an unreadable … shown state"). RP94-RP97.
+  - P13: the block added to a shown tooltip another frame owns, when Blizzard's `OnEnter`
+    returned at once (no listing). RA-tip "a tooltip another frame owns gets no block". RP98.
+  - E2a, E2b (the plan called them equivalent): `GetMouseFoci()` and `GetParent()` used
+    unvetted. An unreadable value is a Lua error caught by `Guard.Safe` (the ring). RA-secret
+    "an unreadable GetMouseFoci list" and "an unreadable parent". RP99, RP100.
+  - P4: `OnEnter` hooked only once a frame shows a noted applicant. RA-tip "every member frame
+    is hooked once, on first sight, noted or not". RP101.
+
+### Equivalent mutants (not in the catalog)
+
+- **E1, `noteFor` without vetting the applicant's name:** `Names.FromChatSender` is
+  `Names.Key`, whose `readable` asks `canRead` and then `type(s) == "string"`: the same vetting,
+  so a secret, nil or non-string name still gets no key (225 / 0 / 0, targeted).
+
+### Limits
+
+- Hovering an applicant's role icon (x 104-160) shows Blizzard's member tooltip without our block:
+  the icons call Blizzard's `OnEnter` function directly (LFGList.xml:219-221), and DR-014 allows
+  only the member frame's `OnEnter` hook.
+- When Blizzard's search update returns early (no result, LFGList.lua:3301-3305), our slot hides
+  and the title keeps whatever width it had: that row is about to be re-initialised.
+- Retail may give no member names (OQ-009): the row then reflects the leader only.
+- While paused, a narrowed title or a shifted applicant name stays so, with its slot hidden, until
+  Blizzard's next update of that row (as on Forever).
+- The fake's stand-ins (the activity, item-level and member-count texts) are not in Blizzard's
+  source; every assertion is relative to them. The fake models the member's width as the
+  template's 250; Blizzard's update sets 200 or 256 (LFGList.lua:2128-2136), which moves nothing
+  we anchor (every anchor is from the member's LEFT).
+
+## Mutants added by TASK-029
+
+TASK-029 writes the 0.2.0 docs: the TOC's `## Version: 0.2.0`, CHANGELOG's 0.2.0 section,
+README and the CurseForge text (icon / word / both, the own words, the scrolling settings
+column, the Group Finder on Forever and Retail and its limits), the in-game checklist's new
+must-check items (MK-01..09, ST-14, ST-15 with ST-09..13 moved up, LF-01..09, PG-01..07, LO-17)
+and the PRD's In-game trace rows for every M6 criterion and requirement. No addon code changes
+but the TOC line. `spec/tools/check_docs_spec.lua` gains DO21-DO25 and DO1's client rule for
+the Group Finder groups; DO1's required must-check ids grow by 33; DO5 accepts the CHANGELOG's
+older release headings, and only older ones (`older`).
+
+Built on task/TASK-028's head (b89c764, 4994 tests) while TASK-028 was in validation. The
+suite after this task: 4999 tests (DO21-DO25).
+
+Runs: `MUTATE_SPECS="spec/tools/check_docs_spec.lua"` (129 scoped tests), one run at a time.
+RD01-RD25 and the eight re-anchored DK entries first ran before DO24 and DO25 existed
+(33 / 33 killed), then all 38 again on the final spec; every row below is the final run.
+RD11 and RD12 change addon code (the pause, the TOC) and also break other specs on the whole
+suite. The "Killed by" column comes from a separate TAP pass that applies each mutant to a copy
+and runs check_docs_spec.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| RD01 | `README.md` | README: the own words are not named | KILLED (128 / 1 / 0, scoped) | DO21 |
+| RD02 | `docs/curseforge.md` | curseforge.md: a marker label the page does not show | KILLED (127 / 2 / 0, scoped) | DO11, DO21 |
+| RD03 | `README.md` | README: the wrong word limit | KILLED (128 / 1 / 0, scoped) | DO21 |
+| RD04 | `CHANGELOG.md` | CHANGELOG: the wrong word limit | KILLED (128 / 1 / 0, scoped) | DO21 |
+| RD05 | `README.md` | README: icon or word, never both | KILLED (128 / 1 / 0, scoped) | DO21 |
+| RD06 | `README.md` | README: Forever's browse list is not named | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD07 | `docs/curseforge.md` | curseforge.md: Retail's Premade Groups are not named | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD08 | `CHANGELOG.md` | CHANGELOG: the applicants are not named | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD09 | `CHANGELOG.md` | CHANGELOG: the Group Finder's pause is not said | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD10 | `CHANGELOG.md` | CHANGELOG: a Group Finder toggle the page does not show | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD11 | `Integrations/GroupFinder/GroupFinder.lua` | Paused: the lock does not pause the Group Finder (the docs say it does) | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD12 | `PlayerCodex_Mainline.toc` | TOC: no Retail Group Finder, but the docs claim it | KILLED (127 / 2 / 0, scoped) | DO22, DO25 |
+| RD13 | `docs/testing/in-game-checklist.md` | checklist: the |cfe item MK-05 is gone | KILLED (127 / 2 / 0, scoped) | DO1, DO15 |
+| RD14 | `docs/testing/in-game-checklist.md` | checklist: the Forever taint item LF-06 is gone | KILLED (127 / 2 / 0, scoped) | DO1, DO15 |
+| RD15 | `docs/testing/in-game-checklist.md` | checklist: two Retail items with one id | KILLED (127 / 2 / 0, scoped) | DO1, DO15 |
+| RD16 | `docs/testing/in-game-checklist.md` | checklist: the long-word item LO-17 is a nice-to-check | KILLED (128 / 1 / 0, scoped) | DO1 |
+| RD17 | `CHANGELOG.md` | CHANGELOG: an older section with a newer version | KILLED (128 / 1 / 0, scoped) | DO5 |
+| RD18 | `CHANGELOG.md` | CHANGELOG: a version that was never released | KILLED (128 / 1 / 0, scoped) | DO5 |
+| RD19 | `docs/testing/in-game-checklist.md` | checklist RT-01: no addon version | KILLED (128 / 1 / 0, scoped) | DO23 |
+| RD20 | `docs/testing/in-game-checklist.md` | checklist: the install step names no zip version | KILLED (128 / 1 / 0, scoped) | DO23 |
+| RD21 | `docs/curseforge.md` | curseforge.md: no build version | KILLED (128 / 1 / 0, scoped) | DO23 |
+| RD22 | `specs/product_specs.md` | PRD: an M6 criterion without its trace row | KILLED (128 / 1 / 0, scoped) | DO15 |
+| RD23 | `specs/product_specs.md` | PRD: a trace row names a checklist id that does not exist | KILLED (128 / 1 / 0, scoped) | DO15 |
+| RD24 | `specs/product_specs.md` | PRD: the Group Finder criteria lose their label again | KILLED (128 / 1 / 0, scoped) | DO15 |
+| RD25 | `docs/testing/in-game-checklist.md` | checklist MK-04: Glass is claimed to show the note | KILLED (128 / 1 / 0, scoped) | DO16 |
+| RD26 | `CHANGELOG.md` | CHANGELOG: the Retail role-icon known issue is gone | KILLED (128 / 1 / 0, scoped) | DO25 |
+| RD27 | `docs/testing/in-game-checklist.md` | checklist: a Forever Group Finder item tagged Retail | KILLED (128 / 1 / 0, scoped) | DO1 |
+| RD28 | `specs/product_specs.md` | PRD: an M6 requirement without its trace row | KILLED (128 / 1 / 0, scoped) | DO24 |
+| RD29 | `docs/curseforge.md` | curseforge.md: the Retail role-icon limit is gone | KILLED (128 / 1 / 0, scoped) | DO25 |
+| RD30 | `README.md` | README: the Retail role-icon limit is gone | KILLED (128 / 1 / 0, scoped) | DO25 |
+| DK44 | `README.md` | README: Chattynator is not named | KILLED (128 / 1 / 0, scoped) | DO7 |
+| DK45 | `README.md` | README: Glass is claimed to show the note on hover | KILLED (127 / 2 / 0, scoped) | DO7, DO16 |
+| DK50 | `CHANGELOG.md` | CHANGELOG: no known issues | KILLED (128 / 1 / 0, scoped) | DO9 |
+| DK63 | `docs/curseforge.md` | curseforge.md: Glass is claimed to show the note on hover | KILLED (128 / 1 / 0, scoped) | DO16 |
+| DK68 | `README.md` | README: Chattynator's hover is not supported | KILLED (128 / 1 / 0, scoped) | DO7 |
+| DK69 | `README.md` | README: ElvUI's hover is not supported | KILLED (128 / 1 / 0, scoped) | DO7 |
+| DK91 | `docs/testing/in-game-checklist.md` | checklist: a zip of another version | KILLED (127 / 2 / 0, scoped) | DO5, DO23 |
+| DK92 | `docs/testing/in-game-checklist.md` | checklist RT-01: another addon version | KILLED (127 / 2 / 0, scoped) | DO5, DO23 |
+
+### Re-anchored entries
+
+- **DK44, DK45, DK63, DK68, DK69:** the docs' "status icons" became "ratings" (README's chat
+  addon bullets, curseforge.md's Glass sentence); ElvUI's bullet gained "before the name's
+  brackets". Same intent, new text.
+- **DK50:** CHANGELOG now has two `### Known issues` headings (0.2.0 and 0.1.0); the entry
+  quotes the 0.2.0 one with its first line, so it still removes the TOC version's Known issues
+  (DO9).
+- **DK91, DK92:** the checklist's zip and RT-01 moved to 0.2.0; the mutants still name another
+  version (0.9.0).
+
+### Version pins
+
+`spec/helpers/toc.lua` (`REQUIRED.Version`) and `spec/sanity_spec.lua` (the TOC case, the
+`GOOD_TOC` fixture and the "a wrong version" case, which now turns 0.2.0 into 0.1.0) pin 0.2.0.
+`spec/tools/build_spec.lua`'s two real-addon cases read the zip name from the TOC, so the next
+release does not break them; its fixture cases build their own TOC and keep 0.1.0.
+`spec/addon/compat_glass_spec.lua` GS3 follows README's new Glass wording.
+
+### Fresh probes (the executor's, a scratch catalog)
+
+Eleven probes beyond the plan's catalog, scoped to check_docs_spec:
+
+- Killed at once (2): P05 `Paused` with `and` instead of `or` (DO22: unpaused when unlocked,
+  paused under a PvP lock); P11 DO5 without its `released` clause (the spec itself fails on the
+  real CHANGELOG's 0.1.0, so the clause is needed).
+- Survived, then pinned (4), promoted to the catalog:
+  - P04: an M6 requirement's trace row deleted. `--prd` asks a row for every criterion, not
+    every requirement, so the task's "every M6 requirement is traced" was unchecked. DO24 asks a
+    row for every MARK and LFG requirement (at least 50 seen). RD28.
+  - P01, P09 (and README's line, RD30): the Retail role-icon limit removed from a public doc.
+    DO25 asks each public doc for a line naming "applicant's role icons" with "hover the" while
+    the TOC loads `Retail.lua` (the behaviour is RA-tip's in groupfinder_retail_spec). RD26,
+    RD29, RD30.
+  - P03: a Forever Group Finder item tagged [Retail]. DO1 now asks LF items for [Forever] and PG
+    items for [Retail]. RD27.
+- Survived, left as prose (5): P02 README's "up to five" changed to six (MAX_PLAYERS is not
+  matched against number words); P06 the checklist's "0.2.x beta" changed to 0.3.x (DO5 matches
+  only x.y.z); P07 README's "never hides, sorts or declines anyone" removed; P08 DB-01's
+  `GroupFinder Retail` adapter name changed; P10 README's PvP bullet without the Group Finder
+  (DO22 finds the pause in the Known limitations bullet).
+- Spec sensitivity (plan §8, each in a scratch copy with the mutant it guards): `older` made
+  to return true lets RD17 survive (129 / 0 / 0), RD17 alone is killed (128 / 1 / 0); DO22's
+  `describes` without "marker" lets RD07 survive (129 / 0 / 0).
+
+### Limits
+
+- DESIGN.md, `group-finder.md` and the PRD's prose are not machine-checked; review and a one-off
+  quote script (DESIGN.md's M6 sections against every addon string) cover them. The script found
+  only example text, glyphs, copy terms and the historic "Chat icons paused".
+- The checklist items are run by hand.
+- DO22's SURFACES table is a hand list keyed by the TOC's Group Finder files; DO25's wording
+  ("applicant's role icons", "hover the") is a hand choice.
+- RD22-RD24 and RD28 mutate the PRD, which the public mirror does not ship. The export drops
+  every catalog entry whose file lies under a path it removes (RE34-RE40 below), so a
+  whole-catalog run in the mirror reports no BADPATCH; DO15 and DO24 still go pending there.
+
+### Validation iteration 1
+
+Findings fixed here: housekeeper-1 and spec-alignment-checker-1 (ST-13 now asks for the inner
+space of a word box and for Enter leaving Options open; a docs check cannot see the sentence, so
+it is not mutated), and the orchestrator's decision that the export drops the catalog entries of
+the files it removes.
+
+- **The export** filters spec/mutants.lua with a luajit one-shot read inside tools/export-public.sh:
+  it walks the file as Lua (strings, long strings and comments skipped, so braces and a
+  look-alike `{ id = ... }` inside a replacement do not count), takes each top-level entry's
+  `file`, and cuts the entry (its lines, or only its text when it shares a line) when the file
+  is, or is below, a removed path. The rest of the text stays as it is; a catalog that does not
+  load stops the export before the target is touched.
+- **Spec:** spec/tools/export_public_spec.lua, "the mutation catalog": a fixture catalog with an
+  entry for each removed path (one-line and several-line ones, a header comment with braces),
+  kept entries whose path only starts like a removed one (`specsheet/`, `docs/design/`,
+  `PRODUCT.mdx`), the exact text of the kept entries, a catalog with nothing to drop, one of
+  removed entries only, two entries on one line, an unreadable catalog and a repo without one.
+  Seen red before the script change (3 failures), green after (34 / 34).
+- **RE01-RE33** (the export's own mutants) rerun scoped to spec/tools/export_public_spec.lua after
+  the change, none re-anchored: 33 / 33 killed.
+
+| id | mutant | result | killed by |
+|----|--------|--------|-----------|
+| RE34 | the catalog is not filtered | KILLED (29 / 5 / 0, scoped) | export_public_spec: the mutation catalog (loses every entry, keeps the text, ...) |
+| RE35 | a path that only starts like a removed one is dropped too | KILLED (31 / 3 / 0, scoped) | export_public_spec: the mutation catalog (specsheet, PRODUCT.mdx kept) |
+| RE36 | only the exact removed path is dropped, not one below a removed folder | KILLED (30 / 4 / 0, scoped) | export_public_spec: the mutation catalog |
+| RE37 | a dropped entry leaves its lines behind | KILLED (33 / 1 / 0, scoped) | export_public_spec: keeps the kept entries' text exactly |
+| RE38 | braces inside a long string are counted | KILLED (12 / 22 / 0, scoped) | export_public_spec: the mutation catalog (several tests, the export stops) |
+| RE39 | a brace inside a line comment is counted | KILLED (10 / 24 / 0, scoped) | export_public_spec: the mutation catalog (several tests, the export stops) |
+| RE40 | a dropped entry leaves its comma behind | KILLED (11 / 23 / 0, scoped) | export_public_spec: the mutation catalog (several tests, the export stops) |
+## Validation iteration 1: the security, test-quality and simplifier findings (RP102-RP130)
+
+The reviews found two Retail room and GetMouseFoci survivors, a missing guard for the "never
+write a Blizzard frame, script or field" rule, and the logic and constants Retail copied from
+Forever and the core. All are fixed and promoted (29 new entries); one run, scoped to
+`groupfinder_retail`, `groupfinder_forever`, `groupfinder` (core), both `lfg` harness specs,
+`layout` and `static` (1339 tests, baseline green), at most two runs at once.
+
+What changed:
+- **Room 143 (test-quality 1):** a voice icon on an application takes 22 off the application's
+  165. RR-title and RL-widest (both modes, every profile) now cover listed, voice, application and
+  both.
+- **GetMouseFoci lists (test-quality 2):** the client's function returns a list of every frame
+  under the cursor, topmost first (InputDocumentation.lua:54; Blizzard walks the whole list:
+  LFGList.lua:2139-2148, 3464-3473; Menu.lua:67 takes the first as the top focus). The fake now
+  does too (`fake.hover(w, above)`), Blizzard's two updates in `lfg_retail.lua` walk it as the
+  client does (the friend and voice icons end the walk; their own OnEnter is not modelled) and
+  read it through the client's own function, not the one a test replaced. RK12-RK15 pin that;
+  RA-tip covers the member second in the list (behind a frame, behind an unreadable entry) and a
+  list without the member or with nothing in it.
+- **Non-interference (security 1):** RN-row and RN-member: every mutating method of every
+  Blizzard row, member, region and icon is logged around each hook, and each object's fields,
+  points and scripts are compared before and after. Allowed: the title's `SetWidth`, the
+  applicant name's `SetPoint`, one `HookScript("OnEnter")` per member frame (watched from the
+  frame's creation: `F.onNewMember`), lines and `Show` on GameTooltip.
+- **Shared code (simplifier 1):** `GroupFinder.WordBudget(part, iconSize)` (Forever's `wordBudget`
+  and Retail's budget line), `GroupFinder.NAME_GAP`, `GroupFinder.Vetted` (Retail's `vetted` was
+  GroupFinder.lua's text) and `MarkerSlot.GAP` replace the copies. Left: `yes` / `shown`,
+  Forever's `number` / `frame`, `noteFor`'s key rule and the fakes' shared `copy` / `counted`
+  (minor findings).
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| RP102 | `Integrations/GroupFinder/Retail.lua` | titleGeometry: a voice icon on an application takes 22 off the listed room (154), not off the application's (validation: test-quality-1) | KILLED (1314 / 25 / 0, scoped) | RR-title |
+| RP103 | `Integrations/GroupFinder/Retail.lua` | focused: only the first frame under the cursor counts (validation: test-quality-2) | KILLED (1336 / 2 / 1, scoped) | RA-tip, static "focused vets f" |
+| RP104 | `Integrations/GroupFinder/Retail.lua` | focused: an unreadable entry in the list is compared unvetted (validation: test-quality-2) | KILLED (1337 / 2 / 0, scoped) | RA-tip, static "focused vets f" |
+| RP105 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: a field written on the member frame (taint) (validation: security-1a) | KILLED (1338 / 1 / 0, scoped) | RN-member |
+| RP106 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the member frame's OnLeave script replaced (validation: security-1b) | KILLED (1336 / 3 / 0, scoped) | RN-member |
+| RP107 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: Blizzard's name text rewritten (validation: security-1c) | KILLED (1336 / 3 / 0, scoped) | RN-member |
+| RP108 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: a field written on the member frame on its first sight only (validation: security-1) | KILLED (1338 / 1 / 0, scoped) | RN-member |
+| RP109 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the member frame's OnLeave script replaced on its first sight only (validation: security-1) | KILLED (1338 / 1 / 0, scoped) | RN-member |
+| RP110 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the friend icon hidden (validation: security-1) | KILLED (1311 / 28 / 0, scoped) | RA-slot, RN-member |
+| RP111 | `Integrations/GroupFinder/Retail.lua` | drawRow: Blizzard's title text rewritten (validation: security-1c) | KILLED (1306 / 33 / 0, scoped) | RR-title, RR-secret, RR-setting (+1 more) |
+| RP112 | `Integrations/GroupFinder/Retail.lua` | drawRow: a field written on the search row (taint) (validation: security-1a) | KILLED (1336 / 3 / 0, scoped) | RN-row |
+| RP113 | `Integrations/GroupFinder/Retail.lua` | addList: GameTooltip's strata set (validation: security-1) | KILLED (1338 / 1 / 0, scoped) | RN-row |
+| RP114 | `Integrations/GroupFinder/Retail.lua` | addNote: a field written on the member frame by its OnEnter hook (validation: security-1) | KILLED (1338 / 1 / 0, scoped) | RN-member |
+| RP115 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the member's OnEnter replaced, not hooked (validation: security-1) | KILLED (1322 / 9 / 8, scoped) | RR-secret, RT-lock, RA-secret (+3 more) |
+| RP116 | `Integrations/GroupFinder/Retail.lua` | drawApplicant: the leaver icon moved (validation: security-1) | KILLED (1336 / 3 / 0, scoped) | RN-member |
+| RP117 | `spec/helpers/ui.lua` | GetMouseFoci: the frames above the hovered one are not listed (validation: test-quality-2) | KILLED (1334 / 4 / 1, scoped) | RA-tip, RK15, RK12 (+1 more) |
+| RP118 | `spec/helpers/ui.lua` | GetMouseFoci: the frames above come after the hovered one (validation: test-quality-2) | KILLED (1334 / 4 / 1, scoped) | RA-tip, RK15, RK12 (+1 more) |
+| RP119 | `spec/helpers/ui.lua` | hover: the frames above are kept from the last hover (validation: test-quality-2) | KILLED (1338 / 1 / 0, scoped) | RK15 |
+| RP120 | `spec/helpers/lfg_retail.lua` | fake member update: only the first frame in the list can be the member (validation: test-quality-2) | KILLED (1336 / 3 / 0, scoped) | RA-tip, RK12 |
+| RP121 | `spec/helpers/lfg_retail.lua` | fake member update: a friend icon above the member does not end the walk (validation: test-quality-2) | KILLED (1338 / 1 / 0, scoped) | RK12 |
+| RP122 | `spec/helpers/lfg_retail.lua` | fake row update: only the first frame in the list can be the row (validation: test-quality-2) | KILLED (1338 / 1 / 0, scoped) | RK13 |
+| RP123 | `spec/helpers/lfg_retail.lua` | fake row update: a voice icon above the row does not end the walk (validation: test-quality-2) | KILLED (1338 / 1 / 0, scoped) | RK13 |
+| RP124 | `spec/helpers/lfg_retail.lua` | fake updates read the cursor through the global a test or an addon replaced (validation: test-quality-4) | KILLED (1336 / 2 / 1, scoped) | RA-secret, RA-tip, RK14 |
+| RP125 | `spec/helpers/lfg_retail.lua` | fake: a member frame's creation is not announced (validation: security-1) | KILLED (1338 / 0 / 1, scoped) | RN-member |
+| RP126 | `Integrations/GroupFinder/GroupFinder.lua` | WordBudget: the icon's size is not taken off, only the gap (validation: simplifier-1) | KILLED (1282 / 57 / 0, scoped) | FL-widest, RL-widest (Forever and layout specs; no Retail-only spec fails) |
+| RP127 | `Integrations/GroupFinder/GroupFinder.lua` | WordBudget: the gap is not taken off, only the icon's size (validation: simplifier-1) | KILLED (1330 / 9 / 0, scoped) | FL-widest, RL-widest (Forever and layout specs; no Retail-only spec fails) |
+| RP128 | `Integrations/GroupFinder/GroupFinder.lua` | WordBudget: the icon is taken off even when it is not shown (word only) (validation: simplifier-1) | KILLED (1337 / 2 / 0, scoped) | RA-setting, FR-plus |
+| RP129 | `UI/MarkerSlot.lua` | MarkerSlot.GAP exported as 0 while Set keeps its own 2 (validation: simplifier-1) | KILLED (1314 / 25 / 0, scoped) | FR-member, FR-plus, FL-widest (+1 more) (Forever and layout specs; no Retail-only spec fails) |
+| RP130 | `Integrations/GroupFinder/GroupFinder.lua` | Vetted: the helper Retail uses is not the vetting one (validation: simplifier-1) | KILLED (1327 / 12 / 6, scoped) | RR-secret, the suite's after_each, RT-lock (+1 more) |
+
+### Re-anchored entries (validation iteration 1)
+
+- **GR59** (was `Forever.lua`'s `wordBudget`) and **RP08** (was Retail's budget line) now point
+  at the shared code: GR59 at `GroupFinder.WordBudget`'s icon line in `GroupFinder.lua`, RP08 at
+  Retail's call (`WordBudget(..., ICON)` becomes `WordBudget(..., 0)`).
+- **RP09** (the slot gets the whole room) on the new call; **RP38** (`NAME_GAP` 0) on
+  `GroupFinder.NAME_GAP = 4` in `GroupFinder.lua`, which now covers Forever too.
+- **RP01, RP02** (`vetted`) moved to `GroupFinder.lua`'s `vetted`: the same text as GR05, GR06.
+- **RP75, RP80, RP90** (the fake's OnEnter by name, GetMouseFoci) on the list walk.
+
+### Rerun on the final code
+
+- All 160 GR entries and RP01-RP130, scoped as above: every one KILLED except four whose killers
+  are outside that scope and were rerun with them: RP91 (tooltip, note_tooltip, chat_hover, layout,
+  groupfinder_retail: 1118 tests, KILLED) and GR114, GR115 (locale, locale_keys, locale_wiring: 143
+  tests, KILLED, KILLED). The `MarkerSlot.lua` family (MR65-MR84, MR140, scoped to marker_slot,
+  marker, layout): 20 / 20 killed.
+- Catalog anchors: every `old` occurs exactly once (`check_anchors.sh`: 0 bad).

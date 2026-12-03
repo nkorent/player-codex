@@ -306,6 +306,8 @@ describe("vet order", function()
     { "PlayerCodex/Integrations/Compat/Prat.lua", "decorate", "link", "Guard.CanRead", "local name, link = m.PLAYER, m.PLAYERLINK" },
     -- TASK-013: the one client value the list window reads is its own search box's text.
     { "PlayerCodex/UI/ListWindow.lua", "needle", "text", "Guard.CanRead", "local text = search:GetText()" },
+    -- TASK-026: the settings panel's word boxes read their own text the same way.
+    { "PlayerCodex/UI/SettingsPanel.lua", "boxText", "text", "Guard.CanRead", "local text = box:GetText()" },
     { "PlayerCodex/Integrations/Compat/Compat.lua", "onAddonLoaded", "addon", "Guard.CanRead" },
     { "PlayerCodex/Integrations/Compat/Compat.lua", "loaded", "on", "Guard.CanRead", "pcall(api.IsAddOnLoaded, addon)" },
   }
@@ -426,9 +428,10 @@ describe("vet order", function()
     end)
   end
   -- The settings panel (TASK-014) reads no value the game passes: every handler it gives
-  -- the client (OnShow, the two OnClicks, the import click, the C_Timer flush) and every
-  -- other wrapper it builds is a function of no parameters, so no argument can be read
-  -- before a lock check, or at all. The import click checks the lock first anyway: the
+  -- the client (OnShow, the OnClicks, the import click, the C_Timer flush, and from TASK-026
+  -- the tooltips' OnEnter / OnLeave and the word boxes' text, focus, Enter, Escape and Tab
+  -- handlers) and every other wrapper it builds is a function of no parameters, so no argument
+  -- can be read before a lock check, or at all. The import click checks the lock first anyway: the
   -- provisional lock flips without a refresh, and the import source is held back while
   -- chat is restricted.
   local SETTINGS = "PlayerCodex/UI/SettingsPanel.lua"
@@ -443,7 +446,19 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.is_true(n >= 5)
+    assert.equals(21, n) -- TASK-026: 11 at file load, 2 per explained control and 8 per word box, built once
+  end)
+
+  -- DR-010: a box's text is the one client value the panel reads, and boxText vets it; so no
+  -- other site may read it raw (a secret string compared with == is never trapped).
+  it("SettingsPanel reads a box's text only inside boxText (DR-010)", function()
+    local f = assert(io.open(SETTINGS, "rb"))
+    local code = rules.lex(f:read("*a"))
+    f:close()
+    local _, reads = code:gsub(":GetText%(%)", "")
+    assert.equals(1, reads)
+    local body = assert(code:match("local function boxText%(box%)(.-)\nend\n"))
+    assert.is_truthy(body:find("box:GetText()", 1, true))
   end)
 
   it("startImport evaluates the lock check before anything else (SAFE-009)", function()
@@ -488,5 +503,140 @@ describe("vet order", function()
     local wrappers = {}
     for call in code:gmatch("Guard%.Safe%s*(%b())") do wrappers[#wrappers + 1] = (call:gsub("%s+", "")) end
     assert.same({ "(state,false)", "(start)" }, wrappers)
+  end)
+end)
+
+-- TASK-027 (DR-014, SAFE-009, LFG-005): the Group Finder's entry points ask the lock first, each
+-- of its vetting helpers hands the game's value to Guard.CanRead before any other use, and
+-- hooksecurefunc passes only in the allowlisted form.
+describe("Group Finder", function()
+  local GF, FOREVER = "PlayerCodex/Integrations/GroupFinder/GroupFinder.lua", "PlayerCodex/Integrations/GroupFinder/Forever.lua"
+  local GATE = "if GroupFinder.Paused() then return hideAll() end"
+
+  it("GroupFinder.Paused asks the lock first and only then the setting", function()
+    assert.equals("", rules.format(rules.lockFirst(GF, { fn = "GroupFinder.Paused", only = true,
+      first = 'return Guard.IsChatLocked() or Store.Setting("lfgNotes") ~= true' })))
+  end)
+
+  -- the shared core asks the lock itself (TASK-028 reuses both)
+  it("GroupFinder.Noted starts with the pause check (SAFE-009)", function()
+    assert.equals("", rules.format(rules.lockFirst(GF, { fn = "GroupFinder.Noted", first = "if GroupFinder.Paused() then return {}, 0 end" })))
+  end)
+  it("GroupFinder.FitName starts with the pause check (SAFE-009)", function()
+    assert.equals("", rules.format(rules.lockFirst(GF, { fn = "GroupFinder.FitName", first = "if GroupFinder.Paused() then return nil end" })))
+  end)
+
+  for _, hook in ipairs({ "rowHook", "tipHook", "hideHook" }) do
+    it(hook .. " starts with the lock check (SAFE-009)", function()
+      assert.equals("", rules.format(rules.lockFirst(FOREVER, { opens = "local " .. hook .. " = Guard.Safe(function(", first = GATE })))
+    end)
+  end
+  it("placeHook starts with the lock check (SAFE-009)", function()
+    assert.equals("", rules.format(rules.lockFirst(FOREVER, { opens = "placeHook = Guard.Safe(function(", first = GATE })))
+  end)
+
+  for _, c in ipairs({
+    { GF, "vetted", "v", "Guard.CanRead" },
+    { FOREVER, "number", "v", "Guard.CanRead" },
+    { FOREVER, "frame", "v", "Guard.CanRead" },
+    { FOREVER, "shown", "v", "Guard.CanRead", "local v = r:IsShown()" },
+  }) do
+    it(("%s vets %s with %s before any other use"):format(c[2], c[3], c[4]), function()
+      assert.equals("", rules.format(rules.vetOrder(c[1], { fn = c[2], var = c[3], vetter = c[4], from = c[5] })))
+    end)
+  end
+
+  describe("the hook rule", function()
+    local root
+    before_each(function() root = shell.tmpdir() end)
+    after_each(function() shell.rm(root) end)
+    local function hooks(rel, src)
+      shell.write(root .. "/" .. rel, src)
+      local out = {}
+      for _, v in ipairs(rules.checkFile(root .. "/" .. rel)) do
+        if v.rule == "hook" then out[#out + 1] = v.line end
+      end
+      return out
+    end
+    local DIR = "PlayerCodex/Integrations/GroupFinder/"
+
+    it("passes Forever.lua and each allowlisted global, in either quote", function()
+      local lines = {}
+      for name in pairs(rules.HOOK_ALLOWED) do lines[#lines + 1] = ('hooksecurefunc("%s", f)'):format(name) end
+      lines[#lines + 1] = "hooksecurefunc('LFGListSearchEntry_Update', f)"
+      assert.same({}, hooks(DIR .. "A.lua", table.concat(lines, "\n") .. "\n"))
+      local real = {}
+      for _, v in ipairs(rules.checkFile(FOREVER)) do real[#real + 1] = v.rule end
+      assert.same({}, real)
+      local f = assert(io.open(FOREVER, "rb")); local src = f:read("*a"); f:close()
+      assert.equals(2, select(2, rules.lex(src):gsub("hooksecurefunc%(", "")))
+    end)
+
+    it("fails any other hooksecurefunc there: another global, a table form, a computed name, an alias", function()
+      assert.same({ 1, 2, 3, 4, 5 }, hooks(DIR .. "B.lua", table.concat({
+        'hooksecurefunc("Foo", f)',
+        'hooksecurefunc(GameTooltip, "SetUnit", f)',
+        "hooksecurefunc(LFGBrowseSearchEntry_Update, f)",
+        "local h = hooksecurefunc",
+        'hooksecurefunc("LFGBrowseSearchEntry_Update", f) hooksecurefunc("Foo", g)',
+      }, "\n") .. "\n"))
+      assert.same({ 1 }, hooks(DIR .. "sub/C.lua", 'hooksecurefunc("LFGBrowseSearchEntry_Update", f)\n'))
+      assert.same({ 1 }, hooks(DIR .. "D.xml", '<Script>hooksecurefunc("LFGBrowseSearchEntry_Update", f)</Script>\n'))
+    end)
+
+    it("allows exactly DR-014's five globals", function()
+      local names = {}
+      for name in pairs(rules.HOOK_ALLOWED) do names[#names + 1] = name end
+      table.sort(names)
+      assert.same({ "LFGBrowseSearchEntryTooltip_UpdateAndShow", "LFGBrowseSearchEntry_Update",
+        "LFGListApplicationViewer_UpdateApplicantMember", "LFGListSearchEntry_Update", "LFGListUtil_SetSearchEntryTooltip" }, names)
+    end)
+
+    it("fails an allowlisted hook anywhere else", function()
+      assert.same({ 1 }, hooks("PlayerCodex/Integrations/Tooltip.lua", 'hooksecurefunc("LFGBrowseSearchEntry_Update", f)\n'))
+      assert.same({ 1 }, hooks("PlayerCodex/Integrations/GroupFinderX/A.lua", 'hooksecurefunc("LFGListSearchEntry_Update", f)\n'))
+    end)
+  end)
+end)
+
+describe("Group Finder on Retail", function()
+  local RETAIL = "PlayerCodex/Integrations/GroupFinder/Retail.lua"
+  local GATE = "if GroupFinder.Paused() then return hideAll() end"
+  local HOOKS = { "LFGListSearchEntry_Update", "LFGListUtil_SetSearchEntryTooltip", "LFGListApplicationViewer_UpdateApplicantMember" }
+
+  for _, hook in ipairs({ "rowHook", "tipHook", "applicantHook", "enterHook" }) do
+    it(hook .. " starts with the lock check (SAFE-009)", function()
+      assert.equals("", rules.format(rules.lockFirst(RETAIL, { opens = "local " .. hook .. " = Guard.Safe(function(", first = GATE })))
+    end)
+  end
+
+  for _, c in ipairs({
+    { "yes", "v" }, { "focused", "f", "for _, f in ipairs(foci) do" },
+  }) do
+    it(("%s vets %s with Guard.CanRead before any other use"):format(c[1], c[2]), function()
+      assert.equals("", rules.format(rules.vetOrder(RETAIL, { fn = c[1], var = c[2], vetter = "Guard.CanRead", from = c[3] })))
+    end)
+  end
+
+  it("Retail.lua breaks no rule and hooks exactly its three allowlisted globals", function()
+    local real = {}
+    for _, v in ipairs(rules.checkFile(RETAIL)) do real[#real + 1] = v.rule end
+    assert.same({}, real)
+    local f = assert(io.open(RETAIL, "rb")); local src = f:read("*a"); f:close()
+    local code, targets = rules.lex(src), {}
+    for t in code:gmatch('hooksecurefunc%("([%w_]+)",') do targets[#targets + 1] = t end
+    assert.same(HOOKS, targets)
+    assert.equals(3, select(2, code:gsub("hooksecurefunc%(", "")))
+  end)
+
+  it("the hook rule still fails any other global in Retail.lua", function()
+    local root = shell.tmpdir()
+    local f = assert(io.open(RETAIL, "rb")); local src = f:read("*a"); f:close()
+    local path = root .. "/" .. RETAIL
+    shell.write(path, src .. 'hooksecurefunc("LFGListApplicantMember_OnEnter", f)\n')
+    local out, last = {}, select(2, src:gsub("\n", "")) + 1
+    for _, v in ipairs(rules.checkFile(path)) do out[#out + 1] = { v.rule, v.line } end
+    shell.rm(root)
+    assert.same({ { "hook", last } }, out)
   end)
 end)

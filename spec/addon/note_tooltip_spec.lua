@@ -1,6 +1,6 @@
 -- NoteTooltip (UI/NoteTooltip.lua): what the chat hover (TASK-011) and the unit tooltip
--- (TASK-012) share: the status label, the comment as a tooltip shows it, the gap line and
--- the comment line.
+-- (TASK-012) share: the comment as a tooltip shows it, the gap line, the comment line and the
+-- note block (AddNoteBlock, TASK-025; its marker is spec/addon/tooltip_spec.lua TT-style).
 local ui = require("spec.helpers.ui")
 
 local ELLIPSIS = "\226\128\166"
@@ -10,23 +10,6 @@ describe("NoteTooltip", function()
   before_each(function()
     ns, env, fake = ui.load()
     NT = ns.NoteTooltip
-  end)
-
-  it("labels the three statuses, through L at call time", function()
-    assert.equals("Positive", NT.StatusLabel("positive"))
-    assert.equals("Neutral", NT.StatusLabel("neutral"))
-    assert.equals("Negative", NT.StatusLabel("negative"))
-    ns.Locale._use("deDE")
-    ns.Locale.register("deDE", { Positive = "Positiv", Negative = "Negativ", Neutral = "Neutral" })
-    assert.equals("Positiv", NT.StatusLabel("positive"))
-    assert.equals("Negativ", NT.StatusLabel("negative"))
-  end)
-
-  it("has no label for anything that is not a status", function()
-    for _, v in ipairs({ "Positive", "", "unknown", 1, true }) do
-      assert.is_nil(NT.StatusLabel(v), tostring(v))
-    end
-    assert.is_nil(NT.StatusLabel(nil))
   end)
 
   it("trims a short comment, cuts a long one with an ellipsis and doubles pipes after the cut", function()
@@ -45,6 +28,18 @@ describe("NoteTooltip", function()
     assert.is_nil(NT.Comment("x", 0, 40))
     assert.is_nil(NT.Comment("x", 8, 0))
     assert.is_nil(NT.Comment("x", 1.5, 40))
+  end)
+
+  it("WR1 gives a rating word the columns a 40-column line has beside its right text and the gap", function()
+    assert.equals(40, NT.LINE_COLUMNS)
+    assert.equals(21, NT.WordRoom("Player Codex", 3)) -- 40 - 4 - 3 - 12
+    assert.equals(32, NT.WordRoom("\231\149\140\231\149\140", 0)) -- a wide letter takes two
+    assert.equals(36, NT.WordRoom("", 0))
+  end)
+
+  it("WR2 leaves a word at least a wide letter and the ellipsis, however long the right text", function()
+    assert.equals(3, NT.WordRoom(("x"):rep(40), 0))
+    assert.equals(3, NT.WordRoom(("x"):rep(33), 0))
   end)
 
   it("adds the gap as one blank line", function()

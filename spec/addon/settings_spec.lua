@@ -16,7 +16,10 @@ local FILES = ui.filesBefore("Core/Init.lua")
 FILES[#FILES + 1] = "Core/Init.lua"
 FILES[#FILES + 1] = "UI/SettingsPanel.lua"
 
-local CHAT, TIPS = "Show status icons in chat", "Show notes in player tooltips"
+local CHAT, TIPS, LFG = "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder"
+local LAST = "At least one of icon or word stays on."
+local OFF = "Turn on Show word to choose the words."
+local OWN = "Choose My own words to type your own."
 local GENERIC = "Paused while Blizzard restricts addons."
 local IMPORT_PAUSED = "Paused while Blizzard restricts addons. Back when it ends."
 local ABOUT = "Copy notes and ratings from Character Notes. Notes you already have in Player Codex are never overwritten."
@@ -27,6 +30,9 @@ end
 -- A colour token of DESIGN.md itself, as three bytes.
 local function token(name) return { design.bytes(design.color(name)) } end
 local WHITE = { 255, 255, 255 }
+local GOLD, GREY = token("gold"), token("disabled-grey")
+local STATUSES = { "positive", "neutral", "negative" }
+local CANVAS_W, CANVAS_H, GUTTER, COLUMN = 665, 601, 14, 651
 
 -- n stored notes.
 local function notes(n)
@@ -64,6 +70,21 @@ describe("SettingsPanel", function()
   end
   local function chat() return fake.named("PlayerCodexSettingsChatIcons") end
   local function tips() return fake.named("PlayerCodexSettingsTooltipNotes") end
+  local function lfg() return fake.named("PlayerCodexSettingsGroupFinder") end
+  local function scroll() return fake.named("PlayerCodexSettingsScroll") end
+  local function column() return scroll():GetScrollChild() end
+  local function iconBox() return fake.named("PlayerCodexSettingsShowIcon") end
+  local function wordBox() return fake.named("PlayerCodexSettingsShowWord") end
+  local function defaultRadio() return fake.named("PlayerCodexSettingsWordsDefault") end
+  local function customRadio() return fake.named("PlayerCodexSettingsWordsCustom") end
+  local BOX = { positive = "Positive", neutral = "Neutral", negative = "Negative" }
+  local function box(status) return fake.named("PlayerCodexSettingsWord" .. BOX[status]) end
+  -- the placeholder: the one font string an InputBoxTemplate box holds (the template's are textures)
+  local function hint(status)
+    return fake.find(function(w) return w.kind == "FontString" and rawequal(w.parent, box(status)) end)
+  end
+  local function rgb(c) return bytes(c[1], c[2], c[3]) end
+  local function words() return ns.Store.Setting("markerWords") end
   local function importButton() return fake.named("PlayerCodexSettingsImport") end
   local function block() return importButton():GetParent() end
   -- (not a button's own centred Text, which the template anchors to it too: TASK-020)
@@ -182,7 +203,7 @@ describe("SettingsPanel", function()
       assert.is_true(chat():IsVisible())
       local title = fake.text("Player Codex")
       assert.equals("GameFontHighlightHuge", title:GetFontObject())
-      assert.is_true(rawequal(canvas(), title:GetParent()))
+      assert.is_true(rawequal(column(), title:GetParent()))
       local widgets = #fake.widgets
       fake.settings.close()
       show()
@@ -211,12 +232,13 @@ describe("SettingsPanel", function()
         end
         assert.is_true(found, tostring(w.name or w.kind or w.text) .. " is not under the canvas")
       end
-      assert.is_true(rawequal(canvas(), chat():GetParent()))
-      assert.is_true(rawequal(canvas(), tips():GetParent()))
-      assert.is_true(rawequal(canvas(), block():GetParent()))
+      assert.is_true(rawequal(canvas(), scroll():GetParent()))
+      for _, w in ipairs({ chat(), tips(), lfg(), iconBox(), defaultRadio(), box("neutral"), block() }) do
+        assert.is_true(rawequal(column(), w:GetParent()))
+      end
       fake.settings.close()
       for _, w in ipairs(made) do
-        if w.kind == "CheckButton" or w.kind == "Button" or w.kind == "Frame" then
+        if w.kind ~= "Texture" and w.kind ~= "FontString" then
           assert.is_false(w:IsVisible(), tostring(w.name or w.kind) .. " still shows after the panel closed")
         end
       end
@@ -245,11 +267,12 @@ describe("SettingsPanel", function()
 
   describe("toggles", function()
     for _, c in ipairs({ "forever", "retail" }) do
-      it("TG1 both are on for a fresh store (" .. c .. ", SET-002)", function()
+      it("TG1 all three are on for a fresh store (" .. c .. ", SET-002)", function()
         load({ client = c })
         show()
         assert.is_true(chat():GetChecked())
         assert.is_true(tips():GetChecked())
+        assert.is_true(lfg():GetChecked())
       end)
     end
 
@@ -326,17 +349,18 @@ describe("SettingsPanel", function()
     it("TG8 native UICheckButtonTemplate boxes with gold GameFontNormal labels", function()
       load()
       show()
-      for _, case in ipairs({ { chat(), CHAT }, { tips(), TIPS } }) do
+      for _, case in ipairs({ { chat(), CHAT }, { tips(), TIPS }, { lfg(), LFG } }) do
         local box, label = case[1], case[2]
         assert.equals("CheckButton", box:GetObjectType())
         assert.equals("UICheckButtonTemplate", box.template)
         assert.equals(label, box.Text:GetText())
         assert.equals("GameFontNormal", box.Text:GetFontObject())
-        assert.equals("LEFT", box.Text.justifyH) -- a label in a 284-wide box starts at the box, not centred
+        assert.equals("LEFT", box.Text.justifyH) -- a label across the column starts at the box, not centred
+        assert.equals(2, box.Text:GetMaxLines())
+        assert.equals(COLUMN - 16 - 46, box.Text:GetWidth()) -- from the box to 16 short of the column's edge
         assert.is_nil(box.Text.textColor)
         assert.is_true(ns.Guard.IsWrapped(box:GetScript("OnClick")))
       end
-      assert.is_true(rawequal(chat(), tips().points[1][2]))
     end)
 
     it("TG9 a click handler reads none of its arguments (secrets in, nothing vetted)", function()
@@ -519,90 +543,6 @@ describe("SettingsPanel", function()
     end)
   end)
 
-  -- DESIGN.md Layout: the Blizzard Options frame, two columns 28 apart (the toggles at
-  -- the left edge, the import block from 14 right of the centre), 12 between the checkbox
-  -- rows (the template's 32-unit buttons touch), the title and rule as Blizzard's own
-  -- category header draws them (Blizzard_SettingsList.xml:15-24). The offsets are the
-  -- design's numbers: a change must change this table.
-  describe("layout", function()
-    local function rule()
-      return fake.find(function(w) return w.kind == "Texture" and w.atlas == "Options_HorizontalDivider" end)
-    end
-
-    it("LY1 the title and the rule sit as Blizzard's category header does", function()
-      load()
-      show()
-      assertPoint(fake.text("Player Codex"), 1, "TOPLEFT", canvas(), "TOPLEFT", 7, -22)
-      assert.equals(1, #fake.text("Player Codex").points)
-      assert.is_not_nil(rule())
-      assert.is_true(rule().useAtlasSize)
-      assertPoint(rule(), 1, "TOP", canvas(), "TOP", 0, -50)
-      assert.equals(1, #rule().points)
-    end)
-
-    it("LY2 the toggles stack from the left column, touching (their boxes 12 apart)", function()
-      load()
-      show()
-      assertPoint(chat(), 1, "TOPLEFT", canvas(), "TOPLEFT", 4, -62)
-      assert.equals(1, #chat().points)
-      assertPoint(tips(), 1, "TOPLEFT", chat(), "BOTTOMLEFT", 0, 0)
-      assert.equals(1, #tips().points)
-    end)
-
-    -- TASK-020 (LOC-006): the state wraps in the left column (14 short of the middle) and the
-    -- count goes on the line under it, so a long paused line never runs into the import block
-    it("LY3 the status row hangs under the tooltip box: the state 10 right of the label, the count under it", function()
-      load()
-      show()
-      local label, state, count = statusLine()
-      assertPoint(label, 1, "TOPLEFT", tips(), "BOTTOMLEFT", 6, -8)
-      assertPoint(state, 1, "TOPLEFT", label, "TOPRIGHT", 10, 0)
-      assertPoint(state, 2, "RIGHT", canvas(), "TOP", -14, 0)
-      assert.equals(2, #state.points)
-      assert.equals("LEFT", state.justifyH)
-      assert.equals(2, state:GetMaxLines())
-      assertPoint(count, 1, "TOPLEFT", state, "BOTTOMLEFT", 0, -4)
-      assertPoint(count, 2, "RIGHT", canvas(), "TOP", -14, 0)
-      assert.equals(2, #count.points)
-      assert.equals("LEFT", count.justifyH)
-      assert.is_false(count:CanWordWrap())
-      assert.equals("GameFontHighlightSmall", count:GetFontObject())
-    end)
-
-    it("LY4 the import block is the right column: 14 right of the centre to 16 from the edge, level with the toggles", function()
-      load()
-      show()
-      local b = block()
-      assertPoint(b, 1, "TOPLEFT", canvas(), "TOP", 14, -62)
-      -- TASK-020: down to 16 from the bottom right, as tall as its wrapped lines need
-      assertPoint(b, 2, "BOTTOMRIGHT", canvas(), "BOTTOMRIGHT", -16, 16)
-      assert.equals(2, #b.points)
-      assert.equals(b.points[1][5], chat().points[1][5])
-    end)
-
-    it("LY5 inside the block: heading, wrapped description to the right edge, a 22-high button, the reason line", function()
-      load()
-      show()
-      local heading = fake.text("Import")
-      local about = fake.text(ABOUT)
-      for _, w in ipairs({ heading, about, importButton(), reason() }) do
-        assert.is_true(rawequal(block(), w:GetParent()), "not a child of the import block")
-      end
-      assertPoint(heading, 1, "TOPLEFT", block(), "TOPLEFT", 0, 0)
-      assertPoint(about, 1, "TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
-      assertPoint(about, 2, "RIGHT", block(), "RIGHT", 0, 0)
-      assert.equals(2, #about.points)
-      assert.equals("LEFT", about.justifyH)
-      assertPoint(importButton(), 1, "TOPLEFT", about, "BOTTOMLEFT", 0, -10)
-      assert.equals(22, importButton():GetHeight())
-      -- TASK-020: FitToText, at least 210 (DESIGN.md Buttons; a long translation widens it)
-      assert.equals(math.max(210, importButton():GetTextWidth() + 40), importButton():GetWidth())
-      assertPoint(reason(), 1, "TOPLEFT", importButton(), "BOTTOMLEFT", 0, -6)
-      assertPoint(reason(), 2, "RIGHT", block(), "RIGHT", 0, 0)
-      assert.equals("LEFT", reason().justifyH)
-    end)
-  end)
-
   describe("import block", function()
     it("IM1 without a source: built hidden, the button (fit to its text, at least 210) disabled, the reason line wraps", function()
       load()
@@ -617,7 +557,7 @@ describe("SettingsPanel", function()
       local line = reason()
       assert.is_true(line.wordWrap)
       assert.equals("GameFontHighlightSmall", line:GetFontObject())
-      assert.is_true(rawequal(block(), line.points[2][2]))
+      assert.equals(block():GetWidth(), line:GetWidth()) -- wraps across the block
       assert.is_false(block():IsShown())
       assert.is_not_nil(fake.text("Import"))
       local about = fake.text(ABOUT)
@@ -769,20 +709,29 @@ describe("SettingsPanel", function()
       assert.equals("2 notes", countText())
     end)
 
-    it("CT5 a build that fails partway is contained, never retried, and leaves refresh inert", function()
-      load()
-      contained.assert_contained(show, { ns = ns, env = env, fail = { { env, "CreateFrame" } } })
-      local regions, widgets = select("#", canvas():GetRegions()), #fake.widgets
-      assert.is_true(regions > 0) -- the title and the rule were made before the failure
-      assert.is_nil(chat())
-      ns.Store.Save("thrall doomhammer", {})
-      fake.flush() -- a refresh over the half-built panel would raise here
-      fake.settings.close()
-      show() -- and a second display must not build the title and the rule again
-      assert.equals(regions, select("#", canvas():GetRegions()))
-      assert.equals(widgets, #fake.widgets)
-      assert.equals(1, #ns.Guard.Errors()) -- only the build's own failure
-    end)
+    -- Two failure points: the first CreateFrame (nothing built), and the icon preview halfway
+    -- (the scroll frame, title, rule, toggles and "Show icon" exist, "Show word" does not).
+    for _, case in ipairs({ { "the first CreateFrame", function() return { env, "CreateFrame" } end, 0 },
+      { "the icon preview", function() return { ns.Icons, "Path" } end, 1 } }) do
+      it("CT5 a build that fails at " .. case[1] .. " is contained, never retried, and leaves refresh inert", function()
+        load()
+        contained.assert_contained(show, { ns = ns, env = env, fail = { case[2]() } })
+        local kids, widgets = select("#", canvas():GetChildren()), #fake.widgets
+        assert.equals(case[3], kids)
+        assert.is_nil(wordBox())
+        if case[3] == 1 then
+          assert.is_not_nil(fake.text("Player Codex"))
+          assert.is_not_nil(iconBox())
+        end
+        ns.Store.Save("thrall doomhammer", {})
+        fake.flush() -- a refresh over the half-built panel would raise here
+        fake.settings.close()
+        show() -- and a second display must not build again
+        assert.equals(kids, select("#", canvas():GetChildren()))
+        assert.equals(widgets, #fake.widgets)
+        assert.equals(1, #ns.Guard.Errors()) -- only the build's own failure
+      end)
+    end
 
     it("NI1 no OnUpdate on any widget, and every timer is one frame", function()
       load()
@@ -792,6 +741,862 @@ describe("SettingsPanel", function()
       fake.flush()
       for _, w in ipairs(fake.widgets) do assert.is_nil(w.scripts.OnUpdate) end
       for _, d in ipairs(fake.timerDelays) do assert.equals(0, d) end
+    end)
+  end)
+  ---------------------------------------------------------------------------
+  -- TASK-026: one scrolling column, the Group Finder toggle and "How ratings look".
+  ---------------------------------------------------------------------------
+  -- The lowest bottom of every visible region and control under root (fake.rect: UIParent
+  -- units, y up). A plain Frame is left out: the import block's own height is what relayout
+  -- computes, so counting it would only check the column against itself.
+  local function lowest(root)
+    local low
+    for _, w in ipairs(fake.widgets) do
+      local up = w.parent
+      while up and not rawequal(up, root) do up = up.parent end
+      if up and w.kind ~= "Frame" and w:IsVisible() then
+        local _, b = fake.rect(w)
+        low = low and math.min(low, b) or b
+      end
+    end
+    return low
+  end
+  local function top(w) return select(4, fake.rect(w)) end
+  local function bottom(w) return select(2, fake.rect(w)) end
+  local function left(w) return (fake.rect(w)) end
+  local function inColumn(w) return left(w) - left(column()) end
+  local function setWords(t) assert(ns.Store.SetSetting("markerWords", t)) end
+  local function custom() -- the word on, my own words chosen
+    assert(ns.Store.SetSetting("markerShowWord", true))
+    assert(ns.Store.SetSetting("markerWordSource", "custom"))
+    fake.flush()
+  end
+  -- The tooltip a hover on control shows: its first line, or nil when none is shown.
+  local function reasonOf(control)
+    fake.hover(control)
+    local line = fake.tooltip.shown and rawequal(fake.tooltip.owner, control) and fake.tooltip.lines[1]
+    fake.hover(nil)
+    return line and (line[1] or "") or nil
+  end
+  -- A source whose line can change: { line = ... }.
+  local function liveSource(line)
+    local src = { line = line }
+    src.State = function() return false, src.line, "negative" end
+    src.Start = function() end
+    return src
+  end
+  local LONG = ("Character Notes isn't loaded. "):rep(40)
+
+  describe("SP-scroll one column in a scroll frame (SET-005/006/007)", function()
+    it("SP-scroll the canvas's one child is PlayerCodexSettingsScroll, the canvas less the bar's gutter", function()
+      load()
+      show()
+      assert.equals(1, select("#", canvas():GetChildren()))
+      assert.is_true(rawequal(scroll(), (canvas():GetChildren())))
+      assert.equals(0, select("#", canvas():GetRegions()))
+      assert.equals("ScrollFrame", scroll():GetObjectType())
+      assert.equals("ScrollFrameTemplate", scroll().template)
+      local cl, cb, cr, ct = fake.rect(canvas())
+      assert.same({ cl, cb, cr - GUTTER, ct }, { fake.rect(scroll()) })
+      local bl, _, br = fake.rect(scroll().ScrollBar)
+      assert.equals(cr - GUTTER + 6, bl) -- the template's bar, 6 right of the frame
+      assert.equals(cr, br) -- 8 wide: it ends at the canvas's edge
+      assert.equals(CANVAS_W, cr - cl)
+    end)
+
+    for _, case in ipairs({
+      { "no import source", function() end },
+      { "a one-line reason", function() ns.SettingsPanel.SetImportSource(newSource(false, "x", "negative")) end },
+      { "an empty reason", function() ns.SettingsPanel.SetImportSource(newSource(true, nil, "positive")) end },
+      { "a 20-line reason", function() ns.SettingsPanel.SetImportSource(newSource(false, LONG, "negative")) end },
+      { "locked", function() ns.SettingsPanel.SetImportSource(newSource(true, "x", "positive")); lock() end },
+    }) do
+      it("SP-scroll the scroll child is the column's width (horizontal range 0) and as tall as its lowest region (" .. case[1] .. ")", function()
+        load()
+        case[2]()
+        show()
+        assert.equals(COLUMN, column():GetWidth())
+        assert.equals(0, scroll():GetHorizontalScrollRange())
+        assert.near(top(column()) - lowest(column()), column():GetHeight(), 1e-6)
+      end)
+    end
+
+    it("SP-scroll no bar and no scrolling while the column fits the canvas", function()
+      load()
+      show()
+      assert.is_true(column():GetHeight() <= CANVAS_H)
+      assert.is_false(scroll().ScrollBar:IsShown())
+      fake.wheel(scroll(), -1)
+      assert.equals(0, scroll():GetVerticalScroll())
+    end)
+
+    it("SP-scroll a column taller than 601 shows the bar and the wheel scrolls it; it hides when the column fits again", function()
+      load()
+      local src = liveSource("x")
+      ns.SettingsPanel.SetImportSource(src)
+      show()
+      assert.is_false(scroll().ScrollBar:IsShown())
+      src.line = LONG
+      ns.Store.Save("thrall doomhammer", {})
+      fake.flush()
+      local h = column():GetHeight()
+      assert.is_true(h > CANVAS_H)
+      assert.is_true(scroll().ScrollBar:IsShown())
+      assert.equals(h - CANVAS_H, scroll():GetVerticalScrollRange())
+      local before = top(chat())
+      fake.wheel(scroll(), -1) -- one notch down: 30 units (ScrollUtil's pan extent)
+      assert.near(math.min(30, h - CANVAS_H), scroll():GetVerticalScroll(), 1e-6)
+      assert.near(before + math.min(30, h - CANVAS_H), top(chat()), 1e-6)
+      fake.wheel(scroll(), 1)
+      assert.near(0, scroll():GetVerticalScroll(), 1e-6)
+      src.line = "x"
+      ns.Store.Save("jaina proudmoore", {})
+      fake.flush()
+      assert.is_false(scroll().ScrollBar:IsShown())
+    end)
+  end)
+
+  describe("SP-toggles three toggles (SET-002/003)", function()
+    it("SP-toggles Show notes in the Group Finder writes lfgNotes only, at once, and survives a reload", function()
+      load()
+      show()
+      fake.click(lfg())
+      assert.is_false(ns.Store.Setting("lfgNotes"))
+      assert.is_false(lfg():GetChecked())
+      assert.is_true(ns.Store.Setting("chatIcons"))
+      assert.is_true(ns.Store.Setting("tooltipNotes"))
+      load({ db = env.PlayerCodexDB })
+      show()
+      assert.is_false(lfg():GetChecked())
+      fake.click(lfg())
+      assert.is_true(ns.Store.Setting("lfgNotes"))
+      assert.is_true(lfg():GetChecked())
+    end)
+
+    it("SP-toggles a stored lfgNotes = false shows unchecked, and a store change follows one frame later", function()
+      load({ db = { version = 1, client = "forever", notes = {}, settings = { lfgNotes = false } } })
+      show()
+      assert.is_false(lfg():GetChecked())
+      ns.Store.SetSetting("lfgNotes", true)
+      fake.flush()
+      assert.is_true(lfg():GetChecked())
+    end)
+  end)
+
+  describe("SP-show Show icon and Show word (SET-008/009, MARK-001/002)", function()
+    it("SP-show defaults: Show icon checked and disabled, grey, with its reason; Show word unchecked, enabled, gold, no tooltip", function()
+      load()
+      show()
+      assert.is_true(iconBox():GetChecked())
+      assert.is_false(iconBox():IsEnabled())
+      assert.same(GREY, rgb(iconBox().Text.textColor))
+      assert.equals(LAST, reasonOf(iconBox()))
+      assert.is_false(wordBox():GetChecked())
+      assert.is_true(wordBox():IsEnabled())
+      assert.same(GOLD, rgb(wordBox().Text.textColor))
+      assert.is_nil(reasonOf(wordBox()))
+      assert.equals("Show icon", iconBox().Text:GetText())
+      assert.equals("Show word", wordBox().Text:GetText())
+    end)
+
+    it("SP-show checking Show word stores true and enables Show icon; unchecking Show icon stores false and disables Show word", function()
+      load()
+      show()
+      fake.click(wordBox())
+      assert.is_true(ns.Store.Setting("markerShowWord"))
+      assert.is_true(wordBox():GetChecked())
+      assert.is_true(iconBox():IsEnabled())
+      assert.is_true(wordBox():IsEnabled())
+      assert.is_nil(reasonOf(iconBox()))
+      fake.click(iconBox())
+      assert.is_false(ns.Store.Setting("markerShowIcon"))
+      assert.is_false(iconBox():GetChecked())
+      assert.is_true(iconBox():IsEnabled())
+      assert.is_false(wordBox():IsEnabled())
+      assert.same(GREY, rgb(wordBox().Text.textColor))
+      assert.equals(LAST, reasonOf(wordBox()))
+      fake.click(iconBox())
+      assert.is_true(ns.Store.Setting("markerShowIcon"))
+      assert.is_true(wordBox():IsEnabled())
+    end)
+
+    it("SP-show no click stores both off: the last checked box ignores clicks, and its handler run anyway changes nothing", function()
+      load()
+      show()
+      fake.click(iconBox())
+      iconBox():GetScript("OnClick")()
+      assert.is_true(ns.Store.Setting("markerShowIcon"))
+      assert.is_false(ns.Store.Setting("markerShowWord"))
+      assert.is_true(iconBox():GetChecked())
+      fake.click(wordBox())
+      fake.click(iconBox())
+      wordBox():GetScript("OnClick")()
+      assert.is_true(ns.Store.Setting("markerShowWord"))
+      assert.is_false(ns.Store.Setting("markerShowIcon"))
+      assert.is_true(wordBox():GetChecked())
+    end)
+
+    -- The three allowed (icon, word) pairs times the word source: every dependent control's
+    -- checked state, enabled state and reason, spelled out per cell (the word-only pair is the
+    -- main use of own words: its radios and boxes must stay enabled and typable).
+    local NONE = false -- no reason: nil in a cell, spelled out so a missing one reads as a mistake
+    for _, cell in ipairs({
+      { "icon only, Good / Neutral / Bad", true, false, "default",
+        { icon = { true, false, LAST }, word = { false, true, NONE }, default = { true, false, OFF },
+          custom = { false, false, OFF }, boxes = { false, OFF } } },
+      { "icon only, My own words chosen", true, false, "custom",
+        { icon = { true, false, LAST }, word = { false, true, NONE }, default = { false, false, OFF },
+          custom = { true, false, OFF }, boxes = { false, OFF } } },
+      { "icon and word, Good / Neutral / Bad", true, true, "default",
+        { icon = { true, true, NONE }, word = { true, true, NONE }, default = { true, true, NONE },
+          custom = { false, true, NONE }, boxes = { false, OWN } } },
+      { "icon and word, My own words chosen", true, true, "custom",
+        { icon = { true, true, NONE }, word = { true, true, NONE }, default = { false, true, NONE },
+          custom = { true, true, NONE }, boxes = { true, NONE } } },
+      { "word only, Good / Neutral / Bad", false, true, "default",
+        { icon = { false, true, NONE }, word = { true, false, LAST }, default = { true, true, NONE },
+          custom = { false, true, NONE }, boxes = { false, OWN } } },
+      { "word only, My own words chosen", false, true, "custom",
+        { icon = { false, true, NONE }, word = { true, false, LAST }, default = { false, true, NONE },
+          custom = { true, true, NONE }, boxes = { true, NONE } } },
+    }) do
+      it("SP-show " .. cell[1] .. ": checked state, enabled state and reason of every dependent control", function()
+        load({ db = { version = 1, client = "forever", notes = {},
+          settings = { markerShowIcon = cell[2], markerShowWord = cell[3], markerWordSource = cell[4] } } })
+        show()
+        local want = cell[5]
+        for _, c in ipairs({ { "Show icon", iconBox(), want.icon }, { "Show word", wordBox(), want.word },
+          { "Good / Neutral / Bad", defaultRadio(), want.default }, { "My own words", customRadio(), want.custom } }) do
+          local what, control, expected = c[1], c[2], c[3]
+          assert.equals(expected[1], control:GetChecked(), what .. " checked")
+          assert.equals(expected[2], control:IsEnabled(), what .. " enabled")
+          assert.equals(expected[3] or nil, reasonOf(control), what .. " reason")
+        end
+        for _, s in ipairs(STATUSES) do
+          assert.equals(want.boxes[1], box(s):IsEnabled(), s .. " box enabled")
+          assert.equals(want.boxes[2] or nil, reasonOf(box(s)), s .. " box reason")
+        end
+      end)
+    end
+
+    it("SP-show word only with My own words: the boxes take focus and typing, and store the words", function()
+      load({ db = { version = 1, client = "forever", notes = {},
+        settings = { markerShowIcon = false, markerShowWord = true, markerWordSource = "custom" } } })
+      show()
+      for _, s in ipairs(STATUSES) do
+        local b = box(s)
+        b:SetFocus()
+        assert.is_true(b:HasFocus(), s)
+        fake.type(b, "Mine " .. s:sub(1, 1))
+        assert.equals("Mine " .. s:sub(1, 1), words()[s])
+      end
+    end)
+
+    it("SP-show leaving a control hides only its own tooltip", function()
+      load()
+      show()
+      fake.hover(iconBox())
+      assert.is_true(fake.tooltip.shown)
+      env.GameTooltip:SetOwner(env.UIParent, "ANCHOR_CURSOR")
+      env.GameTooltip:SetText("someone else's")
+      env.GameTooltip:Show()
+      iconBox():GetScript("OnLeave")()
+      assert.is_true(fake.tooltip.shown)
+      assert.equals("someone else's", fake.tooltip.lines[1][1])
+    end)
+
+    it("SP-show a reason tooltip sits on the control's right (ANCHOR_RIGHT), in white, wrapping", function()
+      load()
+      show()
+      fake.hover(iconBox())
+      assert.is_true(rawequal(iconBox(), fake.tooltip.owner))
+      assert.equals("ANCHOR_RIGHT", fake.tooltip.anchor)
+      local line = fake.tooltip.lines[1]
+      assert.same({ LAST, 1, 1, 1, true }, { line[1], line[2], line[3], line[4], line.wrap })
+      fake.hover(nil)
+    end)
+
+    it("SP-show the icon preview: the three status icons at 16, 4 apart, beside the label, centred on its row", function()
+      load()
+      show()
+      local icons = fake.findAll(function(w)
+        return w.kind == "Texture" and rawequal(w.parent, column()) and (w.texture or ""):find("Status%-") ~= nil
+      end)
+      assert.equals(3, #icons)
+      local _, ib, _, it = fake.rect(iconBox())
+      for i, name in ipairs({ "Positive", "Neutral", "Negative" }) do
+        local t = icons[i]
+        assert.equals("Interface\\AddOns\\PlayerCodex\\Media\\Status-" .. name, t.texture)
+        assert.same({ 16, 16 }, { t:GetSize() })
+        assert.is_true(t:IsVisible())
+        local l, b, _, tt = fake.rect(t)
+        assert.equals(346 + (i - 1) * 20, l - left(column()))
+        assert.near((ib + it) / 2, (b + tt) / 2, 1e-6)
+      end
+      assert.is_true(select(3, fake.rect(iconBox().Text)) <= left(icons[1]) - 16)
+    end)
+  end)
+
+  describe("SP-source the word radios (SET-010, MARK-004/005)", function()
+    it("SP-source while the word shows both radios are enabled; custom stores 'custom' and default 'default', one checked", function()
+      load()
+      show()
+      fake.click(wordBox())
+      assert.is_true(defaultRadio():IsEnabled())
+      assert.is_true(customRadio():IsEnabled())
+      assert.is_true(defaultRadio():GetChecked())
+      assert.is_false(customRadio():GetChecked())
+      fake.click(customRadio())
+      assert.equals("custom", ns.Store.Setting("markerWordSource"))
+      assert.is_false(defaultRadio():GetChecked())
+      assert.is_true(customRadio():GetChecked())
+      fake.click(customRadio()) -- the client unchecks a checked radio on a click: the panel checks it again
+      assert.equals("custom", ns.Store.Setting("markerWordSource"))
+      assert.is_true(customRadio():GetChecked())
+      fake.click(defaultRadio())
+      assert.equals("default", ns.Store.Setting("markerWordSource"))
+      assert.is_true(defaultRadio():GetChecked())
+      assert.is_false(customRadio():GetChecked())
+      assert.same(GOLD, rgb(defaultRadio().text.textColor))
+      assert.is_nil(reasonOf(defaultRadio()))
+    end)
+
+    it("SP-source while the word is off both radios are disabled, grey, with the reason, still showing the stored source", function()
+      load({ db = { version = 1, client = "forever", notes = {}, settings = { markerWordSource = "custom" } } })
+      show()
+      for _, r in ipairs({ defaultRadio(), customRadio() }) do
+        assert.equals("UIRadioButtonTemplate", r.template)
+        assert.is_false(r:IsEnabled())
+        assert.same(GREY, rgb(r.text.textColor))
+        assert.equals(OFF, reasonOf(r))
+      end
+      assert.is_true(customRadio():GetChecked())
+      assert.is_false(defaultRadio():GetChecked())
+    end)
+
+    it("SP-source a reason shown on a radio follows when the word turns on or off elsewhere", function()
+      load()
+      show()
+      fake.hover(customRadio())
+      assert.equals(OFF, fake.tooltip.lines[1][1])
+      ns.Store.SetSetting("markerShowWord", true)
+      fake.flush()
+      assert.is_false(fake.tooltip.shown)
+      ns.Store.SetSetting("markerShowWord", false)
+      fake.flush()
+      assert.is_true(fake.tooltip.shown)
+      assert.equals(OFF, fake.tooltip.lines[1][1])
+      fake.hover(nil)
+      assert.is_false(fake.tooltip.shown)
+      ns.Store.SetSetting("markerShowWord", true)
+      fake.flush()
+      ns.Store.SetSetting("markerShowWord", false)
+      fake.flush()
+      assert.is_false(fake.tooltip.shown) -- the cursor left: nothing comes back
+    end)
+
+    it("SP-source the default radio previews Good, Neutral and Bad in their lifted hues, 8 apart", function()
+      load()
+      show()
+      local last
+      for _, case in ipairs({ { "Good", "positive" }, { "Neutral", "neutral" }, { "Bad", "negative" } }) do
+        local w = fake.find(function(x)
+          return x.kind == "FontString" and x.text == case[1] and rawequal(x.parent, column())
+        end)
+        assert.equals("GameFontNormalSmall", w:GetFontObject())
+        assert.same(token("status-" .. case[2] .. "-text"), rgb(w.textColor))
+        if last then
+          assert.near(select(3, fake.rect(last)) + 8, left(w), 1e-6)
+        else
+          assert.equals(346, inColumn(w))
+        end
+        last = w
+      end
+    end)
+  end)
+
+  describe("SP-words the word boxes (SET-011, MARK-009)", function()
+    it("SP-words typing Ninja into the negative box stores markerWords.negative = 'Ninja' at once, the others kept", function()
+      load()
+      show()
+      custom()
+      setWords({ positive = "Ace", neutral = "", negative = "" })
+      fake.flush()
+      box("negative"):SetFocus()
+      fake.type(box("negative"), "Ninja")
+      assert.same({ positive = "Ace", neutral = "", negative = "Ninja" }, words())
+    end)
+
+    it("SP-words the boxes: InputBoxTemplate, 12 letters, after their gold status labels, text in the lifted hue", function()
+      load()
+      show()
+      custom()
+      for _, s in ipairs(STATUSES) do
+        local b = box(s)
+        assert.equals("InputBoxTemplate", b.template)
+        assert.same({ 180, 20 }, { b:GetSize() }) -- the template's 20-unit art; 12 wide letters
+        assert.equals(12, b:GetMaxLetters())
+        assert.same(token("status-" .. s .. "-text"), rgb(b.textColor))
+        local _, bb0, _, bt0 = fake.rect(b)
+        local label = fake.find(function(w) -- the text left of the box, on its line
+          if w.kind ~= "FontString" or not rawequal(w.parent, column()) then return false end
+          local _, lb0, lr0, lt0 = fake.rect(w)
+          return lr0 <= left(b) and math.abs((lb0 + lt0) - (bb0 + bt0)) < 1e-6
+        end)
+        assert.equals(BOX[s], label:GetText())
+        assert.equals("GameFontNormal", label:GetFontObject())
+        assert.is_nil(label.textColor)
+        local _, lb, lr, lt = fake.rect(label)
+        local _, bb, _, bt = fake.rect(b)
+        assert.near((lb + lt) / 2, (bb + bt) / 2, 1e-6)
+        assert.is_true(lr + 12 <= left(b) + 1e-6)
+      end
+    end)
+
+    for _, case in ipairs({
+      { "the word off", {}, OFF },
+      { "the word on, Good / Neutral / Bad chosen", { markerShowWord = true }, OWN },
+    }) do
+      it("SP-words with " .. case[1] .. " the boxes are disabled, grey, with the reason " .. case[3], function()
+        load({ db = { version = 1, client = "forever", notes = {}, settings = case[2] } })
+        show()
+        setWords({ positive = "Ace", neutral = "", negative = "" })
+        fake.flush()
+        for _, s in ipairs(STATUSES) do
+          assert.is_false(box(s):IsEnabled())
+          assert.same(GREY, rgb(box(s).textColor))
+          assert.same(GREY, rgb(hint(s).textColor))
+          assert.equals(case[3], reasonOf(box(s)))
+        end
+        assert.equals("Ace", box("positive"):GetText())
+        assert.is_false(hint("positive"):IsShown())
+        assert.is_true(hint("neutral"):IsShown())
+      end)
+    end
+
+    it("SP-words leaving a disabled box hides its reason; a tooltip someone else owns stays", function()
+      load()
+      show()
+      fake.hover(box("neutral"))
+      assert.is_true(fake.tooltip.shown)
+      assert.is_true(rawequal(box("neutral"), fake.tooltip.owner))
+      fake.hover(nil)
+      assert.is_false(fake.tooltip.shown)
+      fake.hover(box("neutral"))
+      env.GameTooltip:SetOwner(env.UIParent, "ANCHOR_CURSOR")
+      env.GameTooltip:SetText("someone else's")
+      env.GameTooltip:Show()
+      box("neutral"):GetScript("OnLeave")()
+      assert.is_true(fake.tooltip.shown)
+      assert.equals("someone else's", fake.tooltip.lines[1][1])
+    end)
+
+    it("SP-words enabled while the word shows and My own words is chosen: no reason; an empty box shows its default word in Placeholder Ink", function()
+      load()
+      show()
+      custom()
+      for _, case in ipairs({ { "positive", "Good" }, { "neutral", "Neutral" }, { "negative", "Bad" } }) do
+        local s = case[1]
+        assert.is_true(box(s):IsEnabled())
+        assert.is_nil(reasonOf(box(s)))
+        assert.equals("", box(s):GetText())
+        assert.is_true(hint(s):IsVisible())
+        assert.equals(case[2], hint(s):GetText())
+        assert.equals("ChatFontNormal", hint(s):GetFontObject())
+        assert.same(token("placeholder-ink"), rgb(hint(s).textColor))
+      end
+      box("neutral"):SetFocus()
+      fake.type(box("neutral"), "M")
+      assert.is_false(hint("neutral"):IsShown())
+      fake.type(box("neutral"), "")
+      assert.is_true(hint("neutral"):IsShown())
+    end)
+
+    for _, case in ipairs({ { "nothing", "" }, { "spaces only", "   " } }) do
+      it("SP-words emptying a box (" .. case[1] .. ") clears the stored word; the box then shows its default word as a placeholder", function()
+        load()
+        show()
+        custom()
+        setWords({ positive = "Ace", neutral = "Meh", negative = "Rat" })
+        fake.flush()
+        local b = box("neutral")
+        b:SetFocus()
+        assert.equals("Meh", b:GetText())
+        fake.type(b, case[2])
+        assert.same({ positive = "Ace", neutral = "", negative = "Rat" }, words())
+        b:ClearFocus()
+        assert.equals("", b:GetText())
+        assert.is_true(hint("neutral"):IsShown())
+        assert.equals("Neutral", hint("neutral"):GetText())
+      end)
+    end
+
+    it("SP-words a stored word that is not a string (a hand-edited file) shows an empty box", function()
+      load()
+      show()
+      custom()
+      env.PlayerCodexDB.settings.markerWords.neutral = 7
+      ns.Store.Save("thrall doomhammer", {})
+      fake.flush()
+      assert.equals("", box("neutral"):GetText())
+      assert.is_true(hint("neutral"):IsShown())
+    end)
+
+    it("SP-words a 13th letter is refused, in letters, not bytes (12 CJK letters fill the box)", function()
+      load()
+      show()
+      custom()
+      box("positive"):SetFocus()
+      fake.type(box("positive"), ("界"):rep(13))
+      assert.equals(("界"):rep(12), box("positive"):GetText())
+      assert.equals(("界"):rep(12), words().positive)
+    end)
+  end)
+
+  describe("SP-type typing in a box (SET-013)", function()
+    it("SP-type 'Ninja', ' ', 'looter' keeps the space in the focused box and stores 'Ninja looter'", function()
+      load()
+      show()
+      custom()
+      local b = box("negative")
+      b:SetFocus()
+      fake.type(b, "Ninja")
+      assert.equals("Ninja", words().negative)
+      local set = ui.spy(ns.Store, "SetSetting")
+      fake.type(b, "Ninja ")
+      assert.equals("Ninja ", b:GetText())
+      assert.equals("Ninja", words().negative)
+      assert.equals(0, set.n) -- cleaned, nothing changed: nothing saved
+      fake.type(b, "Ninja looter")
+      assert.equals("Ninja looter", b:GetText())
+      assert.equals("Ninja looter", words().negative)
+    end)
+
+    for _, case in ipairs({ { "focus loss", function(b) b:ClearFocus() end }, { "Enter", fake and nil } }) do
+      it("SP-type the box shows the cleaned stored word after " .. case[1], function()
+        load()
+        show()
+        custom()
+        local b = box("neutral")
+        b:SetFocus()
+        fake.type(b, "  Meh \t")
+        assert.equals("  Meh \t", b:GetText())
+        assert.equals("Meh", words().neutral)
+        ns.Store.Save("thrall doomhammer", {}) -- a refresh while focused leaves the text alone
+        fake.flush()
+        assert.equals("  Meh \t", b:GetText())
+        if case[2] then case[2](b) else fake.pressEnter(b) end
+        assert.is_false(b:HasFocus())
+        assert.equals("Meh", b:GetText())
+      end)
+    end
+
+    it("SP-type an external change refreshes an unfocused box one frame later, never a focused one", function()
+      load()
+      show()
+      custom()
+      box("positive"):SetFocus()
+      fake.type(box("positive"), "Ace")
+      setWords({ positive = "Hero", neutral = "Meh", negative = "Rat" })
+      fake.flush()
+      assert.equals("Ace", box("positive"):GetText())
+      assert.equals("Meh", box("neutral"):GetText())
+      assert.equals("Rat", box("negative"):GetText())
+      box("positive"):ClearFocus()
+      assert.equals("Hero", box("positive"):GetText())
+    end)
+
+    it("SP-type a refresh never calls Store.SetSetting", function()
+      load()
+      show()
+      custom()
+      setWords({ positive = "Hero", neutral = "", negative = "Rat" })
+      local set = ui.spy(ns.Store, "SetSetting")
+      fake.flush()
+      assert.equals("Hero", box("positive"):GetText())
+      fake.settings.close()
+      show()
+      ns.Store.Save("thrall doomhammer", {})
+      fake.flush()
+      assert.equals(0, set.n)
+    end)
+
+    it("SP-type a box text it cannot read is vetted first and saves nothing: the stored word stays", function()
+      load()
+      show()
+      custom()
+      setWords({ positive = "Ace", neutral = "", negative = "" })
+      fake.flush()
+      local b = box("positive")
+      b:SetFocus()
+      local s = secret.new("string")
+      b.text = s -- the client hands the box's own text back (DR-010: vetted like any client value)
+      b:GetScript("OnTextChanged")(b, true)
+      assert.is_true(fake.secretCalls.vetted(s))
+      assert.equals("Ace", words().positive)
+      assert.is_false(hint("positive"):IsShown())
+      assert.same({}, env.errors)
+    end)
+
+    it("SP-type an unreadable box text is vetted on every path that reads it: a refresh unfocused, a refresh focused, focus loss", function()
+      load()
+      show()
+      custom()
+      setWords({ positive = "Ace", neutral = "", negative = "" })
+      fake.flush()
+      local b = box("positive")
+      local function unreadable(path)
+        local s = secret.new("string")
+        b.text = s -- the client hands the box's own text back
+        path()
+        assert.is_true(fake.secretCalls.vetted(s))
+        assert.same({}, env.errors)
+        assert.equals("Ace", words().positive)
+      end
+      unreadable(function() -- show() reads it to compare with the stored word
+        ns.Store.Save("thrall doomhammer", {})
+        fake.flush()
+      end)
+      b:SetFocus()
+      unreadable(function() -- while focused only the placeholder reads it
+        ns.Store.Save("jaina proudmoore", {})
+        fake.flush()
+      end)
+      unreadable(function() b:ClearFocus() end) -- OnEditFocusLost: show() again
+    end)
+
+    for _, case in ipairs({ { "a number", 7 }, { "nothing", nil }, { "a boolean", true }, { "a table", {} } }) do
+      it("SP-type a box text that is " .. case[1] .. " saves nothing: the stored word stays", function()
+        load()
+        show()
+        custom()
+        setWords({ positive = "Ace", neutral = "", negative = "" })
+        fake.flush()
+        local b = box("positive")
+        b:SetFocus()
+        b.text = case[2]
+        b:GetScript("OnTextChanged")(b, true)
+        assert.equals("Ace", words().positive)
+        assert.same({}, env.errors)
+      end)
+    end
+  end)
+
+  describe("SP-keys the boxes' keys (SET-014)", function()
+    it("SP-keys no box takes the focus by itself; a click focuses one, with the stock highlight, cleared on focus loss", function()
+      load()
+      show()
+      custom()
+      for _, s in ipairs(STATUSES) do
+        assert.is_false(box(s):IsAutoFocus())
+        assert.is_false(box(s):HasFocus())
+      end
+      fake.type(box("neutral"), "Meh")
+      fake.click(box("neutral"))
+      assert.is_true(box("neutral"):HasFocus())
+      assert.is_true(fake.highlighted(box("neutral")))
+      box("neutral"):ClearFocus()
+      assert.is_false(fake.highlighted(box("neutral")))
+    end)
+
+    it("SP-keys Enter and Escape clear the focus; Escape in a box never closes the Options window", function()
+      load()
+      show()
+      custom()
+      fake.click(box("positive"))
+      fake.pressEnter(box("positive"))
+      assert.is_false(box("positive"):HasFocus())
+      fake.click(box("positive"))
+      assert.equals("editbox", fake.escape())
+      assert.is_false(box("positive"):HasFocus())
+      assert.is_true(fake.settings.panel:IsShown())
+      assert.equals("settings", fake.escape()) -- the next Escape closes Options
+      assert.is_false(fake.settings.panel:IsShown())
+    end)
+
+    it("SP-keys Tab runs Positive, Neutral, Negative and back to Positive; Shift+Tab runs the other way", function()
+      load()
+      show()
+      custom()
+      fake.click(box("positive"))
+      local focused = {}
+      local function tab()
+        local from = fake.find(function(w) return w.kind == "EditBox" and w.focused end)
+        from:GetScript("OnTabPressed")(from)
+        local to = fake.find(function(w) return w.kind == "EditBox" and w.focused end)
+        focused[#focused + 1] = to:GetName()
+      end
+      for _ = 1, 3 do tab() end
+      fake.shift(true)
+      for _ = 1, 3 do tab() end
+      local P, N, X = "PlayerCodexSettingsWordPositive", "PlayerCodexSettingsWordNeutral", "PlayerCodexSettingsWordNegative"
+      assert.same({ N, X, P, X, N, P }, focused)
+    end)
+
+    it("SP-keys a disabled box takes no focus: not by a click, nor SetFocus, and a focused box gives it up when disabled", function()
+      load()
+      show()
+      fake.click(box("positive"))
+      box("positive"):SetFocus()
+      assert.is_false(box("positive"):HasFocus())
+      custom()
+      fake.click(box("positive"))
+      fake.type(box("positive"), "Ace")
+      assert.is_true(box("positive"):HasFocus())
+      fake.click(defaultRadio())
+      assert.is_false(box("positive"):HasFocus())
+      assert.is_false(box("positive"):IsEnabled())
+      assert.equals("Ace", box("positive"):GetText())
+    end)
+  end)
+
+  describe("SP-layout the settings column (DESIGN.md Settings Column)", function()
+    it("SP-layout top to bottom: title, rule, the toggles, How ratings look, the status line, the import block", function()
+      load()
+      ns.SettingsPanel.SetImportSource(newSource(true, "x", "positive"))
+      show()
+      local rule = fake.find(function(w) return w.kind == "Texture" and w.atlas == "Options_HorizontalDivider" end)
+      assertPoint(fake.text("Player Codex"), 1, "TOPLEFT", column(), "TOPLEFT", 7, -22)
+      assertPoint(rule, 1, "TOPLEFT", column(), "TOPLEFT", 0, -50)
+      assertPoint(rule, 2, "TOPRIGHT", column(), "TOPRIGHT", 0, -50)
+      assert.is_true(rule.useAtlasSize)
+      local order = { fake.text("Player Codex"), chat(), tips(), lfg(), fake.text("How ratings look"), iconBox(),
+        wordBox(), defaultRadio(), customRadio(), box("positive"), box("neutral"), box("negative"), fake.text("Status"),
+        fake.text("Import"), importButton() }
+      for i = 2, #order do assert.is_true(top(order[i]) < top(order[i - 1]), "row " .. i) end
+      assert.equals(top(column()) - 62, top(chat()))
+    end)
+
+    it("SP-layout spacing: check rows touch, the other rows 12 apart, sections 16 apart; insets 16, 32 and 48", function()
+      load()
+      ns.SettingsPanel.SetImportSource(newSource(true, "x", "positive"))
+      show()
+      local look = fake.text("How ratings look")
+      assert.equals(bottom(chat()), top(tips()))
+      assert.equals(bottom(tips()), top(lfg()))
+      assert.equals(bottom(lfg()) - 16, top(look))
+      assert.equals(bottom(look) - 4, top(iconBox()))
+      assert.equals(bottom(iconBox()), top(wordBox()))
+      assert.equals(bottom(wordBox()) - 12, top(defaultRadio()))
+      assert.equals(bottom(defaultRadio()) - 12, top(customRadio()))
+      assert.equals(bottom(customRadio()) - 12, top(box("positive")))
+      assert.equals(bottom(box("positive")) - 12, top(box("neutral")))
+      assert.equals(bottom(box("neutral")) - 12, top(box("negative")))
+      assert.equals(bottom(box("negative")) - 16, top(fake.text("Status")))
+      assert.equals(bottom((select(3, statusLine()))) - 16, top(block()))
+      for _, w in ipairs({ chat(), tips(), lfg(), look, iconBox(), wordBox(), fake.text("Status"), block() }) do
+        assert.equals(16, inColumn(w))
+      end
+      assert.equals(32, inColumn(defaultRadio()))
+      assert.equals(32, inColumn(customRadio()))
+      assert.equals(48, inColumn(fake.text("Positive")))
+      assert.equals(COLUMN - 32, block():GetWidth())
+    end)
+
+    it("SP-layout the status line: the state 10 right of Status, wrapping to 16 short of the column's edge, the count 4 under it", function()
+      load()
+      lock()
+      show()
+      local label, st, cnt = statusLine()
+      local _, _, lr, lt = fake.rect(label)
+      local sl, sb, sr, stop = fake.rect(st)
+      assert.equals(lr + 10, sl)
+      assert.equals(lt, stop)
+      assert.equals(left(column()) + COLUMN - 16, sr)
+      assert.equals(2, st:GetMaxLines())
+      local cl, _, cr, ct = fake.rect(cnt)
+      assert.same({ sl, sb - 4, sr }, { cl, ct, cr })
+      assert.is_false(cnt:CanWordWrap())
+      assert.equals("GameFontHighlightSmall", cnt:GetFontObject())
+    end)
+
+    it("SP-layout the import block: heading at its top left, the description 4 under it, a 22-high button 10 under that, the reason 6 under the button", function()
+      load()
+      ns.SettingsPanel.SetImportSource(newSource(false, "Character Notes isn't loaded.", "negative"))
+      show()
+      local heading, about = fake.text("Import"), fake.text(ABOUT)
+      for _, w in ipairs({ heading, about, importButton(), reason() }) do
+        assert.is_true(rawequal(block(), w:GetParent()), "not a child of the import block")
+      end
+      assertPoint(heading, 1, "TOPLEFT", block(), "TOPLEFT", 0, 0)
+      assertPoint(about, 1, "TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
+      assertPoint(importButton(), 1, "TOPLEFT", about, "BOTTOMLEFT", 0, -10)
+      assertPoint(reason(), 1, "TOPLEFT", importButton(), "BOTTOMLEFT", 0, -6)
+      assert.equals(22, importButton():GetHeight())
+      for _, w in ipairs({ about, reason() }) do
+        assert.equals(block():GetWidth(), w:GetWidth()) -- wraps across the block
+        assert.equals("LEFT", w.justifyH)
+        assert.equals(1, #w.points)
+      end
+      assert.near(bottom(reason()), bottom(block()), 1e-6) -- the block is as tall as its lines
+    end)
+
+    it("SP-layout fonts: toggle, checkbox, radio and box labels gold GameFontNormal; the heading GameFontHighlight like Import", function()
+      load()
+      show()
+      custom()
+      local look = fake.text("How ratings look")
+      assert.equals("GameFontHighlight", look:GetFontObject())
+      assert.equals(fake.text("Import"):GetFontObject(), look:GetFontObject())
+      for _, b in ipairs({ chat(), tips(), lfg(), iconBox(), wordBox() }) do
+        assert.equals("GameFontNormal", b.Text:GetFontObject())
+        assert.is_true(b.Text.textColor == nil or rgb(b.Text.textColor)[2] == GOLD[2] and rgb(b.Text.textColor)[1] == GOLD[1])
+      end
+      for _, r in ipairs({ defaultRadio(), customRadio() }) do
+        assert.equals("GameFontNormal", r.text:GetFontObject())
+        assert.same(GOLD, rgb(r.text.textColor))
+        assert.equals(2, r.text:GetMaxLines())
+      end
+      assert.equals(346 - 16 - 53, defaultRadio().text:GetWidth()) -- stops 16 short of the preview
+      assert.equals(COLUMN - 16 - 53, customRadio().text:GetWidth())
+      assert.equals(346 - 16 - 46, iconBox().Text:GetWidth())
+    end)
+
+    it("SP-layout a label is part of its control's click target", function()
+      load()
+      show()
+      for _, b in ipairs({ chat(), iconBox(), wordBox() }) do
+        assert.same({ 0, -(b.Text:GetWidth() - 2), 0, 0 }, { b:GetHitRectInsets() })
+      end
+      for _, r in ipairs({ defaultRadio(), customRadio() }) do
+        assert.same({ 0, -(r.text:GetWidth() + 5), 0, 0 }, { r:GetHitRectInsets() })
+      end
+    end)
+  end)
+
+  describe("SP-locked the column while Blizzard restricts addons (SET-012, SAFE-009)", function()
+    it("SP-locked toggles, check boxes, radios and boxes still write the store; the import button stays disabled with its reason", function()
+      load()
+      local src = newSource(true, "x", "positive")
+      ns.SettingsPanel.SetImportSource(src)
+      show()
+      lock()
+      fake.click(lfg())
+      assert.is_false(ns.Store.Setting("lfgNotes"))
+      fake.click(wordBox())
+      assert.is_true(ns.Store.Setting("markerShowWord"))
+      fake.click(customRadio())
+      assert.equals("custom", ns.Store.Setting("markerWordSource"))
+      fake.click(box("neutral"))
+      fake.type(box("neutral"), "Meh")
+      assert.equals("Meh", words().neutral)
+      assert.is_false(importButton():IsEnabled())
+      assert.equals(IMPORT_PAUSED, reason().text)
+      fake.click(importButton())
+      assert.equals(0, src.started)
+    end)
+  end)
+
+  describe("SP-follow the open windows follow the panel (SET-003, NOTE-017)", function()
+    it("SP-follow a word typed in the panel relabels the open note window at once", function()
+      ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = notes(1) } })
+      T, State = env.Enum.AddOnRestrictionType, env.Enum.AddOnRestrictionState
+      show()
+      custom()
+      ns.NoteWindow.Open("player1 realm", {})
+      fake.click(box("negative"))
+      fake.type(box("negative"), "Rat")
+      assert.equals("Rat", env.PlayerCodexNoteWindow.Statuses[3].Label:GetText())
     end)
   end)
 end)

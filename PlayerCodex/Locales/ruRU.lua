@@ -40,15 +40,19 @@ ns.Locale.register("ruRU", {
   ["Adapters: %s"] = "Адаптеры: %s",
   ["Added %s"] = "Добавлено: %s",
   ["Apr@@short month name"] = "апр.",
+  ["At least one of icon or word stays on."] =
+    "Значок или слово всегда остается включенным.",
   ["Aug@@short month name"] = "авг.",
+  ["Bad@@rating word"] = "Плохо",
   ["Cancel"] = "Отмена",
   ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
     "Character Notes не загружен. Включите его в списке модификаций, введите /reload, затем импортируйте.",
-  ["Chat icons paused: %s. Back when it ends."] =
-    "Значки в чате приостановлены: %s. Вернутся после окончания.",
   ["Chat locked (cached): %s"] = "Чат заблокирован (кэш): %s",
+  ["Chat ratings paused: %s. Back when it ends."] = "Оценки в чате приостановлены: %s. Вернутся после окончания.",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator загружен без своей рамки ссылок: там заметка при наведении не показывается",
+  ["Choose My own words to type your own."] =
+    "Выберите «Свои слова», чтобы ввести свои.",
   ["Client: %s (build %s, interface %s)"] = "Клиент: %s (сборка %s, интерфейс %s)",
   ["Codex Note"] = "Заметка в атласе",
   ["Commands:"] = "Команды:",
@@ -70,6 +74,9 @@ ns.Locale.register("ruRU", {
   },
   ["Full name unavailable here. Player Codex needs the full first and last name."] =
     "Полное имя здесь недоступно. Player Codex нужны имя и фамилия.",
+  ["Good / Neutral / Bad"] = "Хорошо / Нейтрально / Плохо",
+  ["Good@@rating word"] = "Хорошо",
+  ["How ratings look"] = "Вид оценок",
   ["Import"] = "Импорт",
   ["Import from Character Notes"] = "Импорт из Character Notes",
   ["Imported %d notes."] = {
@@ -84,9 +91,11 @@ ns.Locale.register("ruRU", {
   ["Level %d"] = "%d-й уровень",
   ["Mar@@short month name"] = "мар.",
   ["May@@short month name"] = "мая",
+  ["My own words"] = "Свои слова",
   ["Mythic+ dungeon"] = "подземелье с ключом «Эпохальный+»",
   ["Negative"] = "Плохое",
   ["Neutral"] = "Нейтральное",
+  ["Neutral@@rating word"] = "Нейтрально",
   ["No notes match your search."] = "Нет заметок, подходящих под ваш запрос.",
   ["Not available during this match. The player's name is hidden by Blizzard until the match ends."] =
     "Недоступно во время этого матча. Blizzard скрывает имя игрока до конца матча.",
@@ -119,8 +128,11 @@ ns.Locale.register("ruRU", {
   ["Search notes"] = "Поиск заметок",
   ["Secret restrictions: %s"] = "Секретные ограничения: %s",
   ["Sep@@short month name"] = "сент.",
+  ["Show icon"] = "Показывать значок",
   ["Show notes in player tooltips"] = "Показывать заметки в подсказках игроков",
-  ["Show status icons in chat"] = "Показывать значки статуса в чате",
+  ["Show notes in the Group Finder"] = "Показывать заметки в поиске группы",
+  ["Show ratings in chat"] = "Показывать оценки в чате",
+  ["Show word"] = "Показывать слово",
   ["Skipped %d: already in your codex, duplicates or unreadable."] = {
     one = "Пропущена %d: уже в атласе, дубликат или не читается.",
     few = "Пропущены %d: уже в атласе, дубликаты или не читаются.",
@@ -128,15 +140,19 @@ ns.Locale.register("ruRU", {
   },
   ["Standing"] = "Отношение",
   ["Status"] = "Статус",
+  ["Turn on Show word to choose the words."] =
+    "Включите «Показывать слово», чтобы выбрать слова.",
   ["Turn on a status filter to see notes."] = "Включите фильтр статуса, чтобы увидеть заметки.",
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "Укажите полное имя, например /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Что вы хотите запомнить об этом игроке?",
   ["Your codex is empty"] = "Ваш атлас пуст",
+  ["and %d more"] = { one = "и еще %d", few = "и еще %d", many = "и еще %d" },
   ["boss encounter"] = "бой с боссом",
   ["chat lockdown"] = "блокировка чата",
   ["edited %s"] = "изменено: %s",
   ["edited %s@@chat hover: when the note was last changed (today, 3 days ago, 21 Nov)"] = "изменено: %s",
+  ["leader"] = "лидер",
   ["no"] = "нет",
   ["none"] = "нет",
   ["off"] = "выкл.",

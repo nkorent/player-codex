@@ -77,6 +77,13 @@ local function sentences(line)
   for sentence in (line .. " "):gmatch("(.-%.)%s") do out[#out + 1] = sentence end
   return out
 end
+local function older(a, b) -- "0.1.0" is older than "0.2.0", compared part by part as numbers
+  local x, y = { a:match("^(%d+)%.(%d+)%.(%d+)$") }, { b:match("^(%d+)%.(%d+)%.(%d+)$") }
+  for i = 1, 3 do
+    if tonumber(x[i]) ~= tonumber(y[i]) then return tonumber(x[i]) < tonumber(y[i]) end
+  end
+  return false
+end
 local function gameVersions() -- "1.60.1", "12.1.5", "12.1.7": the TOC's interface list
   local versions = {}
   for n in toc.parse(TOC).meta.Interface:gmatch("%d+") do
@@ -338,14 +345,14 @@ describe("tools/check-docs.lua", function()
       assert.same({ "1:one", "1:four five", "2:seven" }, list)
     end)
 
-    local SOURCES = { "Chat icons paused: %s. Back when it ends.", "%d notes found in Character Notes",
+    local SOURCES = { "Chat ratings paused: %s. Back when it ends.", "%d notes found in Character Notes",
       "Recent errors: %s", "%s adapter off: %s is missing", "edited %s@@when", "Player Codex",
       "Show status icons in chat", "100%% sure %d", "%s: open your codex", "%dd ago" }
     local function unknown(text)
       return D.unknownQuoted(src({ text }), SOURCES)
     end
 
-    for _, quote in ipairs({ "Chat icons paused: PvP match. Back when it ends.", "N notes found in Character Notes",
+    for _, quote in ipairs({ "Chat ratings paused: PvP match. Back when it ends.", "N notes found in Character Notes",
       "Recent errors", "Recent errors: none", "adapter off", "edited …", "edited today", "Player Codex:",
       "Show status icons in chat", "100% sure 5", "notes found in Character Notes", "open your codex",
     }) do
@@ -494,9 +501,16 @@ describe("the beta's docs", function()
   -- forced failure, the Retail smoke test; Glass's hover limit is a nice-to-check.
   local REQUIRED = {
     must = { "BG-01", "BG-02", "BG-03", "BG-04", "BG-05", "BG-06", "BG-07", "BG-08", "BG-09", "BG-10", "BG-11",
-      "DB-01", "DB-02", "RT-04" },
+      "DB-01", "DB-02", "RT-04",
+      -- 0.2.0: how ratings look, the settings column, the Group Finder on each client, a long word
+      "MK-01", "MK-02", "MK-03", "MK-04", "MK-05", "MK-06", "MK-07", "MK-08", "MK-09",
+      "ST-09", "ST-10", "ST-11", "ST-12", "ST-13", "ST-14", "ST-15",
+      "LF-01", "LF-02", "LF-03", "LF-04", "LF-05", "LF-06", "LF-07", "LF-08", "LF-09",
+      "PG-01", "PG-02", "PG-03", "PG-04", "PG-05", "PG-06", "PG-07", "LO-17" },
     nice = { "GL-02" },
   }
+  -- The Group Finder groups each test one client's own UI.
+  local CLIENT_OF_GROUP = { LF = "Forever", PG = "Retail" }
 
   it("hold a checklist the tool passes, with the items the beta depends on (DO1)", function()
     local items, problems = D.checklist(read(D.CHECKLIST))
@@ -505,6 +519,10 @@ describe("the beta's docs", function()
     for _, item in ipairs(items) do tier[item.id] = item.tier end
     for kind, ids in pairs(REQUIRED) do
       for _, id in ipairs(ids) do assert.equals(kind, tier[id], id .. " is not a " .. kind .. "-check item") end
+    end
+    for _, item in ipairs(items) do
+      local client = CLIENT_OF_GROUP[item.id:sub(1, 2)]
+      if client then assert.equals(client, item.client, item.id) end
     end
   end)
 
@@ -571,9 +589,12 @@ describe("the beta's docs", function()
     fake.settings.open()
     fake.settings.select(fake.settings.added[1])
     local shown = {}
-    for _, w in ipairs(fake.findAll(function(w) return w.kind == "CheckButton" end)) do shown[#shown + 1] = w.Text:GetText() end
+    -- the check boxes (UICheckButtonTemplate; the word radios are TASK-029's prose)
+    for _, w in ipairs(fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end)) do
+      shown[#shown + 1] = w.Text:GetText()
+    end
     shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
-    assert.equals(3, #shown)
+    assert.equals(6, #shown)
     local named = {}
     for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
     assert.same(sorted(shown), sorted(named))
@@ -585,7 +606,7 @@ describe("the beta's docs", function()
     local category = fake.settings.added[1]
     fake.settings.select(category)
     local checked = {}
-    for _, w in ipairs(fake.findAll(function(w) return w.kind == "CheckButton" end)) do
+    for _, w in ipairs(fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end)) do
       checked[w.Text:GetText()] = w:GetChecked()
     end
     local stated = 0
@@ -594,7 +615,7 @@ describe("the beta's docs", function()
       assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
       stated = stated + 1
     end
-    assert.equals(2, stated)
+    assert.equals(5, stated)
     -- "Options, AddOns, <page>" and "Options → AddOns → <page>" lead to the page registered
     local name, seen = category:GetName(), 0
     for _, path in ipairs(ALL) do
@@ -621,13 +642,15 @@ describe("the beta's docs", function()
       assert.same(sorted(versions), sorted(claimed), path)
     end
     -- every other x.y.z in a doc is a game version or the addon's own (not the tool versions
-    -- of the Development section)
-    local own = { [toc.parse(TOC).meta.Version] = true }
+    -- of the Development section); the CHANGELOG also names its earlier releases' headings
+    local version = toc.parse(TOC).meta.Version
+    local own, released = { [version] = true }, {}
     for _, v in ipairs(versions) do own[v] = true end
+    for v in read("CHANGELOG.md"):gmatch("\n## (%d+%.%d+%.%d+)") do released[v] = older(v, version) end
     for _, path in ipairs(ALL) do
       local n = 0
       for v in without(read(path), "Development"):gmatch("%d+%.%d+%.%d+") do
-        assert.is_true(own[v] == true, path .. " names version " .. v)
+        assert.is_true(own[v] == true or (path == "CHANGELOG.md" and released[v] == true), path .. " names version " .. v)
         n = n + 1
       end
       assert.is_true(n >= 1, path .. " names no version")
@@ -821,6 +844,106 @@ describe("the beta's docs", function()
     assert.truthy(item:find("list filters", 1, true))
     assert.truthy(item:find("row's X", 1, true))
     assert.equals(hover.clear, item:find("clear button", 1, true) ~= nil)
+  end)
+
+  it("name the ways a rating shows, the word sources and the word limit as the settings page has them (DO21)", function()
+    local ns, _, fake = ui.load()
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local labels = { -- the two check boxes, then the two word-source radios (UIRadioButtonTemplate's .text)
+      fake.named("PlayerCodexSettingsShowIcon").Text:GetText(), fake.named("PlayerCodexSettingsShowWord").Text:GetText(),
+      fake.named("PlayerCodexSettingsWordsDefault").text:GetText(), fake.named("PlayerCodexSettingsWordsCustom").text:GetText(),
+    }
+    local limit, seen = tostring(ns.Marker.MAX_WORD), 0
+    for _, path in ipairs(DOCS) do
+      local line = lineAt(read(path), "^%- %*%*How ratings look%.%*%*")
+      assert.truthy(line, path .. " has no How ratings look bullet")
+      for _, label in ipairs(labels) do assert.truthy(line:find('"' .. label .. '"', 1, true), path .. " lacks " .. label) end
+      assert.truthy(line:find(" or both", 1, true), path .. ": icon, word or both")
+    end
+    for _, path in ipairs(PUBLIC) do
+      for n in read(path):gmatch("up to (%d+) letters") do
+        assert.equals(limit, n, path)
+        seen = seen + 1
+      end
+    end
+    assert.is_true(seen >= 3, "seen " .. seen) -- README, CurseForge, CHANGELOG
+  end)
+
+  it("name the Group Finder surfaces of each client the TOC hooks, its toggle and its pause (DO22)", function()
+    -- what each Group Finder file decorates, in the docs' words (04-components/group-finder.md)
+    local SURFACES = { Forever = { "Forever", "LFG browse list" }, Retail = { "Retail", "Premade Groups", "applicant" } }
+    local function describes(text, words) -- one line names a marker and every word
+      for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        local all = line:find("marker", 1, true) ~= nil
+        for _, w in ipairs(words) do all = all and line:find(w, 1, true) ~= nil end
+        if all then return true end
+      end
+      return false
+    end
+    local hooked, described = {}, {}
+    for _, f in ipairs(toc.parse(TOC).files) do
+      local name = f:match("^Integrations\\GroupFinder\\(%w+)%.lua$")
+      if name and name ~= "GroupFinder" then hooked[#hooked + 1] = name end
+    end
+    for client in pairs(SURFACES) do described[#described + 1] = client end
+    assert.same(sorted(described), sorted(hooked)) -- no claim without its file, no file without its docs
+    local ns, env, fake = ui.load()
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local toggle = fake.named("PlayerCodexSettingsGroupFinder").Text:GetText()
+    assert.is_false(ns.GroupFinder.Paused())
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    assert.is_true(ns.GroupFinder.Paused()) -- so the docs may say it pauses with the rest
+    for _, path in ipairs(PUBLIC) do
+      local text = read(path)
+      for _, client in ipairs(hooked) do
+        assert.is_true(describes(text, SURFACES[client]), path .. ": no line puts a marker in " .. table.concat(SURFACES[client], ", "))
+      end
+      assert.truthy(text:find('"' .. toggle .. '"', 1, true) or text:find("**" .. toggle .. "**", 1, true), path .. " lacks the toggle")
+      local pauses = false
+      for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        pauses = pauses or (line:find("Group Finder", 1, true) ~= nil and line:find("pause", 1, true) ~= nil)
+      end
+      assert.is_true(pauses, path .. " does not say the Group Finder pauses")
+    end
+  end)
+
+  it("state the TOC's version wherever they name the addon's own (DO23)", function()
+    local version = toc.parse(TOC).meta.Version
+    local checklist = read(D.CHECKLIST)
+    assert.truthy(checklist:find("`PlayerCodex-" .. version .. ".zip`", 1, true), "the checklist's install step")
+    assert.truthy(lineAt(checklist, "^%- %[ %] %*%*RT%-01%*%*"):find("Player Codex " .. version, 1, true), "RT-01")
+    assert.truthy(read("docs/curseforge.md"):find("Checked against the " .. version .. " build", 1, true))
+  end)
+
+  it("trace every rating-marker and Group Finder requirement in the PRD's In-game trace table (DO24)", function()
+    local prd = "spec" .. "s/product_specs.md" -- named in two pieces, as in DO15
+    if not exists(prd) then return pending("the public mirror has no PRD") end
+    local text, traced, seen = read(prd), {}, 0
+    for _, row in ipairs((D.trace(text))) do traced[row.ref] = true end
+    for id in pairs(D.requirements(text)) do
+      if id:match("^PRD%-MARK%-") or id:match("^PRD%-LFG%-") then
+        seen = seen + 1
+        assert.is_true(traced[id] == true, id .. " has no In-game trace row")
+      end
+    end
+    assert.is_true(seen >= 50, "requirements seen: " .. seen) -- 25 MARK and 25 LFG
+  end)
+
+  it("say in every public doc to hover a Retail applicant's name, not the role icons (DO25)", function()
+    -- the note block is hooked on the applicant's member frame only; a role icon is a frame of its
+    -- own with Blizzard's tooltip (groupfinder_retail_spec RA-tip), so hovering it shows no note
+    local retail = false
+    for _, f in ipairs(toc.parse(TOC).files) do retail = retail or f == "Integrations\\GroupFinder\\Retail.lua" end
+    assert.is_true(retail)
+    for _, path in ipairs(PUBLIC) do
+      local said = false
+      for line in (read(path) .. "\n"):gmatch("([^\n]*)\n") do
+        said = said or (line:find("applicant's role icons", 1, true) and line:find("hover the", 1, true)) ~= nil
+      end
+      assert.is_true(said, path .. " does not say to hover the name, not the role icons")
+    end
   end)
 
   it("link only to files that exist (DO8)", function()

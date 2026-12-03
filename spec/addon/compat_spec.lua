@@ -11,6 +11,7 @@ local CA = require("spec.helpers.chat_addons")
 local chattynator = require("spec.helpers.chattynator")
 local contained = require("spec.helpers.contained")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local FILES = ui.filesBefore("Core/Init.lua")
@@ -251,6 +252,16 @@ describe("Compat", function()
       assert.equals("|Hplayer:Garrosh-Hellscream|h[Garrosh-Hellscream]|h: hi", elv.line(GUID, SENDER.none, "hi"))
     end)
 
+    it("EV-style word only and both: the marker before ElvUI's player link (MARK-016)", function()
+      load({ elvui = true })
+      style.set(ns, false, true)
+      assert.equals("|cfe" .. style.HEX.positive .. "Good|r |Hplayer:Thrall-Doomhammer|h[Thrall-Doomhammer]|h: hi",
+        elv.line(GUID, SENDER.positive, "hi"))
+      style.set(ns, true, true)
+      assert.equals(ICON.positive .. "|cfe" .. style.HEX.positive .. "Good|r |Hplayer:Thrall-Doomhammer|h[Thrall-Doomhammer]|h: hi",
+        elv.line(GUID, SENDER.positive, "hi"))
+    end)
+
     it("answers nil, never \"\", to the GUID, so ElvUI asks again with the sender; one Store.Get", function()
       load({ elvui = true })
       local get = ui.spy(ns.Store, "Get")
@@ -381,6 +392,25 @@ describe("Compat", function()
           assert.equals(pratLine(kind, status, ICON[status]), prat.line(event, "hi", SENDER[status]))
         end
         assert.equals(pratLine(kind, "none"), prat.line(event, "hi", SENDER.none))
+      end)
+    end
+
+    -- PR-style (TASK-025; MARK-015..017, COMPAT-001/003): the word only and both on Prat's lines.
+    for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+      it("PR-style " .. mode[1] .. ": one marker on the name and on a system line's player link, twice still one", function()
+        load({ prat = true })
+        style.set(ns, mode[2], mode[3])
+        for _, status in ipairs(STATUSES) do
+          local marker = (mode[2] and ICON[status] or "") .. style.chatWord(status, ({ positive = "Good",
+            neutral = "Neutral", negative = "Bad" })[status])
+          local out = prat.line("CHAT_MSG_SAY", "hi", SENDER[status])
+          assert.equals(pratLine("SAY", status, marker), out)
+          assert.equals(out, prat.line("CHAT_MSG_SAY", "hi", SENDER[status]))
+          assert.equals(1, count(out, "|cfe"))
+        end
+        assert.equals(pratLine("SAY", "none"), prat.line("CHAT_MSG_SAY", "hi", SENDER.none))
+        local sys = prat.line("CHAT_MSG_SYSTEM", WHO, "")
+        assert.equals(1, count(sys, "|cfe" .. style.HEX.positive .. "Good|r "))
       end)
     end
 

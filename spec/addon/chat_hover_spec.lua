@@ -6,6 +6,7 @@ local addon = require("spec.helpers.addon")
 local contained = require("spec.helpers.contained")
 local rules = require("spec.helpers.static_rules")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local DAY, NOW = 86400, 1795953600
@@ -220,6 +221,68 @@ describe("ChatHover", function()
       assert.equals("Bad||cffff0000Name", title:sub(-#"Bad||cffff0000Name"))
       -- eight lines of 40, the last one gives up a character for the ellipsis
       assert.equals(("||"):rep(319) .. ELLIPSIS, fake.tooltip.lines[5][1])
+    end)
+  end)
+
+  -- CH-style (TASK-025; MARK-019, MARK-012/013): line 1's icon only while it shows, line 2 the
+  -- escaped rating word in its lifted hue (DESIGN.md through spec/helpers/marker_style.lua).
+  describe("CH-style the marker style", function()
+    local function lines() return fake.tooltip.lines end
+
+    it("word only: no icon on line 1, Bad in Lifted Red on line 2", function()
+      boot()
+      style.set(ns, false, true)
+      hover()
+      assert.equals("Vexmora Ashgrave", lines()[1][1])
+      assert.is_nil(lines()[1][1]:find("|T", 1, true))
+      assert.equals("Bad", lines()[2][1])
+      assert.same(style.BYTES.negative, style.bytes(lines()[2][2], lines()[2][3], lines()[2][4]))
+    end)
+
+    it("both: the icon on line 1 and Bad on line 2; icon only: the 0.1 lines", function()
+      boot()
+      style.set(ns, true, true)
+      hover()
+      assert.equals(TITLE, lines()[1][1])
+      assert.equals("Bad", lines()[2][1])
+      ns.ChatHover.Hide()
+      style.set(ns, true, false)
+      hover()
+      assert.equals(TITLE, lines()[1][1])
+      assert.equals("Negative", lines()[2][1])
+    end)
+
+    it("a word too wide beside the date is cut with … so the line stays within 268", function()
+      boot({ note = { updated = NOW - 400 * DAY } }) -- "edited 21 Nov 2025": 18 columns
+      style.set(ns, false, true)
+      style.custom(ns, { negative = ("\231\149\140"):rep(12) })
+      hover()
+      assert.equals(("\231\149\140"):rep(8) .. ELLIPSIS, lines()[2][1]) -- 40 - 4 - 18 = 18 columns
+      ns.ChatHover.Hide()
+      style.custom(ns, { negative = "Ninjalooters" })
+      hover()
+      assert.equals("Ninjalooters", lines()[2][1]) -- 12 columns fit
+    end)
+
+    it("a word is cut before it is escaped: twelve pipes fit as typed and show as 24, never cut mid-pair", function()
+      boot({ note = { updated = NOW - 400 * DAY } }) -- the date takes 18 columns: 18 are left
+      style.set(ns, false, true)
+      style.custom(ns, { negative = ("|"):rep(12) })
+      hover()
+      assert.equals(("||"):rep(12), lines()[2][1]) -- escaped first, 24 columns would be cut to 17 pipes and a …
+    end)
+
+    it("a custom word shows escaped, in its hue, and a later change shows on the next hover", function()
+      boot()
+      style.set(ns, false, true)
+      style.custom(ns, { negative = "|cffNinja" })
+      hover()
+      assert.equals("||cffNinja", lines()[2][1])
+      assert.same(style.BYTES.negative, style.bytes(lines()[2][2], lines()[2][3], lines()[2][4]))
+      ns.ChatHover.Hide()
+      style.custom(ns, { negative = "Ninja" })
+      hover()
+      assert.equals("Ninja", lines()[2][1])
     end)
   end)
 

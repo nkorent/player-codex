@@ -5,6 +5,7 @@ local classes = require("spec.helpers.classes")
 local contained = require("spec.helpers.contained")
 local design = require("spec.helpers.design")
 local secret = require("spec.helpers.secret")
+local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local KEY, NAME = "thrall doomhammer", "Thrall Doomhammer"
@@ -429,6 +430,110 @@ describe("NoteWindow", function()
       env.GameTooltip:Show()
       fake.leave(b)
       assert.is_true(env.GameTooltip:IsShown())
+    end)
+  end)
+
+  ---------------------------------------------------------------------------
+  -- NW-style: the status buttons name the rating words (TASK-025; MARK-022, NOTE-016/017)
+  describe("NW-style status labels (MARK-022, NOTE-017)", function()
+    local function labels()
+      local out = {}
+      for i, b in ipairs(frame().Statuses) do out[i] = b.Label:GetText() end
+      return out
+    end
+    local function icons()
+      local out = {}
+      for i, b in ipairs(frame().Statuses) do out[i] = b.Icon:GetTexture() end
+      return out
+    end
+    local ICONS = { "Interface\\AddOns\\PlayerCodex\\Media\\Status-Positive",
+      "Interface\\AddOns\\PlayerCodex\\Media\\Status-Neutral", "Interface\\AddOns\\PlayerCodex\\Media\\Status-Negative" }
+
+    it("labels Good, Neutral and Bad with the word shown, in both modes, and keeps the icons", function()
+      for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+        boot()
+        style.set(ns, mode[2], mode[3])
+        W.Open(KEY, CONTEXT)
+        assert.same({ "Good", "Neutral", "Bad" }, labels(), mode[1])
+        assert.same(ICONS, icons(), mode[1])
+      end
+    end)
+
+    it("labels the custom words escaped, and names the word in the hover tooltip", function()
+      style.set(ns, true, true)
+      style.custom(ns, { negative = "|cffNinja" })
+      W.Open(KEY, CONTEXT)
+      assert.same({ "Good", "Neutral", "||cffNinja" }, labels())
+      fake.enter(status("negative"))
+      assert.same({ "||cffNinja" }, { env.GameTooltip.lines[1][1] })
+    end)
+
+    it("relabels the open window when the word goes on or off, and a tooltip that is up", function()
+      W.Open(KEY, CONTEXT)
+      assert.same({ "Positive", "Neutral", "Negative" }, labels())
+      fake.enter(status("positive"))
+      style.set(ns, true, true)
+      assert.same({ "Good", "Neutral", "Bad" }, labels())
+      assert.same({ "Good" }, { env.GameTooltip.lines[1][1] })
+      style.custom(ns, { neutral = "Meh" })
+      assert.same({ "Good", "Meh", "Bad" }, labels())
+      ns.Store.SetSetting("markerWordSource", "default") -- the source alone, the words kept
+      assert.same({ "Good", "Neutral", "Bad" }, labels())
+      assert.same({ "Good" }, { env.GameTooltip.lines[1][1] })
+      ns.Store.SetSetting("markerWordSource", "custom")
+      assert.same({ "Good", "Meh", "Bad" }, labels())
+      style.set(ns, true, false)
+      assert.same({ "Positive", "Neutral", "Negative" }, labels())
+      assert.same(ICONS, icons())
+      fake.leave(status("positive"))
+      assert.is_false(env.GameTooltip:IsShown())
+      style.set(ns, true, true) -- no tooltip pops up for a button the mouse has left
+      assert.is_false(env.GameTooltip:IsShown())
+    end)
+
+    it("keeps the selected plate, the lifted label and the 0.55 idle look through a relabel", function()
+      W.Open(KEY, CONTEXT)
+      fake.click(status("negative"))
+      style.set(ns, false, true)
+      assert.same({ "negative" }, plated())
+      assert.same(style.BYTES.negative, textColor(status("negative").Label))
+      local idle = status("positive")
+      assert.equals(1, idle.Icon:GetDesaturation())
+      assert.same({ 0.55, 0.55, 0.55 }, { idle.Icon:GetVertexColor() })
+      assert.same(warmMuted(), textColor(idle.Label))
+      assert.equals("Bad", status("negative").Label:GetText())
+    end)
+
+    it("relabels a hidden window on its next open, not while hidden; ignores other settings", function()
+      W.Open(KEY, CONTEXT)
+      W.Close()
+      local set = ui.spy(status("positive").Label, "SetText")
+      style.set(ns, false, true)
+      ns.Store.SetSetting("chatIcons", false)
+      assert.equals(0, set.n)
+      W.Open(KEY, CONTEXT)
+      assert.same({ "Good", "Neutral", "Bad" }, labels())
+      W.Open(KEY, CONTEXT) -- the same key again keeps what is typed and the labels
+      set = ui.spy(status("positive").Label, "SetText")
+      ns.Store.SetSetting("chatIcons", true)
+      ns.Store.SetSetting("tooltipNotes", false)
+      assert.equals(0, set.n)
+    end)
+
+    it("caps a label at the lines its button holds: two of Label Small, one in zhCN and zhTW fonts", function()
+      for locale, n in pairs({ enUS = 2, koKR = 2, ruRU = 2, zhCN = 1, zhTW = 1 }) do
+        boot({ locale = locale })
+        W.Open(KEY, CONTEXT)
+        for _, b in ipairs(frame().Statuses) do assert.equals(n, b.Label:GetMaxLines(), locale) end
+      end
+    end)
+
+    it("relabels during a PvP match: the note window keeps working (SAFE-009)", function()
+      W.Open(KEY, CONTEXT)
+      fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+      fake.flush()
+      style.set(ns, false, true)
+      assert.same({ "Good", "Neutral", "Bad" }, labels())
     end)
   end)
 

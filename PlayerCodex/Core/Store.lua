@@ -8,7 +8,9 @@ local _, ns = ...
 --   { version = 1, client = "forever" | "retail",
 --     notes = { [key] = { name, status, comment, class, race, level, guild, created,
 --                         updated, source = "codex" | "characternotes" } },
---     settings = { chatIcons = true, tooltipNotes = true, windows = {} } }
+--     settings = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
+--                  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
+--                  markerWords = { positive = "", neutral = "", negative = "" } } }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
 --                            version v - 1 store to v in place (none yet: 1 is the first)
@@ -29,8 +31,16 @@ local _, ns = ...
 --                            MAX_COMMENT characters (and 4 x MAX_COMMENT bytes), never
 --                            inside one
 --   Store.Delete(key) -> ok, Store.All() -> a new { [key] = note }, Store.Count()
---   Store.Setting(name), Store.SetSetting(name, v) -> ok  the three settings; v must have
---                            the default's type (windows: the stored table itself)
+--   Store.WORD_SOURCES       the rating word sources, { "default", "custom" } (MARK-004)
+--   Store.Setting(name), Store.SetSetting(name, v) -> ok  the settings of DEFAULTS; v must
+--                            have the default's type (windows: the stored table itself).
+--                            The marker choices (MARK-001..010): markerShowIcon or
+--                            markerShowWord false is refused while the other is false too;
+--                            markerWordSource only one of WORD_SOURCES; markerWords stores a
+--                            new table of the three words, each readable one through
+--                            Format.CleanWord, anything else "". Migrate repairs the same:
+--                            both choices off loads icon on, an unknown source "default",
+--                            each word cleaned. Identical words are kept (MARK-014)
 --   Store.OnChange(cb)       cb(kind, key) after a change: "save" / "delete" with the key,
 --                            "setting" with the name; each subscriber under its own
 --                            Guard.Safe
@@ -40,7 +50,7 @@ local _, ns = ...
 local Store = {}
 ns.Store = Store
 
-local Guard = ns.Guard
+local Guard, Format = ns.Guard, ns.Format
 
 Store.VERSION = 1
 Store.STEPS = {}
@@ -49,7 +59,15 @@ Store.MAX_COMMENT = 1000
 local STATUSES = { positive = true, neutral = true, negative = true }
 local SOURCES = { codex = true, characternotes = true }
 local CLIENTS = { forever = true, retail = true }
-local DEFAULTS = { chatIcons = true, tooltipNotes = true, windows = {} }
+local DEFAULTS = {
+  chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
+  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
+  markerWords = { positive = "", neutral = "", negative = "" },
+}
+local WORDS = { "positive", "neutral", "negative" } -- the keys of markerWords
+Store.WORD_SOURCES = { "default", "custom" }
+local WORD_SOURCE = {}
+for _, source in ipairs(Store.WORD_SOURCES) do WORD_SOURCE[source] = true end
 local huge = math.huge
 
 local function refuse() return false end
@@ -69,6 +87,14 @@ end
 
 local function finite(v)
   return type(v) == "number" and v > -huge and v < huge
+end
+
+-- A default as a store keeps it: a table is a new copy (each store its own windows and words).
+local function copy(default)
+  if type(default) ~= "table" then return default end
+  local out = {}
+  for k, v in pairs(default) do out[k] = v end
+  return out
 end
 
 local function repair(key, note)
@@ -102,10 +128,12 @@ function Store.Migrate(store, client)
   if type(store.settings) ~= "table" then store.settings = {} end
   local settings = store.settings
   for name, default in pairs(DEFAULTS) do
-    if type(settings[name]) ~= type(default) then
-      settings[name] = type(default) == "table" and {} or default
-    end
+    if type(settings[name]) ~= type(default) then settings[name] = copy(default) end
   end
+  if not settings.markerShowIcon and not settings.markerShowWord then settings.markerShowIcon = true end
+  if not WORD_SOURCE[settings.markerWordSource] then settings.markerWordSource = "default" end
+  local words = settings.markerWords
+  for _, status in ipairs(WORDS) do words[status] = Format.CleanWord(words[status]) end
 
   local mismatch
   if CLIENTS[client] then
@@ -226,10 +254,32 @@ function Store.Setting(name)
   return db.settings[name]
 end
 
+-- A marker choice that would leave neither the icon nor the word on (MARK-002), or a word
+-- source Store does not know (MARK-005).
+local function refused(name, v, settings)
+  if name == "markerShowIcon" then return not v and not settings.markerShowWord end
+  if name == "markerShowWord" then return not v and not settings.markerShowIcon end
+  if name == "markerWordSource" then return not WORD_SOURCE[v] end
+  return false
+end
+
+-- A new table of the three words of t, each readable one cleaned (MARK-009), else "".
+local function cleanWords(t)
+  local out = {}
+  for _, status in ipairs(WORDS) do
+    local word = t[status]
+    out[status] = canRead(word) and Format.CleanWord(word) or ""
+  end
+  return out
+end
+
 function Store.SetSetting(name, v)
   if not db or DEFAULTS[name] == nil or type(v) ~= type(DEFAULTS[name]) then return false end
-  if db.settings[name] == v then return true end
-  db.settings[name] = v
+  local settings = db.settings
+  if refused(name, v, settings) then return false end
+  if name == "markerWords" then v = cleanWords(v) end
+  if settings[name] == v then return true end
+  settings[name] = v
   notify("setting", name)
   return true
 end

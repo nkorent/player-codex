@@ -42,6 +42,9 @@ M.FONTS = {
   GameFontNormal = MED1, GameFontHighlight = MED1, GameFontDisable = MED1, GameFontHighlightMedium = MED3,
   GameFontNormalLarge = heights(16, 14, 17, 16), GameFontNormalHuge = HUGE, GameFontHighlightHuge = HUGE,
   GameTooltipText = heights(12, 13, 13, 12), GameTooltipHeaderText = heights(14, 12, 16, 14),
+  -- InputBoxTemplate's text (TASK-026): ChatFontNormal inherits NumberFont_Shadow_Med
+  -- (Blizzard_Fonts_Shared/Shared/Fonts.xml:1373-1375; Mainline/Fonts.xml:775-810: 14, 13, 14, 14)
+  ChatFontNormal = heights(14, 13, 14, 14),
 }
 
 local ALPHABETS = { koKR = "korean", zhCN = "simplifiedchinese", zhTW = "traditionalchinese", ruRU = "russian" }

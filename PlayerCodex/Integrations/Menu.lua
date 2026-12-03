@@ -1,14 +1,18 @@
 local _, ns = ...
 
 -- MenuEntry (menu-integration.md): "Codex Note", or "Edit Codex Note" with the note's
--- status icon, at the very end of every player menu, after a divider (MENU-001..010).
+-- marker (MARK-021: the 13-unit status icon while it shows, the coloured rating word after
+-- the text while the word shows), at the very end of every player menu, after a divider
+-- (MENU-001..010).
 -- Registers through Init at PLAYER_LOGIN: nothing touches the game at file load.
 --   MenuEntry.TAGS   the UnitPopup menus it joins, as "MENU_UNIT_" .. tag
 --   MenuEntry.Resolve(contextData) -> entry | nil  what a menu gets, worked out before
 --       anything is added. nil: no entry (not a player, the player's own character, no
 --       name). { reason }: a disabled entry whose tooltip says why (the name is
 --       unreadable, MENU-006; a Forever name without a surname, MENU-007). Else
---       { key, display, unit, noted, icon }: an enabled one.
+--       { key, display, unit, noted, icon, word }: an enabled one; icon is the status icon's
+--       path while Marker.ShowIcon(), word the escaped rating word in its lifted hue while
+--       Marker.ShowWord() (each nil otherwise, and for a player with no note).
 --     The name comes from the unit first (MENU-005/009: in PvP UnitName can stay readable
 --     where the menu's own name, from UnitNameUnmodified, is secret), then from
 --     contextData.name and its second part (surname on Forever, server on Retail). On
@@ -22,6 +26,7 @@ local MenuEntry = {}
 ns.MenuEntry = MenuEntry
 
 local Guard, Names, Store, Icons, Client, L = ns.Guard, ns.Names, ns.Store, ns.Icons, ns.Client, ns.L
+local Marker, Format = ns.Marker, ns.Format
 
 MenuEntry.TAGS = {
   "TARGET", "FOCUS", "PLAYER", "PARTY", "RAID_PLAYER", "RAID", "ENEMY_PLAYER",
@@ -33,6 +38,13 @@ MenuEntry.TAGS = {
 -- contextData's second name part: Forever's UnitPopup stores it as surname, Retail's as
 -- server (UnitPopupShared.lua:33-52).
 local SECOND = Client.IS_FOREVER and "surname" or "server"
+
+-- text in the lifted hue of status (Icons.TextColor, MARK-013), as a colour code.
+local function colored(status, text)
+  local r, g, b = Icons.TextColor(status)
+  local floor = math.floor
+  return ("|cff%02x%02x%02x%s|r"):format(floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5), text)
+end
 
 -- The logged-in character's own key (MENU-008: chat, guild and community menus carry
 -- no unit to compare).
@@ -69,8 +81,10 @@ function MenuEntry.Resolve(contextData)
     return { reason = L["Full name unavailable here. Player Codex needs the full first and last name."] }
   end
   local note = Store.Get(key)
+  local status = note and note.status
   return { key = key, display = Names.Display(name, second), unit = unit, noted = note ~= nil,
-    icon = note and Icons.Path(note.status) }
+    icon = note and Marker.ShowIcon() and Icons.Path(status) or nil,
+    word = note and Marker.ShowWord() and colored(status, Format.Escape(Marker.Word(status))) or nil }
 end
 
 -- context gets the unit's class (file name), race, level and guild, each only when
@@ -117,6 +131,7 @@ local onMenu = Guard.Safe(function(_, root, contextData)
     button:SetTitleAndTextTooltip(label, entry.reason)
     return
   end
+  if entry.word then label = label .. " " .. entry.word end
   local button = root:CreateButton(label, click, entry)
   if entry.icon then button:AddInitializer(decorate) end
 end)

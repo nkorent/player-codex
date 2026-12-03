@@ -178,22 +178,24 @@ Nearly every colour, face and frame part here is Blizzard stock art, inherited f
 
 **Clients.** Player Codex supports WoW Forever and Retail (modern mainline). Classic flavors are not supported. The board shows Forever's stock art. On Retail the same Blizzard templates draw Retail's own frame, button and tooltip art automatically. The addon never hard-codes Forever textures, so the observed stock values below describe Forever only. The status icons, layout, copy and localization rules apply identically on both clients.
 
+**M6 visual reference.** The reference board has no M6 art. For M6 (Rating Words, Group Finder, Settings Column) the visual reference is the ASCII sketches in this file, taken from the M6 design (`docs/superpowers/specs/2026-12-02-group-finder-and-marker-style-design.md`), together with the tokens named here.
+
 ## Overview
 
 **Creative North Star: "A Page of Forever's Own Interface"**
 
 Player Codex should read as a frame Blizzard shipped. Its windows are stock Forever frames: the metal window frame (a thin bronze bar with chamfered corners), a dark-brown title strip over a bronze rule, a red close button with a yellow X, and a near-black ground. Popups use the copper frame with faceted diamond rivets. Buttons are matte dark red inside a grey metal rim, with gold text. Insets are near-black with a thin bronze edge. Labels are gold Friz over white body text, names are class-coloured, and the GameTooltip is a blue-violet charcoal inside a 2-unit bronze edge. Density is in-game density: 12-unit body text, 22-unit buttons, 38-unit rows. Everything sits close and stays legible over a busy 3D scene.
 
-The system adds one thing: three flat status icons. A green circle with a white check, an amber circle with a dark bar, and a red danger triangle with a white exclamation mark. Each is one solid fill, a thin dark outline and a glyph. The same art appears in the note window, before the name in chat, in both tooltips, on the right-click entry and on each list row. Shape carries the meaning and colour confirms it.
+The system adds one thing: three flat status icons. A green circle with a white check, an amber circle with a dark bar, and a red danger triangle with a white exclamation mark. Each is one solid fill, a thin dark outline and a glyph. The same art appears in the note window, before the name in chat, in both tooltips, on the right-click entry, on each list row and in the Group Finder. Shape carries the meaning and colour confirms it. Since 0.2 the player may also show a rating as a coloured word (Good, Neutral, Bad, or their own), instead of the icon or after it (Rating Words); the word carries the meaning by its text, in the status's lifted hue.
 
 Confirmed rejections: grey AceGUI panels, 2004-era dialog borders, a clickable "[note]" text link in chat (direction contract), and glossy, gradient, ringed or glowing status icons (owner direction).
 
 **Key Characteristics:**
 - Stock Blizzard templates provide every frame, button, field, tooltip and menu. Nothing is skinned by hand.
 - One codebase for Forever and Retail: each client's templates supply its own frame art, while the status icons, layout, copy and localization stay identical.
-- One added asset family: three flat 64×64 status icons, drawn at 12 to 28 units.
+- One added asset family: three flat 64×64 status icons, drawn at 12 to 28 units. One added copy family: the rating words, shown in the lifted hues when the player turns words on.
 - Gold labels, white body text, warm grey for secondary lines, class colour for player names.
-- Status shows where the player already looks (chat, tooltip, menu), not in popups.
+- Status shows where the player already looks (chat, tooltip, menu, Group Finder), not in popups.
 - Selection is Blizzard's checked-button plate, never a glow or a scale-up.
 - Order and copy follow Blizzard conventions: Save then Cancel on the right, Delete on the left, the menu entry appended after a divider.
 
@@ -236,11 +238,11 @@ Icon geometry on a 64 grid (sources `assets/source/status-*.svg`):
 Chat channel colours are the client's defaults (General/Trade `#ffc0c0`, Guild `#40ff40`, Whisper `#ff80ff`, Say `#ffffff`, System `#ffff00`). Player Codex never changes them.
 
 ### Named Rules
-**The Shape-First Rule.** Status is a check in a circle, a bar in a circle, or an exclamation mark in a triangle. Colour only confirms it. No surface may show status as colour alone, as a plain dot, or with a glyph from outside these three.
+**The Shape-First Rule.** Status shows through shape or a word as well as colour: a check in a circle, a bar in a circle, or an exclamation mark in a triangle, or the rating word (Rating Words), or both, as the player chooses. Colour only confirms it. No surface may show status as colour alone, as a plain dot, as an empty marker, or with a glyph from outside these three. Identical custom words for two statuses are the player's own choice and are allowed.
 
 **The Flat Icon Rule.** Every status icon is one solid fill, a thin dark outline and a glyph. No gradient, gloss highlight, metal ring, bevel or glow, at any size or state.
 
-**The Two-Tone Status Rule.** Each status has an icon fill hue and a lifted hue for text. Status text on a dark ground always uses the lifted hue. The icon fill hue is never used for text.
+**The Two-Tone Status Rule.** Each status has an icon fill hue and a lifted hue for text. Status text on a dark ground, rating words included, always uses the lifted hue. The icon fill hue is never used for text.
 
 **The Amber Means Caution Rule.** Neutral amber also marks caution states: the counter near its limit and restriction pauses. No other warning colour exists.
 
@@ -274,7 +276,7 @@ Frames are fixed-size and anchored, as in-game windows are. They are movable, re
 - **Note window** 340×326. Portrait ring 64 at (−10, −10), overlapping the top-left corner. Close button 22 at (−6, −6) from the top right. Title strip 20. Header text starts at x62, y30. "Standing" label at (16, 76). Status row at (24, 93): three 88-wide hit areas, 6 apart, with 28-unit icons and labels beneath. "Note" label at (16, 154) with the counter right-aligned at 16 from the edge. Inset field from y171, 80 high, 14 from each side. Dates line at y260. Buttons 10 from the bottom, 12 from the edges, Save 8 left of Cancel.
 - **List window** 420×466. Search box 212×20 at (62, 31). Three 18-unit filter icons top right, 4 apart. Optional restriction strip, 20 high, at y60. Row inset from y86 to 38 above the bottom. Rows are 38 high with the icon 16 at (10, 6), name at x34, date right-aligned, preview at y21. The note count sits bottom left and Options bottom right.
 - **Empty list** 420×296, with the empty state centred in the inset (max width 280 for the copy).
-- **Settings canvas**: the Blizzard Options frame. Category tree 180 wide on the left, two columns 28 apart on the right, 12 between checkbox rows.
+- **Settings canvas**: the Blizzard Options frame. Category tree 180 wide on the left; on the right, one column that scrolls inside the canvas (M6, TASK-026; 0.1 used two columns 28 apart), 12 between checkbox rows, labels inset 16, a right gutter of the scroll bar's width (8) plus its gap. The scroll bar shows only when the column is taller than the canvas; nothing crosses the canvas's right edge less the bar's gutter, in any locale.
 - **Import confirmation**: a 340×164 StaticPopup with a 30-high title plate overlapping the top edge by 20 and the buttons centred, 10 apart, 14 from the bottom.
 - Rhythm: frame edge 7, frame gutter 14, label inset 16, button edge 12, status gap 6, button gap 8.
 
@@ -312,12 +314,32 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 - 22 units, overlapping the frame's top-right corner at (−6, −6). Hover brightens. On list rows a 16-unit copy is the reveal-on-hover delete.
 
 ### Status Icon Button (signature)
-- **What:** a 28-unit status icon over its label ("Positive", "Neutral", "Negative") in an 88-wide hit area. Three of them form a radio group under the gold label "Standing".
+- **What:** a 28-unit status icon over its label ("Positive", "Neutral", "Negative", or the rating words while the word shows) in an 88-wide hit area: two lines of Label Small at most, one in zhCN and zhTW. Three of them form a radio group under the gold label "Standing".
 - **Idle:** greyed out (`SetDesaturated(true)`, `SetVertexColor(.55,.55,.55)`), label Warm Muted.
 - **Hover:** partly lifted (board: 40% grey, 0.85 brightness), label light warm grey (`#d8d0c2`). The build also shows a hover label tooltip.
 - **Selected:** full colour on the checked plate (`selected-plate` fill, 1-unit inset `selected-outline`, radius 4). The label takes the status's lifted hue. No glow and no scale. Exactly one icon is selected, and new notes default to Neutral.
-- **Sizes:** 64 source art. 28 in the note window, 22 in the empty state, 18 for list filters, 16 on list rows, 13 in tooltips and menus, 12 in chat (`|T…:0|t`).
+- **Sizes:** 64 source art. 28 in the note window, 22 in the empty state, 18 for list filters, 16 on list rows and in Forever's Group Finder row slots (`Icons.SIZES.row`), 13 in tooltips and menus and in Retail's Group Finder title and applicant slots (`Icons.SIZES.tooltip`), 12 in chat (`|T…:0|t`).
 - **Assets:** `assets/source/status-{positive,neutral,negative}.svg`, shipped as 64×64 TGA: `Media/Status-Positive.tga`, `Media/Status-Neutral.tga`, `Media/Status-Negative.tga`.
+
+### Rating Words (M6)
+- **What shows:** two choices in Settings, "Show icon" (on by default) and "Show word" (off by default): icon only (the 0.1 look), word only, or both. At least one stays on: the last checked box is disabled, with the reason "At least one of icon or word stays on." The choice applies to every surface at once; there is no per-surface choice.
+- **Which words:** only while the word shows, "Good / Neutral / Bad" (the default) or "My own words".
+- **Default words:** Good, Neutral and Bad for positive, neutral and negative, in all 11 locales. Their keys carry the context "rating word" (`Good@@rating word`), so "Neutral" can be translated apart from the status label. While the word is off, text that names a status keeps the status labels ("Positive", "Neutral", "Negative").
+- **Own words:** one word per status, at most 12 letters (UTF-8 characters, so 12 CJK glyphs too), with control characters removed and the edges trimmed. An empty word, or one of only spaces, shows the default word. The word is always shown escaped, so a typed `|c`, `|H` or `|T` code shows as text. The same word for two statuses is allowed.
+- **Colour:** a rating word shown as a marker (chat, both tooltips, the Group Finder tooltip, frame slots, the right-click entry) is always the status's lifted hue: Lifted Green `6fe064`, Lifted Amber `ffcf4a`, Lifted Red `ff6e5c` (`status-*-text`). Never the fill hue, never gold or white.
+- **Chat:** inside the name link, before the name, with one space after the word. ElvUI puts the marker before the link instead (`Bad [Thrallica]:`).
+
+```
+icon only:            [●Thrallica]: lfm deadmines
+word only:            [Bad Thrallica]: lfm deadmines        "Bad" in ff6e5c
+both:                 [●Bad Thrallica]: lfm deadmines
+both, own words:      [●Ninja Thrallica]: lfm deadmines     "Ninja" in ff6e5c
+```
+
+- **Frame slots** (list rows, Group Finder rows and applicants): the icon while it shows, and the word right of it (gap 2) while the word shows, in a stock small font object (no `SetFont`). Where a slot has a width budget, a word that does not fit is cut at a whole letter and ends in "…". When the word cannot show at least one letter and "…" within its budget, the slot shows the status icon at its size instead, whatever "Show icon" says: a slot is never colour alone and never empty (Shape-First).
+- **Controls keep their icons and colours:** the note window's status buttons and the list's filter toggles show their icons in every mode. Their labels and hover tooltips use the rating word while it shows, else the status labels, in the colours those controls use today: a status button's label is Warm Muted when idle, light warm grey on hover and its lifted hue when selected, on the unchanged checked plate, with idle icons desaturated at vertex 0.55 (Checked-Plate). The word changes only the text. Markers (chat, tooltips, slots) are always in the lifted hue.
+- **Fit on every surface:** in every locale, with the widest own word (12 CJK letters), a status button's label wraps within its 88-unit hit area as today and is cut with "…" at a whole letter; the chat hover's second line never runs into its right-hand "edited …" text; the chat hover and the unit tooltip stay at most 268 wide; the right-click entry's text is never cut inside a letter.
+- **Old lines:** chat lines already printed keep the marker they were printed with.
 
 ### Note Field (`ScrollingEditBoxTemplate` in `InsetFrameTemplate`)
 - **Style:** an Inset Well with its bronze edge. White Body text on a 14-unit line, five lines visible, then a `MinimalScrollBar` (8 wide, bronze thumb).
@@ -326,31 +348,103 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 
 ### Tooltips (`GameTooltip`)
 - **Chat hover:** status icon and name in class colour (14). Then the status in its lifted hue with "edited 3 days ago" on the right, the level · race · class · guild line, a 7-unit gap, the note in white, and the source line (codex icon at 12, "Player Codex" in Source Ink). The tooltip is at most 268 wide and the note wraps to about 8 lines with "…".
-- **Unit tooltip:** Blizzard's lines unchanged, then a gap, then the status icon (13) and status in its lifted hue on the left with "Player Codex" in Source Ink on the right, then the note truncated to about 4 lines with "…" (shorter than the chat hover, because the unit tooltip already carries Blizzard's lines).
+- **Unit tooltip:** Blizzard's lines unchanged, then a gap, then the status icon (13) and status in its lifted hue on the left with "Player Codex" in Source Ink on the right, then the note truncated to about 4 lines with "…" (shorter than the chat hover, because the unit tooltip already carries Blizzard's lines). With words on, the left shows the rating word, after the icon when both show.
+- **Chat hover with words on:** line 1 carries the icon only while the icon shows; line 2 shows the rating word instead of the status label.
+- **A word too wide for its line:** a tooltip's status line does not wrap, so a rating word that does not fit beside the line's right text ("edited …", "Player Codex") is cut at a whole letter and ends in "…". Both tooltips stay at most 268 wide; the default words and own words of up to 12 Latin letters are never cut in English.
+- **Group Finder tooltip** (M6): see Group Finder below. At most 268 wide, in the chat hover's style.
 
 ### Context Menu Entry (`Menu.ModifyMenu`)
-- Appended after `CreateDivider()` as a single `CreateButton()`. The entry reads "Codex Note" when no note exists, or "Edit Codex Note" with the player's 13-unit status icon when one does.
+- Appended after `CreateDivider()` as a single `CreateButton()`. The entry reads "Codex Note" when no note exists, or "Edit Codex Note" with the player's 13-unit status icon when one does. With words on, the coloured rating word follows the entry's text, and the icon shows only while the icon is on.
 - During a match where the name is hidden it is **disabled, not hidden**, and its tooltip explains: "Not available during this match. The player's name is hidden by Blizzard until the match ends."
 - Item rows are 18 high, inset 8, with a gold-to-transparent hover wash. The menu frame shares the tooltip edge (unverified, see Colors).
 
 ### List Window (`ButtonFrameTemplate`, `SearchBoxTemplate`, `ScrollBox`)
 - **Search:** an inset 20 high with a magnifier and the prompt "Search notes". It filters names and note text.
-- **Filters:** three status icon toggles. All are on by default.
-- **Rows:** status icon, class-coloured name, compact relative date ("3d ago", "1w ago", "today"), one-line preview in Preview Ink. Rows are sorted newest first. Hover adds a gold wash and reveals the 16-unit close-button delete, which asks for confirmation.
-- **Restriction strip:** amber-tinted, with a pause mark in Lifted Amber: "Chat icons paused: PvP match. Back when it ends." (the restriction's short name from `Format.RestrictionName`; "Paused while Blizzard restricts addons. Back when it ends." when no restriction is named) It shows only while a restriction is active.
+- **Filters:** three status icon toggles. All are on by default. They keep their icons whatever the marker choices; with words on, their hover tooltips name the rating words.
+- **Rows:** status icon, class-coloured name, compact relative date ("3d ago", "1w ago", "today"), one-line preview in Preview Ink. With words on, the coloured rating word starts the name line, after the icon when both show. With the word only, the word sits at the row's left edge where the icon was, the name follows it on the name line, and the preview starts at the word's left edge: the word and the preview share one left edge. Rows are sorted newest first. Hover adds a gold wash and reveals the 16-unit close-button delete, which asks for confirmation.
+- **Restriction strip:** amber-tinted, with a pause mark in Lifted Amber: "Chat ratings paused: PvP match. Back when it ends." (M6; it was "Chat icons paused") (the restriction's short name from `Format.RestrictionName`; "Paused while Blizzard restricts addons. Back when it ends." when no restriction is named) It shows only while a restriction is active.
 - **Footer:** "128 notes" on the left and Options on the right.
+
+### Group Finder (M6)
+Markers are regions of Player Codex's own laid over Blizzard's Group Finder rows; Blizzard's text is never edited, and Blizzard's own tooltip rows never get a marker. While Blizzard restricts addons, or with "Show notes in the Group Finder" off, the Group Finder shows no marker and no Player Codex tooltip. A row that had a marker keeps the gap in front of its name until the game next updates that row; on Forever the activity line under the name moves with the name meanwhile.
+- **Forever, browse list rows:** a marker slot directly in front of the name: right after the leader crown on group rows, where the name starts on solo rows. Left to right it holds the leader's or solo player's marker, then the member part: a small "+" and the marker of the most severe noted member (negative, then neutral, then positive), as the icon at 16 (`Icons.SIZES.row`) or as the word. The name moves right by the slot and a gap; it narrows only when name and slot do not fit, so a short name stays whole. The activity line under the name stays exactly where Blizzard puts it (it is re-anchored back by the same amount, and put back whenever our slot is not drawn), so nothing reaches the role counts on the right. The slot takes at most 40% of the name's room. A word that does not fit is cut with "…"; the leader part is allotted first, keeping room for the gap, "+", a gap and one row icon while a member is noted (so the member part always shows at least its icon), and the member part gets what is left. The member part is a small "+" (a font string from the same stock small font object as the word, in the member's lifted hue) followed by a marker slot; when its word cannot show one letter and "…", the slot shows the member's status icon (Frame slots, above), so the member part is never "+" alone. Nothing reaches the role counts on the right.
+
+```
+group, leader noted:            [crown][▲] Thrallica Doomhammer         role counts
+group, leader + member noted:   [crown][▲][+●] Thrallica Doo…           role counts
+group, only a member noted:     [crown][+▲] Thrallica Doomhammer        role counts
+solo, word only:                Bad Thrallica Doomhammer  Lvl 60 [cls]  solo roles
+```
+
+- **Forever, the Player Codex tooltip:** a tooltip of our own (GameTooltip art, made on the first noted listing), placed where it fits fully on screen: directly under Blizzard's group tooltip at the same left edge; else to its right; else to its left. If none of the three fits, it goes under Blizzard's, clamped to the screen; only then may it cover part of Blizzard's. It is placed one frame after Blizzard's tooltip shows, because Blizzard anchors its own only then; on a first hover it can show under Blizzard's for that one frame. It shows only when someone in the listing is noted. The codex icon and "Player Codex" (Source Ink) open it; then, per noted player, the icon (while it shows) and the class-coloured name (Highlight White when the class is unknown or unreadable), with " · leader" after the leader's name, and under it the rating word in its lifted hue, the " · " separator in Warm Muted and the note in Highlight White, cut to 2 lines of about 40 columns with "…". Leader first, then by severity, then by name; at most 5 players, then "and N more". At most 268 wide.
+
+```
+┌ Blizzard's group tooltip ──────────────┐
+│ Deadmines · 3 members …                │
+└────────────────────────────────────────┘
+┌────────────────────────────────────────┐
+│ [logo] Player Codex                    │
+│ ▲ Thrallica Doomhammer · leader        │
+│   Bad · "ninja looted the BoE, left…"  │
+│ ● Garrosh Hellscream                   │
+│   Good · "great healer"                │
+└────────────────────────────────────────┘
+```
+
+- **Retail, search rows:** the row shows the group's title, not a player, so its marker means "a noted player is in this group": the most severe noted player's marker, right after the title, or right after the voice-chat icon when the listing shows one (that icon follows the title), its icon at 13 (`Icons.SIZES.tooltip`). The title narrows only when title and marker do not fit its room; the lines under it never move.
+
+```
+Chill M+ keys, no leavers… ▲         [role counts]  12m
+Ara-Kara, City of Echoes
+```
+
+- **Retail, search tooltip:** Blizzard's lines unchanged, then a gap and the same Player Codex list.
+- **Retail, applicants:** the marker slot in front of the applicant's name, its icon at 13 (`Icons.SIZES.tooltip`); nothing reaches the role icons. Hovering adds the unit tooltip's note block after Blizzard's lines: a gap, the rating | "Player Codex", and the note cut to about 4 lines.
 
 ### Empty State
 - The three status icons at 22, then "Your codex is empty" (14, white), then "Right-click any player, on their portrait or their name in chat, and choose **Codex Note**." (11.5, Warm Muted, "Codex Note" in gold).
 - When Character Notes is loaded, it adds an "Import from Character Notes" button and the line "42 notes found in Character Notes". Without Character Notes, both are absent.
 
 ### Settings and Import (Settings canvas, `StaticPopup`)
-- Two gold-labelled checkboxes ("Show status icons in chat", "Show notes in player tooltips"), a status line ("Status Active", amber "Paused: PvP match" while restricted) with the note count ("128 notes") on the line under it, and an Import block.
+- One scrolling column (Settings Column below). Three gold-labelled checkboxes ("Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder"), the "How ratings look" section, a status line ("Status Active", amber "Paused: PvP match" while restricted) with the note count ("128 notes") on the line under it, and an Import block.
 - The confirmation is the copper StaticPopup with its title plate. It reports before acting: "Found 42 notes in Character Notes." / "39 will be imported." in Lifted Green / "3 you already have will be skipped." in Warm Muted. Buttons: Import, Cancel.
+
+### Settings Column (M6)
+- One column inside the Settings canvas, scrolling when it is taller than the canvas: title, rule, the three toggles, "How ratings look", the status line, then the Import block. Long translations wrap across the full width; nothing crosses the canvas's right edge less the scroll bar's gutter.
+- **Spacing:** checkbox rows 12 apart, the label inset 16, and a right gutter as wide as the scroll bar (8) plus its gap, so nothing runs under the bar. The toggles', checkboxes' and radios' labels are gold `GameFontNormal`, and a disabled checkbox's or radio's label is Disabled Grey; "How ratings look" is a heading in the same style as the existing "Import" heading (`GameFontHighlight`); the word boxes' labels (the status labels) are gold `GameFontNormal`.
+- **Disabled reasons:** a disabled settings control (checkbox, radio, word box) gives its reason in its tooltip; the import button keeps its reason line beneath it, as before.
+- **How ratings look:** "Show icon" previews the three status icons; "Show word" sits under it. The last checked of the two is disabled, with the reason "At least one of icon or word stays on." in its tooltip. The radio pair "Good / Neutral / Bad" (previewing the three words in their lifted hues) and "My own words" is enabled only while the word shows; while the word is off both radios carry the reason "Turn on Show word to choose the words."
+- **Word boxes** (`InputBoxTemplate`, 12 letters, stock focus highlight): labelled with the status labels; enabled only while the word shows and "My own words" is selected. Each box's text is in its status's lifted hue; an empty box shows the default word as a placeholder, in Placeholder Ink (`placeholder-ink`) while the box is enabled and in Disabled Grey while it is disabled. A disabled box shows its text in Disabled Grey, cannot take focus, and carries a reason: "Turn on Show word to choose the words." while the word is off, "Choose My own words to type your own." while the default words are selected.
+- **Typing:** a box never takes focus by itself. Every change is saved at once, cleaned, but the box never rewrites its text while it has focus: it shows the stored, cleaned word when it loses focus, on Enter, or when the word changes elsewhere (typing "Ninja", a space, "looter" keeps the space and saves "Ninja looter"). Enter and Esc clear the box's focus, and Esc in a box never closes the Options window. Tab moves Positive → Neutral → Negative and wraps from Negative to Positive; Shift+Tab moves back.
+
+```
+Player Codex
+────────────────────────────────────────────────────────
+[x] Show ratings in chat
+[x] Show notes in player tooltips
+[x] Show notes in the Group Finder
+
+How ratings look
+[x] Show icon          ●  ●  ▲
+[ ] Show word
+      (•) Good / Neutral / Bad     Good  Neutral  Bad
+      ( ) My own words
+            Positive  [Good guy    ]
+            Neutral   [            ]   (grey "Neutral" until typed)
+            Negative  [Ninja       ]
+
+Status   Active
+         12 notes
+
+Import
+Copy notes and ratings from Character Notes. Notes you …
+[ Import from Character Notes ]
+Found 30 notes.                                        ▕▒▏ scroll bar only when needed
+```
 
 ### Copy Conventions
 - The window title is "Codex Note" and the list title is "Player Codex". The menu entry is "Codex Note", or "Edit Codex Note" when a note exists.
-- The status group is labelled "Standing" and the states are "Positive", "Neutral", "Negative". The field label is "Note". The icons are "status icons" in all copy.
+- The status group is labelled "Standing" and the states are "Positive", "Neutral", "Negative". The field label is "Note". The icons are "status icons" in all copy. The words are "rating words"; settings copy speaks of ratings ("Show ratings in chat", "How ratings look").
 - Dates are relative and lower-case: "edited 3 days ago", "Added 21 Nov · edited today". Rows use the compact form ("3d ago").
 - Copy explains Blizzard restrictions plainly and promises recovery ("Back when it ends."). It never blames the player.
 - **Fixed strings** (enUS source; all go through `L`):
@@ -367,6 +461,10 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
   - **Slash, no surname (Forever):** "Use the full name, for example /charactercodex Thrall Doomhammer."
   - **Slash help:** "Commands:", then "/charactercodex <name>: open your note on that character", "/charactercodex debug: print the addon's state for a bug report", and "/charactercodex: open your codex" once the list exists.
   - **Slash replies:** one-line replies start with "Player Codex:" in Blizzard Gold, the text after it in white.
+  - **Group Finder tooltip:** "leader", after the leader's name, and "and %d more" for the noted players beyond five (a counted phrase).
+  - **Settings toggles (M6):** "Show ratings in chat", "Show notes in the Group Finder".
+  - **How ratings look (M6):** "How ratings look", "Show icon", "Show word", "Good / Neutral / Bad", "My own words".
+  - **Settings disabled reasons (M6):** "At least one of icon or word stays on.", "Turn on Show word to choose the words.", "Choose My own words to type your own."
 - Popups put the confirming action first (button1) and Cancel second, and close on Esc (`hideOnEscape`).
 - Strings are sentence case with no exclamation marks. English (`enUS`) is the source text; every string is localized (see Localization below).
 
@@ -376,7 +474,8 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 - A status label wraps to two lines of Label Small: its icon sits 4 from the top of the 56-unit hit area and the label 2 under it. In zhCN and zhTW (a 15-unit line) a label stays on one line, five glyphs at most.
 - The gold labels ("Standing", "Note"), the header, the details and the dates line stay on one line and are cut with "..." at the window's right gutter.
 - Tooltip notes are cut by columns: a CJK character counts as two, so a CJK line is as long on screen as a Latin one. The chat hover's name line wraps at 268 instead of widening the tooltip.
-- In Settings the status line wraps in the left column, with the note count under it; a toggle's label wraps to two lines; the import button widens past 210 for a long label.
+- In Settings (one scrolling column, M6) the status line wraps across the column, two lines at most, with the note count under it; a check box or radio label wraps to two lines, stopping 16 short of a preview beside it or of the column's edge; the import button widens past 210 for a long label.
+- Rating words fit their slot: in Group Finder rows a word is cut with "…" to the slot's budget (12 CJK letters are the widest case); in list rows the word and name share the name line and nothing reaches the date.
 - The list's restriction strip wraps to two lines and grows; the empty list grows only when a long translation needs it.
 - Line heights are the font's own (`GetLineHeight`, Fonts.xml per alphabet), as Blizzard's own layouts count them; the long and CJK pseudo-locales carry the extra room instead of a taller line.
 - Fonts come from the game's font objects, which already switch to the right CJK/Cyrillic faces per locale. Never set a font file.
@@ -386,7 +485,8 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 
 ### Do:
 - **Do** build every frame from Blizzard templates (`PortraitFrameTemplate`, `ButtonFrameTemplate`, `UIPanelButtonTemplate`, `UIPanelCloseButton`, `InsetFrameTemplate`, `ScrollingEditBoxTemplate`, `SearchBoxTemplate`, `GameTooltip`, `StaticPopup`, the Settings canvas) so Forever's art arrives on its own.
-- **Do** use the same flat status icon art at every size and on every surface: window, chat, tooltips, menu, list.
+- **Do** use the same flat status icon art at every size and on every surface where the icon shows: window, chat, tooltips, menu, list, Group Finder.
+- **Do** draw rating words in the lifted hues only, escaped, and keep the controls' icons in every mode.
 - **Do** show the selected status as full colour on the gold checked plate (`selected-plate` fill, 1-unit `selected-outline`), with idle icons desaturated at vertex 0.55.
 - **Do** write status text in the lifted hue (`status-*-text`), never the icon fill hue.
 - **Do** keep Blizzard order: Delete on the left, Save then Cancel on the right, the menu entry after a divider at the end.
@@ -396,7 +496,8 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 ### Don't:
 - **Don't** use grey AceGUI panels, 2004-era dialog borders, or a "[note]" text link in chat.
 - **Don't** give a status icon a gradient, gloss, metal ring, bevel or glow, and don't mark selection with a glow or a scale-up.
-- **Don't** show status as colour alone or as a plain dot. It is always a check, a bar or an exclamation-mark triangle.
+- **Don't** show status as colour alone, as a plain dot, or as an empty marker. It is always a check, a bar or an exclamation-mark triangle, or the rating word, or both.
+- **Don't** edit Blizzard's Group Finder text or put markers inside Blizzard's own tooltip rows; Player Codex lays its own regions over the rows and adds its own tooltip lines.
 - **Don't** ship, embed or `SetFont` a custom font. Marcellus is a board stand-in for Friz Quadrata.
 - **Don't** hand-skin a frame, button or tooltip that a stock template already draws, don't ship the board's reference textures, and don't hard-code Forever textures (Retail must get its own art from the same templates).
 - **Don't** add a second accent colour or a separate warning red. Gold, the three statuses and class colours are the whole palette beyond Forever's neutrals.
