@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 0.2.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 0.2.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 
 ## Summary (short description field)
 

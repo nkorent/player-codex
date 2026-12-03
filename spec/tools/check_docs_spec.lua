@@ -506,7 +506,9 @@ describe("the beta's docs", function()
       "MK-01", "MK-02", "MK-03", "MK-04", "MK-05", "MK-06", "MK-07", "MK-08", "MK-09",
       "ST-09", "ST-10", "ST-11", "ST-12", "ST-13", "ST-14", "ST-15",
       "LF-01", "LF-02", "LF-03", "LF-04", "LF-05", "LF-06", "LF-07", "LF-08", "LF-09",
-      "PG-01", "PG-02", "PG-03", "PG-04", "PG-05", "PG-06", "PG-07", "LO-17" },
+      "PG-01", "PG-02", "PG-03", "PG-04", "PG-05", "PG-06", "PG-07", "LO-17",
+      -- 0.2.1: every plate edge one physical pixel at any UI scale (TASK-030)
+      "PE-01" },
     nice = { "GL-02" },
   }
   -- The Group Finder groups each test one client's own UI.

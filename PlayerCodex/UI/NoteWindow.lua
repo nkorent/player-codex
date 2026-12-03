@@ -31,7 +31,7 @@ ns.NoteWindow = NoteWindow
 
 local Guard, Store, Format, Icons, Dialogs, Util = ns.Guard, ns.Store, ns.Format, ns.Icons, ns.Dialogs, ns.Util
 local Marker = ns.Marker
-local WindowPosition = ns.WindowPosition
+local WindowPosition, Hairline = ns.WindowPosition, ns.Hairline
 local L, Locale = ns.L, ns.Locale
 
 local NAME = "PlayerCodexNoteWindow"
@@ -152,16 +152,6 @@ local onStatusLeave = Guard.Safe(function(b)
   if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
 end)
 
--- A 1-unit edge of the plate along one side.
-local function edge(b, a1, a2, horizontal)
-  local t = b:CreateTexture(nil, "BORDER")
-  t:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.55)
-  t:SetPoint(a1)
-  t:SetPoint(a2)
-  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
-  return t
-end
-
 local function statusButton(status, i)
   local b = CreateFrame("Button", nil, frame)
   b.status = status
@@ -170,13 +160,8 @@ local function statusButton(status, i)
   local fill = b:CreateTexture(nil, "BACKGROUND")
   fill:SetAllPoints()
   fill:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.08)
-  b.Plate = {
-    fill,
-    edge(b, "TOPLEFT", "TOPRIGHT", true),
-    edge(b, "BOTTOMLEFT", "BOTTOMRIGHT", true),
-    edge(b, "TOPLEFT", "BOTTOMLEFT", false),
-    edge(b, "TOPRIGHT", "BOTTOMRIGHT", false),
-  }
+  -- the fill, then its outline's top, bottom, left and right edges: one physical pixel each
+  b.Plate = { fill, unpack(Hairline.Outline(frame, b, GOLD_R, GOLD_G, GOLD_B, 0.55)) }
   b.Icon = b:CreateTexture(nil, "ARTWORK")
   b.Icon:SetSize(Icons.SIZES.window, Icons.SIZES.window)
   b.Icon:SetPoint("TOP", 0, -4)

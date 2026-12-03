@@ -28,8 +28,8 @@ local function files(...)
 end
 local FILES = files("UI/Dialogs.lua", "UI/SettingsPanel.lua")
 -- The empty list's host: the list window and what it opens (the TOC's order).
-local LIST = files("Integrations/Slash.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/NoteWindow.lua",
-  "UI/SettingsPanel.lua", "UI/ListWindow.lua")
+local LIST = files("Integrations/Slash.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua",
+  "UI/NoteWindow.lua", "UI/SettingsPanel.lua", "UI/ListWindow.lua")
 local NOT_LOADED = "Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."
 local PAUSED = "Paused while Blizzard restricts addons. Back when it ends."
 local SKIPPED = "Skipped %d: already in your codex, duplicates or unreadable."

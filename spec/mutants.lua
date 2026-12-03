@@ -44,6 +44,8 @@
 -- GetMouseFoci list, the non-interference rule for Blizzard's frames, the shared WordBudget,
 -- NAME_GAP, Vetted and MarkerSlot.GAP) and re-anchored GR59, RP01, RP02, RP08, RP09, RP38 on
 -- the shared code and RP75, RP80, RP90 on the fake's list walk.
+-- Then TASK-030's hairlines, their screen, scale and PixelUtil fakes and the pixel model (PX);
+-- NW39, NW40, NW45, NW178, LW114-LW116 and LW143 re-anchored on UI/Hairline.lua and the TOC.
 -- Every entry must be KILLED: an equivalent mutant (no observable change) is not listed
 -- but explained in spec/MUTATION_LOG.md.
 -- Add a mutant for every new rule a spec depends on. Each entry replaces the one
@@ -3318,10 +3320,10 @@ end]==] },
     old = [==[  if GameTooltip:IsOwned(b) then GameTooltip:Hide() end]==], new = [==[  GameTooltip:Hide()]==] },
   { id = "NW38", file = "PlayerCodex/UI/NoteWindow.lua", desc = "leave keeps the tooltip",
     old = [==[  if GameTooltip:IsOwned(b) then GameTooltip:Hide() end]==], new = [==[]==] },
-  { id = "NW39", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the outline at alpha 0.5",
-    old = [==[  t:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.55)]==], new = [==[  t:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.5)]==] },
-  { id = "NW40", file = "PlayerCodex/UI/NoteWindow.lua", desc = "every edge is a horizontal one",
-    old = [==[  if horizontal then t:SetHeight(1) else t:SetWidth(1) end]==], new = [==[  t:SetHeight(1)]==] },
+  { id = "NW39", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the outline at alpha 0.5 (re-anchored TASK-030)",
+    old = [==[  b.Plate = { fill, unpack(Hairline.Outline(frame, b, GOLD_R, GOLD_G, GOLD_B, 0.55)) }]==], new = [==[  b.Plate = { fill, unpack(Hairline.Outline(frame, b, GOLD_R, GOLD_G, GOLD_B, 0.5)) }]==] },
+  { id = "NW40", file = "PlayerCodex/UI/Hairline.lua", desc = "every edge is a horizontal one (re-anchored TASK-030: Hairline)",
+    old = [==[  if line[2] then line[1]:SetHeight(size) else line[1]:SetWidth(size) end]==], new = [==[  line[1]:SetHeight(size)]==] },
   { id = "NW41", file = "PlayerCodex/UI/NoteWindow.lua", desc = "status hit areas 80 wide",
     old = [==[  b:SetSize(88, 56)]==], new = [==[  b:SetSize(80, 56)]==] },
   { id = "NW42", file = "PlayerCodex/UI/NoteWindow.lua", desc = "no gap between the status buttons",
@@ -3331,8 +3333,8 @@ end]==] },
   { id = "NW44", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the plate fill is not stretched over the button",
     old = [==[  fill:SetAllPoints()
 ]==], new = [==[]==] },
-  { id = "NW45", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the top edge is vertical",
-    old = [==[    edge(b, "TOPLEFT", "TOPRIGHT", true),]==], new = [==[    edge(b, "TOPLEFT", "TOPRIGHT", false),]==] },
+  { id = "NW45", file = "PlayerCodex/UI/Hairline.lua", desc = "the top edge is vertical (re-anchored TASK-030: Hairline)",
+    old = [==[    edge(window, parent, "TOPLEFT", "TOPRIGHT", true, r, g, b, a),]==], new = [==[    edge(window, parent, "TOPLEFT", "TOPRIGHT", false, r, g, b, a),]==] },
   { id = "NW46", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the status icon at 22",
     old = [==[  b.Icon:SetSize(Icons.SIZES.window, Icons.SIZES.window)]==], new = [==[  b.Icon:SetSize(Icons.SIZES.empty, Icons.SIZES.empty)]==] },
   { id = "NW47", file = "PlayerCodex/UI/NoteWindow.lua", desc = "every button shows the neutral icon",
@@ -3653,15 +3655,19 @@ end]==] },
     old = [==[  show(key, context)
   return true]==], new = [==[  show(key, context)
   return false]==] },
-  { id = "NW178", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before Dialogs",
+  { id = "NW178", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before Dialogs (re-anchored TASK-030)",
     old = [==[UI\Dialogs.lua
 UI\WindowPosition.lua
+UI\Hairline.lua
 UI\NoteWindow.lua]==], new = [==[UI\WindowPosition.lua
+UI\Hairline.lua
 UI\NoteWindow.lua
 UI\Dialogs.lua]==] },
-  { id = "LW143", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before WindowPosition",
+  { id = "LW143", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before WindowPosition (re-anchored TASK-030)",
     old = [==[UI\WindowPosition.lua
-UI\NoteWindow.lua]==], new = [==[UI\NoteWindow.lua
+UI\Hairline.lua
+UI\NoteWindow.lua]==], new = [==[UI\Hairline.lua
+UI\NoteWindow.lua
 UI\WindowPosition.lua]==] },
 
   { id = "NW179", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the header name centred",
@@ -4446,8 +4452,8 @@ end, Guard.PassThrough)]==], new = [==[end, Guard.PassThrough)]==] },
   { id = "CY63", file = "spec/helpers/chattynator.lua", desc = "Chattynator fake: no Blizzard hover-leave event before it initializes",
     old = [==[    env.EventRegistry:TriggerEvent("ChatFrame.OnHyperlinkLeave", self)]==], new = [==[    local _ = self]==] },
   -- TASK-008: the menu entry (ME).
-  { id = "ME01", file = "PlayerCodex/Integrations/Menu.lua", desc = "the second name part from the other client's field", old = [==[local SECOND = Client.IS_FOREVER and "surname" or "server"]==], new = [==[local SECOND = Client.IS_FOREVER and "server" or "surname"]==] },
-  { id = "ME02", file = "PlayerCodex/Integrations/Menu.lua", desc = "Forever reads contextData.server too (a realm from RecentAllies)", old = [==[local SECOND = Client.IS_FOREVER and "surname" or "server"]==], new = [==[local SECOND = "server"]==] },
+  { id = "ME01", file = "PlayerCodex/Integrations/Menu.lua", desc = "the second name part from the other client's field", old = [==[local SECOND = Client.IS_FOREVER and { "surname" } or { "surname", "server" }]==], new = [==[local SECOND = Client.IS_FOREVER and { "surname", "server" } or { "surname" }]==] },
+  { id = "ME02", file = "PlayerCodex/Integrations/Menu.lua", desc = "Forever reads contextData.server too (a realm from RecentAllies)", old = [==[local SECOND = Client.IS_FOREVER and { "surname" } or { "surname", "server" }]==], new = [==[local SECOND = { "surname", "server" }]==] },
   { id = "ME03", file = "PlayerCodex/Integrations/Menu.lua", desc = "isMe: the player's second part is not vetted", old = [==[  if not Guard.CanRead(name) or not Guard.CanRead(second) then return false end]==], new = [==[  if not Guard.CanRead(name) then return false end]==] },
   { id = "ME04", file = "PlayerCodex/Integrations/Menu.lua", desc = "isMe: never the player (MENU-008 by name)", old = [==[  return Names.FromParts(name, second) == key]==], new = [==[  return false]==] },
   { id = "ME05", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: contextData is not vetted", old = [==[  if not Guard.CanRead(contextData) or type(contextData) ~= "table" then return nil end]==], new = [==[  if type(contextData) ~= "table" then return nil end]==] },
@@ -4470,7 +4476,7 @@ end, Guard.PassThrough)]==], new = [==[end, Guard.PassThrough)]==] },
   { id = "ME17", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: the menu's second part is not vetted", old = [==[    if not Guard.CanRead(name) or not Guard.CanRead(second) then
       return]==], new = [==[    if not Guard.CanRead(name) then
       return]==] },
-  { id = "ME18", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: the menu's second part is ignored", old = [==[    name, second = contextData.name, contextData[SECOND]]==], new = [==[    name, second = contextData.name, nil]==] },
+  { id = "ME18", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: the menu's second part is ignored", old = [==[    name, second = contextData.name, secondPart(contextData)]==], new = [==[    name, second = contextData.name, nil]==] },
   { id = "ME19", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: a name with no key gets an entry", old = [==[  if key == nil or isMe(key) then return nil end]==], new = [==[  if isMe(key) then return nil end]==] },
   { id = "ME20", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: a Forever name without a surname is enabled (MENU-007)", old = [==[  if not full then]==], new = [==[  if false then]==] },
   { id = "ME21", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: the hidden-name tooltip for a surname-less name", old = [==[    return { reason = L["Full name unavailable here. Player Codex needs the full first and last name."] }]==], new = [==[    return { reason = L["Not available during this match. The player's name is hidden by Blizzard until the match ends."] }]==] },
@@ -4528,7 +4534,7 @@ end)]==], new = [==[for _, tag in ipairs(MenuEntry.TAGS) do Menu.ModifyMenu("MEN
   { id = "ME61", file = "spec/helpers/apis.lua", desc = "fake UnitName ignores the name restriction", old = [==[  secretWhen("UnitName", "nameRestricted")
 ]==], new = [==[]==] },
   { id = "ME62", file = "spec/helpers/apis.lua", desc = "fake UnitNameUnmodified ignores the identity restriction", old = [==[    return hide(u.identityRestricted, u.name, u.second)]==], new = [==[    return u.name, u.second]==] },
-  { id = "ME63", file = "spec/helpers/apis.lua", desc = "fake unit popup: Retail does not split Name-Realm", old = [==[    elseif contextData.name and not (forever and g.RegionalUniqueNamesEnabled()) then]==], new = [==[    elseif contextData.name and forever and not g.RegionalUniqueNamesEnabled() then]==] },
+  { id = "ME63", file = "spec/helpers/apis.lua", desc = "fake unit popup: Retail does not split Name-Realm", old = [==[    elseif contextData.name and (serverPopup or not g.RegionalUniqueNamesEnabled()) then]==], new = [==[    elseif contextData.name and not serverPopup and not g.RegionalUniqueNamesEnabled() then]==] },
   { id = "ME64", file = "spec/helpers/apis.lua", desc = "fake Pick: a disabled element still responds", old = [==[      if not self:IsEnabled() or self.responder == nil then return false end]==], new = [==[      if self.responder == nil then return false end]==] },
   { id = "ME65", file = "spec/helpers/apis.lua", desc = "fake CreateButton: the addon's callback is not checked (strict_safe)", old = [==[      handed("description:CreateButton", callback)
 ]==], new = [==[]==] },
@@ -5181,11 +5187,11 @@ end]==] },
   { id = "LW112", file = "PlayerCodex/UI/ListWindow.lua", desc = "row preview right-aligned", old = [==[  row.Preview:SetJustifyH("LEFT")]==], new = [==[  row.Preview:SetJustifyH("RIGHT")]==] },
   { id = "LW113", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: row.Wash:SetAllPoints() dropped", old = [==[  row.Wash:SetAllPoints()
 ]==], new = [==[]==] },
-  { id = "LW114", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: t:SetPoint(a1) dropped", old = [==[  t:SetPoint(a1)
+  { id = "LW114", file = "PlayerCodex/UI/Hairline.lua", desc = "placement: t:SetPoint(a1) dropped (re-anchored TASK-030: Hairline)", old = [==[  t:SetPoint(a1)
 ]==], new = [==[]==] },
-  { id = "LW115", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: t:SetPoint(a2) dropped", old = [==[  t:SetPoint(a2)
+  { id = "LW115", file = "PlayerCodex/UI/Hairline.lua", desc = "placement: t:SetPoint(a2) dropped (re-anchored TASK-030: Hairline)", old = [==[  t:SetPoint(a2)
 ]==], new = [==[]==] },
-  { id = "LW116", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: if horizontal then t:SetHeight(1) else t:SetWidth(1) end dropped", old = [==[  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+  { id = "LW116", file = "PlayerCodex/UI/Hairline.lua", desc = "placement: an edge is not sized when it is made (re-anchored TASK-030: Hairline)", old = [==[  fit(line)
 ]==], new = [==[]==] },
   { id = "LW117", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: fill:SetAllPoints() dropped", old = [==[  fill:SetAllPoints()
 ]==], new = [==[]==] },
@@ -5983,9 +5989,9 @@ end]==] },
   { id = "DK67", file = "README.md", desc = "README: Classic is supported", old = [==[Classic progression servers) is not supported.]==], new = [==[Classic progression servers) is supported.]==] },
   { id = "DK68", file = "README.md", desc = "README: Chattynator's hover is not supported", old = [==[- **Chattynator:** ratings, and hovering a name shows your note.]==], new = [==[- **Chattynator:** ratings only; hovering a name is not supported.]==] },
   { id = "DK69", file = "README.md", desc = "README: ElvUI's hover is not supported", old = [==[through ElvUI's own chat hook, before the name's brackets, and hovering a name shows your note.]==], new = [==[through ElvUI's own chat hook, before the name's brackets; hovering a name is not supported.]==] },
-  { id = "DK70", file = "CHANGELOG.md", desc = "CHANGELOG: a chat addon the addon does not support", old = [==[- Works with Blizzard chat, ElvUI, Prat, Chattynator and Glass.]==], new = [==[- Works with Blizzard chat, ElvUI, Prat, Chattynator, Glass and WIM.]==] },
-  { id = "DK71", file = "CHANGELOG.md", desc = "CHANGELOG: the wrong language count", old = [==[- 11 languages.]==], new = [==[- 12 languages.]==] },
-  { id = "DK72", file = "CHANGELOG.md", desc = "CHANGELOG: Classic is a supported client", old = [==[First public beta, for WoW Forever and Retail.]==], new = [==[First public beta, for WoW Forever, Retail and Classic.]==] },
+  { id = "DK70", file = "CHANGELOG.md", desc = "CHANGELOG: a chat addon the addon does not support", old = [==[Works with Blizzard chat, ElvUI, Prat, Chattynator and Glass.]==], new = [==[Works with Blizzard chat, ElvUI, Prat, Chattynator, Glass and WIM.]==] },
+  { id = "DK71", file = "CHANGELOG.md", desc = "CHANGELOG: the wrong language count", old = [==[**11 languages:**]==], new = [==[**12 languages:**]==] },
+  { id = "DK72", file = "CHANGELOG.md", desc = "CHANGELOG: Classic is a supported client", old = [==[First public beta. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.]==], new = [==[First public beta. For WoW Forever 1.60.1, Retail 12.1.5 and 12.1.7, and Classic.]==] },
   { id = "DK73", file = "CHANGELOG.md", desc = "CHANGELOG: a note limit the addon does not have", old = [==[a note of up to 1000 characters.]==], new = [==[a note of up to 5000 characters.]==] },
   { id = "DK74", file = "README.md", desc = "README: a note limit the addon does not have", old = [==[a note of up to 1000 characters.]==], new = [==[a note of up to 2000 characters.]==] },
   { id = "DK75", file = "docs/curseforge.md", desc = "curseforge.md: a note limit the addon does not have", old = [==[Up to 1000 characters.]==], new = [==[Up to 500 characters.]==] },
@@ -6703,9 +6709,8 @@ local GOLD_R]==] },
   { id = "RD05", file = "README.md", desc = "README: icon or word, never both", old = [==[Show the icon, the word or both: "Show icon"]==], new = [==[Show the icon or the word: "Show icon"]==] },
   { id = "RD06", file = "README.md", desc = "README: Forever's browse list is not named", old = [==[On WoW Forever, the LFG browse list shows]==], new = [==[On WoW Forever, the group list shows]==] },
   { id = "RD07", file = "docs/curseforge.md", desc = "curseforge.md: Retail's Premade Groups are not named", old = [==[a marker after the title of a Premade Groups search result]==], new = [==[a marker after the title of a group search result]==] },
-  { id = "RD08", file = "CHANGELOG.md", desc = "CHANGELOG: the applicants are not named", old = [==[In your own listing, a noted applicant gets a marker in front of the name, and hovering the name adds your note.]==], new = [==[In your own listing, noted players get a marker in front of the name.]==] },
-  { id = "RD09", file = "CHANGELOG.md", desc = "CHANGELOG: the Group Finder's pause is not said", old = [==[- Group Finder markers pause with the rest of Player Codex]==], new = [==[- Group Finder markers stop with the rest of Player Codex]==] },
-  { id = "RD10", file = "CHANGELOG.md", desc = "CHANGELOG: a Group Finder toggle the page does not show", old = [==[New: "Show notes in the Group Finder" (on by default)]==], new = [==[New: “Group Finder notes” (on by default)]==] },
+  { id = "RD08", file = "CHANGELOG.md", desc = "CHANGELOG: the applicants are not named", old = [==[Premade Groups search results and applicants to your own listing show a marker for noted players:]==], new = [==[Premade Groups search results show a marker for noted players:]==] },
+  { id = "RD09", file = "CHANGELOG.md", desc = "CHANGELOG: the Group Finder's pause is not said", old = [==[Group Finder markers pause with the rest of Player Codex]==], new = [==[Group Finder markers stop with the rest of Player Codex]==] },
   { id = "RD11", file = "PlayerCodex/Integrations/GroupFinder/GroupFinder.lua", desc = "Paused: the lock does not pause the Group Finder (the docs say it does)", old = [==[  return Guard.IsChatLocked() or Store.Setting("lfgNotes") ~= true]==], new = [==[  return Store.Setting("lfgNotes") ~= true]==] },
   { id = "RD12", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: no Retail Group Finder, but the docs claim it", old = [==[Integrations\GroupFinder\Retail.lua
 ]==], new = [==[]==] },
@@ -6755,4 +6760,119 @@ local GOLD_R]==] },
   { id = "RP128", file = "PlayerCodex/Integrations/GroupFinder/GroupFinder.lua", desc = "WordBudget: the icon is taken off even when it is not shown (word only) (validation: simplifier-1)", old = [==[  if Marker.ShowIcon() then return part - iconSize - ns.MarkerSlot.GAP end -- UI/ loads after Integrations/]==], new = [==[  if true then return part - iconSize - ns.MarkerSlot.GAP end -- UI/ loads after Integrations/]==] },
   { id = "RP129", file = "PlayerCodex/UI/MarkerSlot.lua", desc = "MarkerSlot.GAP exported as 0 while Set keeps its own 2 (validation: simplifier-1)", old = [==[MarkerSlot.GAP = GAP -- read by]==], new = [==[MarkerSlot.GAP = 0 -- read by]==] },
   { id = "RP130", file = "PlayerCodex/Integrations/GroupFinder/GroupFinder.lua", desc = "Vetted: the helper Retail uses is not the vetting one (validation: simplifier-1)", old = "GroupFinder.Vetted = vetted\n", new = "GroupFinder.Vetted = function(v) return v end\n" },
+  { id = "PX01", file = "PlayerCodex/UI/Hairline.lua", desc = "fit: the helper call removed, every edge 1 unit (the 0.2.0 edges)", old = [==[  local size = Hairline.Size(line[1])]==], new = [==[  local size = 1]==] },
+  { id = "PX02", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: minPixels dropped (0 units round to no pixel)", old = [==[  local ok, size = pcall(nearest, 0, scale, 1)]==], new = [==[  local ok, size = pcall(nearest, 0, scale)]==] },
+  { id = "PX03", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: 1 unit rounded to the nearest pixel count (2 or 3 pixels from 1.5 a unit)", old = [==[  local ok, size = pcall(nearest, 0, scale, 1)]==], new = [==[  local ok, size = pcall(nearest, 1, scale, 1)]==] },
+  { id = "PX04", file = "PlayerCodex/UI/Hairline.lua", desc = "watch: no re-size when the window shows", old = [==[  window:HookScript("OnShow", onShow)
+]==], new = [==[]==] },
+  { id = "PX05", file = "PlayerCodex/UI/Hairline.lua", desc = "watch: no re-size on UI_SCALE_CHANGED", old = [==[  events:RegisterEvent("UI_SCALE_CHANGED")
+]==], new = [==[]==] },
+  { id = "PX06", file = "PlayerCodex/UI/Hairline.lua", desc = "watch: no re-size on DISPLAY_SIZE_CHANGED", old = [==[  events:RegisterEvent("DISPLAY_SIZE_CHANGED")
+]==], new = [==[]==] },
+  { id = "PX07", file = "PlayerCodex/UI/Hairline.lua", desc = "onScale: hidden windows re-sized too", old = [==[    if window:IsShown() then fitWindow(window) end]==], new = [==[    fitWindow(window)]==] },
+  { id = "PX08", file = "PlayerCodex/UI/Hairline.lua", desc = "onScale: no window re-sized, shown or not", old = [==[    if window:IsShown() then fitWindow(window) end]==], new = [==[    if false then fitWindow(window) end]==] },
+  { id = "PX09", file = "PlayerCodex/UI/Hairline.lua", desc = "the OnShow handler is not a Guard.Safe wrapper", old = [==[local onShow = Guard.Safe(fitWindow)]==], new = [==[local onShow = fitWindow]==] },
+  { id = "PX10", file = "PlayerCodex/UI/Hairline.lua", desc = "the event handler is not a Guard.Safe wrapper", old = [==[local onScale = Guard.Safe(function()]==], new = [==[local onScale = (function()]==] },
+  { id = "PX11", file = "PlayerCodex/UI/Hairline.lua", desc = "positive: an unreadable value is compared unvetted", old = [==[  return Guard.CanRead(v) and type(v) == "number" and v > 0 and v < math.huge]==], new = [==[  return type(v) == "number" and v > 0 and v < math.huge]==] },
+  { id = "PX12", file = "PlayerCodex/UI/Hairline.lua", desc = "positive: a value that is no number is compared", old = [==[  return Guard.CanRead(v) and type(v) == "number" and v > 0 and v < math.huge]==], new = [==[  return Guard.CanRead(v) and v > 0 and v < math.huge]==] },
+  { id = "PX13", file = "PlayerCodex/UI/Hairline.lua", desc = "positive: zero and negative values pass", old = [==[  return Guard.CanRead(v) and type(v) == "number" and v > 0 and v < math.huge]==], new = [==[  return Guard.CanRead(v) and type(v) == "number" and v < math.huge]==] },
+  { id = "PX14", file = "PlayerCodex/UI/Hairline.lua", desc = "positive: an infinite value passes", old = [==[  return Guard.CanRead(v) and type(v) == "number" and v > 0 and v < math.huge]==], new = [==[  return Guard.CanRead(v) and type(v) == "number" and v > 0]==] },
+  { id = "PX15", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: the scale is not vetted", old = [==[  if not positive(scale) then return 1 end
+]==], new = [==[]==] },
+  { id = "PX16", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: PixelUtil called unprotected", old = [==[  local ok, size = pcall(nearest, 0, scale, 1)]==], new = [==[  local ok, size = true, nearest(0, scale, 1)]==] },
+  { id = "PX17", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: a failed call's thrown value taken as the size", old = [==[  if ok and positive(size) then return size end]==], new = [==[  if positive(size) then return size end]==] },
+  { id = "PX18", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: the size PixelUtil returns is not vetted", old = [==[  if ok and positive(size) then return size end]==], new = [==[  if ok then return size end]==] },
+  { id = "PX19", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: PixelUtil indexed without checking it is a table", old = [==[  local nearest = type(PixelUtil) == "table" and PixelUtil.GetNearestPixelSize]==], new = [==[  local nearest = PixelUtil.GetNearestPixelSize]==] },
+  { id = "PX20", file = "PlayerCodex/UI/Hairline.lua", desc = "Size: the fallback is 0, not 1 unit", old = [==[  if ok and positive(size) then return size end
+  return 1
+]==], new = [==[  if ok and positive(size) then return size end
+  return 0
+]==] },
+  { id = "PX21", file = "PlayerCodex/UI/Hairline.lua", desc = "fit: the sides sized in height, the top and bottom in width", old = [==[  if line[2] then line[1]:SetHeight(size) else line[1]:SetWidth(size) end]==], new = [==[  if line[2] then line[1]:SetWidth(size) else line[1]:SetHeight(size) end]==] },
+  { id = "PX22", file = "PlayerCodex/UI/Hairline.lua", desc = "watch: a second outline in a window forgets the first's edges", old = [==[  if lines[window] then return end
+]==], new = [==[]==] },
+  { id = "PX23", file = "PlayerCodex/UI/Hairline.lua", desc = "watch: one event frame per window", old = [==[  if events then return end
+]==], new = [==[]==] },
+  { id = "PX24", file = "PlayerCodex/UI/Hairline.lua", desc = "edge: the edge is never re-sized", old = [==[  table.insert(lines[window], line)
+]==], new = [==[]==] },
+  { id = "PX25", file = "PlayerCodex/UI/Hairline.lua", desc = "edge: drawn in the ARTWORK layer", old = [==[  local t = parent:CreateTexture(nil, "BORDER")]==], new = [==[  local t = parent:CreateTexture(nil, "ARTWORK")]==] },
+  { id = "PX26", file = "PlayerCodex/UI/Hairline.lua", desc = "edge: the colour's alpha dropped", old = [==[  t:SetColorTexture(r, g, b, a)]==], new = [==[  t:SetColorTexture(r, g, b)]==] },
+  { id = "PX27", file = "PlayerCodex/UI/ListWindow.lua", desc = "the strip's outline at the toggles' gold", old = [==[  Hairline.Outline(frame, strip, AMBER_R, AMBER_G, AMBER_B, 0.28)]==], new = [==[  Hairline.Outline(frame, strip, GOLD_R, GOLD_G, GOLD_B, 0.28)]==] },
+  { id = "PX28", file = "PlayerCodex/UI/ListWindow.lua", desc = "the strip has no outline", old = [==[  Hairline.Outline(frame, strip, AMBER_R, AMBER_G, AMBER_B, 0.28)
+]==], new = [==[]==] },
+  { id = "PX29", file = "PlayerCodex/UI/ListWindow.lua", desc = "the toggles' outline at alpha 0.5", old = [==[  b.Plate = Hairline.Outline(frame, b, GOLD_R, GOLD_G, GOLD_B, 0.55) -- one physical pixel each]==], new = [==[  b.Plate = Hairline.Outline(frame, b, GOLD_R, GOLD_G, GOLD_B, 0.5) -- one physical pixel each]==] },
+  { id = "PX30", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC does not load Hairline", old = [==[UI\Hairline.lua
+]==], new = [==[]==] },
+  { id = "PX31", file = "spec/helpers/ui.lua", desc = "fake GetEffectiveScale: the parents' scale ignored", old = [==[  if self.parent then return s * self.parent:GetEffectiveScale() end
+]==], new = [==[]==] },
+  { id = "PX32", file = "spec/helpers/ui.lua", desc = "fake UIParent: as high at every UI scale", old = [==[    local high = 768 / g.UIParent:GetScale()]==], new = [==[    local high = 768]==] },
+  { id = "PX33", file = "spec/helpers/ui.lua", desc = "fake UIParent: always 4:3", old = [==[    return fake.physical[1] / fake.physical[2] * high, high]==], new = [==[    return 1024 / 768 * high, high]==] },
+  { id = "PX34", file = "spec/helpers/ui.lua", desc = "fake setUIScale: UIParent keeps its size", old = [==[    g.UIParent:SetScale(s)
+    fitUIParent()
+]==], new = [==[    g.UIParent:SetScale(s)
+]==] },
+  { id = "PX35", file = "spec/helpers/ui.lua", desc = "fake setDisplay: no DISPLAY_SIZE_CHANGED", old = [==[    fake.fire("DISPLAY_SIZE_CHANGED")
+]==], new = [==[]==] },
+  { id = "PX36", file = "spec/helpers/ui.lua", desc = "fake setUIScale: the event fires before the scale changes", old = [==[    g.UIParent:SetScale(s)
+    fitUIParent()
+    fake.fire("UI_SCALE_CHANGED")
+]==], new = [==[    fake.fire("UI_SCALE_CHANGED")
+    g.UIParent:SetScale(s)
+    fitUIParent()
+]==] },
+  { id = "PX37", file = "spec/helpers/ui.lua", desc = "fake setDisplay: the physical size not kept", old = [==[    fake.physical = { w, h }
+]==], new = [==[]==] },
+  { id = "PX38", file = "spec/helpers/ui.lua", desc = "fake Round: a negative half rounds up", old = [==[    if v < 0 then return math.ceil(v - 0.5) end]==], new = [==[    if v < 0 then return math.floor(v + 0.5) end]==] },
+  { id = "PX39", file = "spec/helpers/ui.lua", desc = "fake Round: a half rounds down", old = [==[    return math.floor(v + 0.5)
+  end
+  -- PixelUtil]==], new = [==[    return math.ceil(v - 0.5)
+  end
+  -- PixelUtil]==] },
+  { id = "PX40", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: the factor from a fixed 1080 height", old = [==[    return 768.0 / high]==], new = [==[    return 768.0 / 1080]==] },
+  { id = "PX41", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: 0 with minPixels is 0", old = [==[    if size == 0 and (not minPixels or minPixels == 0) then return 0 end]==], new = [==[    if size == 0 then return 0 end]==] },
+  { id = "PX42", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: a negative size not clamped to -minPixels", old = [==[        if pixels > -minPixels then pixels = -minPixels end
+]==], new = [==[]==] },
+  { id = "PX43", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: a positive size not clamped to minPixels", old = [==[        pixels = minPixels
+]==], new = [==[]==] },
+  { id = "PX44", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: Round read when the fake was made, not at the call", old = [==[    local pixels = env.Round((size * layoutScale) / factor)]==], new = [==[    local pixels = g.Round((size * layoutScale) / factor)]==] },
+  { id = "PX45", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: the screen size read from the fake, not the global", old = [==[    local _, high = env.GetPhysicalScreenSize()]==], new = [==[    local high = fake.physical[2]]==] },
+  { id = "PX46", file = "spec/helpers/ui.lua", desc = "fake PixelUtil: pixels not turned back into units at the scale", old = [==[    return pixels * factor / layoutScale]==], new = [==[    return pixels * factor]==] },
+  { id = "PX47", file = "spec/helpers/pixels.lua", desc = "pixels: no float noise strip", old = [==[  return round(math.floor(v * ppu * 1e6 + 0.5) / 1e6)]==], new = [==[  return round(v * ppu)]==] },
+  { id = "PX48", file = "spec/helpers/pixels.lua", desc = "pixels: ppu without the effective scale", old = [==[  return high / 768 * region:GetEffectiveScale()]==], new = [==[  return high / 768]==] },
+  { id = "PX49", file = "spec/helpers/pixels.lua", desc = "pixels: a region under a scaled frame is counted", old = [==[  if region:GetEffectiveScale() ~= fake.globals.UIParent:GetScale() then
+    error("pixels: a frame between the region and UIParent has its own scale", 2)
+  end
+]==], new = [==[]==] },
+  { id = "PX50", file = "spec/helpers/pixels.lua", desc = "pixels: sides snapped down, not to the nearest line", old = [==[  return math.floor(v + 0.5)
+end
+
+local function line]==], new = [==[  return math.floor(v)
+end
+
+local function line]==] },
+  { id = "PX51", file = "spec/helpers/pixels.lua", desc = "pixels: the height counted from the left and right sides", old = [==[  return line(r, ppu) - line(l, ppu), line(t, ppu) - line(b, ppu)]==], new = [==[  return line(r, ppu) - line(l, ppu), line(r, ppu) - line(l, ppu)]==] },
+  { id = "PX52", file = "PlayerCodex/UI/Hairline.lua", desc = "onScale: a window under a hidden UI (Alt-Z) is skipped (fresh probe P01)", old = [==[    if window:IsShown() then fitWindow(window) end]==], new = [==[    if window:IsVisible() then fitWindow(window) end]==] },
+  { id = "PX53", file = "PlayerCodex/UI/Hairline.lua", desc = "watch: the window's own OnShow replaced, not hooked (fresh probe P06)", old = [==[  window:HookScript("OnShow", onShow)]==], new = [==[  window:SetScript("OnShow", onShow)]==] },
+  { id = "PX54", file = "spec/helpers/ui.lua", desc = "fake setDisplay: UIParent keeps its size (fresh probe P12)", old = [==[    fake.physical = { w, h }
+    fitUIParent()
+]==], new = [==[    fake.physical = { w, h }
+]==] },
+  { id = "PX55", file = "PlayerCodex/UI/Hairline.lua", desc = "onScale: only the first shown window is re-sized on a scale or display change", old = [==[    if window:IsShown() then fitWindow(window) end]==], new = [==[    if window:IsShown() then fitWindow(window) break end]==] },
+  -- TASK-031: Retail 12.1.7 menus write contextData.surname (Menu.lua secondPart; the unit popup fake).
+  { id = "RS01", file = "PlayerCodex/Integrations/Menu.lua", desc = "Retail reads server before surname (a 12.1.7 surname loses to a stale server)", old = [==[or { "surname", "server" }]==], new = [==[or { "server", "surname" }]==] },
+  { id = "RS02", file = "PlayerCodex/Integrations/Menu.lua", desc = "Retail reads only server (the 0.2.0 bug: 12.1.7's surname is never read)", old = [==[local SECOND = Client.IS_FOREVER and { "surname" } or { "surname", "server" }]==], new = [==[local SECOND = Client.IS_FOREVER and { "surname" } or { "server" }]==] },
+  { id = "RS03", file = "PlayerCodex/Integrations/Menu.lua", desc = "Retail reads only surname (12.1.5's server is never read)", old = [==[local SECOND = Client.IS_FOREVER and { "surname" } or { "surname", "server" }]==], new = [==[local SECOND = Client.IS_FOREVER and { "surname" } or { "surname" }]==] },
+  { id = "RS04", file = "PlayerCodex/Integrations/Menu.lua", desc = "secondPart: no fallback, the first field only", old = [==[    if not Guard.CanRead(v) or v ~= nil then return v end]==], new = [==[    do return v end]==] },
+  { id = "RS05", file = "PlayerCodex/Integrations/Menu.lua", desc = "secondPart: a secret surname falls through to server", old = [==[    if not Guard.CanRead(v) or v ~= nil then return v end]==], new = [==[    if Guard.CanRead(v) and v ~= nil then return v end]==] },
+  { id = "RS06", file = "PlayerCodex/Integrations/Menu.lua", desc = "secondPart: a value is compared before it is vetted", old = [==[    if not Guard.CanRead(v) or v ~= nil then return v end]==], new = [==[    if v ~= nil or not Guard.CanRead(v) then return v end]==] },
+  { id = "RS07", file = "PlayerCodex/Integrations/Menu.lua", desc = "secondPart: a surname that is no text falls through to server", old = [==[    if not Guard.CanRead(v) or v ~= nil then return v end]==], new = [==[    if not Guard.CanRead(v) or type(v) == "string" then return v end]==] },
+  { id = "RS08", file = "PlayerCodex/Integrations/Menu.lua", desc = "Resolve: a hyphenated name with no second part loses its realm", old = [==[  local key, full = Names.FromParts(name, second)]==], new = [==[  local key, full = Names.FromParts(second == nil and name:match("^[^-]*") or name, second)]==] },
+  { id = "RS09", file = "spec/helpers/apis.lua", desc = "fake unit popup: 12.1.7 writes server", old = [==[    local field = serverPopup and "server" or "surname"]==], new = [==[    local field = "server"]==] },
+  { id = "RS10", file = "spec/helpers/apis.lua", desc = "fake unit popup: 12.1.5 writes surname", old = [==[    local field = serverPopup and "server" or "surname"]==], new = [==[    local field = "surname"]==] },
+  { id = "RS11", file = "spec/helpers/apis.lua", desc = "fake unit popup: 12.1.7 splits with regional names on", old = [==[    elseif contextData.name and (serverPopup or not g.RegionalUniqueNamesEnabled()) then]==], new = [==[    elseif contextData.name then]==] },
+  { id = "RS12", file = "spec/helpers/apis.lua", desc = "fake unit popup: 12.1.7 never splits", old = [==[    elseif contextData.name and (serverPopup or not g.RegionalUniqueNamesEnabled()) then]==], new = [==[    elseif contextData.name and serverPopup then]==] },
+  { id = "RS13", file = "spec/helpers/apis.lua", desc = "fake unit popup: split at the last hyphen", old = [==[      local name, second = string.match(contextData.name, "^([^-]+)-(.*)")]==], new = [==[      local name, second = string.match(contextData.name, "^(.+)-(.*)")]==] },
+  { id = "RS14", file = "spec/helpers/apis.lua", desc = "fake profile: retail (12.1.5) gets the 12.1.7 popup", old = [==[120105 }, serverPopup = true },]==], new = [==[120105 } },]==] },
+  { id = "RS15", file = "PlayerCodex/Integrations/Menu.lua", desc = "secondPart: a false surname falls through to server (probe P01)", old = [==[    if not Guard.CanRead(v) or v ~= nil then return v end]==], new = [==[    if not Guard.CanRead(v) or v then return v end]==] },
+  { id = "RS16", file = "PlayerCodex/Integrations/Menu.lua", desc = "secondPart: the field is read again after vetting (probe P06)", old = [==[    if not Guard.CanRead(v) or v ~= nil then return v end]==], new = [==[    if not Guard.CanRead(v) or v ~= nil then return contextData[field] end]==] },
 }

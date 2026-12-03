@@ -30,7 +30,8 @@ end
 local function note(status) return { name = "x", status = status, comment = "", created = 1, updated = 1, source = "codex" } end
 local NOTES = {
   forever = { ["thrall doomhammer"] = note("negative"), ["jaina proudmoore"] = note("positive") },
-  retail = { ["thrall-argentdawn"] = note("negative"), ["jaina-stormrage"] = note("positive") },
+  retail = { ["thrall-argentdawn"] = note("negative"), ["jaina-stormrage"] = note("positive"),
+    ["thrall-doomhammer"] = note("positive") },
 }
 
 -- target Thrall (noted Negative, every detail; Retail: the player's realm), party1 Jaina
@@ -66,16 +67,30 @@ local function with(base, extra)
   return out
 end
 
+-- Every case runs on Forever and on both Retail builds the TOC lists: 12.1.5, whose UnitPopup
+-- writes contextData.server, and 12.1.7, which writes contextData.surname and splits a
+-- unit-less "Name-Realm" only while RegionalUniqueNamesEnabled() is false
+-- (Blizzard_UnitPopupShared/UnitPopupShared.lua:33-50 on the live branch, build 71263). On
+-- Retail it is false here: Retail names carry realms (the comment at :44; MN-07 checks it in
+-- game). c is the name form (forever or retail), field the build's second-part field.
+local BUILDS = {
+  { client = "forever", form = "forever", label = "forever", field = "surname" },
+  { client = "retail", form = "retail", label = "retail 12.1.5", field = "server" },
+  { client = "retail_ptr", form = "retail", label = "retail 12.1.7", field = "surname" },
+}
+
 describe("MenuEntry", function()
-  for _, c in ipairs({ "forever", "retail" }) do
-    describe("(" .. c .. ")", function()
+  for _, build in ipairs(BUILDS) do
+    local c, field = build.form, build.field
+    describe("(" .. build.label .. ")", function()
       local ns, env, fake
 
       local function load(opts)
         opts = opts or {}
-        ns, env, fake = ui.load({ client = c, files = FILES, login = opts.login,
+        ns, env, fake = ui.load({ client = build.client, files = FILES, login = opts.login,
           db = { version = 1, client = c, notes = copy(NOTES[c]) } })
         for token, u in pairs(units(c)) do fake.units[token] = u end
+        if build.client == "retail_ptr" then fake.regionalNames = false end
       end
 
       -- The elements added after Blizzard's.
@@ -325,7 +340,7 @@ describe("MenuEntry", function()
         it("is disabled with the hidden-name tooltip for a readable name with a secret second part", function()
           local s = secret.new("string")
           local ctx = { name = "Thrall" }
-          ctx[c == "forever" and "surname" or "server"] = s
+          ctx[field] = s
           local e = entry(fake.openMenu("MENU_UNIT_FRIEND", nil, ctx))
           assert.is_false(e:IsEnabled())
           assert.same({ "Codex Note", HIDDEN }, hover(e))
@@ -433,10 +448,13 @@ describe("MenuEntry", function()
             assert.is_false(e:IsEnabled())
             assert.same({ "Codex Note", PARTIAL }, hover(e))
           else
-            local e = entry(fake.openMenu("MENU_UNIT_FRIEND", nil,
-              { name = "Jaina", surname = "Proudmoore", server = "Stormrage" }))
-            fake.clickMenu(e)
-            assert.equals("jaina-stormrage", window.calls[1][1])
+            -- surname first (12.1.7), then server (12.1.5): whichever build opened the menu.
+            fake.clickMenu(entry(fake.openMenu("MENU_UNIT_FRIEND", nil,
+              { name = "Jaina", surname = "Proudmoore", server = "Stormrage" })))
+            fake.clickMenu(entry(fake.openMenu("MENU_UNIT_FRIEND", nil, { name = "Jaina", server = "Stormrage" })))
+            fake.clickMenu(entry(fake.openMenu("MENU_UNIT_FRIEND", nil, { name = "Jaina", surname = "Stormrage" })))
+            assert.same({ "jaina-proudmoore", "jaina-stormrage", "jaina-stormrage" },
+              { window.calls[1][1], window.calls[2][1], window.calls[3][1] })
           end
         end)
 
@@ -481,6 +499,99 @@ describe("MenuEntry", function()
           fake.units.target.identityRestricted = true
           assert.is_false(entry(fake.openUnitPopup("TARGET", { unit = "target" })):IsEnabled())
         end)
+      end)
+
+      -------------------------------------------------------------------------
+      -- TASK-031: a player from another realm in a menu without a unit (friends, chat, guild,
+      -- communities, recent allies) is keyed by the realm in his name, never the player's.
+      -- Retail keeps a note for thrall-doomhammer (Positive) apart from thrall-argentdawn
+      -- (Negative), so the wrong key shows the wrong icon.
+      describe("a player from another realm in a menu without a unit", function()
+        local CROSS = { forever = "thrall doomhammer", retail = "thrall-doomhammer" }
+        local CROSS_NAME = { forever = "Thrall Doomhammer", retail = "Thrall-Doomhammer" }
+        local CROSS_ICON = { forever = MEDIA .. "Negative", retail = MEDIA .. "Positive" }
+        local NO_UNIT = { "FRIEND", "FRIEND_OFFLINE", "CHAT_ROSTER", "GUILD", "GUILD_OFFLINE",
+          "COMMUNITIES_WOW_MEMBER", "COMMUNITIES_GUILD_MEMBER", "RECENT_ALLY", "RECENT_ALLY_OFFLINE" }
+
+        -- The entry's key, display name and icon, by its click.
+        local function opened(e)
+          local window = openWindow()
+          assert.is_true(e:IsEnabled())
+          fake.clickMenu(e)
+          return window.calls[1][1], window.calls[1][2].name, e:GetData().icon
+        end
+
+        for _, tag in ipairs(NO_UNIT) do
+          it("keys Thrall-Doomhammer by his own realm on MENU_UNIT_" .. tag, function()
+            local root = fake.openUnitPopup(tag, { name = "Thrall-Doomhammer" })
+            if c == "retail" then assert.equals("Doomhammer", root.contextData[field]) end -- the build split it
+            local e = entry(root)
+            assert.equals("Edit Codex Note", e.text)
+            assert.same({ CROSS[c], CROSS_NAME[c], CROSS_ICON[c] }, { opened(e) })
+          end)
+        end
+
+        if c == "retail" then
+          it("keys the realm from the second part of either build's field", function()
+            for _, ctx in ipairs({ { name = "Thrall", surname = "Doomhammer" }, { name = "Thrall", server = "Doomhammer" } }) do
+              assert.same({ CROSS.retail, CROSS_NAME.retail, CROSS_ICON.retail },
+                { opened(entry(fake.openMenu("MENU_UNIT_CHAT_ROSTER", nil, ctx))) })
+            end
+          end)
+
+          it("keys a hyphenated name with no second part as a chat sender (regional names, no split)", function()
+            local key = { opened(entry(fake.openMenu("MENU_UNIT_GUILD", nil, { name = "Thrall-Doomhammer" }))) }
+            assert.same({ CROSS.retail, CROSS_NAME.retail, CROSS_ICON.retail }, key)
+            assert.equals(ns.Names.FromChatSender("Thrall-Doomhammer"), key[1])
+            fake.regionalNames = true
+            local root = fake.openUnitPopup("COMMUNITIES_WOW_MEMBER", { name = "Thrall-Doomhammer" })
+            assert.is_nil(root.contextData.surname)
+            assert.same({ CROSS.retail, CROSS_NAME.retail, CROSS_ICON.retail }, { opened(entry(root)) })
+          end)
+
+          it("still keys a player of the same realm with the player's realm", function()
+            for _, name in ipairs({ "Thrall-ArgentDawn", "Thrall" }) do
+              assert.same({ "thrall-argentdawn", "Thrall-ArgentDawn", MEDIA .. "Negative" },
+                { opened(entry(fake.openUnitPopup("CHAT_ROSTER", { name = name }))) })
+            end
+          end)
+
+          for _, f in ipairs({ "surname", "server" }) do
+            it("is disabled with the hidden-name tooltip for a secret " .. f .. ", whatever the other field holds", function()
+              local s = secret.new("string")
+              local ctx = { name = "Thrall", surname = "Doomhammer", server = "Doomhammer" }
+              ctx[f] = s
+              if f == "server" then ctx.surname = nil end
+              local e = entry(fake.openMenu("MENU_UNIT_RECENT_ALLY", nil, ctx))
+              assert.is_false(e:IsEnabled())
+              assert.same({ "Codex Note", HIDDEN }, hover(e))
+              assert.is_true(fake.secretCalls.vetted(s))
+            end)
+          end
+
+          it("keys the very value it vetted: each field is read once", function()
+            for _, f in ipairs({ "surname", "server" }) do
+              local reads, answers = 0, { "Doomhammer", "Stormrage" }
+              local ctx = setmetatable({ name = "Thrall" }, { __index = function(_, k)
+                if k ~= f then return nil end
+                reads = reads + 1
+                return answers[reads]
+              end })
+              assert.same({ CROSS.retail, CROSS_NAME.retail, CROSS_ICON.retail },
+                { opened(entry(fake.openMenu("MENU_UNIT_GUILD", nil, ctx))) })
+              assert.equals(1, reads, f)
+            end
+          end)
+
+          it("adds nothing for a surname that is no text, and never falls back to the server", function()
+            for _, bad in ipairs({ 7, false, {} }) do
+              local root = fake.openMenu("MENU_UNIT_FRIEND", nil, { name = "Thrall", surname = bad, server = "Doomhammer" })
+              assert.equals(0, #ours(root), tostring(bad))
+            end
+            assert.same({ CROSS.retail, CROSS_NAME.retail, CROSS_ICON.retail }, -- control
+              { opened(entry(fake.openMenu("MENU_UNIT_FRIEND", nil, { name = "Thrall", server = "Doomhammer" }))) })
+          end)
+        end
       end)
 
       -------------------------------------------------------------------------
@@ -539,7 +650,7 @@ describe("MenuEntry", function()
           end },
           { "a readable name with a secret second part", function()
             local ctx = { name = "Thrall" }
-            ctx[c == "forever" and "surname" or "server"] = secret.new("string")
+            ctx[field] = secret.new("string")
             return fake.openMenu("MENU_UNIT_PVP_SCOREBOARD", nil, ctx)
           end },
         }
@@ -693,6 +804,52 @@ describe("MenuEntry", function()
           assert.equals("Edit Codex Note", frame.fontString:GetText())
         end)
       end)
+    end)
+  end
+end)
+
+-- TASK-031 acceptance: on each build, a note added from the chat roster menu of Thrall-Doomhammer
+-- (no unit) is saved under his realm and decorates his chat lines, not those of a Thrall of the
+-- player's own realm (Argent Dawn). Core, Menu, ChatDecor and the note window, all real.
+describe("MenuEntry acceptance: a note from a chat menu decorates the player's chat lines", function()
+  local CHAT_FILES = {}
+  for i, f in ipairs(FILES) do CHAT_FILES[i] = f end
+  CHAT_FILES[#CHAT_FILES + 1] = "Integrations/ChatDecor.lua"
+  local KEY = { forever = "thrall doomhammer", retail = "thrall-doomhammer" }
+  local ICON = "|T" .. MEDIA .. "Negative:0|t"
+
+  for _, build in ipairs(BUILDS) do
+    it("on " .. build.label, function()
+      local ns, env, fake = ui.load({ client = build.client, files = CHAT_FILES,
+        db = { version = 1, client = build.form, notes = {},
+          settings = { chatIcons = true, tooltipNotes = true, windows = {} } } })
+      if build.client == "retail_ptr" then fake.regionalNames = false end
+      local function line(sender)
+        return env.ChatFrameUtil.ProcessSenderNameFilters("CHAT_MSG_SAY", sender, "hello", sender, "", "", "", "",
+          0, 0, "", 0, 7, "Player-1-00000009", 0, false, {})
+      end
+      local function last(root) return root.elements[#root.elements] end
+
+      local e = last(fake.openUnitPopup("CHAT_ROSTER", { name = "Thrall-Doomhammer" }))
+      assert.equals("Codex Note", e.text)
+      assert.is_true(fake.clickMenu(e))
+      local frame = fake.named("PlayerCodexNoteWindow")
+      for _, b in ipairs(frame.Statuses) do
+        if b.status == "negative" then fake.click(b) end
+      end
+      fake.click(frame.SaveButton)
+
+      local saved = ns.Store.Get(KEY[build.form])
+      assert.is_table(saved, "the note is saved under " .. KEY[build.form])
+      assert.equals("negative", saved.status)
+      assert.equals(ICON .. "Thrall-Doomhammer", line("Thrall-Doomhammer"))
+      if build.form == "retail" then
+        assert.is_nil(ns.Store.Get("thrall-argentdawn"))
+        assert.equals("Thrall", line("Thrall"))
+        assert.equals("Thrall-ArgentDawn", line("Thrall-ArgentDawn"))
+      end
+      assert.equals("Edit Codex Note", last(fake.openUnitPopup("GUILD", { name = "Thrall-Doomhammer" })).text)
+      assert.same({}, env.errors)
     end)
   end
 end)

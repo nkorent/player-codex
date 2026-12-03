@@ -56,6 +56,9 @@ or a failing baseline. Add a catalog entry for every new rule a spec relies on.
 | After TASK-026 | task/TASK-026 | F68 (the Escape fake's hunk) rerun with the new fakes: 1 / 1 killed | 122 TASK-026 mutants (SC01-SC122; SC119-SC122 the executor's probes, promoted) 122 / 122 killed; 21 re-anchored (SP23, SP35, SP42, SP84, SP93, SP96, SP98, SP103, SP109, SP110, SP113, SP119, LY17-LY19, LY77, LY78, LY96, TR48, DK76, DK89) killed; 13 retired; every entry on SettingsPanel.lua rerun (SP, LY, SC01-SC92, SC119-SC121): 190 / 190 killed, scoped (the whole suite 4463 green) |
 | After TASK-028 | task/TASK-028 | not rerun (no shared fake edited but one `GetMouseFoci` line added to ui.lua; every catalog anchor still occurs once) | 101 TASK-028 mutants (RP01-RP101; RP92, RP93 the executor's RR-anchor rule, RP94-RP101 its probes P5, P6, P11, P13, E2a, E2b, P4, promoted) 101 / 101 killed, scoped; MR93 re-anchored and the whole `NoteTooltip.lua` family (CH64-CH70, UT15-UT17, UT20, UT22, UT23, UT28, UT29, UT33, MR90-MR94) rerun with RP91: 22 / 22 killed; 18 fresh probes: 17 killed (7 of them after a new spec, promoted), E1 equivalent |
 | After TASK-029 | task/TASK-029 | not rerun (no addon, helper or fake change but the TOC version) | 38 TASK-029 mutants (RD01-RD30; RD26-RD30 the executor's probes, promoted; DK44, DK45, DK50, DK63, DK68, DK69, DK91, DK92 re-anchored) 38 / 38 killed, scoped to check_docs_spec |
+| After TASK-030 | task/TASK-030 | not rerun (ui.lua gained the screen, scale and PixelUtil fakes and `W:GetEffectiveScale`; one line changed, UIParent's rect, which no entry quotes; every other anchor still occurs once) | 62 TASK-030 entries 62 / 62 killed: 54 PX mutants (PX01-PX54; PX52-PX54 the executor's probes P01, P06, P12, promoted) and 8 re-anchored (NW39, NW40, NW45, NW178, LW114-LW116, LW143); 10 more fresh probes killed at once |
+
+| After TASK-031 | task/TASK-031 | ME16, ME17, F17, F18, F21 rerun (the menu fake's lines and profile rows changed): 5 / 5 killed | 16 TASK-031 mutants (RS01-RS16; RS15, RS16 the executor's probes P01, P06, promoted) 16 / 16 killed, scoped to the menu, ui, strict_safe, static, purity, globals, locale_wiring, layout, client, init and sanity specs; ME01, ME02, ME18, ME63 re-anchored, 4 / 4 killed; 7 fresh probes: 4 killed, 2 pinned and promoted, 1 equivalent (P02) |
 
 The first after-run left S02 alive (the bytecode rule's local-copy tracking had no
 fixture that compiles to MOV); bad/global.lua gained `alias.Show = t` and the rerun
@@ -5791,7 +5794,7 @@ and runs check_docs_spec.
 | RD07 | `docs/curseforge.md` | curseforge.md: Retail's Premade Groups are not named | KILLED (128 / 1 / 0, scoped) | DO22 |
 | RD08 | `CHANGELOG.md` | CHANGELOG: the applicants are not named | KILLED (128 / 1 / 0, scoped) | DO22 |
 | RD09 | `CHANGELOG.md` | CHANGELOG: the Group Finder's pause is not said | KILLED (128 / 1 / 0, scoped) | DO22 |
-| RD10 | `CHANGELOG.md` | CHANGELOG: a Group Finder toggle the page does not show | KILLED (128 / 1 / 0, scoped) | DO22 |
+| RD10 | `CHANGELOG.md` | CHANGELOG: a Group Finder toggle the page does not show | retired | since the changelog restructure 693c833 the 0.2.0 section names the toggle twice (New and Changed), so no one-site mutant removes it, and DO11 accepts any quote holding a word run of an addon string; DO22 keeps checking the toggle is named |
 | RD11 | `Integrations/GroupFinder/GroupFinder.lua` | Paused: the lock does not pause the Group Finder (the docs say it does) | KILLED (128 / 1 / 0, scoped) | DO22 |
 | RD12 | `PlayerCodex_Mainline.toc` | TOC: no Retail Group Finder, but the docs claim it | KILLED (127 / 2 / 0, scoped) | DO22, DO25 |
 | RD13 | `docs/testing/in-game-checklist.md` | checklist: the |cfe item MK-05 is gone | KILLED (127 / 2 / 0, scoped) | DO1, DO15 |
@@ -5990,3 +5993,221 @@ What changed:
   tests, KILLED, KILLED). The `MarkerSlot.lua` family (MR65-MR84, MR140, scoped to marker_slot,
   marker, layout): 20 / 20 killed.
 - Catalog anchors: every `old` occurs exactly once (`check_anchors.sh`: 0 bad).
+
+## After the changelog restructure (693c833)
+
+DK70, DK71, DK72, RD08 and RD09 re-anchored on the new CHANGELOG text: 5 / 5 KILLED (check_docs_spec, scoped). RD10 retired (see its row).
+
+## Mutants added by TASK-030
+
+TASK-030 draws the plate and strip outlines one physical pixel wide (a tester's note window lost
+the selected plate's left edge at 0.956 pixels per unit). `UI/Hairline.lua` sizes each edge with
+`PixelUtil.GetNearestPixelSize(0, region:GetEffectiveScale(), 1)` (zero units rounded to whole
+pixels, at least one: exactly one pixel; `GetNearestPixelSize(1, ...)` rounds 1 unit to two
+pixels from 1.5 a unit, which PX03 shows the sweep catches), falls back to 1 unit when PixelUtil
+or a value is missing or unreadable, and re-sizes on the window's OnShow and on UI_SCALE_CHANGED
+/ DISPLAY_SIZE_CHANGED while it is shown. The note window's three standing plates and the list
+window's three toggles and its strip use it. Fakes: `GetPhysicalScreenSize`, `Round`,
+`PixelUtil`, `W:GetEffectiveScale`, UIParent's size from the display and the UI scale,
+`fake.setDisplay` and `fake.setUIScale` (spec/helpers/ui.lua). The pixel model is
+spec/helpers/pixels.lua.
+
+Built on main e02b8e0 (5020 tests). The suite after this task: 5070 tests.
+
+Runs: two scoped groups, `A` (Hairline and the windows: hairline_spec, note_window_spec,
+list_window_spec, static, purity, globals, sanity; 492 tests) and `B` (the fakes and the pixel
+model: harness ui_spec and pixels_spec, hairline_spec and the same hygiene specs; 501 tests);
+the three TOC entries on the whole suite. The "Killed by" column comes from a separate TAP pass
+(the targeted specs, one copy per mutant) and names the first three killing tests.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| NW39 | `UI/NoteWindow.lua` | the outline at alpha 0.5 (re-anchored TASK-030) | KILLED (491 / 1 / 0, scoped) | NS5 |
+| NW40 | `UI/Hairline.lua` | every edge is a horizontal one (re-anchored TASK-030: Hairline) | KILLED (478 / 14 / 0, scoped) | HO2, HR1, HR2 |
+| NW45 | `UI/Hairline.lua` | the top edge is vertical (re-anchored TASK-030: Hairline) | KILLED (474 / 17 / 1, scoped) | HO2, HR1, HR2 |
+| NW178 | `PlayerCodex_Mainline.toc` | the TOC loads NoteWindow before Dialogs (re-anchored TASK-030) | KILLED (5053 / 4 / 22) | ND1, empty-ring check, ND2 |
+| LW114 | `UI/Hairline.lua` | placement: t:SetPoint(a1) dropped (re-anchored TASK-030: Hairline) | KILLED (489 / 3 / 0, scoped) | HO1, NS5, LB6 |
+| LW115 | `UI/Hairline.lua` | placement: t:SetPoint(a2) dropped (re-anchored TASK-030: Hairline) | KILLED (489 / 3 / 0, scoped) | HO1, NS5, LB6 |
+| LW116 | `UI/Hairline.lua` | placement: an edge is not sized when it is made (re-anchored TASK-030: Hairline) | KILLED (488 / 4 / 0, scoped) | HO2, HR3, HR4 |
+| LW143 | `PlayerCodex_Mainline.toc` | the TOC loads NoteWindow before WindowPosition (re-anchored TASK-030) | KILLED (4745 / 10 / 354) | HW1, HW2, HW3 |
+| PX01 | `UI/Hairline.lua` | fit: the helper call removed, every edge 1 unit (the 0.2.0 edges) | KILLED (479 / 13 / 0, scoped) | HO2, HR1, HR2 |
+| PX02 | `UI/Hairline.lua` | Size: minPixels dropped (0 units round to no pixel) | KILLED (474 / 17 / 1, scoped) | HL1, HL2, HL3 |
+| PX03 | `UI/Hairline.lua` | Size: 1 unit rounded to the nearest pixel count (2 or 3 pixels from 1.5 a unit) | KILLED (483 / 8 / 1, scoped) | HL1, HL2, HL10 |
+| PX04 | `UI/Hairline.lua` | watch: no re-size when the window shows | KILLED (486 / 5 / 1, scoped) | HR4, HR5, HR6 |
+| PX05 | `UI/Hairline.lua` | watch: no re-size on UI_SCALE_CHANGED | KILLED (483 / 8 / 1, scoped) | HO3, HR1, HR6 |
+| PX06 | `UI/Hairline.lua` | watch: no re-size on DISPLAY_SIZE_CHANGED | KILLED (487 / 4 / 1, scoped) | HO3, HR2, HR5 |
+| PX07 | `UI/Hairline.lua` | onScale: hidden windows re-sized too | KILLED (487 / 5 / 0, scoped) | HR3, HR4, HR5 |
+| PX08 | `UI/Hairline.lua` | onScale: no window re-sized, shown or not | KILLED (481 / 10 / 1, scoped) | HR1, HR2, HR5 |
+| PX09 | `UI/Hairline.lua` | the OnShow handler is not a Guard.Safe wrapper | KILLED (243 / 0 / 255, scoped) | HO1, HO2, HO3 |
+| PX10 | `UI/Hairline.lua` | the event handler is not a Guard.Safe wrapper | KILLED (243 / 0 / 255, scoped) | HO1, HO2, HO3 |
+| PX11 | `UI/Hairline.lua` | positive: an unreadable value is compared unvetted | KILLED (489 / 3 / 0, scoped) | HL6, HL9, static vet order |
+| PX12 | `UI/Hairline.lua` | positive: a value that is no number is compared | KILLED (490 / 2 / 0, scoped) | HL7, HL9 |
+| PX13 | `UI/Hairline.lua` | positive: zero and negative values pass | KILLED (490 / 2 / 0, scoped) | HL7, HL9 |
+| PX14 | `UI/Hairline.lua` | positive: an infinite value passes | KILLED (491 / 1 / 0, scoped) | HL9 |
+| PX15 | `UI/Hairline.lua` | Size: the scale is not vetted | KILLED (489 / 3 / 0, scoped) | HL6, HL7, static vet order |
+| PX16 | `UI/Hairline.lua` | Size: PixelUtil called unprotected | KILLED (486 / 3 / 3, scoped) | HL4, HL5, HL8 |
+| PX17 | `UI/Hairline.lua` | Size: a failed call's thrown value taken as the size | KILLED (491 / 1 / 0, scoped) | HL8 |
+| PX18 | `UI/Hairline.lua` | Size: the size PixelUtil returns is not vetted | KILLED (490 / 1 / 1, scoped) | HL9, static vet order |
+| PX19 | `UI/Hairline.lua` | Size: PixelUtil indexed without checking it is a table | KILLED (488 / 2 / 2, scoped) | HL4, HL5, HW2 |
+| PX20 | `UI/Hairline.lua` | Size: the fallback is 0, not 1 unit | KILLED (486 / 6 / 0, scoped) | HL4, HL5, HL8 |
+| PX21 | `UI/Hairline.lua` | fit: the sides sized in height, the top and bottom in width | KILLED (474 / 17 / 1, scoped) | HO2, HR1, HR2 |
+| PX22 | `UI/Hairline.lua` | watch: a second outline in a window forgets the first's edges | KILLED (486 / 6 / 0, scoped) | HW1, HW2, HW3 |
+| PX23 | `UI/Hairline.lua` | watch: one event frame per window | KILLED (491 / 1 / 0, scoped) | HO3 |
+| PX24 | `UI/Hairline.lua` | edge: the edge is never re-sized | KILLED (479 / 12 / 1, scoped) | HR1, HR2, HR4 |
+| PX25 | `UI/Hairline.lua` | edge: drawn in the ARTWORK layer | KILLED (488 / 4 / 0, scoped) | HO1, HW4, HW6 |
+| PX26 | `UI/Hairline.lua` | edge: the colour's alpha dropped | KILLED (488 / 4 / 0, scoped) | HO1, NS5, TG3 |
+| PX27 | `UI/ListWindow.lua` | the strip's outline at the toggles' gold | KILLED (491 / 1 / 0, scoped) | RS2 |
+| PX28 | `UI/ListWindow.lua` | the strip has no outline | KILLED (487 / 5 / 0, scoped) | HW4, HW6, HW7 |
+| PX29 | `UI/ListWindow.lua` | the toggles' outline at alpha 0.5 | KILLED (491 / 1 / 0, scoped) | TG3 |
+| PX30 | `PlayerCodex_Mainline.toc` | the TOC does not load Hairline | KILLED (4582 / 11 / 530) | HW1, HW2, HW3 |
+| PX31 | `spec/helpers/ui.lua` | fake GetEffectiveScale: the parents' scale ignored | KILLED (481 / 11 / 9, scoped) | HL1, HL2, HL3 |
+| PX32 | `spec/helpers/ui.lua` | fake UIParent: as high at every UI scale | KILLED (500 / 1 / 0, scoped) | PX-f6 |
+| PX33 | `spec/helpers/ui.lua` | fake UIParent: always 4:3 | KILLED (500 / 1 / 0, scoped) | PX-f6 |
+| PX34 | `spec/helpers/ui.lua` | fake setUIScale: UIParent keeps its size | KILLED (500 / 1 / 0, scoped) | PX-f6 |
+| PX35 | `spec/helpers/ui.lua` | fake setDisplay: no DISPLAY_SIZE_CHANGED | KILLED (496 / 4 / 1, scoped) | HR2, HR5, HR6 |
+| PX36 | `spec/helpers/ui.lua` | fake setUIScale: the event fires before the scale changes | KILLED (493 / 8 / 0, scoped) | HR1, HW1, HW2 |
+| PX37 | `spec/helpers/ui.lua` | fake setDisplay: the physical size not kept | KILLED (480 / 21 / 0, scoped) | HL1, HL2, HL3 |
+| PX38 | `spec/helpers/ui.lua` | fake Round: a negative half rounds up | KILLED (500 / 1 / 0, scoped) | PX-f2 |
+| PX39 | `spec/helpers/ui.lua` | fake Round: a half rounds down | KILLED (500 / 1 / 0, scoped) | PX-f2 |
+| PX40 | `spec/helpers/ui.lua` | fake PixelUtil: the factor from a fixed 1080 height | KILLED (489 / 12 / 0, scoped) | HL1, HL2, HR2 |
+| PX41 | `spec/helpers/ui.lua` | fake PixelUtil: 0 with minPixels is 0 | KILLED (484 / 17 / 0, scoped) | HL1, HL2, HL3 |
+| PX42 | `spec/helpers/ui.lua` | fake PixelUtil: a negative size not clamped to -minPixels | KILLED (500 / 1 / 0, scoped) | PX-f9 |
+| PX43 | `spec/helpers/ui.lua` | fake PixelUtil: a positive size not clamped to minPixels | KILLED (483 / 18 / 0, scoped) | HL1, HL2, HL3 |
+| PX44 | `spec/helpers/ui.lua` | fake PixelUtil: Round read when the fake was made, not at the call | KILLED (500 / 1 / 0, scoped) | PX-f11 |
+| PX45 | `spec/helpers/ui.lua` | fake PixelUtil: the screen size read from the fake, not the global | KILLED (499 / 2 / 0, scoped) | HL8, PX-f11 |
+| PX46 | `spec/helpers/ui.lua` | fake PixelUtil: pixels not turned back into units at the scale | KILLED (485 / 16 / 0, scoped) | HL1, HL2, HL3 |
+| PX47 | `spec/helpers/pixels.lua` | pixels: no float noise strip | KILLED (498 / 3 / 0, scoped) | HW3, HW4, PXM5 |
+| PX48 | `spec/helpers/pixels.lua` | pixels: ppu without the effective scale | KILLED (486 / 15 / 0, scoped) | HO2, HR1, HR2 |
+| PX49 | `spec/helpers/pixels.lua` | pixels: a region under a scaled frame is counted | KILLED (500 / 1 / 0, scoped) | PXM6 |
+| PX50 | `spec/helpers/pixels.lua` | pixels: sides snapped down, not to the nearest line | KILLED (499 / 2 / 0, scoped) | PXM2, PXM3 |
+| PX51 | `spec/helpers/pixels.lua` | pixels: the height counted from the left and right sides | KILLED (489 / 12 / 0, scoped) | HO2, HR1, HR2 |
+| PX52 | `UI/Hairline.lua` | onScale: a window under a hidden UI (Alt-Z) is skipped (fresh probe P01) | KILLED (491 / 1 / 0, scoped) | HR7 |
+| PX53 | `UI/Hairline.lua` | watch: the window's own OnShow replaced, not hooked (fresh probe P06) | KILLED (491 / 1 / 0, scoped) | HO4 |
+| PX54 | `spec/helpers/ui.lua` | fake setDisplay: UIParent keeps its size (fresh probe P12) | KILLED (500 / 1 / 0, scoped) | PX-f6 |
+
+### Re-anchored entries
+
+- **NW39:** the note window's outline alpha now sits in its `Hairline.Outline(frame, b, ...)` call.
+- **NW40, NW45, LW114, LW115, LW116:** the edge code moved from NoteWindow's and ListWindow's
+  `edge` into `Hairline.lua`; same intent (every edge horizontal, the top edge vertical, an
+  anchor dropped). LW116 ("the size line dropped") is now "an edge is not sized when it is made":
+  `fit(line)` in `edge`, killed by HO2 (an outline is sized at once, before any show or event).
+- **NW178, LW143:** the TOC's `UI\Hairline.lua` sits between WindowPosition and NoteWindow.
+
+### Fresh probes (the executor's, a scratch catalog)
+
+Thirteen probes beyond the catalog, on the targeted specs:
+
+- Killed at once (10): P03 `v >= 0` in `positive` (HL9); P04 `v <= math.huge` (HL9); P05 the
+  bottom and left edges swapped in the outline's list (HO1, NS5, LB6); P07 the event frame named,
+  a global (globals); P08 the fake's GetEffectiveScale without the frame's own scale (HL1, HL3,
+  PX-f3); P09 the model's ppu over 720 (HO2, HR1); P10 Size asks at scale 1 (HL1); P13 the event
+  frame forgotten on each outline (HO3); P14 only a window's first edge re-sized (HR1, HR2, HR4);
+  P15 the fake's GetNearestPixelSize without the scale (PX-f8).
+- Survived, then pinned (3), promoted to the catalog:
+  - P01 `IsVisible` instead of `IsShown` in the event handler: a shown window under a hidden UI
+    (Alt-Z) would keep stale edges after a scale change. HR7 re-sizes it while hidden. PX52.
+  - P06 `SetScript` instead of `HookScript` for OnShow: neither window nor its template has an
+    OnShow of its own today, so nothing saw it. HO4 gives the window one first and asks that it
+    still runs. PX53.
+  - P12 `fake.setDisplay` without re-sizing UIParent: PX-f6 read the size only after a scale
+    change too. It now reads it after the display change alone. PX54.
+- One more (PX17) survived the catalog's first TAP pass: HL8 threw `error(2)`, which Lua 5.1
+  turns into a string with a position, so the thrown value was never a number. HL8 throws at
+  level 0 now and kills it.
+
+### Equivalent mutants (not in the catalog)
+
+- `if type(nearest) ~= "function" then return 1 end` before the call: the `pcall` already returns
+  false for a missing or non-function `GetNearestPixelSize`, so the check was removed rather than
+  kept as an unkillable line.
+
+### Limits
+
+- The pixel model (`Round(right * ppu) - Round(left * ppu)`, sides rounded to 1e-6 pixel first)
+  is the task's; the client's own snapping is C side. PE-01 (in-game checklist) looks at the
+  edges at 0.64, 1.15 and 0.71 on both clients.
+- fake.rect models no frame's own scale, so pixels.drawn refuses a region under a scaled frame;
+  neither window scales itself.
+- The fake runs a frame's OnShow only when that frame is shown, not when a hidden parent shows;
+  both windows hook their own top frame, which is the frame that shows.
+- That UI_SCALE_CHANGED fires after UIParent's new scale is in place comes from Blizzard's own
+  handlers reading `GetEffectiveScale` in it (ScaleToFitFrame.lua, MarchingAnts.lua), not from a
+  C-side source.
+- main's catalog already had 6 BADPATCH anchors on CHANGELOG.md (DK70-DK72, RD08-RD10, since the
+  changelog restructure 693c833); this task does not touch them.
+
+## Mutants added by TASK-031
+
+Retail 12.1.7's `UnitPopupManager:OpenMenu` writes the second name part to
+`contextData.surname` (Gethe live branch, build 71263, `Blizzard_UnitPopupShared/UnitPopupShared.lua:33-50`);
+12.1.5 wrote `contextData.server` (`:33-46` of the older copy). Menu.lua's `secondPart` now reads
+`surname`, then `server` on Retail (`surname` only on Forever). The unit popup fake follows each
+build: the `retail` profile (12.1.5, `serverPopup`) writes `server` and always splits; Forever and
+`retail_ptr` (12.1.7) write `surname` and split only while `RegionalUniqueNamesEnabled()` is false
+(`NameUtil.SplitPlayerNameIntoParts`, Retail `Blizzard_FrameXMLUtil/NameUtil.lua:38-41`).
+menu_spec runs every case on forever, retail 12.1.5 and retail 12.1.7.
+
+Scope: menu, ui, strict_safe, static, purity, globals, locale_wiring, layout, client, init and
+sanity specs (1913-test baseline; 1915 after the probe pins). Killed by: the first failing tests on
+the targeted specs (TAP).
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| RS01 | `Integrations/Menu.lua` | Retail reads server before surname (a 12.1.7 surname loses to a stale server) | KILLED (1907 / 6 / 0, scoped) | menu_spec (retail 12.1.5/12.1.7): reads the second part from this client's own field; is disabled for a secret surname, whatever the other field holds (+4 more) |
+| RS02 | `Integrations/Menu.lua` | Retail reads only server (the 0.2.0 bug: 12.1.7's surname is never read) | KILLED (1893 / 20 / 0, scoped) | menu_spec (retail 12.1.7): keys Thrall-Doomhammer by his own realm on every unit-less tag; acceptance on retail 12.1.7 (+ the field cases) |
+| RS03 | `Integrations/Menu.lua` | Retail reads only surname (12.1.5's server is never read) | KILLED (1892 / 21 / 0, scoped) | menu_spec (retail 12.1.5): keys Thrall-Doomhammer by his own realm on every unit-less tag; secret second part (+ more) |
+| RS04 | `Integrations/Menu.lua` | secondPart: no fallback, the first field only | KILLED (1891 / 22 / 0, scoped) | as RS03 |
+| RS05 | `Integrations/Menu.lua` | secondPart: a secret surname falls through to server | KILLED (1903 / 10 / 0, scoped) | menu_spec: is disabled with the hidden-name tooltip for a readable name with a secret second part (every build); secret surname, whatever the other field holds |
+| RS06 | `Integrations/Menu.lua` | secondPart: a value is compared before it is vetted | KILLED (1912 / 1 / 0, scoped) | static_spec: vet order secondPart vets v with Guard.CanRead before any other use |
+| RS07 | `Integrations/Menu.lua` | secondPart: a surname that is no text falls through to server | KILLED (1911 / 2 / 0, scoped) | menu_spec (retail 12.1.5/12.1.7): adds nothing for a surname that is no text, and never falls back to the server |
+| RS08 | `Integrations/Menu.lua` | Resolve: a hyphenated name with no second part loses its realm | KILLED (1864 / 48 / 4, scoped) | menu_spec: keys a hyphenated name with no second part as a chat sender (retail 12.1.5/12.1.7); Forever's unit-less tags; acceptance on forever (+ more) |
+| RS09 | `spec/helpers/apis.lua` | fake unit popup: 12.1.7 writes server | KILLED (1901 / 12 / 0, scoped) | ui_spec: open a 12.1.7 unit popup with surname...; menu_spec (retail 12.1.7) unit-less tags |
+| RS10 | `spec/helpers/apis.lua` | fake unit popup: 12.1.5 writes surname | KILLED (1901 / 12 / 0, scoped) | ui_spec: open a unit popup with each client's contextData; menu_spec (retail 12.1.5) unit-less tags |
+| RS11 | `spec/helpers/apis.lua` | fake unit popup: 12.1.7 splits with regional names on | KILLED (1910 / 3 / 0, scoped) | ui_spec: open a 12.1.7 unit popup...; open a unit popup with each client's contextData; menu_spec (retail 12.1.7): hyphenated name, regional names |
+| RS12 | `spec/helpers/apis.lua` | fake unit popup: 12.1.7 never splits | KILLED (1902 / 11 / 0, scoped) | menu_spec (retail 12.1.7): unit-less tags (contextData.surname); ui_spec |
+| RS13 | `spec/helpers/apis.lua` | fake unit popup: split at the last hyphen | KILLED (1912 / 1 / 0, scoped) | ui_spec: open a 12.1.7 unit popup with surname, split only without regional names |
+| RS14 | `spec/helpers/apis.lua` | fake profile: retail (12.1.5) gets the 12.1.7 popup | KILLED (1877 / 1 / 35, scoped) | menu_spec (retail 12.1.5): every unit-less popup (RegionalUniqueNamesEnabled is nil on 12.1.5); ui_spec |
+| RS15 | `Integrations/Menu.lua` | secondPart: a false surname falls through to server (probe P01) | KILLED (1913 / 2 / 0, scoped) | menu_spec (retail 12.1.5/12.1.7): adds nothing for a surname that is no text |
+| RS16 | `Integrations/Menu.lua` | secondPart: the field is read again after vetting (probe P06) | KILLED (1913 / 2 / 0, scoped) | menu_spec (retail 12.1.5/12.1.7): keys the very value it vetted: each field is read once |
+
+### Re-anchored entries
+
+The lines they quoted changed; each keeps its meaning on the new text, all KILLED in the same
+scoped run:
+
+- **ME01** (the other client's fields): `Client.IS_FOREVER and { "surname", "server" } or { "surname" }`. KILLED (1891 / 22 / 0).
+- **ME02** (Forever reads server too): `local SECOND = { "surname", "server" }`. KILLED (1912 / 1 / 0).
+- **ME18** (the menu's second part is ignored): on `name, second = contextData.name, secondPart(contextData)`. KILLED (1873 / 38 / 2).
+- **ME63** (the fake: Retail does not split): now 12.1.5 does not split, `not serverPopup and not g.RegionalUniqueNamesEnabled()`. KILLED (1902 / 11 / 0).
+- Rerun on the same scope because the lines around them changed: ME16 KILLED (1871 / 30 / 12),
+  ME17 KILLED (1902 / 11 / 0); the fake's profile rows F17 KILLED (1911 / 2 / 0), F18 KILLED
+  (1437 / 474 / 2), F21 KILLED (1886 / 27 / 0).
+
+### Fresh probes (a scratch catalog)
+
+| Probe | Mutant | Result |
+|-------|--------|--------|
+| P01 | secondPart: a false surname falls through to server | SURVIVED, then pinned (`7`, `false` and `{}` surnames give no entry) and promoted as RS15 |
+| P02 | secondPart: `pairs` instead of `ipairs` over SECOND | SURVIVED: equivalent. SECOND is an array of one or two strings; LuaJIT and Lua 5.1 walk the array part in index order |
+| P03 | Resolve: `server` as a last resort on every client | KILLED (1912 / 1 / 0): menu_spec (forever) reads the second part from this client's own field |
+| P04 | secondPart: no field set still reads `server` | KILLED (1912 / 1 / 0): the same Forever case |
+| P05 | fake: no profile counts as 12.1.5 (`serverPopup = false`) | KILLED (1877 / 1 / 35) |
+| P06 | secondPart: the field is read again after vetting | SURVIVED, then pinned (a contextData whose field answers differently on a second read) and promoted as RS16 |
+| P07 | fake: a split keeps the whole name | KILLED (1845 / 68 / 0) |
+
+### Limits
+
+- `RegionalUniqueNamesEnabled()`'s value on Retail is C-side. menu_spec sets it false on 12.1.7
+  (Retail names carry realms; the comment at `UnitPopupShared.lua:44`); the case with it true (no
+  split, the name keeps "-Realm") is covered too. The in-game item MN-07 checks the real menu.
+- The separator `Constants.CharacterNameSeparatorConsts.CHARACTERNAME_REALMNAME_SEPARATOR` is C-side;
+  the fake splits at "-", the only character Blizzard's `"^([^-]+)"` stops at.
+- Pre-existing BADPATCH anchors on main (not this task's): DK70-DK72 and RD08-RD10 quote CHANGELOG
+  text that 693c833 restructured.
+
+## 0.2.1 validation (test-quality reviewer)
+
+| id | file | mutation | result | killed by |
+|---|---|---|---|---|
+| PX55 | `PlayerCodex/UI/Hairline.lua` | onScale: only the first shown window is re-sized | KILLED (5190 / 1 / 0, whole suite) | hairline_spec HR8 (three shown windows, one display and one scale event) |

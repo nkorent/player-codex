@@ -296,7 +296,9 @@ Depth comes from Blizzard's material, not from a shadow scale. Frames lift off t
 ### Named Rules
 **The Stock Art Rule.** Every frame, border, button, field, tooltip and menu must be reproducible from Forever's stock templates and textures. The status icons and the codex icon are the only art Player Codex ships. The board's textures in `design/mockups/img/` are reference only and never ship.
 
-**The Checked-Plate Rule.** Selection is shown the way Blizzard shows a checked button: full colour on a faint gold plate with a 1-unit gold outline. Never a glow, a halo, a drop-shadow or a scale-up.
+**The Checked-Plate Rule.** Selection is shown the way Blizzard shows a checked button: full colour on a faint gold plate with a gold outline one physical pixel wide (`hairline`). Never a glow, a halo, a drop-shadow or a scale-up.
+
+**The Hairline Rule.** Every outline Player Codex draws itself (the standing plates, the filter toggles' plates and the restriction strip) is one physical pixel wide, not 1 unit, at every UI scale and resolution. A 1-unit line is under one pixel when the UI draws fewer pixels than units (1080 high at UI scale 0.68), and the client then drops a whole side of the plate. The outlines are sized through Blizzard's `PixelUtil` and sized again when the window shows and when the UI scale or the display changes.
 
 ## Shapes
 
@@ -317,7 +319,7 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 - **What:** a 28-unit status icon over its label ("Positive", "Neutral", "Negative", or the rating words while the word shows) in an 88-wide hit area: two lines of Label Small at most, one in zhCN and zhTW. Three of them form a radio group under the gold label "Standing".
 - **Idle:** greyed out (`SetDesaturated(true)`, `SetVertexColor(.55,.55,.55)`), label Warm Muted.
 - **Hover:** partly lifted (board: 40% grey, 0.85 brightness), label light warm grey (`#d8d0c2`). The build also shows a hover label tooltip.
-- **Selected:** full colour on the checked plate (`selected-plate` fill, 1-unit inset `selected-outline`, radius 4). The label takes the status's lifted hue. No glow and no scale. Exactly one icon is selected, and new notes default to Neutral.
+- **Selected:** full colour on the checked plate (`selected-plate` fill, an inset `selected-outline` one physical pixel wide, radius 4). The label takes the status's lifted hue. No glow and no scale. Exactly one icon is selected, and new notes default to Neutral.
 - **Sizes:** 64 source art. 28 in the note window, 22 in the empty state, 18 for list filters, 16 on list rows and in Forever's Group Finder row slots (`Icons.SIZES.row`), 13 in tooltips and menus and in Retail's Group Finder title and applicant slots (`Icons.SIZES.tooltip`), 12 in chat (`|T…:0|t`).
 - **Assets:** `assets/source/status-{positive,neutral,negative}.svg`, shipped as 64×64 TGA: `Media/Status-Positive.tga`, `Media/Status-Neutral.tga`, `Media/Status-Negative.tga`.
 
@@ -362,7 +364,7 @@ both, own words:      [●Ninja Thrallica]: lfm deadmines     "Ninja" in ff6e5c
 - **Search:** an inset 20 high with a magnifier and the prompt "Search notes". It filters names and note text.
 - **Filters:** three status icon toggles. All are on by default. They keep their icons whatever the marker choices; with words on, their hover tooltips name the rating words.
 - **Rows:** status icon, class-coloured name, compact relative date ("3d ago", "1w ago", "today"), one-line preview in Preview Ink. With words on, the coloured rating word starts the name line, after the icon when both show. With the word only, the word sits at the row's left edge where the icon was, the name follows it on the name line, and the preview starts at the word's left edge: the word and the preview share one left edge. Rows are sorted newest first. Hover adds a gold wash and reveals the 16-unit close-button delete, which asks for confirmation.
-- **Restriction strip:** amber-tinted, with a pause mark in Lifted Amber: "Chat ratings paused: PvP match. Back when it ends." (M6; it was "Chat icons paused") (the restriction's short name from `Format.RestrictionName`; "Paused while Blizzard restricts addons. Back when it ends." when no restriction is named) It shows only while a restriction is active.
+- **Restriction strip:** amber-tinted inside an amber outline one physical pixel wide (Hairline Rule), with a pause mark in Lifted Amber: "Chat ratings paused: PvP match. Back when it ends." (M6; it was "Chat icons paused") (the restriction's short name from `Format.RestrictionName`; "Paused while Blizzard restricts addons. Back when it ends." when no restriction is named) It shows only while a restriction is active.
 - **Footer:** "128 notes" on the left and Options on the right.
 
 ### Group Finder (M6)
@@ -487,7 +489,7 @@ Found 30 notes.                                        ▕▒▏ scroll bar only
 - **Do** build every frame from Blizzard templates (`PortraitFrameTemplate`, `ButtonFrameTemplate`, `UIPanelButtonTemplate`, `UIPanelCloseButton`, `InsetFrameTemplate`, `ScrollingEditBoxTemplate`, `SearchBoxTemplate`, `GameTooltip`, `StaticPopup`, the Settings canvas) so Forever's art arrives on its own.
 - **Do** use the same flat status icon art at every size and on every surface where the icon shows: window, chat, tooltips, menu, list, Group Finder.
 - **Do** draw rating words in the lifted hues only, escaped, and keep the controls' icons in every mode.
-- **Do** show the selected status as full colour on the gold checked plate (`selected-plate` fill, 1-unit `selected-outline`), with idle icons desaturated at vertex 0.55.
+- **Do** show the selected status as full colour on the gold checked plate (`selected-plate` fill, a `selected-outline` one physical pixel wide), with idle icons desaturated at vertex 0.55.
 - **Do** write status text in the lifted hue (`status-*-text`), never the icon fill hue.
 - **Do** keep Blizzard order: Delete on the left, Save then Cancel on the right, the menu entry after a divider at the end.
 - **Do** disable rather than hide an entry Blizzard's restrictions block, and say why in one line.

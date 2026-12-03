@@ -103,10 +103,11 @@ end
 -- The clients ui.load can be (its `client` option, default "forever"). The build
 -- dates are not recorded (the env's own date is used). classic is for the
 -- unsupported path only: its constants differ, its build stays the env default (no
--- Classic source was read and nothing reads it).
+-- Classic source was read and nothing reads it). serverPopup marks 12.1.5's UnitPopup,
+-- which writes contextData.server (fake.openUnitPopup).
 M.CLIENTS = {
   forever = { project = 18, camelot = true, regionalNames = true, build = { "1.60.1", "71139", "Nov 1 2026", 16001 } },
-  retail = { project = 1, build = { "12.1.5", "70961", "Nov 1 2026", 120105 } },
+  retail = { project = 1, build = { "12.1.5", "70961", "Nov 1 2026", 120105 }, serverPopup = true },
   retail_ptr = { project = 1, regionalNames = true, build = { "12.1.7", "71087", "Nov 1 2026", 120107 } },
   classic = { project = 2 },
 }
@@ -288,10 +289,17 @@ function M.install(g, fake, client)
   --   taken before the callbacks ran ({ element, fields }); root.queued what is queued.
   -- fake.openUnitPopup(which, contextData[, generator]) -> root: UnitPopupManager:OpenMenu
   --   (Blizzard_UnitPopupShared/UnitPopupShared.lua:22-66, 108-145): contextData.which;
-  --   with a unit, name and surname (Forever) / server (Retail) from UnitNameUnmodified;
-  --   without one, Retail splits "Name-Realm" (live :41-47) and Forever splits only
-  --   without regional names (:42-52, at the first hyphen: the separator constant is
-  --   C-side); then tag "MENU_UNIT_" .. which and the generator (default fake.stockPopup).
+  --   the build's own code (TASK-031):
+  --   - Forever and Retail 12.1.7 (Gethe live, build 71263, :33-50; Forever :33-50 is the
+  --     same code): with a unit, name and surname from UnitNameUnmodified; without one,
+  --     "Name-Realm" is split into name and surname only while RegionalUniqueNamesEnabled()
+  --     is false, by NameUtil.SplitPlayerNameIntoParts at the first hyphen (Retail
+  --     Blizzard_FrameXMLUtil/NameUtil.lua:38-41, loaded outside Camelot by
+  --     Blizzard_FrameXMLUtil.toc:59; Forever Camelot/NameUtil.lua:31-33; the separator
+  --     constant is C-side, "-": the "^([^-]+)" class only stops there).
+  --   - Retail 12.1.5 (the `retail` profile, serverPopup; older live copy :33-46): server
+  --     instead of surname, and a unit-less name is always split ("^([^-]+)-(.*)").
+  --   Then tag "MENU_UNIT_" .. which and the generator (default fake.stockPopup).
   -- fake.renderMenu(element) -> frame: the Button the menu shows (MenuTemplates.lua:
   --   155-197, 305-316): fontString at LEFT, height 20, the text; then the element's
   --   initializers in order, each through securecall with (frame, element, menu)
@@ -473,12 +481,12 @@ function M.install(g, fake, client)
   function fake.openUnitPopup(which, contextData, generator)
     contextData = contextData or {}
     contextData.which = which
-    local forever = g.WOW_PROJECT_CAMELOT ~= nil
-    local field = forever and "surname" or "server"
+    local serverPopup = M.CLIENTS[fake.client].serverPopup
+    local field = serverPopup and "server" or "surname"
     local unit = contextData.unit
     if unit then
       contextData.name, contextData[field] = g.UnitNameUnmodified(unit)
-    elseif contextData.name and not (forever and g.RegionalUniqueNamesEnabled()) then
+    elseif contextData.name and (serverPopup or not g.RegionalUniqueNamesEnabled()) then
       local name, second = string.match(contextData.name, "^([^-]+)-(.*)")
       if name then contextData.name, contextData[field] = name, second end
     end

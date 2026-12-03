@@ -485,6 +485,14 @@ function W:SetAlpha(a) self.alpha = a end
 function W:GetAlpha() return self.alpha or 1 end
 function W:SetScale(s) self.scale = s end
 function W:GetScale() return self.scale or 1 end
+-- TASK-030: the scale the region is drawn at, its own times its parents' up to UIParent's (the UI
+-- scale: fake.setUIScale). SimpleRegionAPIDocumentation.lua:38-50 / SimpleFrameAPIDocumentation.lua:
+-- 381-393 (a number, never nil). A texture has no scale of its own here (the fake gives it none).
+function W:GetEffectiveScale()
+  local s = self.scale or 1
+  if self.parent then return s * self.parent:GetEffectiveScale() end
+  return s
+end
 function W:SetChecked(v) self.checked = v and true or false end
 function W:GetChecked() return self.checked or false end
 function W:Enable() self.enabled = true end
@@ -1441,7 +1449,7 @@ local function newClient(client)
     return mid - len / 2, len, false
   end
   rectOf = function(w, cache, depth)
-    if w == fake.globals.UIParent then return 0, 0, 1024, 768 end
+    if w == fake.globals.UIParent then return 0, 0, fake.screenUnits() end
     if depth > 64 then error("fake.rect: anchor loop", 0) end
     local hit = cache[w]
     if hit then return hit[1], hit[2], hit[3], hit[4] end
@@ -1483,6 +1491,61 @@ local function newClient(client)
   local g = {}
   g.UIParent = newWidget("Frame", "UIParent")
   g.UIParent:SetSize(1024, 768)
+
+  -- TASK-030: the display and the UI scale.
+  -- GetPhysicalScreenSize() -> the display's width and height in pixels (ScreenDocumentation.lua:
+  -- 19-27); 1024 x 768 until fake.setDisplay(w, h), which then fires DISPLAY_SIZE_CHANGED
+  -- (VideoDocumentation.lua:135-139). fake.setUIScale(s) sets UIParent's scale (the client's UI
+  -- scale), then fires UI_SCALE_CHANGED: Blizzard reads GetEffectiveScale in that event's handler
+  -- and expects the new scale (ScaleToFitFrame.lua:3-12, :39; MarchingAnts.lua:8-22). UIParent
+  -- covers the screen: 768 / scale units high, the display's aspect wide (fake.rect; 1024 x 768
+  -- at the defaults, the size every layout spec assumes).
+  fake.physical = { 1024, 768 }
+  g.GetPhysicalScreenSize = function() return fake.physical[1], fake.physical[2] end
+  function fake.screenUnits()
+    local high = 768 / g.UIParent:GetScale()
+    return fake.physical[1] / fake.physical[2] * high, high
+  end
+  local function fitUIParent() g.UIParent:SetSize(fake.screenUnits()) end
+  function fake.setDisplay(w, h)
+    fake.physical = { w, h }
+    fitUIParent()
+    fake.fire("DISPLAY_SIZE_CHANGED")
+  end
+  function fake.setUIScale(s)
+    g.UIParent:SetScale(s)
+    fitUIParent()
+    fake.fire("UI_SCALE_CHANGED")
+  end
+  -- Round = math.round (Blizzard_SharedXMLBase/MathUtil.lua:14): the nearest integer, a half
+  -- away from zero.
+  g.Round = function(v)
+    if v < 0 then return math.ceil(v - 0.5) end
+    return math.floor(v + 0.5)
+  end
+  -- PixelUtil (Blizzard_SharedXML/PixelUtil.lua:3-27, Forever tree d9c22e32): the factor is 768
+  -- over the physical height; GetNearestPixelSize(size, layoutScale, minPixels) is 0 for a 0 size
+  -- without minPixels (or minPixels 0), else Round(size * layoutScale / factor) pixels, at least
+  -- minPixels (at most -minPixels for a negative size), turned back into units: pixels * factor /
+  -- layoutScale. Both read GetPhysicalScreenSize and Round as globals, at each call.
+  g.PixelUtil = {}
+  function g.PixelUtil.GetPixelToUIUnitFactor()
+    local _, high = env.GetPhysicalScreenSize()
+    return 768.0 / high
+  end
+  function g.PixelUtil.GetNearestPixelSize(size, layoutScale, minPixels)
+    if size == 0 and (not minPixels or minPixels == 0) then return 0 end
+    local factor = env.PixelUtil.GetPixelToUIUnitFactor()
+    local pixels = env.Round((size * layoutScale) / factor)
+    if minPixels then
+      if size < 0.0 then
+        if pixels > -minPixels then pixels = -minPixels end
+      elseif pixels < minPixels then
+        pixels = minPixels
+      end
+    end
+    return pixels * factor / layoutScale
+  end
   fake.locale = "enUS"
   g.UISpecialFrames = {}
   g.CreateFrame = createFrame

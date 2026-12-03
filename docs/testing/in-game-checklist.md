@@ -10,7 +10,7 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 
 ## Before you start
 
-1. Install the beta: in the CurseForge app pick the beta file, or unpack `PlayerCodex-0.2.0.zip` into `Interface/AddOns/` of `_forever_` and of `_retail_`.
+1. Install the beta: in the CurseForge app pick the beta file, or unpack `PlayerCodex-0.2.1.zip` into `Interface/AddOns/` of `_forever_` and of `_retail_`.
 2. In game, type `/console scriptErrors 1` (Lua errors show in a window) and `/console taintLog 1` (the client writes `Logs/taint.log` in its folder, flushed on `/reload` or logout). Turn the log off at the end with `/console taintLog 0`.
 3. Note three players you will meet again, one with each standing: positive, neutral and negative.
 4. For the Group Finder items, note a few players you see listed there with `/charactercodex <their name>`: a leader, a solo player and a member of someone's group.
@@ -40,6 +40,7 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 - [ ] **MN-04** [Both] For a noted player the entry reads **Edit Codex Note** with the status icon on its left, level with the text and not clipped.
 - [ ] **MN-05** [Forever] Write down which menus disable the entry with "Full name unavailable here. Player Codex needs the full first and last name." (recent allies especially).
 - [ ] **MN-06** [Both] Timed: right-click a player, choose **Codex Note**, click a standing, type a short note and Save, in under 10 seconds.
+- [ ] **MN-07** [Retail] Find a player from another realm in chat (a name shown with its realm, or with (*) after it). Right-click the name in chat, choose **Codex Note**, pick a standing and Save. The window's name shows their realm, not yours, and their next chat line shows the marker. If the window shows your realm instead, report it with `/charactercodex debug`.
 
 ### Blizzard chat
 
@@ -64,10 +65,14 @@ What no automated test can prove. Install the Player Codex beta from CurseForge,
 
 ### Retail smoke test and stock art
 
-- [ ] **RT-01** [Both] The AddOns list shows Player Codex 0.2.0 with its icon, not out of date. On Retail, `/charactercodex debug` shows the 12.x client line.
+- [ ] **RT-01** [Both] The AddOns list shows Player Codex 0.2.1 with its icon, not out of date. On Retail, `/charactercodex debug` shows the 12.x client line.
 - [ ] **RT-02** [Both] The note window, the codex list, the settings page and the popups use the client's own art: Forever's bronze frames on Forever, Retail's frames on Retail, with stock buttons, close button and tooltips.
 - [ ] **RT-03** [Retail] `/charactercodex <name>` opens the note of a player on your realm, `/charactercodex <name>-<OtherRealm>` another player's.
 - [ ] **RT-04** [Retail] A battleground or arena on Retail, with `/console scriptErrors 1` and `/console taintLog 1`: no Lua error (BG-01), the note window from a teammate's portrait (BG-02), the debug report in the match (BG-05), chat untouched during it and decorated again after it (BG-06, BG-07), and no PlayerCodex line in `taint.log` (BG-11).
+
+### Plate edges
+
+- [ ] **PE-01** [Both] Every edge is drawn at any UI scale. In the game's System settings (Graphics), turn on Use UI Scale and set the UI Scale to the smallest (0.64), then to the largest (1.15), then to 0.71. Each time, open a note window and the codex list: the selected standing's gold plate shows all four edges (top, bottom, left and right), and so does each filter toggle of the list; in a battleground or an instance the list's amber strip shows all four too. Drag each window a little at a time across the screen: no edge disappears anywhere and none turns into a double line. Change the UI scale with both windows open: the edges stay. Report any missing or doubled edge with a screenshot and the scale.
 
 ### Import from Character Notes
 

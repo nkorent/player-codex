@@ -1243,6 +1243,34 @@ describe("API fakes", function()
       assert.is_function(retail.Menu.ModifyMenu)
     end)
 
+    -- Retail 12.1.7 (Gethe live, build 71263) Blizzard_UnitPopupShared/UnitPopupShared.lua:33-50
+    -- writes surname, and splits a unit-less name (NameUtil.SplitPlayerNameIntoParts,
+    -- Blizzard_FrameXMLUtil/NameUtil.lua:38-41) only while RegionalUniqueNamesEnabled() is false.
+    it("open a 12.1.7 unit popup with surname, split only without regional names", function()
+      local _, _, pfake = ui.load({ client = "retail_ptr", strict_safe = false, files = {} })
+      pfake.units.target = { guid = "Player-1-0001", name = "Thrall", second = "Doomhammer", player = true }
+      local r = pfake.openUnitPopup("TARGET", { unit = "target" }).contextData
+      assert.same({ "Thrall", "Doomhammer" }, { r.name, r.surname })
+      assert.is_nil(r.server)
+      pfake.regionalNames = false
+      local split = pfake.openUnitPopup("CHAT_ROSTER", { name = "Jaina-Stormrage-Two" }).contextData
+      assert.same({ "Jaina", "Stormrage-Two" }, { split.name, split.surname })
+      assert.is_nil(split.server)
+      local bare = pfake.openUnitPopup("GUILD", { name = "Jaina" }).contextData
+      assert.same({ "Jaina" }, { bare.name, bare.surname, bare.server })
+      pfake.regionalNames = true
+      local whole = pfake.openUnitPopup("FRIEND", { name = "Jaina-Stormrage" }).contextData
+      assert.same({ "Jaina-Stormrage" }, { whole.name, whole.surname, whole.server })
+    end)
+
+    it("open a 12.1.5 unit popup with server, split whatever RegionalUniqueNamesEnabled would say", function()
+      local _, renv, rfake = ui.load({ client = "retail", strict_safe = false, files = {} })
+      assert.is_nil(renv.RegionalUniqueNamesEnabled)
+      local j = rfake.openUnitPopup("GUILD", { name = "Jaina-Stormrage" }).contextData
+      assert.same({ "Jaina", "Stormrage" }, { j.name, j.server })
+      assert.is_nil(j.surname)
+    end)
+
     it("open the stock popup: title, a polled entry, a queued section, Copy Character Name last", function()
       local root = fake.openUnitPopup("FRIEND", { name = "Thrall" })
       assert.same({ "title", "button:Whisper", "divider", "title:Other Options", "button:Copy Character Name" },
@@ -2551,5 +2579,124 @@ describe("settings column fakes", function()
     assert.same({ 0, 0, 0, 0 }, { b:GetHitRectInsets() })
     b:SetHitRectInsets(0, -282, 0, 0)
     assert.same({ 0, -282, 0, 0 }, { b:GetHitRectInsets() })
+  end)
+end)
+
+-- TASK-030: the screen, the UI scale and Blizzard's PixelUtil, as the hairlines read them.
+describe("screen and scale fakes", function()
+  local env, fake
+  before_each(function() _, env, fake = ui.load({ strict_safe = false, files = {} }) end)
+
+  it("PX-f1 GetPhysicalScreenSize returns the display's pixels: 1024 x 768 until fake.setDisplay", function()
+    assert.same({ 1024, 768 }, { env.GetPhysicalScreenSize() })
+    fake.setDisplay(2560, 1440)
+    assert.same({ 2560, 1440 }, { env.GetPhysicalScreenSize() })
+  end)
+
+  it("PX-f2 Round rounds to the nearest integer, a half away from zero", function()
+    assert.equals(1, env.Round(0.5))
+    assert.equals(0, env.Round(0.49))
+    assert.equals(2, env.Round(1.5))
+    assert.equals(-1, env.Round(-0.5))
+    assert.equals(-1, env.Round(-1.49))
+    assert.equals(-2, env.Round(-1.5))
+    assert.equals(3, env.Round(3))
+  end)
+
+  it("PX-f3 GetEffectiveScale multiplies the region's own scale up the parent chain to UIParent's", function()
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    local c = env.CreateFrame("Frame", nil, f)
+    local t = c:CreateTexture(nil, "BORDER")
+    assert.equals(1, t:GetEffectiveScale())
+    fake.setUIScale(0.8)
+    f:SetScale(0.5)
+    assert.equals(0.8, env.UIParent:GetEffectiveScale())
+    assert.equals(0.4, f:GetEffectiveScale())
+    assert.equals(0.4, c:GetEffectiveScale())
+    c:SetScale(2)
+    assert.equals(0.8, t:GetEffectiveScale())
+  end)
+
+  it("PX-f4 setUIScale sets UIParent's scale, then fires UI_SCALE_CHANGED (the new scale already read)", function()
+    local seen = {}
+    local f = env.CreateFrame("Frame")
+    f:RegisterEvent("UI_SCALE_CHANGED")
+    f:SetScript("OnEvent", function(_, event) seen[#seen + 1] = { event, env.UIParent:GetScale() } end)
+    fake.setUIScale(0.71)
+    assert.same({ { "UI_SCALE_CHANGED", 0.71 } }, seen)
+  end)
+
+  it("PX-f5 setDisplay sets the physical size, then fires DISPLAY_SIZE_CHANGED (the new size already read)", function()
+    local seen = {}
+    local f = env.CreateFrame("Frame")
+    f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    f:SetScript("OnEvent", function(_, event) seen[#seen + 1] = { event, select(2, env.GetPhysicalScreenSize()) } end)
+    fake.setDisplay(1920, 1080)
+    assert.same({ { "DISPLAY_SIZE_CHANGED", 1080 } }, seen)
+  end)
+
+  it("PX-f6 UIParent spans the screen in its own units: 768 / scale high, the display's aspect wide", function()
+    assert.same({ 0, 0, 1024, 768 }, { fake.rect(env.UIParent) })
+    fake.setDisplay(1920, 1080)
+    assert.near(768, env.UIParent:GetHeight(), 1e-9)
+    assert.near(1920 / 1080 * 768, env.UIParent:GetWidth(), 1e-9)
+    fake.setUIScale(0.75)
+    local l, b, r, t = fake.rect(env.UIParent)
+    assert.same({ 0, 0 }, { l, b })
+    assert.near(1024, t, 1e-9)
+    assert.near(1920 / 1080 * 1024, r, 1e-9)
+    assert.near(1024, env.UIParent:GetHeight(), 1e-9)
+    assert.near(1920 / 1080 * 1024, env.UIParent:GetWidth(), 1e-9)
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    f:SetSize(10, 10)
+    f:SetPoint("TOPRIGHT")
+    assert.near(t, select(4, fake.rect(f)), 1e-9)
+  end)
+
+  it("PX-f7 PixelUtil.GetPixelToUIUnitFactor is 768 / the physical height", function()
+    assert.equals(1, env.PixelUtil.GetPixelToUIUnitFactor())
+    fake.setDisplay(1920, 1080)
+    assert.equals(768 / 1080, env.PixelUtil.GetPixelToUIUnitFactor())
+  end)
+
+  it("PX-f8 GetNearestPixelSize rounds the size to whole pixels at the scale, then back to units", function()
+    fake.setDisplay(1920, 1080)
+    local P, f = env.PixelUtil, 768 / 1080
+    -- 1 unit at scale 0.68 is 0.956 pixels: one pixel, 1.046 units
+    assert.near(1 * f / 0.68, P.GetNearestPixelSize(1, 0.68), 1e-12)
+    -- 1 unit at scale 1.15 is 1.617 pixels: two
+    assert.near(2 * f / 1.15, P.GetNearestPixelSize(1, 1.15), 1e-12)
+    -- 10 units at scale 1 is 14.06 pixels: fourteen
+    assert.near(14 * f, P.GetNearestPixelSize(10, 1), 1e-12)
+    -- a negative size rounds the same way
+    assert.near(-14 * f, P.GetNearestPixelSize(-10, 1), 1e-12)
+  end)
+
+  it("PX-f9 GetNearestPixelSize clamps to minPixels: up for a positive size, down for a negative one", function()
+    fake.setDisplay(1920, 1080)
+    local P, f = env.PixelUtil, 768 / 1080
+    assert.equals(0, P.GetNearestPixelSize(0.2, 1)) -- 0.28 pixels rounds to none
+    assert.near(1 * f, P.GetNearestPixelSize(0.2, 1, 1), 1e-12)
+    assert.near(-1 * f, P.GetNearestPixelSize(-0.2, 1, 1), 1e-12)
+    assert.near(3 * f, P.GetNearestPixelSize(0.2, 1, 3), 1e-12)
+    -- minPixels below the rounded count changes nothing
+    assert.near(14 * f, P.GetNearestPixelSize(10, 1, 1), 1e-12)
+  end)
+
+  it("PX-f10 GetNearestPixelSize of 0 is 0 without minPixels (or minPixels 0), else minPixels pixels", function()
+    fake.setDisplay(1920, 1080)
+    local P = env.PixelUtil
+    assert.equals(0, P.GetNearestPixelSize(0, 0.7))
+    assert.equals(0, P.GetNearestPixelSize(0, 0.7, 0))
+    assert.near(768 / 1080 / 0.7, P.GetNearestPixelSize(0, 0.7, 1), 1e-12)
+  end)
+
+  it("PX-f11 PixelUtil reads GetPhysicalScreenSize and Round from the env at each call", function()
+    env.GetPhysicalScreenSize = function() return 100, 384 end
+    assert.equals(2, env.PixelUtil.GetPixelToUIUnitFactor())
+    env.Round = function() return 7 end
+    assert.equals(14, env.PixelUtil.GetNearestPixelSize(1, 1))
+    env.GetPhysicalScreenSize = function() error("no screen") end
+    assert.has_error(function() env.PixelUtil.GetNearestPixelSize(1, 1, 1) end, "no screen")
   end)
 end)

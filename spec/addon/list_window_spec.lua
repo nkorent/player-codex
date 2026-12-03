@@ -20,7 +20,7 @@ local ui = require("spec.helpers.ui")
 
 local FILES = ui.filesBefore("Core/Init.lua")
 for _, f in ipairs({ "Core/Init.lua", "Integrations/Slash.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua",
-  "UI/NoteWindow.lua", "UI/SettingsPanel.lua", "UI/ListWindow.lua" }) do
+  "UI/Hairline.lua", "UI/NoteWindow.lua", "UI/SettingsPanel.lua", "UI/ListWindow.lua" }) do
   FILES[#FILES + 1] = f
 end
 

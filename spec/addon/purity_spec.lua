@@ -125,6 +125,11 @@ describe("purity", function()
       clientReads("PlayerCodex/UI/NoteWindow.lua"))
   end)
 
+  -- TASK-030: Hairline reads PixelUtil (one pixel's size) and CreateFrame (its event frame).
+  it("Hairline reads exactly CreateFrame and PixelUtil, besides Lua's own", function()
+    assert.same({ "CreateFrame", "PixelUtil" }, clientReads("PlayerCodex/UI/Hairline.lua"))
+  end)
+
   it("Import reads exactly CharacterNotesDB, besides Lua's own", function()
     assert.same({ "CharacterNotesDB" }, clientReads("PlayerCodex/Core/Import.lua"))
   end)

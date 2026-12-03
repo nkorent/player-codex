@@ -15,7 +15,9 @@ local _, ns = ...
 --       Marker.ShowWord() (each nil otherwise, and for a player with no note).
 --     The name comes from the unit first (MENU-005/009: in PvP UnitName can stay readable
 --     where the menu's own name, from UnitNameUnmodified, is secret), then from
---     contextData.name and its second part (surname on Forever, server on Retail). On
+--     contextData.name and its second part (surname on Forever; on Retail surname, then
+--     server for 12.1.5). A name that still carries "-Realm" with no second part keys as
+--     Names.FromChatSender would (Names.FromParts(name, nil) is Names.Key(name)). On
 --     Retail a missing realm is the player's (MENU-010, Names).
 -- The ModifyMenu callback (one Guard.Safe wrapper for every tag) resolves first, then adds
 -- CreateDivider and CreateButton together: a failure adds nothing (NFR-004). It never
@@ -35,9 +37,20 @@ MenuEntry.TAGS = {
   "PVP_SCOREBOARD", "WORLD_STATE_SCORE",
 }
 
--- contextData's second name part: Forever's UnitPopup stores it as surname, Retail's as
--- server (UnitPopupShared.lua:33-52).
-local SECOND = Client.IS_FOREVER and "surname" or "server"
+-- The contextData fields that can hold the second name part, in order. UnitPopupManager:
+-- OpenMenu (Blizzard_UnitPopupShared/UnitPopupShared.lua) stores it as surname on Forever
+-- and on Retail 12.1.7 (:33-50), as server on Retail 12.1.5 (:33-46). Forever never reads
+-- server, so a recent ally's realm is never keyed as a surname.
+local SECOND = Client.IS_FOREVER and { "surname" } or { "surname", "server" }
+
+-- The first SECOND field that is unreadable or set (nil when none is): a secret stops the
+-- search before any comparison, so it gives the hidden-name entry, never the next field.
+local function secondPart(contextData)
+  for _, field in ipairs(SECOND) do
+    local v = contextData[field]
+    if not Guard.CanRead(v) or v ~= nil then return v end
+  end
+end
 
 -- text in the lifted hue of status (Icons.TextColor, MARK-013), as a colour code.
 local function colored(status, text)
@@ -70,7 +83,7 @@ function MenuEntry.Resolve(contextData)
     end
   end
   if name == nil then
-    name, second = contextData.name, contextData[SECOND]
+    name, second = contextData.name, secondPart(contextData)
     if not Guard.CanRead(name) or not Guard.CanRead(second) then
       return { reason = L["Not available during this match. The player's name is hidden by Blizzard until the match ends."] }
     end

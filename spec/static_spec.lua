@@ -292,8 +292,9 @@ describe("vet order", function()
     { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "me", "Guard.CanRead", 'local me = UnitIsUnit(unit, "player")' },
     { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "name", "Guard.CanRead", "name, second = UnitName(unit)" },
     { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "second", "Guard.CanRead", "name, second = UnitName(unit)" },
-    { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "name", "Guard.CanRead", "name, second = contextData.name, contextData[SECOND]" },
-    { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "second", "Guard.CanRead", "name, second = contextData.name, contextData[SECOND]" },
+    { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "name", "Guard.CanRead", "name, second = contextData.name, secondPart(contextData)" },
+    { "PlayerCodex/Integrations/Menu.lua", "MenuEntry.Resolve", "second", "Guard.CanRead", "name, second = contextData.name, secondPart(contextData)" },
+    { "PlayerCodex/Integrations/Menu.lua", "secondPart", "v", "Guard.CanRead", "local v = contextData[field]" },
     { "PlayerCodex/Integrations/Menu.lua", "details", "name", "Guard.CanRead", "UnitName(unit)" },
     { "PlayerCodex/Integrations/Menu.lua", "details", "second", "Guard.CanRead", "UnitName(unit)" },
     { "PlayerCodex/Integrations/Menu.lua", "details", "classFile", "Guard.CanRead", "pcall(UnitClass, unit)" },
@@ -308,6 +309,11 @@ describe("vet order", function()
     { "PlayerCodex/UI/ListWindow.lua", "needle", "text", "Guard.CanRead", "local text = search:GetText()" },
     -- TASK-026: the settings panel's word boxes read their own text the same way.
     { "PlayerCodex/UI/SettingsPanel.lua", "boxText", "text", "Guard.CanRead", "local text = box:GetText()" },
+    -- TASK-030: the effective scale (a secret aspect: SimpleRegionAPIDocumentation.lua:38-50)
+    -- and the size PixelUtil returns from it.
+    { "PlayerCodex/UI/Hairline.lua", "positive", "v", "Guard.CanRead" },
+    { "PlayerCodex/UI/Hairline.lua", "Hairline.Size", "scale", "positive", "local scale = region:GetEffectiveScale()" },
+    { "PlayerCodex/UI/Hairline.lua", "Hairline.Size", "size", "positive", "local ok, size = pcall(nearest, 0, scale, 1)" },
     { "PlayerCodex/Integrations/Compat/Compat.lua", "onAddonLoaded", "addon", "Guard.CanRead" },
     { "PlayerCodex/Integrations/Compat/Compat.lua", "loaded", "on", "Guard.CanRead", "pcall(api.IsAddOnLoaded, addon)" },
   }

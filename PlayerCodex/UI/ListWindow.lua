@@ -28,7 +28,7 @@ ns.ListWindow = ListWindow
 local Guard, Store, Format, Icons, Names, Util = ns.Guard, ns.Store, ns.Format, ns.Icons, ns.Names, ns.Util
 local Marker = ns.Marker
 local L, Locale = ns.L, ns.Locale
-local WindowPosition = ns.WindowPosition
+local WindowPosition, Hairline = ns.WindowPosition, ns.Hairline
 
 local NAME = "PlayerCodexListWindow"
 local WIDTH, HEIGHT, EMPTY_HEIGHT = 420, 466, 296 -- DESIGN.md list-window, Empty list
@@ -227,25 +227,6 @@ local function toggleTip(b) tip(b, Format.Escape(Marker.Word(b.status))) end
 local onToggleEnter = Guard.Safe(toggleTip)
 local onTipLeave = Guard.Safe(untip)
 
--- A 1-unit edge along one side of a plate or the strip.
-local function edge(parent, a1, a2, horizontal, r, g, b, a)
-  local t = parent:CreateTexture(nil, "BORDER")
-  t:SetColorTexture(r, g, b, a)
-  t:SetPoint(a1)
-  t:SetPoint(a2)
-  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
-  return t
-end
-
-local function outline(parent, r, g, b, a)
-  return {
-    edge(parent, "TOPLEFT", "TOPRIGHT", true, r, g, b, a),
-    edge(parent, "BOTTOMLEFT", "BOTTOMRIGHT", true, r, g, b, a),
-    edge(parent, "TOPLEFT", "BOTTOMLEFT", false, r, g, b, a),
-    edge(parent, "TOPRIGHT", "BOTTOMRIGHT", false, r, g, b, a),
-  }
-end
-
 local function toggle(status, i)
   local b = CreateFrame("Button", nil, frame)
   b.status = status
@@ -254,7 +235,7 @@ local function toggle(status, i)
   local fill = b:CreateTexture(nil, "BACKGROUND")
   fill:SetAllPoints()
   fill:SetColorTexture(GOLD_R, GOLD_G, GOLD_B, 0.08)
-  b.Plate = outline(b, GOLD_R, GOLD_G, GOLD_B, 0.55)
+  b.Plate = Hairline.Outline(frame, b, GOLD_R, GOLD_G, GOLD_B, 0.55) -- one physical pixel each
   table.insert(b.Plate, 1, fill)
   b.Icon = b:CreateTexture(nil, "ARTWORK")
   b.Icon:SetSize(Icons.SIZES.filter, Icons.SIZES.filter)
@@ -421,7 +402,7 @@ local function buildStrip()
   local tint = strip:CreateTexture(nil, "BACKGROUND")
   tint:SetAllPoints()
   tint:SetColorTexture(AMBER_R, AMBER_G, AMBER_B, 0.08)
-  outline(strip, AMBER_R, AMBER_G, AMBER_B, 0.28)
+  Hairline.Outline(frame, strip, AMBER_R, AMBER_G, AMBER_B, 0.28)
   local r, g, b = Icons.TextColor("neutral")
   strip.Pause = {}
   for i = 1, 2 do
