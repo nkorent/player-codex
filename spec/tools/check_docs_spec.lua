@@ -508,11 +508,22 @@ describe("the beta's docs", function()
       "LF-01", "LF-02", "LF-03", "LF-04", "LF-05", "LF-06", "LF-07", "LF-08", "LF-09",
       "PG-01", "PG-02", "PG-03", "PG-04", "PG-05", "PG-06", "PG-07", "LO-17",
       -- 0.2.1: every plate edge one physical pixel at any UI scale (TASK-030)
-      "PE-01" },
+      "PE-01",
+      -- 0.3.0: the Group Finder's right-click entries and their taint log, the tour, the What's new
+      -- card, the player lists and their taint log, the settings column's hidden word boxes
+      "RC-01", "RC-02", "RC-03", "RC-04", "RC-05", "RC-06",
+      "TU-01", "TU-02", "TU-03", "TU-04", "TU-05", "TU-06", "TU-07", "TU-08", "TU-09", "TU-10", "TU-11",
+      "WN-01", "WN-02", "WN-03", "WN-04", "WN-05", "WN-06",
+      "PL-01", "PL-02", "PL-03", "PL-04", "PL-05", "PL-06", "PL-07", "PL-08", "PL-09", "PL-10",
+      "ST-16", "ST-17" },
     nice = { "GL-02" },
   }
   -- The Group Finder groups each test one client's own UI.
   local CLIENT_OF_GROUP = { LF = "Forever", PG = "Retail" }
+  -- 0.3.0 items whose client is their point: the taint logs run on both clients (OQ-015, OQ-017),
+  -- each menu and list surface on the client that has it
+  local CLIENT_OF_ITEM = { ["RC-06"] = "Both", ["PL-08"] = "Both", ["RC-01"] = "Forever", ["RC-02"] = "Forever",
+    ["RC-03"] = "Retail", ["RC-04"] = "Retail", ["PL-02"] = "Retail", ["PL-03"] = "Forever", ["PL-04"] = "Retail" }
 
   it("hold a checklist the tool passes, with the items the beta depends on (DO1)", function()
     local items, problems = D.checklist(read(D.CHECKLIST))
@@ -523,7 +534,7 @@ describe("the beta's docs", function()
       for _, id in ipairs(ids) do assert.equals(kind, tier[id], id .. " is not a " .. kind .. "-check item") end
     end
     for _, item in ipairs(items) do
-      local client = CLIENT_OF_GROUP[item.id:sub(1, 2)]
+      local client = CLIENT_OF_GROUP[item.id:sub(1, 2)] or CLIENT_OF_ITEM[item.id]
       if client then assert.equals(client, item.client, item.id) end
     end
   end)
@@ -596,7 +607,7 @@ describe("the beta's docs", function()
       shown[#shown + 1] = w.Text:GetText()
     end
     shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
-    assert.equals(6, #shown)
+    assert.equals(7, #shown)
     local named = {}
     for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
     assert.same(sorted(shown), sorted(named))
@@ -617,7 +628,7 @@ describe("the beta's docs", function()
       assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
       stated = stated + 1
     end
-    assert.equals(5, stated)
+    assert.equals(6, stated)
     -- "Options, AddOns, <page>" and "Options → AddOns → <page>" lead to the page registered
     local name, seen = category:GetName(), 0
     for _, path in ipairs(ALL) do
@@ -883,10 +894,13 @@ describe("the beta's docs", function()
       end
       return false
     end
+    -- the files that draw no marker: the shared core and the right-click menus (M8, TASK-033/034);
+    -- any other Group Finder file is a marker surface the docs must describe
+    local NO_MARKERS = { GroupFinder = true, GroupMenu = true, RetailMenu = true, ForeverMenu = true }
     local hooked, described = {}, {}
     for _, f in ipairs(toc.parse(TOC).files) do
       local name = f:match("^Integrations\\GroupFinder\\(%w+)%.lua$")
-      if name and name ~= "GroupFinder" then hooked[#hooked + 1] = name end
+      if name and not NO_MARKERS[name] then hooked[#hooked + 1] = name end
     end
     for client in pairs(SURFACES) do described[#described + 1] = client end
     assert.same(sorted(described), sorted(hooked)) -- no claim without its file, no file without its docs
@@ -919,18 +933,26 @@ describe("the beta's docs", function()
     assert.truthy(read("docs/curseforge.md"):find("Checked against the " .. version .. " build", 1, true))
   end)
 
-  it("trace every rating-marker and Group Finder requirement in the PRD's In-game trace table (DO24)", function()
+  it("trace every rating-marker, Group Finder, onboarding and player-list requirement in the PRD's In-game trace table (DO24)", function()
     local prd = "spec" .. "s/product_specs.md" -- named in two pieces, as in DO15
     if not exists(prd) then return pending("the public mirror has no PRD") end
-    local text, traced, seen = read(prd), {}, 0
+    local AREAS = { MARK = 25, LFG = 38, ONB = 36, SOC = 18 } -- the requirements each area has at least
+    local text, traced, seen = read(prd), {}, {}
     for _, row in ipairs((D.trace(text))) do traced[row.ref] = true end
     for id in pairs(D.requirements(text)) do
-      if id:match("^PRD%-MARK%-") or id:match("^PRD%-LFG%-") then
-        seen = seen + 1
+      local area = id:match("^PRD%-(%u+)%-")
+      if AREAS[area] then
+        seen[area] = (seen[area] or 0) + 1
         assert.is_true(traced[id] == true, id .. " has no In-game trace row")
       end
     end
-    assert.is_true(seen >= 50, "requirements seen: " .. seen) -- 25 MARK and 25 LFG
+    for area, least in pairs(AREAS) do
+      assert.is_true((seen[area] or 0) >= least, area .. " requirements seen: " .. tostring(seen[area]))
+    end
+    -- none of them waits under a milestone label: "(M8) `PRD-…`" is read by neither the tool nor this check
+    for area in text:gmatch("%(M%d+%) `PRD%-(%u+)%-") do
+      assert.is_nil(AREAS[area], "a PRD-" .. area .. " requirement still carries a milestone label")
+    end
   end)
 
   it("say in every public doc to hover a Retail applicant's name, not the role icons (DO25)", function()
@@ -946,6 +968,113 @@ describe("the beta's docs", function()
       end
       assert.is_true(said, path .. " does not say to hover the name, not the role icons")
     end
+  end)
+
+  -- One line of the text names a marker or entry (`kind`) and every word: the docs' own phrasing
+  -- of a surface (DO22's rule, shared by the M8 checks).
+  local function describes(text, kind, words)
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+      local all = line:find(kind, 1, true) ~= nil
+      for _, w in ipairs(words) do all = all and line:find(w, 1, true) ~= nil end
+      if all then return true end
+    end
+    return false
+  end
+  local function tocFiles(pattern) -- the TOC's file names under one folder, as "Who" for Lists\Who.lua
+    local out = {}
+    for _, f in ipairs(toc.parse(TOC).files) do out[#out + 1] = f:match(pattern) end
+    return out
+  end
+
+  it("name the player lists the TOC marks, their toggle and their pause (DO26)", function()
+    -- what each Lists surface file marks, in the docs' words (04-components/lists.md); Lists.lua
+    -- is the shared core and draws nothing itself
+    -- (both /who lists on one line, Forever's Who window and Retail's Who tab; Recent Allies with
+    -- Retail's card view)
+    local SURFACES = { Who = { "/who", "Who window", "Who tab" }, RecentAllies = { "Recent Allies", "card view" },
+      Guild = { "guild's member list" } }
+    local marked, described = {}, {}
+    for _, name in ipairs(tocFiles("^Integrations\\Lists\\(%w+)%.lua$")) do
+      if name ~= "Lists" then marked[#marked + 1] = name end
+    end
+    for name in pairs(SURFACES) do described[#described + 1] = name end
+    assert.same(sorted(described), sorted(marked)) -- no claim without its file, no file without its docs
+    local ns, env, fake = ui.load()
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local toggle = fake.named("PlayerCodexSettingsLists").Text:GetText()
+    assert.is_false(ns.Lists.Paused())
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    assert.is_true(ns.Lists.Paused()) -- so the docs may say the lists pause with the rest
+    for _, path in ipairs(PUBLIC) do
+      local text = read(path)
+      for _, name in ipairs(marked) do
+        assert.is_true(describes(text, "marker", SURFACES[name]), path .. ": no line puts a marker in " .. SURFACES[name][1])
+      end
+      assert.truthy(text:find('"' .. toggle .. '"', 1, true) or text:find("**" .. toggle .. "**", 1, true), path .. " lacks the toggle")
+      assert.is_true(describes(text, "pause", { "player lists" }), path .. " does not say the player lists pause")
+    end
+  end)
+
+  it("name the Group Finder's right-click entries on each client the TOC hooks (DO27)", function()
+    -- the menu files that add the entries, in the docs' words (04-components/group-finder.md, M8);
+    -- GroupMenu.lua is the shared core of both
+    local MENUS = { RetailMenu = { "Retail", "Premade Groups", "an applicant to your own listing" },
+      ForeverMenu = { "Forever", "LFG browse list" } }
+    local hooked, described = {}, {}
+    for _, name in ipairs(tocFiles("^Integrations\\GroupFinder\\(%w+Menu)%.lua$")) do
+      if name ~= "GroupMenu" then hooked[#hooked + 1] = name end
+    end
+    for name in pairs(MENUS) do described[#described + 1] = name end
+    assert.same(sorted(described), sorted(hooked))
+    for _, path in ipairs(PUBLIC) do
+      local text = read(path)
+      for _, name in ipairs(hooked) do
+        assert.is_true(describes(text, "Right-click", MENUS[name]) or describes(text, "right-click", MENUS[name]),
+          path .. ": no line puts the right-click entry in " .. table.concat(MENUS[name], ", "))
+      end
+    end
+  end)
+
+  it("name the tour, how to start it again and the What's new card (DO28)", function()
+    local _, _, fake = ui.load()
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local button = fake.named("PlayerCodexSettingsTour"):GetText()
+    for _, path in ipairs(PUBLIC) do
+      local text = read(path)
+      -- one line gives both ways to start the tour again, one names the card with its command
+      assert.is_true(describes(text, '"' .. button .. '"', { "`/charactercodex tour`" }),
+        path .. ' has no line with "' .. button .. '" and /charactercodex tour')
+      assert.is_true(describes(text, "What's new", { "`/charactercodex news`" }),
+        path .. " has no line with the What's new card and /charactercodex news")
+    end
+  end)
+
+  it("say /who reaches chat only on Retail: on Forever it opens the Who window (DO29)", function()
+    -- 0.1.0 to 0.2.1 said "also in /who results" in chat; on Forever /who opens the Who window
+    -- (Blizzard_GroupFinder_VanillaStyle WhoList.lua:249-251 hands the answer to the window)
+    for _, path in ipairs(DOCS) do
+      for line in (read(path) .. "\n"):gmatch("([^\n]*)\n") do
+        assert.is_nil(line:find("/who results", 1, true), path .. ": " .. line)
+        if line:find("/who", 1, true) and line:find("chat", 1, true) then
+          assert.truthy(line:find("Retail", 1, true), path .. " names /who in chat for both clients: " .. line)
+        end
+      end
+    end
+  end)
+
+  it("hold no news ahead of the release, and name the release's news step (DO30)", function()
+    local ns = ui.load()
+    local version = toc.parse(TOC).meta.Version
+    -- the card says "Version <News.Current()>": never a version this build is not
+    assert.is_true(ns.News.Compare(ns.News.Current(), version) <= 0, ns.News.Current() .. " is ahead of " .. version)
+    local releases = lineAt(read("README.md"), "^%- Releases:")
+    assert.truthy(releases, "README has no Releases bullet")
+    assert.truthy(releases:find("`PlayerCodex/Core/News.lua`", 1, true), "the release steps do not name the News entry")
+    local step = section(read(D.CHECKLIST), "Before tagging a release")
+    assert.truthy(step:find("News entry", 1, true) and step:find("`PlayerCodex/Core/News.lua`", 1, true),
+      "the checklist's release steps do not name the News entry")
   end)
 
   it("link only to files that exist (DO8)", function()

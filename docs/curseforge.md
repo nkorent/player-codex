@@ -1,16 +1,16 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 0.2.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 0.3.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 
 ## Summary (short description field)
 
-Remember every player you meet: rate them, write a note, see it in chat and in the Group Finder.
+Remember every player you meet: rate them, write a note, see it in chat, in the Group Finder and in the game's player lists.
 
 ## Description
 
 **Player Codex** is your personal notebook on other players.
 
-Right-click any player and choose **Codex Note**. Pick their standing (**positive**, **neutral** or **negative**) and write a few lines about them. From then on, their rating sits next to their name in chat (a small status icon, a word, or both) and shows in the Group Finder too. Hover the name to read your note.
+Right-click any player and choose **Codex Note**. Pick their standing (**positive**, **neutral** or **negative**) and write a few lines about them. From then on, their rating sits next to their name in chat (a small status icon, a word, or both) and shows in the Group Finder, the Who list, Recent Allies and your guild's member list too. Hover the name to read your note. New to it? A short tour shows you the way the first time you log in.
 
 Built from the ground up for Blizzard's new addon restrictions. **No Lua errors in battlegrounds, arenas, dungeons or raids.**
 
@@ -26,21 +26,35 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   - your target and focus portraits, party and raid frames
   - player names in chat, friends, guild and communities lists, recent allies
   - the PvP scoreboard
+  - the Group Finder (below)
 
   It is added at the end of the menu and never breaks Blizzard's own entries, so *Copy Character Name* keeps working.
 - **A quick note window.** Three status icons and a multi-line note. Enter starts a new line. Up to 1000 characters.
-- **Ratings in chat.** Every noted player gets a marker in front of their name: a green check, an amber bar or a red warning sign, the rating word, or both. It shows in say, whisper, guild, party, raid, channels, /who results and online notices. Hover the name and your note appears.
+- **Codex Note in the Group Finder's right-click menus.**
+  - **WoW Forever:** right-click a listing in the LFG browse list.
+  - **Retail:** right-click a Premade Groups search result, or an applicant to your own listing.
+
+  A solo player or an applicant gets one "Codex Note" entry ("Edit Codex Note" with the marker once noted). A group gets "Codex Note" with a submenu of names, the leader first, marked "leader", so you pick the right character. Names the game hides show as one disabled "Hidden names" entry. It works in battlegrounds too.
+- **Ratings in chat.** Every noted player gets a marker in front of their name: a green check, an amber bar or a red warning sign, the rating word, or both. It shows in say, whisper, guild, party, raid, channels and online notices, and on Retail in a short /who answer the game prints in chat. Hover the name and your note appears.
+- **Ratings in player lists.**
+  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.
+  - **The /who list:** on WoW Forever the Who window that `/who` opens, with the marker after the name; on Retail the Who tab, with the marker in front of the name.
+  - **Your guild's member list:** the status icon alone as the marker, between the class icon and the name.
+
+  Hover a noted player's row to read your note. Turn it off with "Show ratings in player lists".
 - **Notes in tooltips.** Mouse over a noted player to see their standing and note in the unit tooltip.
-- **How ratings look.** Show the icon, the word or both: tick "Show icon" (on by default), "Show word", or both. The words are "Good / Neutral / Bad", in green, amber and red and translated into every language, or "My own words": one word per standing, up to 12 letters. The choice applies everywhere a rating shows: chat, tooltips, your codex, the right-click entry and the Group Finder.
+- **How ratings look.** Show the icon, the word or both: tick "Show icon" (on by default), "Show word", or both. The words are "Good / Neutral / Bad", in green, amber and red and translated into every language, or "My own words": one word per standing, up to 12 letters. The choice applies everywhere a rating shows: chat, tooltips, your codex, the right-click entry, the Group Finder and the player lists (the guild list shows the icon alone). The three word boxes show only while "My own words" is chosen.
 - **Notes in the Group Finder.**
   - **WoW Forever:** in the LFG browse list, a marker in front of a noted leader or solo player, and “+” with the marker of a noted group member. Hover a listing with a noted player for a Player Codex tooltip beside Blizzard's: who is noted, their rating and your note, raid members beyond the first ten included.
   - **Retail:** a marker after the title of a Premade Groups search result whose leader, or a member the game names, is noted, and the same list at the end of its tooltip. In your own listing, noted applicants get a marker before their name, and hovering the name shows your note.
 
   Turn it off with "Show notes in the Group Finder". Player Codex never hides, sorts or declines anyone.
-- **Settings in one scrolling column.** Options → AddOns → Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", how ratings look, the status and the import. The page scrolls inside the Options window when it does not fit.
+- **A short tour.** The first time you log in with no notes, a welcome card with two example notes offers a six-step tour on the real interface: right-click a player, choose Codex Note, pick a rating, write, save. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`.
+- **What's new.** After an update, players who already have notes see once what the new version adds; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
+- **Settings in one scrolling column.** Options → AddOns → Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
 - **Import from Character Notes.** Your existing notes and ratings come over after a preview. Notes you already wrote in Player Codex are never overwritten.
-- **PvP-safe by design.** During PvP matches, dungeons, raids and boss encounters, Blizzard hides chat from all addons. Player Codex pauses quietly in chat, tooltips and the Group Finder, and resumes on its own afterwards. You can still note a teammate from their portrait in the middle of a battleground.
+- **PvP-safe by design.** During PvP matches, dungeons, raids and boss encounters, Blizzard hides chat from all addons. Player Codex pauses quietly in chat, tooltips, the Group Finder and the player lists, and resumes on its own afterwards. You can still note a teammate from their portrait in the middle of a battleground.
 - **Looks like it belongs.** It uses Blizzard's own windows, buttons and tooltips, so it matches the game's look in both Forever and Retail.
 - **Color-blind friendly.** A rating is never color alone: each standing's icon has its own shape, and the word names it.
 - **11 languages.** It follows your game client's language: English, German, French, Spanish (EU and Latin America), Brazilian Portuguese, Italian, Russian, Korean, and Simplified and Traditional Chinese.
@@ -54,6 +68,8 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 | `/charactercodex` | Open your codex (all notes, search, filters) |
 | `/charactercodex <name>` | Open the note for a player |
 | `/charactercodex debug` | Show the addon's status, for bug reports |
+| `/charactercodex news` | Show what's new in this version |
+| `/charactercodex tour` | Show the tour again |
 
 ### Switching from Character Notes
 
@@ -63,11 +79,12 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 
 ### Known limitations
 
-- During PvP matches, dungeons, raids and boss encounters, chat ratings, hover notes, tooltip notes and Group Finder markers pause until it ends. The right-click entry, the note window and `/charactercodex` keep working.
+- During PvP matches, dungeons, raids and boss encounters, chat ratings, hover notes, tooltip notes, Group Finder markers and the player lists' markers pause until it ends. The right-click entries, the note window and `/charactercodex` keep working.
 - On WoW Forever a note needs the player's full “First Surname”.
 - The standing buttons are picked with the mouse; they take no keyboard focus.
-- Group Finder rows show a changed setting or note on the game's next refresh of the list.
-- Retail's Premade Groups may not name a group's members; such a search result reflects its leader only. Hovering an applicant's role icons shows no note; hover the name.
+- Group Finder rows and the player lists show a changed setting or note on the game's next refresh of the list.
+- Retail's Premade Groups may not name a group's members; such a search result reflects its leader only, and its right-click menu may name nobody before you sign up. Hovering an applicant's role icons shows no note; hover the name.
+- The guild list's compact view has no room for a marker; hovering the member still shows your note.
 - WoW Forever and Retail keep separate notes.
 
 ### Bugs and translations

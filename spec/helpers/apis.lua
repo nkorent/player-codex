@@ -24,6 +24,8 @@
 --   fake.callbacks[event]       EventRegistry callbacks { owner, fn, args }
 --   fake.tooltipPostCalls[type] the TooltipDataProcessor post-calls
 --   fake.menuCallbacks[tag]     Menu.ModifyMenu's registrations ({ owner, fn })
+--   fake.contextMenus           every menu MenuUtil.CreateContextMenu opened, in order:
+--                               { owner, root } (TASK-034)
 --   fake.units[token]           the units the unit APIs answer for (see Units below)
 --   fake.settings               { categories = { cat... }, added = { cat... },
 --                                 opened = { cat... }, panel, canvas, current,
@@ -282,11 +284,21 @@ function M.install(g, fake, client)
   -- Every function the addon hands over (a CreateButton callback, SetResponder,
   --   AddInitializer, SetOnEnter, SetOnLeave, SetTooltip, SetEnabled(fn)) goes through
   --   fake.requireWrapped, except while Blizzard's own generator runs.
-  -- fake.openMenu(tag, owner, contextData[, generator]) -> root: the tag first (UnitPopup's
-  --   generator sets it, UnitPopupShared.lua:110), then generator(owner, root) as Blizzard
-  --   code, then the tag's callbacks (Menu.PopulateDescription, Menu.lua:2762-2765).
-  --   root.stock lists what the generator made, each element with a copy of its fields
-  --   taken before the callbacks ran ({ element, fields }); root.queued what is queued.
+  -- Menu.PopulateDescription(generator, owner, description, ...) (Menu.lua:2762-2765, live
+  --   :2634-2637): generator(owner, description, ...) as Blizzard code, then SecureModifyMenu
+  --   (:2751-2760): nothing more for a description without a tag, else the tag's callbacks.
+  --   description.stock lists what the generator made, each element with a copy of its fields
+  --   taken before the callbacks ran ({ element, fields }); description.queued what is queued.
+  -- MenuUtil.CreateContextMenu(owner, generator, ...) -> root (MenuUtil.lua:151-165, live the same):
+  --   a nil owner becomes GetAppropriateTopLevelParent() (:152-154); a new root description;
+  --   Menu.PopulateDescription looked up through the table field at call time (:159), so a
+  --   hooksecurefunc on it runs; then the menu opens: fake.contextMenus gets { owner, root }.
+  -- GetAppropriateTopLevelParent() -> fake.topLevel, UIParent while that is nil: a stated model (its
+  --   definition is not in the local tree; MenuUtil.lua:153 and Menu.lua:1390, 2243 call it), settable so
+  --   a spec can vary the answer.
+  -- fake.openMenu(tag, owner, contextData[, generator]) -> root: a menu opened as UnitPopup opens
+  --   one, through MenuUtil.CreateContextMenu(owner, ...) (UnitPopupShared.lua:108-110): its
+  --   generator sets the tag first, then runs generator(owner, root).
   -- fake.openUnitPopup(which, contextData[, generator]) -> root: UnitPopupManager:OpenMenu
   --   (Blizzard_UnitPopupShared/UnitPopupShared.lua:22-66, 108-145): contextData.which;
   --   the build's own code (TASK-031):
@@ -325,6 +337,7 @@ function M.install(g, fake, client)
   end
 
   local HIGHLIGHT, NORMAL = { 1, 1, 1 }, { 1, 0.82, 0 }   -- HIGHLIGHT_FONT_COLOR, NORMAL_FONT_COLOR
+  local DISABLED = { 127 / 255, 127 / 255, 127 / 255 }     -- DISABLED_FONT_COLOR (DESIGN.md disabled-grey)
 
   local newElement
   local function describe(root, d)
@@ -358,6 +371,9 @@ function M.install(g, fake, client)
       self:AddQueuedDescription(newElement(root, "title", text))
     end
     function d:EnumerateElementDescriptions() return ipairs(self.elements) end
+    -- A description with elements opens them as a submenu (Menu.lua:409-415).
+    function d:HasElements() return #self.elements > 0 end
+    function d:CanOpenSubmenu() return self:HasElements() end
     function d:SetTag(tag, contextData) self.tag, self.contextData = tag, contextData end
     function d:GetTag() return self.tag, self.contextData end
     function d:AddInitializer(fn)
@@ -440,7 +456,21 @@ function M.install(g, fake, client)
     return root
   end
 
+  local function populate(generator, owner, description, ...)
+    blizzard = blizzard + 1
+    local ok, err = pcall(generator, owner, description, ...)
+    blizzard = blizzard - 1
+    if not ok then error(err, 0) end
+    description.stock = {}
+    for i, e in ipairs(description.elements) do description.stock[i] = { e, fieldsOf(e) } end
+    local tag = description.tag
+    if not tag then return end
+    generated[tag] = { description, owner }
+    menuRegistry:TriggerEvent(tag, owner, description)
+  end
+
   g.Menu = {
+    PopulateDescription = populate,
     ModifyMenu = api("Menu.ModifyMenu", function(tag, callback)
       assert(type(tag) == "string")
       fake.requireWrapped("Menu.ModifyMenu", callback)
@@ -452,20 +482,24 @@ function M.install(g, fake, client)
     end),
   }
 
+  -- fake.topLevel: the frame it answers, UIParent while nil (a spec sets it to model a client that answers another).
+  g.GetAppropriateTopLevelParent = function() return fake.topLevel or g.UIParent end
+  fake.contextMenus = {}
+  g.MenuUtil = {
+    CreateContextMenu = function(owner, generator, ...)
+      if not owner then owner = g.GetAppropriateTopLevelParent() end
+      local root = newRoot()
+      g.Menu.PopulateDescription(generator, owner, root, ...)
+      fake.contextMenus[#fake.contextMenus + 1] = { owner = owner, root = root }
+      return root
+    end,
+  }
+
   function fake.openMenu(tag, owner, contextData, generator)
-    local root = newRoot()
-    root:SetTag(tag, contextData)
-    if generator then
-      blizzard = blizzard + 1
-      local ok, err = pcall(generator, owner, root)
-      blizzard = blizzard - 1
-      if not ok then error(err, 0) end
-    end
-    root.stock = {}
-    for i, e in ipairs(root.elements) do root.stock[i] = { e, fieldsOf(e) } end
-    generated[tag] = { root, owner }
-    menuRegistry:TriggerEvent(tag, owner, root)
-    return root
+    return g.MenuUtil.CreateContextMenu(owner, function(o, root)
+      root:SetTag(tag, contextData)
+      if generator then generator(o, root) end
+    end)
   end
 
   -- A unit menu as UnitPopup builds one: the title, entries polled for their enabled
@@ -498,7 +532,11 @@ function M.install(g, fake, client)
     local methods = getmetatable(frame).__index
     local createTexture, createFontString = methods.CreateTexture, methods.CreateFontString
     function frame.AttachTexture(self) return createTexture(self, nil, "ARTWORK") end
-    function frame.AttachFontString(self) return createFontString(self, nil, "ARTWORK", "GameFontHighlight") end
+    function frame.AttachFontString(self)
+      local fs = createFontString(self, nil, "ARTWORK", "GameFontHighlight")
+      fs:SetTextColor(HIGHLIGHT[1], HIGHLIGHT[2], HIGHLIGHT[3], 1) -- the font object's colour
+      return fs
+    end
     function frame.CreateTexture() error("Use of function 'CreateTexture' is disallowed (Call).", 2) end
     function frame.CreateFontString() error("Use of function 'CreateFontString' is disallowed (Call).", 2) end
     if element.kind == "button" then
@@ -509,7 +547,18 @@ function M.install(g, fake, client)
       frame.fontString = text
     end
     for _, init in ipairs(copy(element.initializers)) do securecall(init, frame, element, element) end
-    if element.kind == "button" then frame:SetEnabled(element:IsEnabled()) end
+    if element.kind == "button" then
+      -- ButtonFinalInitializer (MenuTemplates.lua:109-121): SetEnabled, then the hierarchy's
+      -- colours: a font string keeps its colour while enabled and takes DISABLED_FONT_COLOR
+      -- while disabled (RecurseSetupFontString, SetHierarchyEnabled: :197-243, :245-273).
+      local enabled = element:IsEnabled()
+      frame:SetEnabled(enabled)
+      if not enabled then
+        for _, r in ipairs({ frame:GetRegions() }) do
+          if r:GetObjectType() == "FontString" then r:SetTextColor(DISABLED[1], DISABLED[2], DISABLED[3], 1) end
+        end
+      end
+    end
     return frame
   end
 
@@ -724,6 +773,7 @@ function M.install(g, fake, client)
   -- (live Blizzard_SettingsPanel.xml:4-73)
   settings.panel:SetSize(920, 724)
   settings.panel:SetPoint("CENTER")
+  settings.panel:SetFrameStrata("HIGH") -- Blizzard_SettingsPanel.xml:4 (Forever and live; TASK-038)
   settings.canvas:SetPoint("TOPLEFT", 233, -76)
   settings.canvas:SetPoint("BOTTOMRIGHT", -22, 47)
 

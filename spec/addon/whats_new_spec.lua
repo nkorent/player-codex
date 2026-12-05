@@ -1,0 +1,824 @@
+-- What's new (TASK-044; PRD-ONB-REQ-028..036, DESIGN.md What's New Card): the card that tells a
+-- player who already uses Player Codex what a new version added (UI/WhatsNew.lua), the choice at
+-- login between the welcome card, the What's new card and nothing (UI/Tour.lua's auto-show), and
+-- what each records (Core/Store.lua newsSeen, introSeen). The whole TOC loads.
+-- Groups, one per task spec id: WN-auto, WN-card, WN-tour, WN-lock. WN-core is news_spec,
+-- WN-store store_spec, WN-slash slash_spec, WN-widest layout_spec.
+local contained = require("spec.helpers.contained")
+local secret = require("spec.helpers.secret")
+local ui = require("spec.helpers.ui")
+
+-- The 0.3.0 news (enUS) as the design writes them; expected texts are never read from News.
+local TITLES = { "Group Finder", "Player lists", "A short tour", "Ratings during PvP" }
+local TEXTS = {
+  "Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note.",
+  "Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note.",
+  "New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options.",
+  "In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works.",
+}
+local STEP6 = "It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."
+local CURRENT = "0.3.0"
+local KEY = "thrall doomhammer"
+local NOTE = { name = "Thrall Doomhammer", status = "positive", comment = "Healed us.", created = 1, updated = 1,
+  source = "codex" }
+
+-- A store: notes (true: one note), introSeen and newsSeen (nil: absent, a 0.2.x store).
+local function store(notes, introSeen, newsSeen)
+  return { version = 1, client = "forever", notes = notes and { [KEY] = NOTE } or {},
+    settings = { introSeen = introSeen, newsSeen = newsSeen } }
+end
+
+describe("What's new", function()
+  local ns, env, fake, T
+
+  local function boot(opts)
+    ns, env, fake = ui.load(opts or {})
+    T = env.Enum.AddOnRestrictionType
+  end
+  -- Loaded without logging in, so a spec can add a release before the login.
+  local function bootWith(db, versions)
+    boot({ db = db, login = false })
+    for _, v in ipairs(versions) do
+      ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function()
+        return { { title = "Title " .. v, text = "Text " .. v } }
+      end }
+    end
+    fake.fire("ADDON_LOADED", "PlayerCodex", false)
+    fake.fire("PLAYER_LOGIN")
+    fake.flush()
+  end
+  local function enterWorld()
+    fake.fire("PLAYER_ENTERING_WORLD")
+    fake.flush()
+  end
+  local function lock()
+    fake.changeRestriction(T.PvPMatch, true)
+    fake.flush()
+  end
+  local function unlock()
+    fake.changeRestriction(T.PvPMatch, false)
+    fake.flush()
+  end
+  local function card() return env.PlayerCodexWhatsNew end
+  local function welcome() return env.PlayerCodexWelcome end
+  local function callout() return env.PlayerCodexCallout end
+  local function shown(f) return f ~= nil and f:IsShown() end
+  local function introSeen() return ns.Store.Setting("introSeen") end
+  local function newsSeen() return ns.Store.Setting("newsSeen") end
+  local function rect(w) return { fake.rect(w) } end
+  -- The titles and the texts the card shows, top to bottom.
+  local function drawn()
+    local titles, texts = {}, {}
+    for _, item in ipairs(card().Items) do
+      if item.Title:IsShown() then titles[#titles + 1] = item.Title:GetText() end
+      if item.Text:IsShown() then texts[#texts + 1] = item.Text:GetText() end
+    end
+    return titles, texts
+  end
+  -- A login with db, the world entered: what shows.
+  local function login(db)
+    boot({ db = db })
+    enterWorld()
+  end
+
+  -----------------------------------------------------------------------------
+  describe("WN-auto", function()
+    it("WN-auto a new player (no tour seen, no notes): the welcome card, no What's new card", function()
+      login(store(false, false))
+      assert.is_true(shown(welcome()))
+      assert.is_false(shown(card()))
+    end)
+
+    it("WN-auto an upgrader from 0.2.x (no tour seen, notes, no newsSeen): the What's new card with every version's news, no welcome card", function()
+      bootWith(store(true, nil), { "0.4.0" })
+      enterWorld()
+      assert.is_nil(welcome())
+      assert.is_true(shown(card()))
+      local titles = drawn()
+      assert.same({ "Title 0.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES[4] }, titles)
+    end)
+
+    it("WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing", function()
+      login(store(true, false))
+      fake.click(card().OkayButton)
+      assert.is_true(introSeen())
+      assert.equals(CURRENT, newsSeen())
+      login(env.PlayerCodexDB)
+      assert.is_nil(welcome())
+      assert.is_nil(card())
+    end)
+
+    it("WN-auto the tour seen, no newsSeen: every version's news; Okay records newsSeen and leaves introSeen", function()
+      login(store(false, true))
+      assert.is_true(shown(card()))
+      assert.same(TITLES, (drawn()))
+      fake.click(card().OkayButton)
+      assert.equals(CURRENT, newsSeen())
+      assert.is_true(introSeen())
+      login(env.PlayerCodexDB)
+      assert.is_nil(card())
+    end)
+
+    it("WN-auto the tour seen, newsSeen older than the current version: only the news after it", function()
+      bootWith(store(true, true, "0.3.0"), { "0.4.0", "0.5.0" })
+      enterWorld()
+      assert.same({ "Title 0.5.0", "Title 0.4.0" }, (drawn()))
+      assert.equals("0.5.0", ns.News.Current())
+      fake.click(card().OkayButton)
+      assert.equals("0.5.0", newsSeen())
+    end)
+
+    it("WN-auto a new player whose newsSeen is already set (Okay on the news command): still the welcome card, no What's new card", function()
+      login(store(false, false, CURRENT))
+      assert.is_true(shown(welcome()))
+      assert.is_nil(card())
+    end)
+
+    it("WN-auto the news command's Okay before any login card, then a new login: the welcome card still shows", function()
+      boot({ db = store(false, false) })
+      env.SlashCmdList.PLAYERCODEX("news")
+      fake.click(card().OkayButton)
+      assert.equals(CURRENT, newsSeen())
+      login(env.PlayerCodexDB)
+      assert.is_true(shown(welcome()))
+      assert.is_nil(card())
+    end)
+
+    it("WN-auto an upgrader who never saw the tour but saw 0.3.0's news: only the newer news; Okay records introSeen and the new version", function()
+      bootWith(store(true, false, "0.3.0"), { "0.4.0" })
+      enterWorld()
+      assert.is_nil(welcome())
+      assert.same({ "Title 0.4.0" }, (drawn()))
+      fake.click(card().OkayButton)
+      assert.is_true(introSeen())
+      assert.equals("0.4.0", newsSeen())
+    end)
+
+    it("WN-auto an account with notes that never saw the tour and saw the current news: nothing", function()
+      login(store(true, false, CURRENT))
+      assert.is_nil(welcome())
+      assert.is_nil(card())
+    end)
+
+    -- The owner-approved table (PRD-ONB-REQ-001, -017, -029): a new player who saved the tour's
+    -- note and reloads mid-tour has notes and no tour seen, so the What's new card shows (its
+    -- "Show the tour" restarts it), not the welcome card.
+    it("WN-auto a reload mid-tour after the tour's note was saved: the What's new card, not the welcome card", function()
+      login(store(false, false))
+      fake.click(welcome().StartButton)
+      env.SlashCmdList.PLAYERCODEX("Thrall Doomhammer")
+      fake.click(env.PlayerCodexNoteWindow.Statuses[1])
+      fake.click(callout().NextButton)
+      fake.click(env.PlayerCodexNoteWindow.SaveButton)
+      assert.equals(5, ns.Tour.Step())
+      login(env.PlayerCodexDB)
+      assert.is_nil(welcome())
+      assert.is_true(shown(card()))
+      fake.click(card().OkayButton)
+      assert.is_true(introSeen())
+      assert.equals(CURRENT, newsSeen())
+    end)
+
+    it("WN-auto the tour seen, newsSeen current: nothing, through world entries, combat and restrictions", function()
+      login(store(true, true, CURRENT))
+      lock()
+      unlock()
+      fake.enterCombat()
+      fake.leaveCombat()
+      fake.flush()
+      enterWorld()
+      assert.is_nil(card())
+      assert.is_nil(welcome())
+    end)
+
+    it("WN-auto newsSeen newer than the current version (a downgrade): nothing", function()
+      login(store(true, true, "9.0.0"))
+      assert.is_nil(card())
+    end)
+
+    it("WN-auto a malformed newsSeen counts as never seen: every version's news", function()
+      login(store(true, true, "soon"))
+      assert.same(TITLES, (drawn()))
+    end)
+
+    it("WN-auto no card until the world is entered, then once: later world entries and combat ends show it no more", function()
+      boot({ db = store(true, true), login = false })
+      local shows = ui.spy(ns.WhatsNew, "Show")
+      fake.fire("ADDON_LOADED", "PlayerCodex", false)
+      fake.fire("PLAYER_LOGIN")
+      fake.flush()
+      assert.is_nil(card())
+      enterWorld()
+      assert.equals(1, shows.n)
+      fake.click(card().OkayButton)
+      enterWorld()
+      fake.enterCombat()
+      fake.leaveCombat()
+      fake.flush()
+      unlock()
+      assert.equals(1, shows.n)
+      assert.is_false(shown(card()))
+    end)
+
+    it("WN-auto a login in combat shows nothing until combat ends, then the card one frame later", function()
+      boot({ db = store(true, true) })
+      fake.combat(true)
+      enterWorld()
+      assert.is_nil(card())
+      fake.leaveCombat()
+      assert.is_nil(card())
+      fake.flush()
+      assert.is_true(shown(card()))
+    end)
+
+    it("WN-auto an unreadable InCombatLockdown counts as combat", function()
+      boot({ db = store(true, true), globals = { InCombatLockdown = function() return secret.new("boolean") end } })
+      enterWorld()
+      assert.is_nil(card())
+    end)
+
+    for _, kind in ipairs({ "pvp", "arena" }) do
+      it("WN-auto in " .. kind .. " nothing shows though no restriction is on; it stays due for the next world entry", function()
+        boot({ db = store(true, true) })
+        fake.instanceType = kind
+        enterWorld()
+        fake.enterCombat()
+        fake.leaveCombat()
+        fake.flush()
+        assert.is_nil(card())
+        fake.instanceType = "none"
+        enterWorld()
+        assert.is_true(shown(card()))
+        assert.is_nil(newsSeen())
+      end)
+    end
+
+    it("WN-auto a locked login shows nothing until the unlock, then the card", function()
+      boot({ db = store(true, true), login = false })
+      fake.restrictions[T.PvPMatch] = true
+      fake.fire("ADDON_LOADED", "PlayerCodex", false)
+      fake.fire("PLAYER_LOGIN")
+      enterWorld()
+      assert.is_nil(card())
+      unlock()
+      assert.is_true(shown(card()))
+      assert.is_nil(newsSeen())
+    end)
+
+    it("WN-auto a restriction hides the card and the unlock brings it back, nothing recorded", function()
+      login(store(true, true))
+      lock()
+      assert.is_false(shown(card()))
+      unlock()
+      assert.is_true(shown(card()))
+      assert.same(TITLES, (drawn()))
+      assert.is_nil(newsSeen())
+    end)
+
+    it("WN-auto a card hidden by a restriction while combat is on comes back only when combat ends", function()
+      login(store(true, true))
+      lock()
+      fake.enterCombat()
+      unlock()
+      assert.is_false(shown(card()))
+      fake.leaveCombat()
+      assert.is_false(shown(card()))
+      fake.flush()
+      assert.is_true(shown(card()))
+      assert.is_nil(newsSeen())
+    end)
+
+    it("WN-auto a card hidden by a restriction is not restored inside a battleground; leaving it does", function()
+      login(store(true, true))
+      lock()
+      fake.instanceType = "arena"
+      unlock()
+      enterWorld()
+      assert.is_false(shown(card()))
+      fake.instanceType = "none"
+      enterWorld()
+      assert.is_true(shown(card()))
+    end)
+
+    it("WN-auto a dismissed card stays hidden through a restriction cycle and the end of combat", function()
+      login(store(true, true))
+      fake.click(card().OkayButton)
+      lock()
+      fake.enterCombat()
+      unlock()
+      fake.leaveCombat()
+      fake.flush()
+      assert.is_false(shown(card()))
+    end)
+
+    it("WN-auto WhatsNew.Show itself refuses in combat (an unreadable state too): nothing built, nothing shown", function()
+      boot({ db = store(true, true, CURRENT) })
+      enterWorld()
+      fake.combat(true)
+      ns.WhatsNew.Show(ns.News.Latest())
+      assert.is_nil(card())
+      boot({ db = store(true, true, CURRENT), globals = { InCombatLockdown = function() return secret.new("boolean") end } })
+      enterWorld()
+      ns.WhatsNew.Show(ns.News.Latest())
+      assert.is_nil(card())
+    end)
+
+    for _, kind in ipairs({ "pvp", "arena" }) do
+      it("WN-auto WhatsNew.Show itself refuses in " .. kind .. "; outside it shows", function()
+        login(store(true, true))
+        fake.click(card().OkayButton)
+        fake.instanceType = kind
+        ns.WhatsNew.Show(ns.News.Latest())
+        assert.is_false(shown(card()))
+        fake.instanceType = "none"
+        ns.WhatsNew.Show(ns.News.Latest())
+        assert.is_true(shown(card()))
+      end)
+    end
+
+    it("WN-auto a card shown when combat starts keeps showing, its body without the mouse", function()
+      login(store(true, true))
+      fake.enterCombat()
+      assert.is_true(shown(card()))
+      assert.is_false(card():IsMouseEnabled())
+    end)
+
+    it("WN-auto the card's body takes no mouse in combat, its buttons still work; on again after", function()
+      login(store(true, true))
+      assert.is_true(card():IsMouseEnabled())
+      fake.enterCombat()
+      assert.is_false(card():IsMouseEnabled())
+      fake.leaveCombat()
+      assert.is_true(card():IsMouseEnabled())
+      fake.enterCombat()
+      fake.click(card().OkayButton)
+      assert.is_false(shown(card()))
+      assert.equals(CURRENT, newsSeen())
+    end)
+  end)
+
+  -----------------------------------------------------------------------------
+  describe("WN-card", function()
+    local function count(list, name)
+      local n = 0
+      for _, v in ipairs(list) do
+        if v == name then n = n + 1 end
+      end
+      return n
+    end
+
+    it("WN-card the welcome card's frame: PortraitFrameTemplate titled Player Codex, 360 wide, centred", function()
+      login(store(true, true))
+      local c = card()
+      assert.equals("PortraitFrameTemplate", c.template)
+      assert.equals("Player Codex", c:GetTitleText():GetText())
+      assert.equals(360, c:GetWidth())
+      assert.same({ "CENTER", env.UIParent, "CENTER", 0, 0 }, { c:GetPoint(1) })
+      assert.equals(1, c:GetNumPoints())
+    end)
+
+    it("WN-card not movable and keeping no position", function()
+      login(store(true, true))
+      local c = card()
+      assert.is_false(c:IsMovable())
+      local dont = false
+      for _, call in ipairs(c.calls) do
+        if call[1] == "SetDontSavePosition" and call[2] == true then dont = true end
+      end
+      assert.is_true(dont)
+    end)
+
+    it("WN-card listed in UISpecialFrames once, however often it shows", function()
+      login(store(true, true))
+      assert.equals(1, count(env.UISpecialFrames, "PlayerCodexWhatsNew"))
+      env.SlashCmdList.PLAYERCODEX("news")
+      env.SlashCmdList.PLAYERCODEX("news")
+      assert.equals(1, count(env.UISpecialFrames, "PlayerCodexWhatsNew"))
+    end)
+
+    it("WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order", function()
+      login(store(true, true))
+      local c = card()
+      assert.equals("What's new in Player Codex", c.Heading:GetText())
+      assert.equals("GameFontNormalLarge", c.Heading:GetFontObject())
+      assert.equals("Version 0.3.0", c.Version:GetText())
+      assert.equals("GameFontDisableSmall", c.Version:GetFontObject())
+      local titles, texts = drawn()
+      assert.same(TITLES, titles)
+      assert.same(TEXTS, texts)
+      local cr = rect(c)
+      assert.near(cr[1] + 62, rect(c.Heading)[1], 1e-6)
+      assert.near(cr[4] - 32, rect(c.Heading)[4], 1e-6)
+      assert.is_true(rect(c.Version)[4] <= rect(c.Heading)[2] + 1e-6)
+      local above = math.min(rect(c.Version)[2], cr[4] - 84)
+      for i, item in ipairs(c.Items) do
+        assert.equals("GameFontNormal", item.Title:GetFontObject(), i)
+        assert.equals("GameFontHighlight", item.Text:GetFontObject(), i)
+        assert.is_nil(item.Title.textColor)
+        assert.is_nil(item.Text.textColor)
+        local t, x = rect(item.Title), rect(item.Text)
+        assert.is_true(t[4] <= above + 1e-6, "item " .. i .. " under what is above it")
+        assert.is_true(x[4] <= t[2] + 1e-6, "item " .. i .. ": the line under its title")
+        assert.near(cr[1] + 20, t[1], 1e-6)
+        assert.near(cr[1] + 20, x[1], 1e-6)
+        assert.equals(320, item.Text:GetWidth())
+        assert.near(t[2] - 2, x[4], 1e-6) -- the line 2 under its title
+        if i > 1 then assert.near(above - 10, t[4], 1e-6) end -- 10 between items
+        above = x[2]
+      end
+      -- the buttons 14 under the last line, as the welcome card's closing line
+      assert.near(above - 14, rect(c.OkayButton)[4], 1e-6)
+    end)
+
+    it("WN-card an overlong heading wraps under the portrait ring: the version and the items move down with it", function()
+      boot({ db = store(true, true), locale = "deDE" })
+      ns.Locale.register("deDE", { ["What's new in Player Codex"] = ("Neuigkeiten in Player Codex "):rep(4) })
+      enterWorld()
+      local c = card()
+      local heading, version = rect(c.Heading), rect(c.Version)
+      assert.is_true(c.Heading:GetStringHeight() > 30, "the heading wraps")
+      assert.near(heading[2] - 4, version[4], 1e-6)
+      assert.near(version[2] - 14, rect(c.Items[1].Title)[4], 1e-6)
+      assert.is_true(rect(c.Items[1].Title)[4] < rect(c)[4] - 84)
+    end)
+
+    it("WN-card Okay then Show the tour at the bottom right, 8 apart, 12 in; each at least 84 and fitted", function()
+      login(store(true, true))
+      local c = card()
+      local cr, okay, tour = rect(c), rect(c.OkayButton), rect(c.TourButton)
+      assert.equals("Okay", c.OkayButton:GetText())
+      assert.equals("Show the tour", c.TourButton:GetText())
+      assert.near(cr[3] - 12, tour[3], 1e-6)
+      assert.near(cr[2] + 12, tour[2], 1e-6)
+      assert.near(tour[1] - 8, okay[3], 1e-6)
+      assert.near(tour[2], okay[2], 1e-6)
+      for _, b in ipairs({ c.OkayButton, c.TourButton }) do
+        assert.equals("UIPanelButtonTemplate", b.template)
+        assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9)
+      end
+    end)
+
+    it("WN-card the card grows with its news: one item less, a shorter card, the spare lines hidden", function()
+      bootWith(store(true, true, "0.3.0"), { "0.4.0" })
+      enterWorld()
+      local one = card():GetHeight()
+      assert.same({ "Title 0.4.0" }, (drawn()))
+      env.SlashCmdList.PLAYERCODEX("news")
+      assert.same({ "Title 0.4.0" }, (drawn()))
+      fake.click(card().OkayButton)
+      ns.WhatsNew.Show(ns.News.Since(nil))
+      assert.same({ "Title 0.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES[4] }, (drawn()))
+      assert.is_true(card():GetHeight() > one)
+      ns.WhatsNew.Show(ns.News.Latest())
+      assert.same({ "Title 0.4.0" }, (drawn()))
+      assert.near(one, card():GetHeight(), 1e-6)
+    end)
+
+    it("WN-card the close button records newsSeen, also in combat (our own handler, not HideUIPanel)", function()
+      login(store(true, true))
+      fake.combat(true)
+      fake.click(card().CloseButton)
+      assert.is_false(shown(card()))
+      assert.equals(CURRENT, newsSeen())
+      assert.equals(0, fake.blocked)
+    end)
+
+    it("WN-card Escape hides the card and records newsSeen", function()
+      login(store(true, true))
+      assert.equals("window", fake.escape())
+      assert.is_false(shown(card()))
+      assert.equals(CURRENT, newsSeen())
+      assert.is_nil(ns.Tour.Step())
+    end)
+
+    it("WN-card the card's OnHide while it is still shown (the UI hidden around it, Alt+Z) records nothing", function()
+      login(store(true, true))
+      card():GetScript("OnHide")(card())
+      assert.is_true(shown(card()))
+      assert.is_nil(newsSeen())
+    end)
+
+    it("WN-card a card shown by the command records only newsSeen, even when the tour was never seen", function()
+      boot({ db = store(false, false) })
+      env.SlashCmdList.PLAYERCODEX("news")
+      fake.click(card().OkayButton)
+      assert.equals(CURRENT, newsSeen())
+      assert.is_false(introSeen())
+    end)
+
+    it("WN-card showing the card closes the welcome card, recording nothing", function()
+      login(store(false, false))
+      assert.is_true(shown(welcome()))
+      env.SlashCmdList.PLAYERCODEX("news")
+      assert.is_false(shown(welcome()))
+      assert.is_true(shown(card()))
+      assert.is_false(introSeen())
+      lock()
+      unlock()
+      assert.is_false(shown(welcome()))
+    end)
+
+    it("WN-card newsSeen is written only by Okay, Show the tour, the close button, Escape and the end of the tour", function()
+      login(store(true, true))
+      local writes = {}
+      local real = ns.Store.SetSetting
+      ns.Store.SetSetting = function(name, v)
+        if name == "newsSeen" then writes[#writes + 1] = v end
+        return real(name, v)
+      end
+      lock()
+      unlock()
+      fake.enterCombat()
+      fake.leaveCombat()
+      fake.flush()
+      ns.WhatsNew.Hide()
+      ns.WhatsNew.Show(ns.News.Latest())
+      assert.same({}, writes)
+      fake.click(card().OkayButton)
+      assert.same({ CURRENT }, writes)
+    end)
+  end)
+
+  -----------------------------------------------------------------------------
+  describe("WN-tour", function()
+    it("WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1", function()
+      login(store(true, false))
+      fake.click(card().TourButton)
+      assert.is_false(shown(card()))
+      assert.equals(CURRENT, newsSeen())
+      assert.is_false(introSeen())
+      assert.equals(1, ns.Tour.Step())
+      assert.is_true(shown(callout()))
+      lock()
+      unlock()
+      assert.is_false(shown(card()))
+    end)
+
+    it("WN-tour Show the tour in combat: the step waits for combat to end", function()
+      login(store(true, true))
+      fake.enterCombat()
+      fake.click(card().TourButton)
+      assert.is_false(shown(card()))
+      assert.equals(1, ns.Tour.Step())
+      assert.is_false(shown(callout()))
+      fake.leaveCombat()
+      fake.flush()
+      assert.is_true(shown(callout()))
+    end)
+
+    it("WN-tour starting the tour another way while the card is shown hides it and records nothing", function()
+      login(store(true, true))
+      env.SlashCmdList.PLAYERCODEX("tour")
+      assert.is_false(shown(card()))
+      assert.is_nil(newsSeen())
+      lock()
+      unlock()
+      assert.is_false(shown(card()))
+    end)
+
+    it("WN-tour a new player who skips the welcome card gets newsSeen too: no news at the next login", function()
+      login(store(false, false))
+      fake.click(welcome().SkipButton)
+      assert.is_true(introSeen())
+      assert.equals(CURRENT, newsSeen())
+      login(env.PlayerCodexDB)
+      assert.is_nil(card())
+    end)
+
+    it("WN-tour a new player who finishes the tour gets newsSeen too, though the tour saved a note", function()
+      login(store(false, false))
+      fake.click(welcome().StartButton)
+      env.SlashCmdList.PLAYERCODEX("Thrall Doomhammer")
+      local note = env.PlayerCodexNoteWindow
+      fake.click(note.Statuses[1])
+      fake.click(callout().NextButton)
+      fake.click(note.SaveButton)
+      fake.click(callout().NextButton)
+      assert.equals(6, ns.Tour.Step())
+      assert.equals(STEP6, callout().Text:GetText())
+      assert.is_nil(newsSeen())
+      fake.click(callout().OkayButton)
+      assert.is_true(introSeen())
+      assert.equals(CURRENT, newsSeen())
+      login(env.PlayerCodexDB)
+      assert.is_nil(card())
+      assert.is_nil(welcome())
+    end)
+
+    local function onStepOne()
+      login(store(false, false))
+      fake.click(welcome().StartButton)
+    end
+
+    it("WN-tour a callout's Skip records newsSeen with introSeen", function()
+      onStepOne()
+      fake.click(callout().SkipButton)
+      assert.is_true(introSeen())
+      assert.equals(CURRENT, newsSeen())
+    end)
+
+    it("WN-tour a callout's close button records newsSeen with introSeen", function()
+      onStepOne()
+      fake.click(callout().CloseButton)
+      assert.is_true(introSeen())
+      assert.equals(CURRENT, newsSeen())
+    end)
+
+    it("WN-tour Tour.Stop() without true records neither", function()
+      login(store(false, false))
+      fake.click(welcome().StartButton)
+      ns.Tour.Stop()
+      assert.is_false(introSeen())
+      assert.is_nil(newsSeen())
+    end)
+
+    it("WN-tour step 6 names the Group Finder and the player lists", function()
+      boot()
+      enterWorld()
+      fake.click(welcome().StartButton)
+      env.SlashCmdList.PLAYERCODEX("Thrall Doomhammer")
+      fake.click(env.PlayerCodexNoteWindow.Statuses[1])
+      fake.click(callout().NextButton)
+      fake.click(env.PlayerCodexNoteWindow.SaveButton)
+      fake.click(callout().NextButton)
+      assert.equals(STEP6, callout().Text:GetText())
+    end)
+  end)
+
+  -- Every record writes the version the list ends with, not a fixed one: with 0.4.0 listed,
+  -- each route records 0.4.0.
+  describe("WN-tour each record is the current version", function()
+    local function newer(db)
+      bootWith(db, { "0.4.0" })
+      enterWorld()
+    end
+    it("WN-tour the welcome card's Skip records the current version", function()
+      newer(store(false, false))
+      fake.click(welcome().SkipButton)
+      assert.equals("0.4.0", newsSeen())
+    end)
+    it("WN-tour the callout's Skip records the current version", function()
+      newer(store(false, false))
+      fake.click(welcome().StartButton)
+      fake.click(callout().SkipButton)
+      assert.equals("0.4.0", newsSeen())
+    end)
+    it("WN-tour Show the tour records the current version", function()
+      newer(store(true, true))
+      fake.click(card().TourButton)
+      assert.equals("0.4.0", newsSeen())
+    end)
+  end)
+
+  -----------------------------------------------------------------------------
+  describe("WN-lock", function()
+    it("WN-lock Show, Restore and the card's buttons do nothing while locked", function()
+      login(store(true, true))
+      lock()
+      ns.WhatsNew.Show(ns.News.Latest())
+      ns.WhatsNew.Restore()
+      assert.is_false(shown(card()))
+      fake.restrictions[T.PvPMatch] = false -- a provisional unlock the card has not heard yet
+      card():Show()
+      fake.restrictions[T.PvPMatch] = true
+      fake.click(card().TourButton)
+      fake.click(card().OkayButton)
+      fake.click(card().CloseButton)
+      assert.is_nil(ns.Tour.Step())
+      assert.is_nil(newsSeen())
+      assert.is_true(shown(card()))
+    end)
+
+    it("WN-lock a Show before the card was ever built does nothing while locked, and builds nothing", function()
+      boot({ db = store(true, true, CURRENT) })
+      lock()
+      ns.WhatsNew.Show(ns.News.Latest())
+      ns.WhatsNew.Restore()
+      ns.WhatsNew.SetMouse(true)
+      assert.is_nil(card())
+      unlock()
+      fake.enterCombat()
+      fake.leaveCombat()
+      fake.flush()
+      assert.is_nil(card())
+    end)
+
+    -- SAFE-009 proof: with Guard.IsChatLocked() true, every entry point of the card and the
+    -- auto-show, called with typed secret sentinels, reads no game value; the positive control
+    -- shows the same spies see the reads when unlocked.
+    describe("the locked short-circuit proof", function()
+      local subscribers, spies
+
+      local function prepare()
+        boot({ db = store(true, true), login = false })
+        local onChange = ui.spy(ns.Guard, "OnChange")
+        fake.fire("ADDON_LOADED", "PlayerCodex", false)
+        fake.fire("PLAYER_LOGIN")
+        enterWorld()
+        assert.is_true(shown(card()))
+        subscribers = {}
+        for _, call in ipairs(onChange.calls) do subscribers[#subscribers + 1] = call[1] end
+      end
+
+      local function spyAll()
+        spies = {}
+        local function add(tbl, name) spies[#spies + 1] = { name, ui.spy(tbl, name) } end
+        add(ns.Guard, "CanRead")
+        for _, mod in ipairs({ ns.Store, ns.News }) do
+          for name, v in pairs(mod) do
+            if type(v) == "function" then add(mod, name) end
+          end
+        end
+        add(ns.Welcome, "Show")
+        add(ns.Welcome, "Hide")
+        add(env, "InCombatLockdown")
+        add(env, "IsInInstance")
+        add(env.C_Timer, "After")
+      end
+
+      local function counts()
+        local out = {}
+        for _, s in ipairs(spies) do out[s[1]] = (out[s[1]] or 0) + s[2].n end
+        return out
+      end
+
+      local function events()
+        return fake.find(function(w)
+          return w.events and w.events.PLAYER_ENTERING_WORLD and w.events.PLAYER_REGEN_ENABLED
+        end)
+      end
+
+      it("WN-lock locked: every entry point given sentinels reads nothing, the card hidden, nothing recorded", function()
+        prepare()
+        local show, restore = ns.WhatsNew.Show, ns.WhatsNew.Restore -- called below, not spied
+        lock()
+        assert.is_false(shown(card()))
+        spyAll()
+        local before = { fake.secretCalls.issecretvalue, fake.secretCalls.canaccessvalue }
+        local s, b, n = secret.new("string"), secret.new("boolean"), secret.new("number")
+        for _, cb in ipairs(subscribers) do cb(b, s) end
+        local f = events()
+        assert.is_truthy(f)
+        for _, event in ipairs({ s, "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do
+          f:GetScript("OnEvent")(f, event, n)
+        end
+        for _, button in ipairs({ card().OkayButton, card().TourButton, card().CloseButton }) do
+          button:GetScript("OnClick")(button, s, b)
+        end
+        card():GetScript("OnHide")(card(), s)
+        show({ { title = s, text = s } }, b)
+        restore()
+        local zero = {}
+        for name in pairs(counts()) do zero[name] = 0 end
+        assert.same(zero, counts())
+        assert.same(before, { fake.secretCalls.issecretvalue, fake.secretCalls.canaccessvalue })
+        -- the command vets the typed text (the note flow runs while locked: SAFE-009), then
+        -- news reads nothing more and prints the reason
+        env.SlashCmdList.PLAYERCODEX("news")
+        zero.CanRead = 1
+        assert.same(zero, counts())
+        assert.matches("Paused while Blizzard restricts addons. Back when it ends.", fake.out[#fake.out], 1, true)
+        assert.is_false(shown(card()))
+        assert.is_nil(ns.Tour.Step())
+        assert.same({}, env.errors)
+        assert.same({}, ns.Guard.Errors())
+      end)
+
+      it("WN-lock positive control: unlocked, the same spies see the combat state, the instance, the store and the news", function()
+        prepare()
+        fake.click(card().OkayButton)
+        spyAll()
+        for _, cb in ipairs(subscribers) do cb(false, {}) end
+        env.SlashCmdList.PLAYERCODEX("news")
+        fake.click(card().TourButton)
+        local c = counts()
+        assert.is_true(c.InCombatLockdown > 0)
+        assert.is_true(c.SetSetting > 0)
+        assert.is_true(c.Current > 0)
+        assert.is_true(c.Latest > 0)
+        assert.is_true(c.Hide > 0)
+        assert.equals(1, ns.Tour.Step())
+      end)
+
+      it("WN-lock positive control: the auto-show, unlocked, reads the instance, the store and the news", function()
+        boot({ db = store(true, true), login = false })
+        spyAll()
+        fake.fire("ADDON_LOADED", "PlayerCodex", false)
+        fake.fire("PLAYER_LOGIN")
+        enterWorld()
+        local c = counts()
+        assert.is_true(c.IsInInstance > 0)
+        assert.is_true(c.Setting > 0)
+        assert.is_true(c.Since > 0)
+        assert.is_true(shown(card()))
+      end)
+    end)
+
+    it("WN-lock a throwing News stays contained: no card, no Lua error reaches the game", function()
+      boot({ db = store(true, true) })
+      fake.fire("PLAYER_ENTERING_WORLD")
+      contained.assert_contained(function() fake.flush() end, { ns = ns, env = env, fail = { { ns.News, "Since" } } })
+      assert.is_nil(card())
+    end)
+  end)
+end)

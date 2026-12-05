@@ -10,28 +10,40 @@ local _, ns = ...
 -- only when that is taller than the canvas, and the wheel scrolls it (the template's). Top
 -- to bottom:
 --   the title "Player Codex" and the rule, where Blizzard's own category header draws them;
---   three UICheckButtonTemplate toggles: "Show ratings in chat" -> chatIcons, "Show notes in
---     player tooltips" -> tooltipNotes, "Show notes in the Group Finder" -> lfgNotes;
+--   four UICheckButtonTemplate toggles: "Show ratings in chat" -> chatIcons, "Show notes in
+--     player tooltips" -> tooltipNotes, "Show notes in the Group Finder" -> lfgNotes, "Show
+--     ratings in player lists" -> listMarkers (TASK-032);
 --   "How ratings look": "Show icon" (the three status icons beside it) and "Show word", the
 --     last checked of the two disabled; the UIRadioButtonTemplate radios "Good / Neutral /
 --     Bad" (the three default words beside it, in their lifted hues) and "My own words",
 --     enabled while the word shows; three InputBoxTemplate word boxes labelled with the status
---     labels, enabled while the word shows and the own words are chosen, an empty one showing
---     its default word as a placeholder. A disabled control gives its reason in its tooltip;
+--     labels, shown only while the own words are chosen (TASK-032: hidden, they are disabled too)
+--     and enabled while the word shows, an empty one showing its default word as a placeholder.
+--     A disabled control gives its reason in its tooltip;
 --   the status line ("Status" Active / Paused: <restriction>, two lines at most) with the note
 --     count under it;
+--   "Show the tour" (TASK-038, SET-018): a UIPanelButtonTemplate button (FitToText, at least 84,
+--     at most the column less two insets) SECTION_GAP under the count; its click starts the tour
+--     at step 1 (Tour.Start, read at call time). While Blizzard restricts addons or in combat it
+--     is disabled with its reason in its tooltip, the template drawing its label in
+--     GameFontDisable (ONB-REQ-025); the canvas frame refreshes on PLAYER_REGEN_DISABLED and
+--     _ENABLED (a frame later, when InCombatLockdown() reads the new state);
 --   the import block (hidden until TASK-015 sets a source).
 -- Rows start LABEL_X (DESIGN label-x) in from the column's left, a nested row one more
 -- LABEL_X in. Check rows touch (the template's 32-unit art leaves their boxes 12 apart), the
 -- other rows are ROW_GAP apart. Every text that can wrap has a width, so its height is known
--- at once (GetStringHeight) and the column's height is the sum of its rows.
+-- at once (GetStringHeight) and the column's height is the sum of its rows. relayout() places
+-- the status line under the boxes while they show, else under "My own words" (their rows close
+-- up), then the tour button, then the import block, and sets the scroll child's height: on each refresh and at once
+-- after a marker choice.
 -- A toggle, check box or radio writes the store (Store.SetSetting, applied at once: chat and
 -- tooltips read it per line, the list and note windows follow Store.OnChange), then shows what
 -- the store holds (through Marker). A word box saves each change (Store cleans it) but never
 -- rewrites its text while it has the focus: it shows the stored word when it loses the focus
 -- (Enter and Escape clear it) and on a refresh while unfocused; that text change saves nothing,
 -- since its cleaned text is the stored word. Tab moves Positive -> Neutral -> Negative ->
--- Positive, Shift+Tab back. A box never takes the focus by itself, nor while disabled.
+-- Positive, Shift+Tab back. A box never takes the focus by itself, nor while disabled; a box
+-- that hides is disabled first, so it gives its focus up and Tab never lands in it.
 -- SAFE-009: every handler is Guard.Safe(function() ... end) of no parameters, so nothing the
 -- game passes is read; a box's text is read through its upvalue and vetted. The panel keeps
 -- working while Blizzard restricts addons (it reads Guard's state, the store and its own
@@ -67,6 +79,7 @@ local PREVIEW_X = 346 -- the previews' left edge, 16 past a 284-wide check box l
 local LABEL_GAP = 12 -- between the widest status label and the word boxes
 local BOX_WIDTH = 180 -- twelve wide ChatFontNormal letters (14 each) and the caret
 local ICON_GAP, WORD_GAP = 4, 8 -- between the previewed icons (DESIGN filters) and words
+local MIN_BUTTON = 84 -- DESIGN.md Buttons: FitToText, at least 84 ("Show the tour")
 local IMPORT_WIDTH = 210 -- DESIGN.md Buttons: import 200 to 210, or wider for its text (LOC-006)
 local STATUSES = { "positive", "neutral", "negative" } -- the boxes' order, and Tab's
 local GOLD = { Util.rgb("ffd100") } -- DESIGN gold, GameFontNormal's own colour
@@ -74,10 +87,10 @@ local GREY = { Util.rgb("7f7f7f") } -- DESIGN disabled-grey (DISABLED_FONT_COLOR
 
 local frame, categoryID, source
 local started, ready, pending = false, false, false
-local scroll, child, statusTop
-local chat, tips, lfg, showIcon, showWord, wordsDefault, wordsCustom
-local boxes, hints = {}, {}
-local statusName, state, count, block, heading, about, button, reason
+local scroll, child, statusTop, boxesRoom
+local chat, tips, lfg, lists, showIcon, showWord, wordsDefault, wordsCustom
+local boxes, hints, labels = {}, {}, {}
+local statusName, state, count, block, heading, about, button, reason, tour
 
 local function warmMuted()
   local c = Format.Colors.WarmMuted
@@ -188,6 +201,7 @@ local function paintControls()
   chat:SetChecked(Store.Setting("chatIcons") == true)
   tips:SetChecked(Store.Setting("tooltipNotes") == true)
   lfg:SetChecked(Store.Setting("lfgNotes") == true)
+  lists:SetChecked(Store.Setting("listMarkers") == true)
   local icon, word, custom = Marker.ShowIcon(), Marker.ShowWord(), Marker.WordSource() == "custom"
   local last, off = L["At least one of icon or word stays on."], L["Turn on Show word to choose the words."]
   -- the last one checked is disabled: the icon while the word is off, the word while the icon is
@@ -195,8 +209,14 @@ local function paintControls()
   paintCheck(showWord, word, icon, last)
   paintCheck(wordsDefault, not custom, word, off)
   paintCheck(wordsCustom, custom, word, off)
-  local why = not word and off or not custom and L["Choose My own words to type your own."] or nil
-  for _, status in ipairs(STATUSES) do paintBox(status, word and custom, why) end
+  -- The boxes and their labels show only with My own words (SET-015); hidden they are
+  -- disabled, so a focused one gives its focus up (paintBox) and Tab never lands in one (SET-017).
+  local why = not word and off or nil
+  for _, status in ipairs(STATUSES) do
+    paintBox(status, word and custom, why)
+    boxes[status]:SetShown(custom)
+    labels[status]:SetShown(custom)
+  end
 end
 
 -- The status text and its colour: Active in white (HIGHLIGHT_FONT_COLOR, DESIGN.md
@@ -208,6 +228,24 @@ local function status()
   local r, g, b = Icons.TextColor("neutral")
   if name then return Locale.format("Paused: %s", name), r, g, b end
   return L["Paused while Blizzard restricts addons."], r, g, b
+end
+
+local function inCombat()
+  local c = InCombatLockdown()
+  return not Guard.CanRead(c) or c == true
+end
+
+-- "Show the tour": disabled with its reason while Blizzard restricts addons or in combat
+-- (ONB-REQ-025); the template draws a disabled label in GameFontDisable (Disabled Grey).
+local function paintTour()
+  local why
+  if Guard.IsChatLocked() then
+    why = L["Paused while Blizzard restricts addons. Back when it ends."]
+  elseif inCombat() then
+    why = L["Paused during combat. Back when it ends."]
+  end
+  tour:SetEnabled(why == nil)
+  setReason(tour, why)
 end
 
 local askSource = Guard.Safe(function() return source.State() end, false)
@@ -231,11 +269,18 @@ local function refreshImport()
   end
 end
 
--- The status line and the import block under the fixed rows, and the scroll child exactly
--- as tall as the column: down to the count, or to the reason line while the block shows.
+-- The status line SECTION_GAP under the boxes while they show, else under "My own words" (the
+-- boxes' rows close up: SET-016), the tour button SECTION_GAP under it (SET-018), the import
+-- block under that, and the scroll child exactly as tall as the column: down to the button, or
+-- to the reason line while the block shows.
 local function relayout()
-  local bottom = statusTop - math.max(statusName:GetStringHeight(), state:GetStringHeight()) - 4
+  local top = statusTop
+  if not boxes.positive:IsShown() then top = top + boxesRoom end
+  statusName:SetPoint("TOPLEFT", LABEL_X, top)
+  local bottom = top - math.max(statusName:GetStringHeight(), state:GetStringHeight()) - 4
     - count:GetStringHeight()
+  tour:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)
+  bottom = bottom - SECTION_GAP - tour:GetHeight()
   block:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)
   if block:IsShown() then
     local h = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10 + button:GetHeight() + 6
@@ -249,6 +294,7 @@ end
 local function refresh()
   if not ready then return end -- a build that failed partway leaves no widgets to fill
   paintControls()
+  paintTour()
   local text, r, g, b = status()
   state:SetText(text)
   state:SetTextColor(r, g, b)
@@ -278,19 +324,27 @@ local function toggle(name, box)
   box:SetChecked(Store.Setting(name) == true)
 end
 
--- A marker choice: stored (Store refuses both off), then the section shows what it holds.
+-- A marker choice: stored (Store refuses both off), then the section shows what it holds and
+-- the column closes up or opens around the boxes at once.
 local function choose(name, v)
   Store.SetSetting(name, v)
   paintControls()
+  relayout()
 end
 
 local toggleChat = Guard.Safe(function() toggle("chatIcons", chat) end)
 local toggleTips = Guard.Safe(function() toggle("tooltipNotes", tips) end)
 local toggleLfg = Guard.Safe(function() toggle("lfgNotes", lfg) end)
+local toggleLists = Guard.Safe(function() toggle("listMarkers", lists) end)
 local clickIcon = Guard.Safe(function() choose("markerShowIcon", not Marker.ShowIcon()) end)
 local clickWord = Guard.Safe(function() choose("markerShowWord", not Marker.ShowWord()) end)
 local clickDefault = Guard.Safe(function() choose("markerWordSource", "default") end)
 local clickCustom = Guard.Safe(function() choose("markerWordSource", "custom") end)
+
+local startTour = Guard.Safe(function()
+  if Guard.IsChatLocked() or inCombat() then return end
+  ns.Tour.Start()
+end)
 
 local startImport = Guard.Safe(function()
   if Guard.IsChatLocked() or not source then return end
@@ -380,11 +434,11 @@ local BOX_NAMES = { positive = "PlayerCodexSettingsWordPositive", neutral = "Pla
 
 -- The word boxes, two steps in, each after its status label (gold), with a placeholder.
 local function buildBoxes()
-  local x, labels, room = LABEL_X * 3, {}, 0
-  for i, s in ipairs(STATUSES) do
-    labels[i] = fontString(child, "GameFontNormal")
-    labels[i]:SetText(statusLabel(s))
-    room = math.max(room, labels[i]:GetStringWidth())
+  local x, room = LABEL_X * 3, 0
+  for _, s in ipairs(STATUSES) do
+    labels[s] = fontString(child, "GameFontNormal")
+    labels[s]:SetText(statusLabel(s))
+    room = math.max(room, labels[s]:GetStringWidth())
   end
   for i, status in ipairs(STATUSES) do
     local box = CreateFrame("EditBox", BOX_NAMES[status], child, "InputBoxTemplate")
@@ -392,7 +446,7 @@ local function buildBoxes()
     box:SetAutoFocus(false)
     box:SetMaxLetters(Marker.MAX_WORD)
     row(box, x + room + LABEL_GAP, ROW_GAP, BOX_ROW)
-    labels[i]:SetPoint("LEFT", child, "TOPLEFT", x, y + BOX_ROW / 2)
+    labels[status]:SetPoint("LEFT", child, "TOPLEFT", x, y + BOX_ROW / 2)
     local hint = fontString(box, "ChatFontNormal")
     hint:SetPoint("LEFT")
     hint:SetPoint("RIGHT")
@@ -474,6 +528,8 @@ local function build()
     LABEL_X, 0, CHECK_ROW)
   lfg = row(checkbox("PlayerCodexSettingsGroupFinder", L["Show notes in the Group Finder"], LABEL_X, toggleLfg),
     LABEL_X, 0, CHECK_ROW)
+  lists = row(checkbox("PlayerCodexSettingsLists", L["Show ratings in player lists"], LABEL_X, toggleLists),
+    LABEL_X, 0, CHECK_ROW)
 
   local look = fontString(child, "GameFontHighlight")
   look:SetText(L["How ratings look"])
@@ -488,7 +544,9 @@ local function build()
   wordPreview()
   wordsCustom = row(radio("PlayerCodexSettingsWordsCustom", L["My own words"], LABEL_X * 2, clickCustom),
     LABEL_X * 2, ROW_GAP, RADIO_ROW)
+  local radioBottom = y
   buildBoxes()
+  boxesRoom = radioBottom - y -- the boxes' three rows, 3 x (ROW_GAP + BOX_ROW), gone while they hide
 
   -- The state wraps across the column (two lines at most); the count goes on the line under it.
   statusTop = y - SECTION_GAP
@@ -507,6 +565,12 @@ local function build()
   count:SetJustifyH("LEFT")
   count:SetWordWrap(false)
   count:SetTextColor(warmMuted())
+
+  tour = explained(CreateFrame("Button", "PlayerCodexSettingsTour", child, "UIPanelButtonTemplate"))
+  tour:SetText(L["Show the tour"])
+  tour:FitToText()
+  tour:SetWidth(math.min(COLUMN - 2 * LABEL_X, math.max(MIN_BUTTON, tour:GetWidth())))
+  tour:SetScript("OnClick", startTour)
 
   buildImport()
   ready = true
@@ -548,4 +612,9 @@ ns.Init.Register("Settings", function()
   categoryID = category:GetID()
   Guard.OnChange(changed)
   Store.OnChange(changed)
+  -- combat enables and disables "Show the tour": refreshed a frame later, when InCombatLockdown()
+  -- reads the new state (it still reads false during PLAYER_REGEN_DISABLED)
+  frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+  frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+  frame:SetScript("OnEvent", Guard.Safe(function() changed() end))
 end)

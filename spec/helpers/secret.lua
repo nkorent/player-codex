@@ -1,7 +1,7 @@
 -- Secret value sentinel (DR-010): stands in for the opaque values the client hands
 -- out under secret restrictions.
---   secret.new(kind)    a fresh sentinel of a declared Lua kind: "boolean", "string" or
---                       "number". It is an opaque userdata whose every use raises
+--   secret.new(kind)    a fresh sentinel of a declared Lua kind: "boolean", "string",
+--                       "number" or "table" (a record the client withholds whole). It is an opaque userdata whose every use raises
 --                       "attempt to use a secret value" (concatenation, ordering, ==
 --                       against another sentinel, #, indexing, assignment, calling,
 --                       tostring, unary minus and arithmetic)
@@ -31,7 +31,7 @@ local M = {}
 
 local kinds = setmetatable({}, { __mode = "k" })
 
-local KINDS = { boolean = true, string = true, number = true }
+local KINDS = { boolean = true, string = true, number = true, table = true }
 
 local function raise() error("attempt to use a secret value", 2) end
 
@@ -42,7 +42,7 @@ local TRAPS = {
 
 function M.new(kind)
   if not KINDS[kind] then
-    error("secret.new: kind must be \"boolean\", \"string\" or \"number\", got " .. tostring(kind), 2)
+    error("secret.new: kind must be \"boolean\", \"string\", \"number\" or \"table\", got " .. tostring(kind), 2)
   end
   local v = newproxy(true)
   local mt = getmetatable(v)

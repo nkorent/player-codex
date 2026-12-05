@@ -8,7 +8,11 @@ local _, ns = ...
 --                   (that addon's own ADDON_LOADED work, AceAddon's OnInitialize, is done
 --                   by then, whatever the handler order). It returns true (on: listed as
 --                   name), false, missing (off: the debug report notes "<name> adapter off:
---                   <missing> is missing") or false (nothing to adapt). One adapter per addon
+--                   <missing> is missing") or false (nothing to adapt). Several watchers may
+--                   share an addon (M8: three share Blizzard_GroupFinder_VanillaStyle): each
+--                   activation waits in that addon's list; one frame after its ADDON_LOADED one
+--                   timer runs the list once, in registration order, each activation under its
+--                   own Guard.Safe, so one that fails stops no other
 --   Compat.Active()  the names of the adapters that are on, in order (a new list), then
 --                   "Chattynator" when TASK-017's adapter, which turns itself on, is on
 -- Activation happens whatever the restriction state, like every registration; each
@@ -19,7 +23,7 @@ ns.Compat = Compat
 local Guard, Locale = ns.Guard, ns.Locale
 
 local active = {}
-local waiting = {} -- [addon] = its activation, until ADDON_LOADED(addon)
+local waiting = {} -- [addon] = its activations in registration order, until ADDON_LOADED(addon)
 local frame
 
 -- TASK-017's Chattynator adapter turns itself on (its own activation); list it too. Its
@@ -45,10 +49,12 @@ end
 
 local function onAddonLoaded(_, _, addon)
   if not Guard.CanRead(addon) then return end
-  local run = waiting[addon]
-  if run == nil then return end
+  local runs = waiting[addon]
+  if runs == nil then return end
   waiting[addon] = nil
-  C_Timer.After(0, run)
+  C_Timer.After(0, Guard.Safe(function()
+    for _, run in ipairs(runs) do run() end
+  end))
 end
 
 function Compat.Watch(name, addon, activate)
@@ -61,7 +67,12 @@ function Compat.Watch(name, addon, activate)
     end
   end)
   if loaded(addon) then return run() end
-  waiting[addon] = run
+  local runs = waiting[addon]
+  if runs == nil then
+    runs = {}
+    waiting[addon] = runs
+  end
+  runs[#runs + 1] = run
   if frame == nil then
     frame = CreateFrame("Frame")
     frame:RegisterEvent("ADDON_LOADED")

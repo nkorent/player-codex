@@ -7,7 +7,10 @@
 -- CreateFrame, the ElvUI and Prat adapters read only their addon's global, and
 -- SettingsPanel reads only CreateFrame, Settings, C_Timer, GameTooltip and IsShiftKeyDown, ListWindow only the frame,
 -- ScrollBox, tooltip, timer and settings globals it builds and acts with, Import reads
--- only CharacterNotesDB, and the 10 translation files read no global at all.
+-- only CharacterNotesDB, the Forever Group Finder menu only its hook targets, hooksecurefunc,
+-- LFGBrowseFrame and GetAppropriateTopLevelParent, and the 10 translation files read no global at all.
+-- TASK-038: Welcome reads only its frame globals, Tour its frame, timer, template, combat and anchor
+-- globals; Slash and SettingsPanel read InCombatLockdown (the tour's refusal).
 local addon = require("spec.helpers.addon")
 local rules = require("spec.helpers.static_rules")
 local shell = require("spec.helpers.shell")
@@ -108,6 +111,59 @@ describe("purity", function()
       clientReads("PlayerCodex/Integrations/GroupFinder/Retail.lua"))
   end)
 
+  -- TASK-033: GroupMenu reads only C_LFGList (the result's names); RetailMenu Menu (its two tags)
+  -- and C_LFGList (the applicant's name). Neither reads a frame, hook or timer global.
+  it("GroupMenu reads exactly C_LFGList, besides Lua's own", function()
+    assert.same({ "C_LFGList" }, clientReads("PlayerCodex/Integrations/GroupFinder/GroupMenu.lua"))
+    assert.same({ "C_LFGList", "ipairs", "math", "type" }, rules.globalReads("PlayerCodex/Integrations/GroupFinder/GroupMenu.lua"))
+  end)
+
+  it("RetailMenu reads exactly Menu and C_LFGList, besides Lua's own", function()
+    assert.same({ "C_LFGList", "Menu" }, clientReads("PlayerCodex/Integrations/GroupFinder/RetailMenu.lua"))
+    assert.same({ "C_LFGList", "Menu", "type" }, rules.globalReads("PlayerCodex/Integrations/GroupFinder/RetailMenu.lua"))
+  end)
+
+  -- TASK-034: the Forever menu reads its hook targets, hooksecurefunc, LFGBrowseFrame (the row menu's
+  -- drop-down) and GetAppropriateTopLevelParent (MenuUtil's owner when there is none); C_LFGList is GroupMenu's.
+  it("the Forever menu reads exactly its hook targets, hooksecurefunc, LFGBrowseFrame and GetAppropriateTopLevelParent", function()
+    local FILE = "PlayerCodex/Integrations/GroupFinder/ForeverMenu.lua"
+    assert.same({ "GetAppropriateTopLevelParent", "LFGBrowseFrame", "LFGBrowseSearchEntry_Update", "Menu", "hooksecurefunc" },
+      clientReads(FILE))
+    assert.same({ "GetAppropriateTopLevelParent", "LFGBrowseFrame", "LFGBrowseSearchEntry_Update", "Menu", "hooksecurefunc",
+      "rawequal", "setmetatable", "type" }, rules.globalReads(FILE))
+  end)
+
+  -- TASK-035: the list core reads ScrollUtil (its one frame callback) and GameTooltip (the hover
+  -- note); the /who surface only its two clients' frames.
+  it("the list core reads exactly GameTooltip and ScrollUtil, besides Lua's own", function()
+    assert.same({ "GameTooltip", "ScrollUtil" }, clientReads("PlayerCodex/Integrations/Lists/Lists.lua"))
+    assert.same({ "GameTooltip", "ScrollUtil", "pairs", "setmetatable", "type" },
+      rules.globalReads("PlayerCodex/Integrations/Lists/Lists.lua"))
+  end)
+
+  it("the /who surface reads exactly LFGWhoListFrame and WhoFrame, besides Lua's own", function()
+    assert.same({ "LFGWhoListFrame", "WhoFrame" }, clientReads("PlayerCodex/Integrations/Lists/Who.lua"))
+    assert.same({ "LFGWhoListFrame", "WhoFrame", "math", "setmetatable", "type" },
+      rules.globalReads("PlayerCodex/Integrations/Lists/Who.lua"))
+  end)
+
+  -- TASK-037: the guild member list surface reads its frame path and C_CreatureInfo (the class
+  -- file for our tooltip's name colour, as Blizzard's row does).
+  it("the guild surface reads exactly C_CreatureInfo and CommunitiesFrame, besides Lua's own", function()
+    assert.same({ "C_CreatureInfo", "CommunitiesFrame" }, clientReads("PlayerCodex/Integrations/Lists/Guild.lua"))
+    assert.same({ "C_CreatureInfo", "CommunitiesFrame", "math", "rawequal", "setmetatable", "type" },
+      rules.globalReads("PlayerCodex/Integrations/Lists/Guild.lua"))
+  end)
+
+  -- TASK-036: the Recent Allies surfaces read their two frames and C_CreatureInfo (the class of our
+  -- own tooltip's name).
+  it("the Recent Allies surface reads exactly C_CreatureInfo, RecentAlliesFrame and SocialUIFrame, besides Lua's own", function()
+    assert.same({ "C_CreatureInfo", "RecentAlliesFrame", "SocialUIFrame" },
+      clientReads("PlayerCodex/Integrations/Lists/RecentAllies.lua"))
+    assert.same({ "C_CreatureInfo", "RecentAlliesFrame", "SocialUIFrame", "math", "rawequal", "setmetatable", "type" },
+      rules.globalReads("PlayerCodex/Integrations/Lists/RecentAllies.lua"))
+  end)
+
   it("the ElvUI adapter reads exactly ElvUI, besides Lua's own", function()
     assert.same({ "ElvUI" }, clientReads("PlayerCodex/Integrations/Compat/ElvUI.lua"))
   end)
@@ -138,8 +194,8 @@ describe("purity", function()
     assert.same({ "StaticPopupDialogs", "StaticPopup_Show" }, clientReads("PlayerCodex/UI/Dialogs.lua"))
   end)
 
-  it("Slash reads exactly SlashCmdList and print, besides Lua's own", function()
-    assert.same({ "SlashCmdList", "print" }, clientReads("PlayerCodex/Integrations/Slash.lua"))
+  it("Slash reads exactly InCombatLockdown, SlashCmdList and print, besides Lua's own", function()
+    assert.same({ "InCombatLockdown", "SlashCmdList", "print" }, clientReads("PlayerCodex/Integrations/Slash.lua"))
   end)
 
   -- NFR-006: only the slash handler prints, so no other file reaches the chat frames.
@@ -154,12 +210,30 @@ describe("purity", function()
         if OUTPUT[name] then seen[#seen + 1] = path .. " reads " .. name end
       end
     end
-    assert.same({ "PlayerCodex/Integrations/Slash.lua reads print" }, seen)
+    -- TASK-038: the tour reads SELECTED_CHAT_FRAME for its position and size only (a callout's
+    -- anchor, ONB-REQ-021); it never writes to it
+    assert.same({ "PlayerCodex/Integrations/Slash.lua reads print", "PlayerCodex/UI/Tour.lua reads SELECTED_CHAT_FRAME" }, seen)
   end)
 
-  it("SettingsPanel reads exactly CreateFrame, Settings, C_Timer, GameTooltip and IsShiftKeyDown, besides Lua's own", function()
-    assert.same({ "C_Timer", "CreateFrame", "GameTooltip", "IsShiftKeyDown", "Settings" },
+  it("SettingsPanel reads exactly CreateFrame, Settings, C_Timer, GameTooltip, InCombatLockdown and IsShiftKeyDown, besides Lua's own", function()
+    assert.same({ "C_Timer", "CreateFrame", "GameTooltip", "InCombatLockdown", "IsShiftKeyDown", "Settings" },
       clientReads("PlayerCodex/UI/SettingsPanel.lua"))
+  end)
+
+  -- TASK-038: the welcome card and the tour.
+  it("Welcome reads exactly CreateFrame, UIParent and UISpecialFrames, besides Lua's own", function()
+    assert.same({ "CreateFrame", "UIParent", "UISpecialFrames" }, clientReads("PlayerCodex/UI/Welcome.lua"))
+  end)
+
+  -- TASK-044: the What's new card builds through Welcome (Welcome.Card) and News is pure core.
+  it("WhatsNew reads no client global at all, besides Lua's own; News none either", function()
+    assert.same({}, clientReads("PlayerCodex/UI/WhatsNew.lua"))
+    assert.same({}, clientReads("PlayerCodex/Core/News.lua"))
+  end)
+
+  it("Tour reads exactly its frame, timer, template, combat, instance and anchor globals, besides Lua's own", function()
+    assert.same({ "C_Timer", "C_XMLUtil", "CreateFrame", "InCombatLockdown", "IsInInstance", "SELECTED_CHAT_FRAME",
+      "SetClampedTextureRotation", "TargetFrame", "UIParent" }, clientReads("PlayerCodex/UI/Tour.lua"))
   end)
 
   it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()

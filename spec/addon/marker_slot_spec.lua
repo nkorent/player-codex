@@ -78,6 +78,38 @@ describe("MarkerSlot", function()
     assert.equals(CJK, slot.text:GetText())
   end)
 
+  it("MS-whole with the icon on and wholeWord, a word that cannot show whole leaves the icon alone", function()
+    style.set(ns, true, true)
+    style.custom(ns, { negative = CJK })
+    local w = S.Set(slot, "negative", { size = 16, budget = 60, wholeWord = true })
+    assert.equals(16, w) -- the icon alone: nothing of the word's room is kept
+    assert.is_true(slot.tex:IsShown())
+    assert.is_false(slot.text:IsShown())
+    -- the same budget cuts the word next to the icon where the caller does not ask for it (the Group Finder)
+    w = S.Set(slot, "negative", { size = 16, budget = 60 })
+    assert.equals(CJK:sub(1, 15) .. ELLIPSIS, slot.text:GetText())
+    assert.is_true(slot.tex:IsShown() and slot.text:IsShown())
+    assert.near(16 + 2 + slot.text:GetStringWidth(), w, 1e-9)
+    -- a word that fits whole (its width is the budget) shows whole beside the icon
+    assert.near(16 + 2 + 120, S.Set(slot, "negative", { size = 16, budget = 120, wholeWord = true }), 1e-9)
+    assert.equals(CJK, slot.text:GetText())
+    assert.is_true(slot.tex:IsShown() and slot.text:IsShown())
+    -- and without a budget there is nothing to be cut by
+    assert.near(16 + 2 + 120, S.Set(slot, "negative", { size = 16, wholeWord = true }), 1e-9)
+  end)
+
+  it("MS-whole with the icon off the cut-word rule stays: the cut word, else the icon", function()
+    style.set(ns, false, true)
+    style.custom(ns, { negative = CJK })
+    S.Set(slot, "negative", { size = 16, budget = 60, wholeWord = true })
+    assert.equals(("\231\149\140"):rep(5) .. ELLIPSIS, slot.text:GetText())
+    assert.is_true(slot.text:IsShown())
+    assert.is_false(slot.tex:IsShown())
+    assert.equals(16, S.Set(slot, "negative", { size = 16, budget = 5, wholeWord = true })) -- not one letter and …
+    assert.is_true(slot.tex:IsShown())
+    assert.is_false(slot.text:IsShown())
+  end)
+
   it("MS-fit only ever measures whole letters: every text it tries is valid UTF-8 before the …", function()
     style.set(ns, false, true)
     style.custom(ns, { negative = "a" .. ("\231\149\140"):rep(5) .. "\208\182b" }) -- Latin, CJK, Cyrillic
@@ -170,5 +202,44 @@ describe("MarkerSlot", function()
     assert.is_false(slot.tex:IsShown())
     assert.equals("Neutral", slot.text:GetText())
     assert.near(left(parent) + 8, left(slot.text), 1e-9) -- re-anchored to the slot's start
+  end)
+
+  -- TASK-035 (the guild list's gap, lists.md): iconOnly draws the icon alone, whatever the choices.
+  for _, mode in ipairs(style.MODES) do
+    it("LC-icononly " .. mode[1] .. ": the icon at size, no word, the width the icon's, whatever the budget", function()
+      style.set(ns, mode[2], mode[3])
+      for _, budget in ipairs({ false, 0, 1000 }) do
+        S.Hide(slot)
+        local w = S.Set(slot, "negative", { size = 13, budget = budget or nil, iconOnly = true })
+        assert.equals(13, w)
+        assert.is_true(slot.tex:IsShown())
+        assert.is_false(slot.text:IsShown())
+        assert.same({ 13, 13 }, { slot.tex:GetSize() })
+        assert.equals(MEDIA .. "Negative", slot.tex:GetTexture())
+      end
+    end)
+  end
+
+  it("LC-icononly the 12-letter CJK word: still the icon alone", function()
+    style.set(ns, false, true)
+    style.custom(ns, { negative = CJK })
+    assert.equals(13, S.Set(slot, "negative", { size = 13, budget = 20, iconOnly = true }))
+    assert.is_true(slot.tex:IsShown())
+    assert.is_false(slot.text:IsShown())
+  end)
+
+  it("LC-icononly a non-status hides both and draws 0", function()
+    S.Set(slot, "negative", { size = 13, iconOnly = true })
+    assert.equals(0, S.Set(slot, "x", { size = 13, iconOnly = true }))
+    assert.is_false(slot.tex:IsShown())
+    assert.is_false(slot.text:IsShown())
+  end)
+
+  it("LC-icononly iconOnly = false draws as without it (word only shows the word)", function()
+    style.set(ns, false, true)
+    local w = S.Set(slot, "positive", { size = 13, iconOnly = false })
+    assert.is_false(slot.tex:IsShown())
+    assert.is_true(slot.text:IsShown())
+    assert.near(slot.text:GetStringWidth(), w, 1e-9)
   end)
 end)

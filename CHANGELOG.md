@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.3.0 (beta), 2026-12-05
+
+A short tour, notes from the Group Finder's right-click menus, and ratings in the game's player lists. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 0.2.1:** nothing to do. Your notes and settings carry over, and the new "Show ratings in player lists" starts on. At your first login a What's new card lists what 0.3.0 adds, once; its "Show the tour" button takes you through the tour if you want it. If you have no notes yet, you get the welcome card and the tour instead.
+
+### New
+
+- **A short tour.**
+  - The first time you log in with no notes, a welcome card shows two example notes, with "Start tour" and "Skip".
+  - The tour has six steps, each a callout on the game's own interface: right-click a player and choose Codex Note, pick a rating, write your note, save, then where your ratings show. It moves on as you do each step. Closing the note window before you save takes you back to the first step.
+  - It shows once. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`. While Blizzard restricts addons, or in combat, the button is disabled and the command prints why.
+  - The card never opens in combat, in a battleground or an arena: it waits. A restriction that starts hides the card or the tour's callout, and it comes back at the same step when the restriction ends.
+- **What's new card.** After an update, if you already have notes, a card lists once what the new version adds, with "Okay" and "Show the tour". `/charactercodex news` shows it again. It never opens in combat, in a battleground or an arena, or while Blizzard restricts addons.
+- **Codex Note in the Group Finder's right-click menus.**
+  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.
+  - Forever: right-click a listing in the LFG browse list.
+  - A solo player or an applicant gets one "Codex Note" entry, or "Edit Codex Note" with the marker when noted. A group gets "Codex Note" with a submenu of names: the leader first, marked "leader", then the members in the listing's order, each with its marker when noted.
+  - Names the game hides become one disabled "Hidden names" entry, last. On Forever a name without a surname is disabled with its reason. Your own character gets no entry.
+  - The entries work in battlegrounds too, as the player menus do, and whatever "Show notes in the Group Finder" says.
+- **Ratings in player lists.**
+  - Recent Allies, on both clients, and its card view on Retail: a marker in front of the name. The name, level and class move right by the marker; the line under them stays where it was. In the card view at a larger text size, the icon grows with the text.
+  - The /who list: on Forever the Who window that `/who` opens, with the marker right after the name; on Retail the Who tab, with the marker in front of the name, which narrows so the columns after it stay put.
+  - Your guild's member list (the roster view): the status icon alone as the marker, between the class icon and the name, whatever you chose under "How ratings look"; a little smaller for a member on the mobile app.
+  - Hover a noted player's row to read your note: it is added to the game's tooltip for the row, or shown in a tooltip of Player Codex's own where the game shows none.
+  - With "Show icon" on, a rating word too long for the room shows as the icon alone, so neither the word nor the name is cut. With the icon off, the word is cut with “…”.
+  - "Show ratings in player lists" (on by default) turns them off. The player lists pause with the rest of Player Codex while Blizzard restricts addons, and come back when it ends.
+
+### Changed
+
+What 0.2.1 did, and what 0.3.0 does instead.
+
+- **The word boxes hide until you choose "My own words".**
+  - Before: the settings page always showed the three word boxes. With "Good / Neutral / Bad" chosen they were there but disabled, with a tooltip asking you to choose My own words.
+  - Now: they show only while "My own words" is chosen. Choosing "Good / Neutral / Bad" hides them and the page closes up, with no gap. With "My own words" chosen and "Show word" off they stay, disabled, with "Turn on Show word to choose the words.". Tab moves only among the boxes you can see.
+- **/who on WoW Forever.**
+  - Before: the docs said ratings show “also in /who results”, meaning lines in chat. On Forever `/who` opens the Who window instead, so its answers showed no rating.
+  - Now: on Forever `/who` opens the Who window, and the Who lists of both clients show the marker (see New). On Retail, a short /who answer the game prints in chat keeps its marker, as before.
+- **The settings page.**
+  - Before: three toggles, "How ratings look", the status and the import.
+  - Now: a fourth toggle, "Show ratings in player lists", and the "Show the tour" button between the status and the import.
+- **`/charactercodex` help.**
+  - Before: it listed your codex, a note by name and the debug report.
+  - Now: it also lists `/charactercodex tour` and `/charactercodex news`.
+
+### Good to know
+
+- The player lists show a changed note or setting on the list's next refresh: scroll it or open it again. Turning "Show ratings in player lists" off, or a restriction starting, hides their markers at once.
+- In the guild list's compact view there is no room for a marker, nor on a roster row without a class icon; hovering the member still shows your note. In Recent Allies, a long name with a long class can leave no room either.
+- The tour's first step points at your target frame, else your chat window. With addons that hide both, it sits in the middle of the screen.
+- An account that already has notes gets the What's new card instead of the welcome card; its "Show the tour" button starts the tour.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
 ## 0.2.1 (beta), 2026-12-03
 
 Two fixes. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

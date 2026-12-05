@@ -29,6 +29,14 @@ local function result(leader, others, extra)
   return r
 end
 
+-- The markers' specs load the TOC without the right-click menu (TASK-034): it hooks the same row update,
+-- vets each row while locked (the note flow) and watches the same addon; forever_menu_spec covers it and
+-- FL-boot loads the whole TOC.
+local FILES = {}
+for _, f in ipairs(ui.FILES) do
+  if f ~= "Integrations/GroupFinder/ForeverMenu.lua" then FILES[#FILES + 1] = f end
+end
+
 local function left(fake, w) return (fake.rect(w)) end
 local function right(fake, w) return select(3, fake.rect(w)) end
 local function middle(fake, w) local _, b, _, t = fake.rect(w); return (b + t) / 2 end
@@ -37,7 +45,7 @@ describe("Group Finder on Forever", function()
   local ns, env, fake, F
   local function boot(opts)
     opts = opts or {}
-    ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = opts.notes or NOTES }, locale = opts.locale })
+    ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = opts.notes or NOTES }, locale = opts.locale, files = FILES })
     F = lfg.install(fake, env)
     F.load()
     fake.flush()
@@ -939,7 +947,7 @@ describe("Group Finder on Forever", function()
     local ALL = { "LFGBrowseSearchEntry_Update", "LFGBrowseSearchEntryTooltip_UpdateAndShow", "OnHide" }
 
     it("FL-load loaded at login: three hooks at PLAYER_LOGIN, once", function()
-      ns, env, fake = ui.load({ db = { version = 1, notes = NOTES }, login = false })
+      ns, env, fake = ui.load({ db = { version = 1, notes = NOTES }, login = false, files = FILES })
       F = lfg.install(fake, env)
       F.load()
       fake.fire("ADDON_LOADED", "PlayerCodex", false)
@@ -947,11 +955,12 @@ describe("Group Finder on Forever", function()
       assert.same(ALL, hooked())
       fake.flush()
       assert.same(ALL, hooked())
-      assert.same({ "GroupFinder" }, ns.Compat.Active())
+      -- TASK-035: the /who list loads with the addon (TOC:23-24) and its watcher activates too
+      assert.same({ "GroupFinder", "ListsWho" }, ns.Compat.Active())
     end)
 
     it("FL-load loaded later: three hooks one frame after its ADDON_LOADED, once", function()
-      ns, env, fake = ui.load({ db = { version = 1, notes = NOTES } })
+      ns, env, fake = ui.load({ db = { version = 1, notes = NOTES }, files = FILES })
       F = lfg.install(fake, env)
       F.load()
       assert.same({}, hooked())
@@ -962,24 +971,30 @@ describe("Group Finder on Forever", function()
       assert.same(ALL, hooked())
     end)
 
+    -- TASK-035: each case also carries the /who list's note and Active() (ListsWho shares the addon).
+    local WHO_OFF = "ListsWho adapter off: LFGWhoListFrame.ScrollBox is missing"
     for _, case in ipairs({
-      { "only Retail's globals", { retail = true }, "LFGBrowseSearchEntry_Update" },
-      { "no tooltip update", { without = { "LFGBrowseSearchEntryTooltip_UpdateAndShow" } }, "LFGBrowseSearchEntryTooltip_UpdateAndShow" },
-      { "no tooltip frame", { without = { "LFGBrowseSearchEntryTooltip" } }, "LFGBrowseSearchEntryTooltip" },
+      { "only Retail's globals", { retail = true }, "LFGBrowseSearchEntry_Update", { WHO_OFF }, {} },
+      { "no tooltip update", { without = { "LFGBrowseSearchEntryTooltip_UpdateAndShow" } },
+        "LFGBrowseSearchEntryTooltip_UpdateAndShow", {}, { "ListsWho" } },
+      { "no tooltip frame", { without = { "LFGBrowseSearchEntryTooltip" } }, "LFGBrowseSearchEntryTooltip", {},
+        { "ListsWho" } },
     }) do
       it("FL-missing with " .. case[1] .. ": no hook at all, and the debug note names it", function()
-        ns, env, fake = ui.load({ db = { version = 1, notes = NOTES } })
+        ns, env, fake = ui.load({ db = { version = 1, notes = NOTES }, files = FILES })
         F = lfg.install(fake, env)
         F.load(case[2])
         fake.flush()
         assert.same({}, hooked())
-        assert.same({ "GroupFinder adapter off: " .. case[3] .. " is missing" }, notes())
-        assert.same({}, ns.Compat.Active())
+        local want = { "GroupFinder adapter off: " .. case[3] .. " is missing" }
+        for _, n in ipairs(case[4]) do want[#want + 1] = n end
+        assert.same(want, notes())
+        assert.same(case[5], ns.Compat.Active())
       end)
     end
 
     it("FL-missing a tooltip that is no frame with HookScript counts as missing", function()
-      ns, env, fake = ui.load({ db = { version = 1, notes = NOTES } })
+      ns, env, fake = ui.load({ db = { version = 1, notes = NOTES }, files = FILES })
       F = lfg.install(fake, env)
       F.load({ without = { "LFGBrowseSearchEntryTooltip" } })
       addon.assign(env, "LFGBrowseSearchEntryTooltip", { Show = function() end })

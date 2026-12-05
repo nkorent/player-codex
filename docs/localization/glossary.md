@@ -31,6 +31,11 @@ placeholders are kept, positional `%N$` only where word order needs it (CJK date
 | koKR | polite "-습니다/-세요" | labels are nouns; a noun after a slot ("%s 항목을") so no particle depends on the name | other |
 | zhCN, zhTW | — | full-width `：，。？（）`; measure words 条 / 則; no space between Chinese characters | other |
 
+The whisper “inv” on the welcome card (TASK-038) is the player's own word, quoted the way each
+locale quotes: de „inv“, fr «\194\160inv\194\160» (no-break spaces inside), es «inv», pt and it
+“inv”; ruRU «инв», the word Russian players type; koKR “초대” and zhCN “组我” / zhTW 「組我」, the
+invite request players of those clients whisper (no Latin letters there).
+
 The French no-break space is written `\194\160` in the Lua files, so it shows in review. The
 slash reply prefix is a key of its own (`%s:@@a slash reply's prefix: …`) so French writes
 "Player Codex :".
@@ -43,6 +48,8 @@ Character Notes and Chattynator (other addons), Thrall Doomhammer (the example n
 Blizzard in the Latin locales and ruRU (koKR and zh write 블리자드 / 暴雪, as their
 GlobalStrings do). Never translated: player names, comments, class and race names, stock
 menu entries; the debug report's restriction identifiers (Combat, Encounter, Map, Chat).
+The welcome card's example names, Kaelthorn and Mirelle (TASK-038), are invented and stay as
+written in every locale; they are not keys.
 
 ## Terms
 
@@ -78,9 +85,23 @@ menu entries; the debug report's restriction identifiers (Combat, Encounter, Map
 | /reload, Blizzard | kept | kept | kept | kept | kept | kept | /reload, 블리자드 | /reload, 暴雪 | /reload, 暴雪 | SLASH_RELOAD1/2; GlobalStrings counts (D3) |
 | leader (Group Finder tooltip, after the leader's name) | Anführer | responsable | líder | líder | capogruppo | лидер | 파티장 | 队长 | 隊長 | LFG_LIST_TOOLTIP_LEADER; lower-cased mid-line, German keeps its capital (TASK-027) |
 | and %d more (noted players beyond five) | und %d weiterer / und %d weitere | et %d autre / et %d autres | y %d más | e mais %d | e %d altro / e altri %d | и еще %d | 외 %d명 | 还有%d人 | 還有%d人 | LFG_LIST_AND_MORE without its trailing dots (de, fr, es, pt, it, ru); ko "%d명 더 대기 중…" means waiting and zh "更多%d……" / "還有%d個…" count things, so ko and zh say "and %d people" (TASK-027) |
+| Hidden names (Group Finder menu: the disabled entry for unreadable names) | Verborgene Namen | Noms masqués | Nombres ocultos | Nomes ocultos | Nomi nascosti | Скрытые имена | 숨겨진 이름 | 隐藏的名字 | 隱藏的名稱 | no Blizzard term; "hidden" and "name" as the hidden-name reason translates them (verbirgt den Namen, masque le nom, oculta el nombre, oculta o nome, nasconde il nome, скрывает имя, 이름을 숨깁니다, 隐藏…名字, 隱藏…名稱) (TASK-033) |
 | Group Finder | Dungeonbrowser | recherche de groupe | buscador de grupos | Localizador de Grupos | ricerca gruppi | поиск группы | 파티 찾기 | 队伍查找器 | 隊伍搜尋器 | DUNGEONS_BUTTON, HUD_EDIT_MODE_GROUP_FINDER_LABEL (zhTW's 尋求組隊 is the edit-mode label; the button's 隊伍搜尋器 is used) |
 | Show (a setting) | anzeigen | Afficher | Mostrar | Exibir | Mostra | Показывать | 표시 | 显示 | 顯示 | SHOW |
 | My own words (rating words) | Eigene Wörter | Mes propres mots | Mis propias palabras | Minhas próprias palavras | Parole mie | Свои слова | 직접 입력한 단어 | 自定义文字 | 自訂文字 | CUSTOM (zh); no Blizzard term elsewhere |
+| player lists (Recent Allies, /who, the guild roster) | Spielerlisten | listes de joueurs | listas de jugadores | listas de jogadores | elenchi dei giocatori | списки игроков | 플레이어 목록 | 玩家列表 | 玩家列表 | no single tag: PLAYER with the list word of WHO_LIST ("Lista de jogadores", "Список игроков", 名单列表/名單列表) and FRIENDS_LIST ("Kontaktliste", "Liste de contacts", "Elenco amici", 친구 목록) |
+| Skip | Überspringen | Passer | Saltar [Omitir] | Pular | Salta | Пропустить | 건너뛰기 | 跳过 | 跳過 | RENOWN_LEVEL_UP_SKIP_BUTTON (SKIP is "Hold to Skip": a hold prompt, not a button) (TASK-038) |
+| Next | Weiter | Suivant | Siguiente | Próximo | Avanti | Далее | 다음 | 下一页 | 下一步 | NEXT (de, it, ru, ko), HOUSING_BLUEPRINT_IMPORT_INPUT_NEXT_BUTTON (fr, es, pt, zh: NEXT is cut short there, "Suiv.") (TASK-038) |
+| tour (the guided tour) | Rundgang | visite | recorrido | guia | visita guidata | обзор | 둘러보기 | 导览 | 導覽 | no Blizzard term: SHOW_TUTORIALS names Blizzard's own tutorials; "tour" itself would be English left in the Latin locales (TASK-038) |
+| Start tour | Rundgang starten | Commencer la visite | Empezar el recorrido | Iniciar o guia | Inizia la visita guidata | Начать обзор | 둘러보기 시작 | 开始导览 | 開始導覽 | the tour row with the locale's start verb (TASK-038) |
+| Show the tour | Rundgang anzeigen | Afficher la visite | Mostrar el recorrido | Exibir o guia | Mostra la visita guidata | Показать обзор | 둘러보기 표시 | 显示导览 | 顯示導覽 | SHOW with the tour row (TASK-038) |
+| Show ratings in player lists | Bewertungen in Spielerlisten anzeigen | Afficher les évaluations dans les listes de joueurs | Mostrar valoraciones en las listas de jugadores | Exibir avaliações nas listas de jogadores | Mostra valutazioni negli elenchi dei giocatori | Показывать оценки в списках игроков | 플레이어 목록에 평가 표시 | 在玩家列表中显示评价 | 在玩家列表中顯示評價 | SHOW and "ratings" as in "Show ratings in chat", with the row above |
+| Recent Allies (Retail's list) | Kürzliche Verbündete | alliances récentes | Aliados recientes | Aliados recentes | Alleati recenti | Недавние союзники | 최근 동료 | 近期往来 | 近期盟友 | SOCIAL_UI_RECENT_ALLIES_TAB_NAME, CONTACTS_RECENT_ALLIES_TITLE; fr lower-case mid-line as SOCIAL_LOCATION_VISIBILITY_FRIEND_GUILD_ALLIES (TASK-044) |
+| guild member list | Mitgliederliste Eurer Gilde / Gildenliste | liste des membres de votre guilde | lista de miembros de tu hermandad | lista de integrantes da sua guilda | elenco dei membri della tua gilda | список членов вашей гильдии | 길드 명단 | 公会成员名单 | 公會名冊 | GUILD_ROSTER (ko, zh as written; the others GUILD with the list word) (TASK-044) |
+| /who | /who | /who | /who | /who | /who | /who | /who | /who | /who | SLASH_WHO2 "/who" in every client (SLASH_WHO1 is the localized alias: /кто, /누구, /查询); kept as a name (LC.NAMES) (TASK-044) |
+| What's new / Version | Neu in … / Version | Nouveautés de … / Version | Novedades de … / Versión | Novidades do … / Versão | Novità di … / Versione | Что нового в … / Версия | … 새 소식 / 버전 | … 新内容 / 版本 | … 新功能 / 版本 | SPLASH_NEW_HEADER (es, fr, it, ru, zhCN), VERSION; de and fr keep "Version" (KEEP) (TASK-044) |
+| ratings pause in PvP (What's new item, step 6) | PvP-Schlachten / pausieren | combats en JcJ / suspendues | partidas JcJ / se pausan | partidas JxJ / pausam | scontri PvP / si fermano | PvP-матчах / приостанавливаются | 플레이어 간 전투 / 잠시 멈추고 | PvP比赛 / 暂停 | PvP比賽 / 暫停 | the "PvP match" row of each table (restriction names); fr avoids "pause" (English left) (TASK-044, the owner's 2026-12-05 sentence) |
+| battlegrounds and arenas | Schlachtfeldern und Arenen | champs de bataille et arènes | campos de batalla y la arena | campos de batalha e a arena | campi di battaglia e arene | поля боя и арены | 전장과 투기장 | 战场和竞技场 | 戰場和競技場 | BATTLEGROUNDS, ARENA; es and pt the singular "la arena"/"a arena" (the plural is English left) (TASK-044) |
 
 Short month names (no GlobalStrings term; CLDR abbreviated format):
 - de: Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.

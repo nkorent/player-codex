@@ -33,7 +33,7 @@ describe("secret sentinel", function()
     it("raises on " .. u[1], function() raises(function() return u[2](s) end) end)
   end
 
-  for _, kind in ipairs({ "boolean", "string", "number" }) do
+  for _, kind in ipairs({ "boolean", "string", "number", "table" }) do
     it("of kind " .. kind .. " still raises on every use", function()
       local v = secret.new(kind)
       for _, u in ipairs(uses) do raises(function() return u[2](v) end) end
@@ -49,9 +49,9 @@ describe("secret sentinel", function()
     end)
   end
 
-  it("needs a kind: boolean, string or number", function()
+  it("needs a kind: boolean, string, number or table", function()
     assert.has_error(function() secret.new() end)
-    assert.has_error(function() secret.new("table") end)
+    assert.has_error(function() secret.new("function") end)
   end)
 
   it("leaves type() of every other value alone", function()

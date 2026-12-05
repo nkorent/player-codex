@@ -59,6 +59,14 @@ or a failing baseline. Add a catalog entry for every new rule a spec relies on.
 | After TASK-030 | task/TASK-030 | not rerun (ui.lua gained the screen, scale and PixelUtil fakes and `W:GetEffectiveScale`; one line changed, UIParent's rect, which no entry quotes; every other anchor still occurs once) | 62 TASK-030 entries 62 / 62 killed: 54 PX mutants (PX01-PX54; PX52-PX54 the executor's probes P01, P06, P12, promoted) and 8 re-anchored (NW39, NW40, NW45, NW178, LW114-LW116, LW143); 10 more fresh probes killed at once |
 
 | After TASK-031 | task/TASK-031 | ME16, ME17, F17, F18, F21 rerun (the menu fake's lines and profile rows changed): 5 / 5 killed | 16 TASK-031 mutants (RS01-RS16; RS15, RS16 the executor's probes P01, P06, promoted) 16 / 16 killed, scoped to the menu, ui, strict_safe, static, purity, globals, locale_wiring, layout, client, init and sanity specs; ME01, ME02, ME18, ME63 re-anchored, 4 / 4 killed; 7 fresh probes: 4 killed, 2 pinned and promoted, 1 equivalent (P02) |
+| After TASK-032 | task/TASK-032 | not rerun (no helper or fake edited) | 25 TASK-032 mutants (SW01-SW25; SW23-SW25 the executor's probes P10, P05, P11, promoted) 25 / 25 killed, scoped; SC47, SC48, SC49, SC71, SC126 re-anchored, 5 / 5 killed; every other `UI/SettingsPanel.lua` entry (197 SC, SP, LY) rerun on settings_spec + static_spec with the final specs, 195 killed there and SP37, SC128 killed with layout_spec added; every `Core/Store.lua` entry (ST, CI, MR, SW01, SW02: 129) rerun on store_spec + init_spec, 129 / 129 killed |
+| After TASK-033 | task/TASK-033 | ME/MR/RS/CA families and the menu-fake entries rerun (Menu.lua and Compat.lua code moved, the menu fake gained lines): ME01-ME55, ME60-ME79, CA33-CA55, CA66, MR95-MR98, MR100, MR101, RS01-RS08, RS15, RS16, 113 / 113 killed, scoped | 94 TASK-033 mutants (GM01-GM94; GM91-GM94 the executor's probes P14, P15, P20, P22, promoted) 94 / 94 killed, scoped to the group_menu, menu, compat, lfg_retail, ui, static, purity, locale_keys, check_docs, strict_safe, globals and sanity specs; ME24, ME40, ME43, ME55, CA35, CA46, CA53 re-anchored, 7 / 7 killed; 22 fresh probes: 15 killed, 4 pinned and promoted, 3 equivalent |
+| After TASK-034 | task/TASK-034 | the menu and Forever fake families rerun (fake.openMenu goes through MenuUtil.CreateContextMenu and Menu.PopulateDescription; the browse rows gained their clicks): F12, F30, ME01-ME55, ME60-ME79, RS09-RS14, GM01-GM94, GR97-GR108, 187 / 187 killed, scoped | 60 TASK-034 mutants (FV01-FV60; FV52-FV60 the executor's probes P05-P10, P14-P16, promoted) 60 / 60 killed, scoped to the forever_menu, lfg_forever and static specs (FV52-FV60 with purity); ME70 re-anchored, killed; 16 fresh probes: 8 killed (7 promoted), 1 pinned and promoted, 1 killed by purity and promoted, 6 equivalent |
+| After TASK-038 | task/TASK-038 | not rerun as a family: ui.lua gained the onboarding fakes (GetRect, button fonts, keyboard, combat order, GlowBox templates, C_XMLUtil, SetClampedTextureRotation, TargetFrame, ChatFrame1) without editing a line any F entry quotes (the anchor check over the whole catalog finds only the 7 known stale docs entries); NW87, NW88, NW124 re-anchored on the feed, 3 / 3 killed | 92 TASK-038 mutants (OB01-OB92; OB91, OB92 the executor's probes PB01, PB09, promoted) 92 / 92 killed, scoped per touched file; OB41 (introSeen on Start tour) killed by OB-reload, OB42 (no combat wait from the card) by OB-auto; 10 fresh probes: 8 killed, 2 pinned and promoted |
+| After TASK-035 | task/TASK-035 | every entry on a file this task edited rerun, scoped: MarkerSlot (MR, RP129: 21), static_rules (S04-S11, LF, GR92-GR96, GM76-GM81, GM93: 26), scrollbox, who and lfg_forever fakes (LW76-LW83, LW89, LW90, F104, F105, LY58, GR97-GR108: 25), text.lua (LY31-LY33, LY57, LY94, LY95, SC110: 7), all killed; MR75, LW78, GR92, GR94 re-anchored | 119 TASK-035 mutants (LC01-LC68, LC70-LC76, WH01-WH44; LC74-LC76 and WH40-WH44 the executor's probes P02, P17, P20, P05, P08, P09, P10, P18, promoted; LC69 dropped as equivalent) 119 / 119 killed, scoped (LC46, WH28 unscoped); 20 fresh probes: 8 pinned and promoted, 7 killed at once, 4 equivalent, 1 limit |
+| After TASK-037 | task/TASK-037 | not rerun as a family: no shared helper or fake edited (spec/helpers/communities.lua is new; scrollbox.lua and ui.lua untouched); GU29, GU30 and GU61-GU63 probe Lists.lua (GU61-GU63 after its room(row) -> room, size change, TASK-037 validation iteration 1) | 64 TASK-037 mutants (GU01-GU64; GU39-GU47 cover the surface's class for the core's own tooltip and the C_CreatureInfo fake, GU48-GU52 the executor's probes P06, P07, P08, P09, P12, pinned and promoted, GU53 the validation probe on the classID type vet, GU54-GU64 the mobile-app icon at 12) 64 / 64 killed, scoped, the whole GU family rerun together after the iteration-1 fixes; 15 fresh probes: 8 killed at once, 6 pinned and promoted, 1 equivalent |
+| After TASK-036 | task/TASK-036 | every shared entry on a fake this task edited rerun, scoped: the scrollbox and who fakes (LW76-LW83, LW89, LW90, F104, F105, LC41-LC45, LC70, LC86-LC88, WH24-WH27, WH35-WH39: 30; LW77, LW78, F104, LC43 and LC70 re-anchored on the per-template pools and `invoke`), text.lua (LY31-LY33, LY57, LY58, LY94, LY95, SC110: 8), all killed; LC31 (the core's lock probe) rerun in the RA scope, KILLED by RA-locked | 95 TASK-036 mutants (RA01-RA98; RA90 dropped as equivalent, RA96 and RA97 retired at the merge of main (the shared C_CreatureInfo fake: GU46, GU64); RA59-RA69 the executor's fresh probes, RA70-RA98 the change request: the expanded card's marker and the class colour) 95 / 95 killed, every one rerun on the final code and again after the merge of main, scoped (RA46 unscoped); 19 fresh probes: 8 pinned and promoted (RA59-RA66), 7 killed at once (3 promoted, RA67-RA69), 4 equivalent |
+| After TASK-039 | task/TASK-039 | not rerun (no addon, helper or fake change but the TOC version; the anchor check over the whole catalog finds only the 7 known stale docs entries) | 23 TASK-039 mutants (DN01-DN23; DN22, DN23 from the executor's probe P03, promoted) 23 / 23 killed, scoped to check_docs_spec and sanity_spec (154 green); 7 fresh probes: 6 killed, 1 equivalent (below) |
 
 The first after-run left S02 alive (the bytecode rule's local-copy tracking had no
 fixture that compiles to MOV); bad/global.lua gained `alias.Show = t` and the rerun
@@ -1340,6 +1348,8 @@ in Lua (`x and nil or y` is `y`) and so survived as no change at all; rewritten 
 | P11 | Setting before Load returns the default | KILLED (1897 / 1 / 0) | store_spec: Store Load leaves everything inert before the first Load |
 | P12 | a new note's name upper-cased | KILLED (1849 / 49 / 0) | store_spec: Store Save creates a neutral note with an empty comment, the key as name, stamped now, from codex; store_spec: Store Save ignores created, updated and fields it does not know +47 more |
 | P13 | the mismatch note shows CLIENT | KILLED (1896 / 2 / 0) | init_spec: Init ADDON_LOADED keeps a store stamped retail untouched on forever and notes the mismatch for the debug report; init_spec: Init ADDON_LOADED keeps a store stamped forever untouched on retail and notes the mismatch for the debug report |
+| P14 | `class`: `classID` read-vetted but not type-vetted (validation iteration 1) | SURVIVED (the fake looked any key up), pinned (GK10, GU-roster class), promoted as GU53 |
+| P15 | `room`: the narrow size on every row, and the boundary at 17 | KILLED: GU-roster presence, GU-roster another addon's layout (GU56, GU57) |
 | P14 | notify walks the live list | KILLED (1897 / 1 / 0) | store_spec: Store OnChange calls a subscriber added during a change from the next change on |
 | P15 | noteOf: a key that is no string is looked up | KILLED (1897 / 1 / 0) | store_spec: Store Get is nil for 12 (a table under a number key) |
 | P16 | SetSetting: any non-nil value | KILLED (1893 / 5 / 0) | store_spec: Store settings (SET-002/003) refuse chatIcons = no, changing nothing; store_spec: Store settings (SET-002/003) refuse chatIcons = 0, changing nothing +3 more |
@@ -6211,3 +6221,1581 @@ scoped run:
 | id | file | mutation | result | killed by |
 |---|---|---|---|---|
 | PX55 | `PlayerCodex/UI/Hairline.lua` | onScale: only the first shown window is re-sized | KILLED (5190 / 1 / 0, whole suite) | hairline_spec HR8 (three shown windows, one display and one scale event) |
+
+## Mutants added by TASK-032
+
+The fourth toggle "Show ratings in player lists" (`PlayerCodexSettingsLists` -> `listMarkers`,
+`Store` DEFAULTS `listMarkers = true` under the same-type rule) and the own-word boxes shown only
+while "My own words" is chosen: `paintControls()` paints each box (hidden means disabled, so
+paintBox's focus clear and the focus-gained guard cover Tab and focus), then shows or hides it and
+its label; `relayout()` puts the status line under the boxes while they show, else 96 higher
+(`boxesRoom`, their three rows), and `choose()` relayouts at once. "Choose My own words to type
+your own." is retired from the code, the translations, DESIGN.md and ST-09.
+
+Scope: SW01-SW22 and the five re-anchored entries on settings_spec + store_spec + layout_spec
+(1371-test baseline); SW23-SW25 and the rest of the SettingsPanel family on settings_spec +
+static_spec (306); the Store family on store_spec + init_spec (336). Killed by: the first failing
+tests on settings_spec + store_spec (TAP, `+` = more).
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| SC47 | `UI/SettingsPanel.lua` | paintControls: a box's reason is always the word-off one | KILLED (1367 / 4 / 0, scoped) | SP-show icon and word, My own words chosen: checked state, enabled state…; SP-show word only, My own words chosen: checked state, enabled state and… + |
+| SC48 | `UI/SettingsPanel.lua` | paintControls: the boxes enabled with the default words | KILLED (1363 / 8 / 0, scoped) | SP-show icon and word, Good / Neutral / Bad: checked state, enabled state…; SP-show word only, Good / Neutral / Bad: checked state, enabled state and… + |
+| SC49 | `UI/SettingsPanel.lua` | relayout: the count line is not counted | KILLED (1332 / 39 / 0, scoped) | SP-scroll the scroll child is the column's width (horizontal range 0) and…; SP-layout spacing: check rows touch, the other rows 12 apart, sections 16… + |
+| SC71 | `UI/SettingsPanel.lua` | a box's label on its row's bottom edge, not its middle | KILLED (1370 / 0 / 1, scoped) | SP-words the boxes: InputBoxTemplate, 12 letters, after their gold status… |
+| SC126 | `UI/SettingsPanel.lua` | paintControls: the word boxes also need Show icon (disabled, no reason, in word-only mode) | KILLED (1369 / 2 / 0, scoped) | SP-show word only, My own words chosen: checked state, enabled state and…; SP-show word only with My own words: the boxes take focus and typing, and… |
+| SW01 | `Core/Store.lua` | DEFAULTS: listMarkers off by default (SET-002) | KILLED (1334 / 37 / 0, scoped) | SW-toggle four toggles top to bottom, chat, tooltips, Group Finder, player…; SW-toggle PlayerCodexSettingsLists writes listMarkers only, at once, and… + |
+| SW02 | `Core/Store.lua` | DEFAULTS: the setting misspelt, so listMarkers is no setting | KILLED (1329 / 42 / 0, scoped) | SW-toggle four toggles top to bottom, chat, tooltips, Group Finder, player…; SW-toggle PlayerCodexSettingsLists writes listMarkers only, at once, and… + |
+| SW03 | `UI/SettingsPanel.lua` | the lists toggle writes lfgNotes | KILLED (1366 / 5 / 0, scoped) | SW-toggle PlayerCodexSettingsLists writes listMarkers only, at once, and…; SW-toggle its click reads none of its arguments (secrets in, nothing… + |
+| SW04 | `UI/SettingsPanel.lua` | the lists toggle shows its state on the Group Finder box | KILLED (1369 / 2 / 0, scoped) | SW-toggle shows the stored state, not the click's: a refused write leaves…; SW-toggle its click reads none of its arguments (secrets in, nothing… + |
+| SW05 | `UI/SettingsPanel.lua` | paintControls: the lists box never shows the store | KILLED (1368 / 3 / 0, scoped) | SW-toggle four toggles top to bottom, chat, tooltips, Group Finder, player…; SW-toggle a stored false shows unchecked; a store change shows one frame… + |
+| SW06 | `UI/SettingsPanel.lua` | paintControls: the lists box shows lfgNotes | KILLED (1369 / 2 / 0, scoped) | SW-toggle PlayerCodexSettingsLists writes listMarkers only, at once, and…; SW-toggle a stored false shows unchecked; a store change shows one frame… |
+| SW07 | `UI/SettingsPanel.lua` | the lists toggle carries the Group Finder's label | KILLED (1370 / 1 / 0, scoped) | SW-toggle a gold GameFontNormal label across the column, two lines at… |
+| SW08 | `UI/SettingsPanel.lua` | the lists toggle a row gap under the Group Finder's (check rows touch) | KILLED (1368 / 3 / 0, scoped) | SP-layout spacing: check rows touch, the other rows 12 apart, sections 16…; SW-toggle four toggles top to bottom, chat, tooltips, Group Finder, player… + |
+| SW09 | `UI/SettingsPanel.lua` | the lists toggle does nothing while restricted (SET-012) | KILLED (1368 / 3 / 0, scoped) | SW-locked (each restriction) + |
+| SW10 | `UI/SettingsPanel.lua` | paintControls: the boxes always shown (SET-015) | KILLED (1344 / 27 / 0, scoped) | SP-show icon only, Good / Neutral / Bad: checked state, enabled state and…; SP-show icon and word, Good / Neutral / Bad: checked state, enabled state… + |
+| SW11 | `UI/SettingsPanel.lua` | paintControls: the boxes' labels always shown | KILLED (1276 / 95 / 0, scoped) | SP-scroll the scroll child is the column's width (horizontal range 0) and…; SW-boxes Good / Neutral / Bad with the word off: the boxes and their… + |
+| SW12 | `UI/SettingsPanel.lua` | paintControls: the boxes follow Show word, not the word source | KILLED (1343 / 28 / 0, scoped) | SP-show icon only, My own words chosen: checked state, enabled state and…; SP-show icon and word, Good / Neutral / Bad: checked state, enabled state… + |
+| SW13 | `UI/SettingsPanel.lua` | paintControls: the labels hide with the word off while the boxes stay | KILLED (1368 / 3 / 0, scoped) | SW-boxes a change elsewhere shows or hides them one frame later, a closed…; SW-disabled the boxes stay shown, disabled, text and placeholder in… + |
+| SW14 | `UI/SettingsPanel.lua` | relayout: the column never closes up (SET-016) | KILLED (1364 / 7 / 0, scoped) | SW-height hiding moves the status line and the import block up by exactly…; SW-height a change elsewhere moves the column on the next refresh, with… + |
+| SW15 | `UI/SettingsPanel.lua` | relayout: closes up while the boxes show (the status line over them) | KILLED (1275 / 96 / 0, scoped) | SP-scroll a column taller than 601 shows the bar and the wheel scrolls it;…; SP-layout top to bottom: title, rule, the toggles, How ratings look, the… + |
+| SW16 | `UI/SettingsPanel.lua` | relayout: the status line stays where the build put it, the block moves | KILLED (1275 / 96 / 0, scoped) | SP-scroll the scroll child is the column's width (horizontal range 0) and… + |
+| SW17 | `UI/SettingsPanel.lua` | build: the boxes' room without their row gaps (a gap left behind) | KILLED (1366 / 5 / 0, scoped) | SW-height hiding moves the status line and the import block up by exactly…; SW-height a change elsewhere moves the column on the next refresh, with… + |
+| SW18 | `UI/SettingsPanel.lua` | choose: no relayout, the column moves only on the next frame | KILLED (1366 / 5 / 0, scoped) | SW-height hiding moves the status line and the import block up by exactly…; SW-height the bar follows: a column that crosses the canvas only with the… + |
+| SW19 | `UI/SettingsPanel.lua` | paintControls: a hidden box is never painted (enabled, keeps its focus, Tab lands in it) | KILLED (1361 / 10 / 0, scoped) | SP-show icon only, Good / Neutral / Bad: checked state, enabled state and…; SP-show icon and word, Good / Neutral / Bad: checked state, enabled state… + |
+| SW20 | `UI/SettingsPanel.lua` | paintControls: boxes that appear take the focus | KILLED (1368 / 3 / 0, scoped) | SP-keys no box takes the focus by itself; a click focuses one, with the…; SW-focus by a click on Good / Neutral / Bad: the focus and its highlight… + |
+| SW21 | `UI/SettingsPanel.lua` | paintControls: the retired reason comes back for the default words | KILLED (1369 / 2 / 0, scoped) | SW-disabled no path shows Choose My own words to type your own.: every…; SW-disabled the retired reason is in no source file and no translation |
+| SW22 | `UI/SettingsPanel.lua` | build: the boxes' room counts the radio's row too (the status line over My own words) | KILLED (1366 / 5 / 0, scoped) | SW-height hiding moves the status line and the import block up by exactly…; SW-height a change elsewhere moves the column on the next refresh, with… + |
+| SW23 | `UI/SettingsPanel.lua` | paintControls: the lists box checked unless stored false (an unbound store shows it on) | KILLED (305 / 1 / 0, scoped) | SW-toggle a store that never loaded: the lists box shows off, as the other… |
+| SW24 | `UI/SettingsPanel.lua` | choose: relayout before the repaint (it reads the boxes' old shown state) | KILLED (301 / 5 / 0, scoped) | SW-height hiding moves the status line and the import block up by exactly…; SW-height the bar follows: a column that crosses the canvas only with the… + |
+| SW25 | `UI/SettingsPanel.lua` | the lists toggle stores the click's checked state and never shows the store | KILLED (303 / 3 / 0, scoped) | SW-toggle shows the stored state, not the click's: a refused write leaves…; SW-toggle its click reads none of its arguments (secrets in, nothing… + |
+
+### Re-anchored entries
+
+Their quoted lines changed; same meaning on the new text, all KILLED (table above):
+- SC47 (`local why = not word and off or nil` -> `off`), SC48 and SC126 (the per-status
+  `paintBox(status, word and custom, why)`; SC48 is now also the hidden-but-enabled mutant), SC49
+  (`local bottom = top - …`), SC71 (`labels[status]:SetPoint(…)`).
+
+### Reruns
+
+- Every `PlayerCodex/UI/SettingsPanel.lua` entry but SW (102 SC, 85 SP, 10 LY) on settings_spec +
+  static_spec with the final specs: 195 KILLED; SP37 and SC128 SURVIVED (scoped), then KILLED with
+  layout_spec added (SP37 1261 / 1 / 0, LS4 as logged since TASK-020; SC128 1142 / 120 / 0,
+  LY-settings).
+- Every `PlayerCodex/Core/Store.lua` entry (ST, CI, MR, SW01, SW02) on store_spec + init_spec,
+  since the `M6` settings table, `FRESH_SETTINGS` and the v1 fixture gained `listMarkers`: 129 / 129
+  KILLED.
+- The plan's two manual checks, per mutant: SW18 (no relayout in `choose()`) fails exactly SW-height
+  (×2) and SW-locked (×3); SW19 and SC48 fail SW-tab hidden and both SW-focus cases.
+
+### Probes
+
+Run on settings_spec + layout_spec (TAP), the survivors then on the whole suite.
+- P05 (`choose()` relayouts before the repaint), P11 (the lists toggle stores the click's state):
+  KILLED, promoted as SW24, SW25.
+- P10 (the lists box checked unless stored `false`): SURVIVED; only an unbound store tells it apart
+  (`Store.Setting` nil). SW-toggle gained "a store that never loaded: the lists box shows off, as
+  the other three, and a click stores nothing" (TG7's twin); now KILLED, promoted as SW23.
+- P06 (the boxes hide with the word off), P07 (the lists row a radio row high), P13 (the block
+  measured from the status line's shown spot), P14 (the boxes only ever shown): KILLED (18, 4, 29 and
+  27 failures).
+- Equivalents (each SURVIVED on the whole suite, 5244 / 0 / 0):
+  - P01 `if not enabled and box:IsShown() then box:ClearFocus() end` in paintBox: paintBox runs
+    before `SetShown(false)`, so a hiding box is still shown when it is painted disabled.
+  - P02 relayout reading `Marker.WordSource() ~= "custom"` for `not boxes.positive:IsShown()`:
+    paintControls sets the boxes' shown state from that same value just before every relayout.
+  - P03 a hidden box's reason `nil` while the word is off (`not word and custom and off or nil`):
+    a hidden frame takes no hover, and the reason is set again whenever the box shows.
+  - P04 `SetShown` before `paintBox`: paintBox clears a disabled box's focus whether it is shown
+    or not.
+  - P08 relayout reading the negative box, P09 the labels following `boxes[status]:IsShown()`: the
+    three boxes and their labels always share one shown state, set in the same loop.
+  - P12 `boxesRoom = 96`: the same value, 3 x (ROW_GAP + BOX_ROW), with today's constants.
+
+### Limits
+
+- Whether the engine clears an EditBox's keyboard focus when it hides is C-side; the fake keeps the
+  focus (the stricter reading) and our code clears it itself, so either way no hidden box keeps it.
+  An in-game item (TASK-039) records what the client does.
+- The fake's `hover` ignores visibility, so SP-words "leaving a disabled box…" and SP-keys "a
+  disabled box takes no focus…" now load My own words with the word off (the boxes shown and
+  disabled): with the default source they would hover a hidden box, which the client never does.
+- Pre-existing BADPATCH anchors on main (not this task's): DK50, DK91, DK92, RD19-RD21, RD26.
+## Mutants added by TASK-033
+
+The Group Finder menus: `MenuEntry.FromName` / `AddButton` (Menu.lua), `GroupMenu` (Names, Add),
+`RetailMenu` (the `MENU_LFG_FRAME_SEARCH_ENTRY` and `MENU_LFG_FRAME_MEMBER_APPLY` callbacks),
+`Compat.Watch` keeping a list of watchers per addon, the static `menu` rule, the LFG and menu fakes,
+"Hidden names" and DO22. GM91-GM94 are the executor's fresh probes P14, P15, P20 and P22: each
+survived the first pass, was pinned by a new spec, then promoted.
+
+Scope: group_menu, menu, compat, lfg_retail, ui, static, purity, locale_keys, check_docs,
+strict_safe, globals and sanity specs (1148-test baseline). Killed by: the first failing tests on each file's targeted
+specs (TAP, `busted -o TAP`), "(+n more)" the other failing tests.
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| GM01 | `Integrations/Menu.lua` | FromName: the name is not vetted | KILLED (1141 / 1 / 8, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname a secret name gives the hidden-name reason and is never compared; GroupMenu GM-many names are escaped: a (+7 more) |
+| GM02 | `Integrations/Menu.lua` | FromName: the vetting moved below the type check (AC probe) | KILLED (1147 / 1 / 0, scoped) | Group Finder menus MenuEntry.FromName vets name with Guard.CanRead before any other use |
+| GM03 | `Integrations/Menu.lua` | FromName: an empty name gets a reason entry | KILLED (1146 / 2 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname "", nil, a number and a table give nil; GroupMenu GM-self the player's own name gives no entry; a menu left with none gets nothing, not even the divider |
+| GM04 | `Integrations/Menu.lua` | FromName: a name that is no string is keyed | KILLED (1145 / 3 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname "", nil, a number and a table give nil; GroupMenu GM-self the player's own name gives no entry; a menu left with none gets nothing, not even the divider (+1 more) |
+| GM05 | `Integrations/Menu.lua` | FromName: a Forever name without a surname is enabled (MENU-007) | KILLED (1145 / 3 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Forever: a first name alone gives the full-name reason with the name; the player's own name gives nil; GroupMenu GM-forever-surname a first name alone gives a disabled child with the full-name reason, its name escaped; once per name |
+| GM06 | `Integrations/Menu.lua` | FromName: a name with no key gets nothing instead of the reason | KILLED (1147 / 1 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Retail: Name-Realm keys by its realm, a realm-less name by the player's; no key gives the full-name reason |
+| GM07 | `Integrations/Menu.lua` | FromName: the full-name reason loses its name | KILLED (1144 / 4 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Forever: a first name alone gives the full-name reason with the name; the player's own name gives nil; MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Retail: Name-Realm keys by its realm, a realm-less name by the player's; no key gives the full-name reason (+1 more) |
+| GM08 | `Integrations/Menu.lua` | FromName: the hidden-name reason for a name without a surname | KILLED (1144 / 4 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Forever: a first name alone gives the full-name reason with the name; the player's own name gives nil; MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Retail: Name-Realm keys by its realm, a realm-less name by the player's; no key gives the full-name reason (+1 more) |
+| GM09 | `Integrations/Menu.lua` | FromName: the player's own name gets an entry (MENU-008) | KILLED (1145 / 3 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Forever: a first name alone gives the full-name reason with the name; the player's own name gives nil; MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Retail: Name-Realm keys by its realm, a realm-less name by the player's; no key gives the full-name reason (+1 more) |
+| GM10 | `Integrations/Menu.lua` | FromName: the window gets the raw name, not the codex's | KILLED (1138 / 10 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Forever: a noted full name gives key, display, noted and the marker by the choices; MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Retail: Name-Realm keys by its realm, a realm-less name by the player's; no key gives the full-name reason (+8 more) |
+| GM11 | `Integrations/Menu.lua` | AddButton: a reason entry's button is not returned | KILLED (1147 / 1 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-button a reason entry: disabled, its tooltip, no click, no addon code on hover |
+| GM12 | `Integrations/Menu.lua` | AddButton: an enabled entry's button is not returned | KILLED (1145 / 0 / 3, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-button an enabled entry opens NoteWindow.Open(key, { name = display }), looked up at click time, and closes the menu; MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-button with entry.unit the click captures class, race, level and guild; a FromName entry captures nothing and asks no unit API (+1 more) |
+| GM13 | `Integrations/Menu.lua` | onMenu: the divider after the entry | KILLED (908 / 240 / 0, scoped) | MenuEntry (forever) after Blizzard's elements, which stay as they were adds a divider and the entry at the end of MENU_UNIT_TARGET; MenuEntry (forever) after Blizzard's elements, which stay as they were adds a divider and the entry at the end of MENU_UNIT_FOCUS (+237 more) |
+| GM14 | `Integrations/GroupFinder/GroupMenu.lua` | add: an unreadable name is dropped | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-names drops a nil name (no leader before sign-up, a member the API names not) and keeps an unreadable one; GroupMenu GM-locked and GM-toggle GM-locked while chat is locked the entries are still added and every value is still vetted |
+| GM15 | `Integrations/GroupFinder/GroupMenu.lua` | add: a nil name is kept | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-names drops a nil name (no leader before sign-up, a member the API names not) and keeps an unreadable one; Group Finder menus add vets name with Guard.CanRead before any other use |
+| GM16 | `Integrations/GroupFinder/GroupMenu.lua` | add: the name is compared before it is vetted | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-names drops a nil name (no leader before sign-up, a member the API names not) and keeps an unreadable one; Group Finder menus add vets name with Guard.CanRead before any other use |
+| GM17 | `Integrations/GroupFinder/GroupMenu.lua` | Names: the resultID is not vetted | KILLED (1146 / 1 / 1, scoped) | GroupMenu GM-names gives {} for a secret id with no C_LFGList call; Group Finder menus GroupMenu.Names vets resultID with Guard.CanRead before any other use |
+| GM18 | `Integrations/GroupFinder/GroupMenu.lua` | Names: a resultID that is no number is asked for | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-names gives {} for a string id with no C_LFGList call; GroupMenu GM-names gives {} for nil with no C_LFGList call |
+| GM19 | `Integrations/GroupFinder/GroupMenu.lua` | Names: the result is not vetted | KILLED (1147 / 1 / 0, scoped; also behaviourally, see Limits) | Group Finder menus GroupMenu.Names vets info with Guard.CanRead before any other use |
+| GM20 | `Integrations/GroupFinder/GroupMenu.lua` | Names: a missing result is indexed | KILLED (1147 / 0 / 1, scoped) | GroupMenu GM-names gives {} for a missing result after one call |
+| GM21 | `Integrations/GroupFinder/GroupMenu.lua` | Names: the leader is not listed | KILLED (1143 / 5 / 0, scoped) | GroupMenu GM-names lists the leader, then member 1..numMembers in order; the leader's repeat stays (Add keeps one); GroupMenu GM-names reads at most MAX_NAMES (40) members (+3 more) |
+| GM22 | `Integrations/GroupFinder/GroupMenu.lua` | Names: the leader is not flagged | KILLED (1144 / 4 / 0, scoped) | GroupMenu GM-names lists the leader, then member 1..numMembers in order; the leader's repeat stays (Add keeps one); GroupMenu GM-names gives the leader alone for a secret or odd numMembers (+2 more) |
+| GM23 | `Integrations/GroupFinder/GroupMenu.lua` | Names: every member is flagged leader | KILLED (1144 / 4 / 0, scoped) | GroupMenu GM-names lists the leader, then member 1..numMembers in order; the leader's repeat stays (Add keeps one); GroupMenu GM-names drops a nil name (no leader before sign-up, a member the API names not) and keeps an unreadable one (+2 more) |
+| GM24 | `Integrations/GroupFinder/GroupMenu.lua` | Names: numMembers is not vetted | KILLED (1146 / 1 / 1, scoped) | GroupMenu GM-names gives the leader alone for a secret or odd numMembers; Group Finder menus GroupMenu.Names vets count with Guard.CanRead before any other use |
+| GM25 | `Integrations/GroupFinder/GroupMenu.lua` | Names: a numMembers that is no number is counted | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-names gives the leader alone for a secret or odd numMembers |
+| GM26 | `Integrations/GroupFinder/GroupMenu.lua` | Names: no cap of 40 members | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-names reads at most MAX_NAMES (40) members |
+| GM27 | `Integrations/GroupFinder/GroupMenu.lua` | MAX_NAMES is 41 | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-names reads at most MAX_NAMES (40) members |
+| GM28 | `Integrations/GroupFinder/GroupMenu.lua` | Names: a member is not vetted | KILLED (1147 / 1 / 0, scoped; also behaviourally, see Limits) | Group Finder menus GroupMenu.Names vets player with Guard.CanRead before any other use |
+| GM29 | `Integrations/GroupFinder/GroupMenu.lua` | Names: a member the API does not return is indexed | KILLED (1147 / 0 / 1, scoped) | GroupMenu GM-names drops a nil name (no leader before sign-up, a member the API names not) and keeps an unreadable one |
+| GM30 | `Integrations/GroupFinder/GroupMenu.lua` | entries: unreadable names are never collapsed (a nil display joined) | KILLED (1143 / 0 / 7, scoped) | GroupMenu GM-many names are escaped: a; shows as text; the name in Highlight White, disabled entries in Disabled Grey (+5 more) |
+| GM31 | `Integrations/GroupFinder/GroupMenu.lua` | entries: the collapsed entry is lost | KILLED (1143 / 3 / 2, scoped) | GroupMenu GM-many names are escaped: a; shows as text; the name in Highlight White, disabled entries in Disabled Grey (+3 more) |
+| GM32 | `Integrations/GroupFinder/GroupMenu.lua` | entries: the collapsed entry first | KILLED (1145 / 3 / 0, scoped) | GroupMenu GM-many names are escaped: a; shows as text; the name in Highlight White, disabled entries in Disabled Grey (+1 more) |
+| GM33 | `Integrations/GroupFinder/GroupMenu.lua` | entries: a repeated key is kept twice | KILLED (1141 / 7 / 0, scoped) | GroupMenu GM-one the leader twice is one name: one entry, no submenu; GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked (+5 more) |
+| GM34 | `Integrations/GroupFinder/GroupMenu.lua` | entries: a repeat's leader flag is lost | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked |
+| GM35 | `Integrations/GroupFinder/GroupMenu.lua` | entries: every name without a key is one entry | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-forever-surname a first name alone gives a disabled child with the full-name reason, its name escaped; once per name |
+| GM36 | `Integrations/GroupFinder/GroupMenu.lua` | entries: a name without a key is never de-duplicated | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-forever-surname a first name alone gives a disabled child with the full-name reason, its name escaped; once per name |
+| GM37 | `Integrations/GroupFinder/GroupMenu.lua` | entries: the leader is not first (listing order only) | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-many a divider, a Codex Note parent that opens a submenu, and one child per name: leader first, then listing order; GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked |
+| GM38 | `Integrations/GroupFinder/GroupMenu.lua` | entries: a nil entry (the player's own name) is used | KILLED (1147 / 0 / 2, scoped) | GroupMenu GM-self the player's own name gives no entry; a menu left with none gets nothing, not even the divider; suite after_each |
+| GM39 | `Integrations/GroupFinder/GroupMenu.lua` | labelOf: no leader mark | KILLED (1142 / 6 / 0, scoped) | GroupMenu GM-many a divider, a Codex Note parent that opens a submenu, and one child per name: leader first, then listing order; GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked (+4 more) |
+| GM40 | `Integrations/GroupFinder/GroupMenu.lua` | labelOf: the name unescaped | KILLED (1146 / 1 / 1, scoped) | GroupMenu GM-many names are escaped: a; shows as text; the name in Highlight White, disabled entries in Disabled Grey |
+| GM41 | `Integrations/GroupFinder/GroupMenu.lua` | labelOf: the leader mark without its dot | KILLED (1142 / 6 / 0, scoped) | GroupMenu GM-many a divider, a Codex Note parent that opens a submenu, and one child per name: leader first, then listing order; GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked (+4 more) |
+| GM42 | `Integrations/GroupFinder/GroupMenu.lua` | labelOf: the collapsed entry reads Codex Note | KILLED (1144 / 4 / 0, scoped) | GroupMenu GM-secret three unreadable names collapse into one disabled Hidden names entry, last, with the hidden-name reason; GroupMenu GM-locked and GM-toggle GM-locked while chat is locked the entries are still added and every value is still vetted |
+| GM43 | `Integrations/GroupFinder/GroupMenu.lua` | Add: no name left still adds (LFG-034: not even the divider) | KILLED (1145 / 3 / 0, scoped) | GroupMenu GM-self the player's own name gives no entry; a menu left with none gets nothing, not even the divider; GroupMenu GM-search no leader before sign-up and no member names: Blizzard's Whisper is disabled and we add nothing (+1 more) |
+| GM44 | `Integrations/GroupFinder/GroupMenu.lua` | Add: one name gets a submenu (LFG-029) | KILLED (1137 / 11 / 0, scoped) | GroupMenu GM-one one name: a divider and a single Codex Note that opens the window with the name; GroupMenu GM-one one noted name: Edit Codex Note with the 13-unit icon and, while the word shows, the word (+8 more) |
+| GM45 | `Integrations/GroupFinder/GroupMenu.lua` | Add: one noted name reads Codex Note (MENU-003) | KILLED (1142 / 6 / 0, scoped) | GroupMenu GM-one one noted name: Edit Codex Note with the 13-unit icon and, while the word shows, the word; GroupMenu GM-one the leader twice is one name: one entry, no submenu (+4 more) |
+| GM46 | `Integrations/GroupFinder/GroupMenu.lua` | Add: one name, no divider | KILLED (1138 / 0 / 10, scoped) | GroupMenu GM-one one name: a divider and a single Codex Note that opens the window with the name; GroupMenu GM-one one noted name: Edit Codex Note with the 13-unit icon and, while the word shows, the word (+8 more) |
+| GM47 | `Integrations/GroupFinder/GroupMenu.lua` | Add: one name returns nothing | KILLED (1143 / 5 / 0, scoped) | GroupMenu GM-one one name: a divider and a single Codex Note that opens the window with the name; GroupMenu GM-one the leader twice is one name: one entry, no submenu (+3 more) |
+| GM48 | `Integrations/GroupFinder/GroupMenu.lua` | Add: the submenu without its divider | KILLED (1140 / 1 / 7, scoped) | GroupMenu GM-many a divider, a Codex Note parent that opens a submenu, and one child per name: leader first, then listing order; GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked (+6 more) |
+| GM49 | `Integrations/GroupFinder/GroupMenu.lua` | Add: the names on the root, not in the submenu | KILLED (1139 / 6 / 3, scoped) | GroupMenu GM-many a divider, a Codex Note parent that opens a submenu, and one child per name: leader first, then listing order; GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked (+6 more) |
+| GM50 | `Integrations/GroupFinder/GroupMenu.lua` | Add: the parent reads Edit Codex Note | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-many a divider, a Codex Note parent that opens a submenu, and one child per name: leader first, then listing order |
+| GM51 | `Integrations/GroupFinder/GroupMenu.lua` | Add: returns the names given, not the entries added | KILLED (1145 / 3 / 0, scoped) | GroupMenu GM-many a repeat that is the leader keeps the flag: that name comes first, marked; GroupMenu GM-secret three unreadable names collapse into one disabled Hidden names entry, last, with the hidden-name reason (+1 more) |
+| GM52 | `Integrations/GroupFinder/GroupMenu.lua` | Add: the labels are worked out after the divider (a failure leaves it, NFR-004) | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-fail a failing Format.Escape while resolving adds nothing, not even the divider |
+| GM53 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch: the owner is not vetted | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-search a secret or odd resultID on the owner, or an owner that is no table, adds nothing and never errors; Group Finder menus onSearch vets owner with Guard.CanRead before any other use |
+| GM54 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch: an owner that is no table is indexed | KILLED (1148 / 0 / 1, scoped) | suite after_each |
+| GM55 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch: the resultID is not vetted (Names re-vets: the vet-order row) | KILLED (1147 / 1 / 0, scoped) | Group Finder menus onSearch vets resultID with Guard.CanRead before any other use |
+| GM56 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch: never adds the entries (LFG-026) | KILLED (1140 / 0 / 8, scoped) | GroupMenu GM-locked and GM-toggle GM-locked while chat is locked the entries are still added and every value is still vetted; GroupMenu GM-locked and GM-toggle GM-toggle with lfgNotes off the entries are still added (+6 more) |
+| GM57 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch: paused while chat is locked (SAFE-009: the note flow) | KILLED (1147 / 0 / 1, scoped) | GroupMenu GM-locked and GM-toggle GM-locked while chat is locked the entries are still added and every value is still vetted |
+| GM58 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch: governed by lfgNotes (LFG-036) | KILLED (1147 / 0 / 1, scoped) | GroupMenu GM-locked and GM-toggle GM-toggle with lfgNotes off the entries are still added |
+| GM59 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: paused while chat is locked (SAFE-009) | KILLED (1147 / 0 / 1, scoped) | GroupMenu GM-locked and GM-toggle GM-locked the applicant's entry too |
+| GM60 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: the parent is not vetted | KILLED (1146 / 2 / 0, scoped) | Group Finder menus onApplicant vets parent with Guard.CanRead before any other use |
+| GM61 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: the applicantID is not vetted | KILLED (1146 / 2 / 1, scoped) | GroupMenu GM-applicant a secret or odd applicantID or memberIdx adds nothing and asks nothing, never an error; suite after_each (+1 more) |
+| GM62 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: an applicantID that is no number is asked for | KILLED (1147 / 1 / 0, scoped) | GroupMenu GM-applicant a secret or odd applicantID or memberIdx adds nothing and asks nothing, never an error |
+| GM63 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: memberIdx vetted only after the call (AC probe) | KILLED (1146 / 2 / 1, scoped) | GroupMenu GM-applicant a secret or odd applicantID or memberIdx adds nothing and asks nothing, never an error; suite after_each (+1 more) |
+| GM64 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: memberIdx from the parent | KILLED (1141 / 2 / 5, scoped) | GroupMenu GM-locked and GM-toggle GM-locked the applicant's entry too; GroupMenu GM-applicant one Codex Note for GetApplicantMemberInfo's name after Blizzard's entries; Edit Codex Note when noted (+5 more) |
+| GM65 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: applicantID from the member | KILLED (1141 / 2 / 5, scoped) | GroupMenu GM-locked and GM-toggle GM-locked the applicant's entry too; GroupMenu GM-applicant one Codex Note for GetApplicantMemberInfo's name after Blizzard's entries; Edit Codex Note when noted (+5 more) |
+| GM66 | `Integrations/GroupFinder/RetailMenu.lua` | registers at file load instead of through Init | KILLED (1146 / 2 / 0, scoped) | GroupMenu GM-search registers through Init: one wrapped callback for each of the two tags at PLAYER_LOGIN; GroupMenu GM-rule the real files pass the menu rule; at runtime ModifyMenu gets exactly the 18 unit tags and the two LFG tags |
+| GM67 | `Integrations/GroupFinder/RetailMenu.lua` | the search tag is never registered | KILLED (1136 / 4 / 8, scoped) | GroupMenu GM-locked and GM-toggle GM-locked while chat is locked the entries are still added and every value is still vetted; GroupMenu GM-locked and GM-toggle GM-toggle with lfgNotes off the entries are still added (+10 more) |
+| GM68 | `Integrations/GroupFinder/RetailMenu.lua` | the applicant callback is registered unwrapped | KILLED (1141 / 4 / 71, scoped) | suite after_each; suite after_each (+59 more) |
+| GM69 | `Integrations/GroupFinder/RetailMenu.lua` | onSearch is never wrapped | KILLED (1132 / 5 / 79, scoped) | suite after_each; suite after_each (+68 more) |
+| GM70 | `PlayerCodex_Mainline.toc` | RetailMenu is not in the TOC | KILLED (1144 / 2 / 2, scoped) | GroupMenu GM-rule the real files pass the menu rule; at runtime ModifyMenu gets exactly the 18 unit tags and the two LFG tags; GroupMenu GM-boot the whole TOC loads in order; the search menu adds the entry and its click finds the note window (+1 more) |
+| GM71 | `PlayerCodex_Mainline.toc` | RetailMenu loads before GroupMenu | KILLED (1146 / 0 / 4, scoped) | GroupMenu GM-boot the whole TOC loads in order; the search menu adds the entry and its click finds the note window; suite after_each |
+| GM72 | `Integrations/Compat/Compat.lua` | Watch: a later watch replaces an earlier one (the pre-M8 bug) | KILLED (1145 / 2 / 1, scoped) | Compat activation (COMPAT-005) GM-watch several watchers of one addon all activate once, in registration order, one frame after a later ADDON_LOADED; Compat activation (COMPAT-005) GM-watch several watchers of one addon a failing activation stops none of the others: one ring entry, the rest on (+1 more) |
+| GM73 | `Integrations/Compat/Compat.lua` | Watch: only the first watch is kept | KILLED (1145 / 2 / 1, scoped) | Compat activation (COMPAT-005) GM-watch several watchers of one addon all activate once, in registration order, one frame after a later ADDON_LOADED; Compat activation (COMPAT-005) GM-watch several watchers of one addon a failing activation stops none of the others: one ring entry, the rest on (+1 more) |
+| GM74 | `Integrations/Compat/Compat.lua` | ADDON_LOADED: the activations in reverse order | KILLED (1145 / 3 / 0, scoped) | Compat activation (COMPAT-005) GM-watch several watchers of one addon all activate once, in registration order, one frame after a later ADDON_LOADED; Compat activation (COMPAT-005) GM-watch several watchers of one addon a failing activation stops none of the others: one ring entry, the rest on (+1 more) |
+| GM75 | `Integrations/Compat/Compat.lua` | ADDON_LOADED: only the first activation runs | KILLED (1145 / 2 / 1, scoped) | Compat activation (COMPAT-005) GM-watch several watchers of one addon all activate once, in registration order, one frame after a later ADDON_LOADED; Compat activation (COMPAT-005) GM-watch several watchers of one addon a failing activation stops none of the others: one ring entry, the rest on (+1 more) |
+| GM76 | `spec/helpers/static_rules.lua` | menu rule: any MENU_UNIT_ tag passes in Menu.lua, not only the concatenation | KILLED (1147 / 1 / 0, scoped) | Group Finder menus GM-rule the menu rule fails another tag, a computed tag, an alias or an indexed form in either file |
+| GM77 | `spec/helpers/static_rules.lua` | menu rule: ModifyMenu passes in every file | KILLED (1146 / 2 / 0, scoped) | static rules bad fixtures spec/fixtures/static/bad/menu.lua is flagged under rule menu on exactly its marked lines; Group Finder menus GM-rule the menu rule fails any ModifyMenu in another file or in XML |
+| GM78 | `spec/helpers/static_rules.lua` | menu rule: any MENU_LFG_FRAME_ tag passes in RetailMenu.lua | KILLED (1147 / 1 / 0, scoped) | Group Finder menus GM-rule the menu rule fails another tag, a computed tag, an alias or an indexed form in either file |
+| GM79 | `spec/helpers/static_rules.lua` | menu rule: a file is matched by its folder, not its path | KILLED (1143 / 5 / 0, scoped) | static rules pass the real addon tree, having visited its TOC; Group Finder menus GM-rule the menu rule passes the unit tags in Menu.lua and the two LFG tags in RetailMenu.lua, in either quote (+2 more) |
+| GM80 | `spec/helpers/static_rules.lua` | menu rule: Lua files are not checked | KILLED (1145 / 3 / 0, scoped) | static rules bad fixtures spec/fixtures/static/bad/menu.lua is flagged under rule menu on exactly its marked lines; Group Finder menus GM-rule the menu rule fails another tag, a computed tag, an alias or an indexed form in either file (+1 more) |
+| GM81 | `spec/helpers/static_rules.lua` | menu rule: a longer name (ModifyMenus) counts | KILLED (1147 / 1 / 0, scoped) | Group Finder menus GM-rule the menu rule fails any ModifyMenu in another file or in XML |
+| GM82 | `spec/helpers/lfg_retail.lua` | fake: the search menu carries a contextData | KILLED (1147 / 1 / 0, scoped) | the Retail Blizzard_GroupFinder LFGList fake RK16 the search row's menu: tag MENU_LFG_FRAME_SEARCH_ENTRY, no contextData, the row as owner, Blizzard's four entries first |
+| GM83 | `spec/helpers/lfg_retail.lua` | fake: Whisper stays enabled without a leader | KILLED (1146 / 2 / 0, scoped) | the Retail Blizzard_GroupFinder LFGList fake RK17 no leaderName (before sign-up): Whisper disabled with the sign-up tooltip unless applied or invited; member names may be nil or secret; GroupMenu GM-search no leader before sign-up and no member names: Blizzard's Whisper is disabled and we add nothing |
+| GM84 | `spec/helpers/lfg_retail.lua` | fake: the applicant menu reads the member's own applicantID | KILLED (1147 / 1 / 0, scoped) | the Retail Blizzard_GroupFinder LFGList fake RK18 the applicant's menu: tag MENU_LFG_FRAME_MEMBER_APPLY, no contextData, the member as owner, its parent's applicantID and its memberIdx |
+| GM85 | `spec/helpers/lfg_retail.lua` | fake: Blizzard's menu read counted as the addon's | KILLED (1146 / 2 / 0, scoped) | the Retail Blizzard_GroupFinder LFGList fake RK16 the search row's menu: tag MENU_LFG_FRAME_SEARCH_ENTRY, no contextData, the row as owner, Blizzard's four entries first; the Retail Blizzard_GroupFinder LFGList fake RK17 no leaderName (before sign-up): Whisper disabled with the sign-up tooltip unless applied or invited; member names may be nil or secret |
+| GM86 | `spec/helpers/apis.lua` | fake: a disabled menu entry keeps its colour | KILLED (1146 / 2 / 0, scoped) | API fakes menu descriptions a drawn button's text is Highlight White, and Disabled Grey once disabled (MenuTemplates.lua:109-121, 197-273); GroupMenu GM-many names are escaped: a |
+| GM87 | `spec/helpers/apis.lua` | fake: every element opens a submenu | KILLED (1146 / 2 / 0, scoped) | API fakes menu descriptions a description with elements can open a submenu, its children its own (Menu.lua:409-415); GroupMenu GM-one one name: a divider and a single Codex Note that opens the window with the name |
+| GM88 | `Locales/deDE.lua` | Hidden names is missing in German | KILLED (1147 / 1 / 0, scoped) | Locale files of the addon have exactly the source keys, matching placeholders and plural forms, valid escapes, no exclamation mark and no English left |
+| GM89 | `spec/tools/check_docs_spec.lua` | DO22: RetailMenu counts as a marker surface | KILLED (1147 / 1 / 0, scoped) | the beta's docs name the Group Finder surfaces of each client the TOC hooks, its toggle and its pause (DO22) |
+| GM90 | `Integrations/Compat/Compat.lua` | ADDON_LOADED: the list's timer callback is not a Guard.Safe wrapper | KILLED (1138 / 9 / 14, scoped) | Compat activation (COMPAT-005) turns an adapter on one frame after its addon's ADDON_LOADED, once; suite after_each (+16 more) |
+| GM91 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: an owner that is no table is indexed | KILLED (1147 / 1 / 1, scoped) | GroupMenu GM-applicant an owner, or an owner's parent, that is no readable table adds nothing, never an error; suite after_each |
+| GM92 | `Integrations/GroupFinder/RetailMenu.lua` | onApplicant: a parent that is no table is indexed | KILLED (1147 / 1 / 1, scoped) | GroupMenu GM-applicant an owner, or an owner's parent, that is no readable table adds nothing, never an error; suite after_each |
+| GM93 | `spec/helpers/static_rules.lua` | menu rule: a path ending in the allowed one's characters passes (no segment boundary) | KILLED (1147 / 1 / 0, scoped) | Group Finder menus GM-rule the menu rule fails any ModifyMenu in another file or in XML |
+| GM94 | `Integrations/Menu.lua` | FromName: the own-name check before the no-surname reason | KILLED (1147 / 1 / 0, scoped) | MenuEntry.FromName and MenuEntry.AddButton (TASK-033) GM-fromname Forever: a first name alone gives the full-name reason before the own-name check (it may be someone else) |
+
+### Re-anchored entries
+
+`Resolve`'s marker lines moved into the shared `enabled()` builder, `onMenu`'s button code into
+`AddButton`, and Compat's single pending activation became a list. Same ids, same bug, on the new
+text:
+
+- **ME24** (the window gets the key as the name): `return enabled(key, key, unit)`.
+- **ME40** (no divider): drops `root:CreateDivider()` before `MenuEntry.AddButton(root, entry, label)`.
+- **ME43** (the disabled entry gets the click): `description:CreateButton(label, click, entry)`.
+- **ME55** (the click gets the unvetted unit token): `return enabled(key, Names.Display(name, second), contextData.unit)`.
+- **CA35** (turned on at once): the list's timer replaced by an immediate call.
+- **CA46** (an addon nobody waits for schedules a nil list): drops `if runs == nil then return end`.
+- **CA53** (waits a second, not one frame): `C_Timer.After(1, Guard.Safe(function()`.
+
+ME25 (`unit = unit, noted`) now sits in `enabled()` and means the same bug. All seven KILLED in the
+moved-families run below: ME24 (1139 / 80 / 3), ME40 (986 / 236 / 0), ME43 (1206 / 16 / 0), ME55
+(1219 / 3 / 0), CA35 (1219 / 3 / 0), CA46 (1221 / 1 / 5), CA53 (1220 / 2 / 0).
+
+### The moved families, rerun
+
+Menu.lua's and Compat.lua's code moved and the menu fake gained lines, so every entry on them was
+rerun: ME01-ME55, ME60-ME79 (no ME67), CA33-CA55 (no CA49), CA66, MR95-MR98, MR100, MR101,
+RS01-RS08, RS15, RS16, 113 mutants. 113 / 113 KILLED. ME01-ME20 ran on the TASK-031 scope plus
+compat, group_menu, slash and lfg_retail (2164-test baseline); the run was slow under load and the
+other 93 ran on the same scope without layout_spec (1222-test baseline). Every one was a scoped
+KILLED, so none needed the wider rerun.
+
+### Fresh probes (a scratch catalog)
+
+| Probe | Mutant | Result |
+|-------|--------|--------|
+| P01 | AddButton: the reason tooltip's title and text swapped | KILLED: menu_spec, the disabled entry's tooltip (30 tests) |
+| P02 | AddButton: the word glued to the label, no space | KILLED: menu_spec MN-style cases (15) |
+| P03 | AddButton: the icon initializer keyed on `entry.word` | KILLED: menu_spec 13-unit icon cases (20) |
+| P04 | FromName: display from the key, not the name | KILLED: GM-fromname (13) |
+| P05 | entries: the last unreadable entry kept instead of the first | SURVIVED: equivalent (below) |
+| P06 | Add: a single entry labelled like a child | KILLED: GM-one (11) |
+| P07 | Names: member 1 skipped | KILLED: GM-names (2) |
+| P08 | entries: `e.leader = n.leader` (no `== true`) | SURVIVED: equivalent (below) |
+| P09 | Names: the leader listed only when `numMembers` is readable | KILLED: GM-names, the leader alone for a secret or odd numMembers |
+| P10 | Add: every child gets the first label | KILLED: GM-many (8) |
+| P11 | entries: the non-leaders first | KILLED: GM-many (6) |
+| P12 | labelOf: the leader mark on every child | KILLED: GM-many (8) |
+| P13 | onApplicant: its one name flagged leader | SURVIVED: equivalent (below) |
+| P14 | onApplicant: an owner that is no table is indexed | SURVIVED, then pinned (owners 5, "x" and a secret; a member whose parent is 7, "x" or a secret) and promoted as GM91 |
+| P15 | onApplicant: a parent that is no table is indexed | SURVIVED, then pinned by the same spec and promoted as GM92 |
+| P16 | onApplicant: memberIdx's type unchecked | KILLED: GM-applicant, a secret or odd applicantID or memberIdx |
+| P17 | Compat.Watch: an addon loaded at the watch also queues its activation | KILLED: compat_spec (2), GM-watch's loaded case |
+| P18 | onAddonLoaded: the list is not cleared | KILLED: compat_spec (2), the once rule |
+| P19 | menu rule: only RetailMenu's first form removed | KILLED: static_spec, the real tree and GM-rule |
+| P20 | menu rule: a path suffix with no segment boundary | SURVIVED, then pinned (`XPlayerCodex/Integrations/Menu.lua`, `…/NotRetailMenu.lua` fail) and promoted as GM93 |
+| P21 | entries: a keyless (MENU-007) name never kept | KILLED: GM-forever-surname |
+| P22 | FromName: the own-name check before the no-surname reason | SURVIVED, then pinned (a Forever character keyed without a surname: "Arthas" still gives the MENU-007 reason) and promoted as GM94 |
+
+### Equivalent mutants (not in the catalog)
+
+- **P05** `hidden = hidden or e` → `hidden = e`: every collapsed entry is FromName's identical
+  `{ reason = <MENU-006> }`, so which one stands for them cannot be observed.
+- **P08** `e.leader = n.leader == true` → `= n.leader`: a nil and a false flag read the same in
+  every use (`if e.leader`, `if not e.leader`, `had.leader or …`).
+- **P13** `leader = false` → `true` in onApplicant: one name gives count 1 at most, and a single
+  entry carries no leader label.
+
+### Limits
+
+- GM02, GM16, GM53, GM55 and GM60 die by their vet-order rows only. A comparison or a
+  `type()` before `Guard.CanRead` is invisible to a Lua 5.1 sentinel, and in GM55 a
+  later check vets the value again (defence in depth, as ChatDecor D16).
+- GM19 and GM28 first died by their vet-order rows only (test-quality review iter 1, finding 1:
+  scoped to the group_menu, menu, compat and lfg_retail specs without static_spec they SURVIVED,
+  413 passed). Now the GM-names group has a secret `GetSearchResultInfo` table and a secret member
+  table (`secret.new("table")`, a new sentinel kind; the lfg_retail fake hands a secret result or
+  member back as it is, as the restricted client would), and both are KILLED behaviourally with
+  static_spec left out (414 / 0 / 1, `MUTATE_SPECS="spec/addon/group_menu_spec.lua
+  spec/addon/menu_spec.lua spec/addon/compat_spec.lua spec/harness/lfg_retail_spec.lua"`): the
+  mutant's `type()` still answers "table" for the sentinel, so it indexes it and raises. GM02 and GM63 are the
+  acceptance criterion's probes: a `Guard.CanRead` moved below its first use, both KILLED.
+- The fake's menu descriptions model `HasElements`/`CanOpenSubmenu` without
+  `IsSubmenuDeactivated` (Menu.lua:413-415; nothing here deactivates a submenu), and a disabled
+  button's textures are not desaturated (MenuTemplates.lua:265-266; our entries draw no texture
+  while disabled).
+- Whether `GetSearchResultPlayerInfo` names the members of a listing the player has not applied to
+  is C-side. The specs cover a name, nil and a secret; the in-game checklist (TASK-039) records it.
+- Pre-existing stale anchors on main (not this task's, TASK-039 re-anchors them): DK50, DK91, DK92,
+  RD19, RD20, RD21, RD26.
+
+## Mutants added by TASK-034
+
+The Forever Group Finder's right-click entries: `ForeverMenu.lua` (`activate`, `track`, `pre`,
+`post`, `populated`, `menuOwner`), its TOC line, the `hook` rule's one table form, the new
+`HookScript` rule (`rules.hookScript`), and the fakes: the browse row's clicks and menu
+(`lfg_forever.lua`), `MenuUtil.CreateContextMenu`, `Menu.PopulateDescription` and
+`GetAppropriateTopLevelParent` (`apis.lua`), and the click order (`ui.lua`). FV52-FV60 are the
+executor's fresh probes P05-P10, P14-P16, all KILLED (P05 after a new FV-stale spec pinned it),
+then promoted. FV61 and FV62 came with review finding test-quality-reviewer-iter1-1 (the fake's
+top-level getter is now settable: `fake.topLevel`).
+
+The owner (D1, approved 2026-12-03): Forever 1.60.1 never defines `LFGBrowseFrame.SearchEntryDropDown`
+(`Blizzard_LFGVanilla_Browse.lua:1014` is its only mention), so `MenuUtil.CreateContextMenu` builds
+the row's menu for `GetAppropriateTopLevelParent()` (`MenuUtil.lua:152-154`). `menuOwner()` is that
+expression; FV10 is the task text's literal owner (the drop-down alone) and is KILLED by every
+entry spec, and FV09 drops the drop-down for a build that defines it.
+
+Scope: forever_menu, lfg_forever (harness) and static specs (244-test baseline); FV52-FV60 also
+purity (278). Killed by: the failing tests on each file's targeted specs (TAP, `busted -o TAP`),
+"(+n more)" the others; "suite after_each" (the empty-ring check) left out of the names.
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| FV01 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: the owner check dropped (Review Focus 1 probe) | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-foreign a menu of another owner opened during the row's right-click gets nothing; Blizzard's menu still does; ForeverMenu FV-owner where the client defines SearchEntryDropDown, the entries follow that frame, not the top-level parent (+1 more) |
+| FV02 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: runs with no row recorded | KILLED (241 / 3 / 8, scoped) | ForeverMenu FV-foreign with no row recorded, an owner-less menu and a menu of another owner pass untouched: nothing read (+11 more) |
+| FV03 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: the record not taken (two menus in one click) | KILLED (243 / 1 / 0, scoped) | ForeverMenu FV-stale one menu per click: a second owner-less menu in the same click gets nothing; ForeverMenu FV-stale one menu per click even when the first is refused: a hidden row shown again later in the click adds nothing |
+| FV04 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: a hidden row not refused | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-stale a row hidden before Blizzard builds its menu adds nothing; ForeverMenu FV-stale one menu per click even when the first is refused: a hidden row shown again later in the click adds nothing (+1 more) |
+| FV05 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: IsShown's answer not vetted | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule populated vets isShown with Guard.CanRead before any other use |
+| FV06 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: resultID not vetted (CanRead below its first use) | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule populated vets resultID with Guard.CanRead before any other use |
+| FV07 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: lock-gated (the note flow broken) | KILLED (241 / 3 / 0, scoped) | ForeverMenu FV-locked while locked a right-click still adds the names; ForeverMenu FV-locked secret names: one disabled Codex Note with the hidden-name reason, every name vetted (+1 more) |
+| FV08 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: governed by lfgNotes (LFG-036) | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-toggle with lfgNotes off the entries are still added; ForeverMenu FV-rule ForeverMenu.lua breaks no rule: exactly its two hooks and its two HookScripts, rows in a weak-keyed set |
+| FV09 | `Integrations/GroupFinder/ForeverMenu.lua` | menuOwner: SearchEntryDropDown ignored | KILLED (243 / 1 / 0, scoped) | ForeverMenu FV-owner where the client defines SearchEntryDropDown, the entries follow that frame, not the top-level parent |
+| FV10 | `Integrations/GroupFinder/ForeverMenu.lua` | menuOwner: no top-level fallback (the task text's owner) | KILLED (232 / 10 / 2, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+10 more) |
+| FV11 | `Integrations/GroupFinder/ForeverMenu.lua` | pre: records every button | KILLED (241 / 3 / 0, scoped) | ForeverMenu FV-delisted a left click records nothing; ForeverMenu FV-locked a secret button records nothing and is vetted (+1 more) |
+| FV12 | `Integrations/GroupFinder/ForeverMenu.lua` | pre: the left button | KILLED (230 / 12 / 2, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+12 more) |
+| FV13 | `Integrations/GroupFinder/ForeverMenu.lua` | pre: the button not vetted | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-locked a secret button records nothing and is vetted; Group Finder menu on Forever FV-rule pre vets button with Guard.CanRead before any other use |
+| FV14 | `Integrations/GroupFinder/ForeverMenu.lua` | post: the record not cleared | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-delisted a delisted result: the right-click opens no menu and leaves no row recorded; ForeverMenu FV-delisted the player's own listing: the right-click opens no menu and leaves no row recorded |
+| FV15 | `Integrations/GroupFinder/ForeverMenu.lua` | track: a row hooked again on every update | KILLED (243 / 1 / 0, scoped) | ForeverMenu FV-load each row's PreClick and PostClick hooked once, however often it updates or is reused |
+| FV16 | `Integrations/GroupFinder/ForeverMenu.lua` | track: the row not vetted | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-row track hooks nothing and raises nothing for a secret, nil, non-table row or one without HookScript; Group Finder menu on Forever FV-rule track vets row with Guard.CanRead before any other use |
+| FV17 | `Integrations/GroupFinder/ForeverMenu.lua` | track: a non-table row indexed | KILLED (243 / 1 / 1, scoped) | ForeverMenu FV-row track hooks nothing and raises nothing for a secret, nil, non-table row or one without HookScript (+1 more) |
+| FV18 | `Integrations/GroupFinder/ForeverMenu.lua` | track: a row without HookScript called | KILLED (243 / 1 / 1, scoped) | ForeverMenu FV-row track hooks nothing and raises nothing for a secret, nil, non-table row or one without HookScript (+1 more) |
+| FV19 | `Integrations/GroupFinder/ForeverMenu.lua` | track: records in OnClick, after Blizzard built the menu | KILLED (227 / 14 / 3, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+16 more) |
+| FV20 | `Integrations/GroupFinder/ForeverMenu.lua` | track: no PostClick hook | KILLED (240 / 4 / 0, scoped) | ForeverMenu FV-delisted a delisted result: the right-click opens no menu and leaves no row recorded; ForeverMenu FV-delisted the player's own listing: the right-click opens no menu and leaves no row recorded (+2 more) |
+| FV21 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: LFGBrowseFrame not checked | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-missing with only Retail's globals: activate hooks nothing, and the debug note names it; ForeverMenu FV-missing with no LFGBrowseFrame: activate hooks nothing, and the debug note names it |
+| FV22 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: the row update not checked | KILLED (243 / 1 / 1, scoped) | ForeverMenu FV-missing with no row update: activate hooks nothing, and the debug note names it; purity the Forever menu reads exactly its hook targets, hooksecurefunc, LFGBrowseFrame and GetAppropriateTopLevelParent (+1 more) |
+| FV23 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: Menu.PopulateDescription not checked | KILLED (243 / 1 / 1, scoped) | ForeverMenu FV-missing with no Menu.PopulateDescription: activate hooks nothing, and the debug note names it (+1 more) |
+| FV24 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: GetAppropriateTopLevelParent not checked | KILLED (243 / 1 / 0, scoped) | ForeverMenu FV-missing with no GetAppropriateTopLevelParent: activate hooks nothing, and the debug note names it |
+| FV25 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: no PopulateDescription hook | KILLED (227 / 14 / 3, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+15 more) |
+| FV26 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: no row update hook | KILLED (227 / 14 / 3, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+15 more) |
+| FV27 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: does not report itself on | KILLED (242 / 2 / 0, scoped) | ForeverMenu FV-load loaded at login: the two hooks at PLAYER_LOGIN, once, and every watcher of the addon on; ForeverMenu FV-load loaded later: one frame after its ADDON_LOADED, once; a second ADDON_LOADED adds nothing |
+| FV28 | `Integrations/GroupFinder/ForeverMenu.lua` | watches another addon | KILLED (222 / 18 / 4, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+20 more) |
+| FV29 | `PlayerCodex_Mainline.toc` | ForeverMenu is not in the TOC | KILLED (222 / 18 / 4, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+20 more) |
+| FV30 | `Integrations/GroupFinder/ForeverMenu.lua` | the row set holds rows strongly | KILLED (243 / 1 / 0, scoped) | ForeverMenu FV-rule ForeverMenu.lua breaks no rule: exactly its two hooks and its two HookScripts, rows in a weak-keyed set; purity the Forever menu reads exactly its hook targets, hooksecurefunc, LFGBrowseFrame and GetAppropriateTopLevelParent |
+| FV31 | `Integrations/GroupFinder/ForeverMenu.lua` | pre handed to HookScript unwrapped | KILLED (230 / 11 / 28, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+38 more) |
+| FV32 | `Integrations/GroupFinder/ForeverMenu.lua` | populated handed to hooksecurefunc unwrapped | KILLED (227 / 14 / 32, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+45 more) |
+| FV33 | `spec/helpers/static_rules.lua` | hook rule: the table form in any GroupFinder file | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the hook rule fails the table form in any other file and on any other table or method |
+| FV34 | `spec/helpers/static_rules.lua` | hook rule: the table form on any table | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the hook rule fails the table form in any other file and on any other table or method |
+| FV35 | `spec/helpers/static_rules.lua` | hook rule: the table form on any method | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the hook rule fails the table form in any other file and on any other table or method |
+| FV36 | `spec/helpers/static_rules.lua` | HookScript rule: OnShow allowed | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the HookScript rule fails another script, a computed or joined name, a dot call and an alias there |
+| FV37 | `spec/helpers/static_rules.lua` | HookScript rule: the Lists folder not checked | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the HookScript rule fails another script, a computed or joined name, a dot call and an alias there |
+| FV38 | `spec/helpers/static_rules.lua` | HookScript rule: the GroupFinder folder not checked | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the HookScript rule fails another script, a computed or joined name, a dot call and an alias there |
+| FV39 | `spec/helpers/static_rules.lua` | HookScript rule: any literal passes | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the HookScript rule fails another script, a computed or joined name, a dot call and an alias there |
+| FV40 | `spec/helpers/static_rules.lua` | HookScript rule: any field mention passes (aliases, dot calls) | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the HookScript rule fails another script, a computed or joined name, a dot call and an alias there |
+| FV41 | `spec/helpers/static_rules.lua` | HookScript rule: every folder checked | KILLED (243 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule the HookScript rule does not check other folders, and the real tree passes it |
+| FV42 | `spec/helpers/lfg_forever.lua` | fake OnClick: a delisted result or the own listing opens the menu | KILLED (241 / 3 / 0, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK16 no menu for a delisted result, the player's own listing or a result that is gone; PostClick runs anyway; ForeverMenu FV-delisted a delisted result: the right-click opens no menu and leaves no row recorded (+1 more) |
+| FV43 | `spec/helpers/lfg_forever.lua` | fake update: isDelisted and hasSelf not set | KILLED (240 / 4 / 0, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK16 no menu for a delisted result, the player's own listing or a result that is gone; PostClick runs anyway; the Blizzard_GroupFinder_VanillaStyle fake FK18 a pooled row given another result is Init'ed again: its resultID, isDelisted reset, the update (+2 more) |
+| FV44 | `spec/helpers/lfg_forever.lua` | fake menu: built for a result that is gone | KILLED (242 / 0 / 2, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK16 no menu for a delisted result, the player's own listing or a result that is gone; PostClick runs anyway; ForeverMenu FV-delisted a result whose info is gone: no menu and no row recorded |
+| FV45 | `spec/helpers/lfg_forever.lua` | fake: SearchEntryDropDown defined on 1.60.1 | KILLED (241 / 3 / 0, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK14 the menu: built for LFGBrowseFrame.SearchEntryDropDown, which 1.60.1 lacks, so for the top-level parent; no tag; five entries; the Blizzard_GroupFinder_VanillaStyle fake FK15 MenuUtil calls Menu.PopulateDescription through the table field: a post-hook runs after the generator (+1 more) |
+| FV46 | `spec/helpers/lfg_forever.lua` | fake row: OnClick not bound | KILLED (220 / 3 / 21, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK12 a row's own scripts: OnClick, no PreClick or PostClick; it takes left and right button-up clicks; the Blizzard_GroupFinder_VanillaStyle fake FK13 one right click: PreClick, then OnClick, which builds the menu (PopulateDescription's post-hook), then PostClick (+23 more) |
+| FV47 | `spec/helpers/lfg_forever.lua` | fake row: clicks not registered | KILLED (243 / 1 / 0, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK12 a row's own scripts: OnClick, no PreClick or PostClick; it takes left and right button-up clicks |
+| FV48 | `spec/helpers/apis.lua` | fake MenuUtil: a nil owner stays nil | KILLED (228 / 14 / 2, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK14 the menu: built for LFGBrowseFrame.SearchEntryDropDown, which 1.60.1 lacks, so for the top-level parent; no tag; five entries; the Blizzard_GroupFinder_VanillaStyle fake FK15 MenuUtil calls Menu.PopulateDescription through the table field: a post-hook runs after the generator (+14 more) |
+| FV49 | `spec/helpers/apis.lua` | fake MenuUtil: PopulateDescription called directly, not through the table field | KILLED (228 / 13 / 3, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK13 one right click: PreClick, then OnClick, which builds the menu (PopulateDescription's post-hook), then PostClick; the Blizzard_GroupFinder_VanillaStyle fake FK15 MenuUtil calls Menu.PopulateDescription through the table field: a post-hook runs after the generator (+14 more) |
+| FV50 | `spec/helpers/apis.lua` | fake PopulateDescription: callbacks for an untagged menu | KILLED (216 / 0 / 28, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK13 one right click: PreClick, then OnClick, which builds the menu (PopulateDescription's post-hook), then PostClick; the Blizzard_GroupFinder_VanillaStyle fake FK14 the menu: built for LFGBrowseFrame.SearchEntryDropDown, which 1.60.1 lacks, so for the top-level parent; no tag; five entries (+27 more) |
+| FV51 | `spec/helpers/ui.lua` | fake click: PostClick before OnClick | KILLED (230 / 12 / 2, scoped) | the Blizzard_GroupFinder_VanillaStyle fake FK13 one right click: PreClick, then OnClick, which builds the menu (PopulateDescription's post-hook), then PostClick; ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window (+12 more) |
+| FV52 | `Integrations/GroupFinder/ForeverMenu.lua` | populated: the record taken only after the shown check | KILLED (277 / 1 / 0, scoped) | ForeverMenu FV-stale one menu per click even when the first is refused: a hidden row shown again later in the click adds nothing |
+| FV53 | `Integrations/GroupFinder/ForeverMenu.lua` | track: the row never marked hooked | KILLED (277 / 1 / 0, scoped) | ForeverMenu FV-load each row's PreClick and PostClick hooked once, however often it updates or is reused |
+| FV54 | `Integrations/GroupFinder/ForeverMenu.lua` | track: PostClick runs pre | KILLED (276 / 2 / 0, scoped) | ForeverMenu FV-delisted a delisted result: the right-click opens no menu and leaves no row recorded; ForeverMenu FV-delisted the player's own listing: the right-click opens no menu and leaves no row recorded |
+| FV55 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: browse not kept | KILLED (265 / 11 / 21, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+30 more) |
+| FV56 | `Integrations/GroupFinder/ForeverMenu.lua` | track handed to hooksecurefunc unwrapped | KILLED (260 / 14 / 34, scoped) | ForeverMenu FV-entry a solo row: Blizzard's five entries, then a divider and one Codex Note that opens the note window; ForeverMenu FV-entry a noted solo player: Edit Codex Note with the status icon (+46 more) |
+| FV57 | `Integrations/GroupFinder/ForeverMenu.lua` | post handed to HookScript unwrapped | KILLED (274 / 4 / 26, scoped) | suite after_each (+29 more) |
+| FV58 | `Integrations/GroupFinder/ForeverMenu.lua` | menuOwner: UIParent instead of GetAppropriateTopLevelParent() | KILLED behaviourally (58 / 3 / 0, scoped to forever_menu and lfg_forever, purity and static excluded; purity still kills it too) | ForeverMenu FV-owner when the top-level parent is another frame: the row's menu is built for it and gets the entries; a UIParent-owned menu opened in the click gets nothing and Blizzard's menu still does; a second owner-less menu in the same click gets nothing |
+| FV59 | `Integrations/GroupFinder/ForeverMenu.lua` | activate: hooks before the last check | KILLED (277 / 1 / 0, scoped) | ForeverMenu FV-missing with no GetAppropriateTopLevelParent: activate hooks nothing, and the debug note names it |
+| FV60 | `Integrations/GroupFinder/ForeverMenu.lua` | track: the row vetted after the hooked lookup | KILLED (277 / 1 / 0, scoped) | Group Finder menu on Forever FV-rule track vets row with Guard.CanRead before any other use |
+| FV61 | `Integrations/GroupFinder/ForeverMenu.lua` | menuOwner: the top-level parent asked once, in activate (was an equivalent note; the answer is now varied) | KILLED (58 / 3 / 0, scoped to forever_menu and lfg_forever) | the same three FV-owner top-level specs (the getter is set after boot) |
+| FV62 | `spec/helpers/apis.lua` | fake GetAppropriateTopLevelParent: always UIParent (ignores `fake.topLevel`) | KILLED (58 / 3 / 0, scoped to forever_menu and lfg_forever) | the same three FV-owner top-level specs, which assert the row's menu owner is the frame the getter answered |
+
+### The menu and Forever fake families, rerun
+
+`fake.openMenu` now opens through the fake's `MenuUtil.CreateContextMenu` and
+`Menu.PopulateDescription`, and the Forever fake's rows gained their click scripts, so every
+entry on the menu code and fakes was rerun with the final specs: F12, F30, ME01-ME55, ME60-ME79
+(no ME67; ME70 re-anchored), RS09-RS14, GM01-GM94 and GR97-GR108, 187 mutants. 187 / 187 KILLED,
+scoped to the menu, group_menu, forever_menu, groupfinder_forever, lfg_forever, lfg_retail, ui,
+strict_safe, compat, static, purity, globals, locale_keys, check_docs, sanity, slash, client and
+init specs (1501-test baseline). Every one was a scoped KILLED, so none needed the wider rerun.
+
+### Re-anchored entries
+
+- **ME70** (the stock copy is taken after the callbacks): `fake.openMenu`'s body moved into the
+  fake's `Menu.PopulateDescription` (`populate`), which `MenuUtil.CreateContextMenu` and now
+  `fake.openMenu` go through. Same bug on the new text: the tag's callbacks run first, then
+  `description.stock` is copied.
+
+### Fresh probes (a scratch catalog)
+
+| Probe | Mutant | Result |
+|-------|--------|--------|
+| P01 | populated: resultID's type check dropped | SURVIVED: equivalent (below) |
+| P02 | populated: `rawequal(owner, menuOwner())` → `owner ~= menuOwner()` | SURVIVED: equivalent (below) |
+| P03 | fake Init: `row.isDelisted = false` dropped | SURVIVED: equivalent (below) |
+| P04 | pre: clears the record on another button | SURVIVED: equivalent (below) |
+| P05 | populated: the record taken only after the shown check | SURVIVED, then pinned (FV-stale "one menu per click even when the first is refused": the row hidden before Blizzard's menu, shown again and a second owner-less menu built later in the same click) and promoted as FV52 |
+| P06 | track: the row never marked hooked | KILLED: FV-load, rows hooked once (FV53) |
+| P07 | track: PostClick runs `pre` | KILLED: FV-delisted, a later owner-less menu (FV54) |
+| P08 | activate: `browse` not kept | KILLED: every entry spec, the ring (FV55) |
+| P09 | `track` handed to hooksecurefunc unwrapped | KILLED: strict_safe at the hook (FV56) |
+| P10 | `post` handed to HookScript unwrapped | KILLED: strict_safe at HookScript (FV57) |
+| P11 | pre: any button but the left one | SURVIVED: equivalent (below) |
+| P12 | menuOwner: the global `LFGBrowseFrame` read at call time instead of the kept table | SURVIVED: equivalent (below) |
+| P14 | menuOwner: `UIParent` instead of `GetAppropriateTopLevelParent()` | SURVIVED on the first scope (the fake's getter answered UIParent), KILLED only by purity_spec (a static check). Review finding test-quality-reviewer-iter1-1: the fake's answer is now settable (`fake.topLevel`) and three FV-owner specs vary it, so it dies behaviourally with purity and static excluded: 58 / 3 / 0 (FV58) |
+| P15 | activate: the hooks made before the last check | KILLED: FV-missing, no top-level getter (FV59) |
+| P16 | track: the weak set looked up before the row's vet | KILLED: the track vet-order row (FV60) |
+| B | a two-hunk probe in an rsync'd copy: `pre` keeps `row.resultID` at PreClick, `populated` uses it | KILLED: FV-stale "a row reused for another result before the menu" and the resultID vet-order row |
+
+### Equivalent mutants (not in the catalog)
+
+- **P01** `type(resultID) ~= "number"` dropped from `populated`: `GroupMenu.Names` refuses a
+  resultID that is no readable number before any call, so nothing changes (defence in depth).
+- **P02** `rawequal` → `~=`: frames carry no `__eq`, and Lua 5.1 calls `__eq` only for two
+  operands of the same type with the same handler, so a frame owner compares the same.
+- **P03** the fake's `row.isDelisted = false` in Init: the update overwrites it (`:402`) before any
+  click can read it.
+- **P04** `pre` clearing on another button: `post` clears after every click anyway (C side, FK13).
+- **P11** `~= "LeftButton"`: the rows take only `LeftButtonUp` and `RightButtonUp`
+  (`Browse.lua:506-509`), so only those two reach PreClick; a scripted `Click("MiddleButton")`
+  opens no menu (`:526-531`) and `post` clears the record in the same click.
+- **P12** `LFGBrowseFrame.SearchEntryDropDown` read at call time: Blizzard never replaces the
+  global, so it is the same table `activate` kept.
+- (retired) `menuOwner()` evaluated once in `activate` (plan §8.3) was listed here as equivalent while
+  the fake's getter never changed its answer; with `fake.topLevel` varied it is KILLED (FV61).
+
+### Limits
+
+- FV05 and FV06 die by their vet-order rows only: a secret `IsShown()` answer compared with `true`
+  never calls a metamethod in Lua 5.1 (different types), and `GroupMenu.Names` vets `resultID`
+  again (as CD18/CD19, GM55). FV06 and FV60 are the acceptance criterion's probe (a
+  `Guard.CanRead` moved below its first use): KILLED.
+- `GetAppropriateTopLevelParent`'s definition is not in the local tree; the fake answers UIParent
+  unless a spec sets `fake.topLevel` (a stated model). FV-owner varies the answer; FV58 and FV61 pin
+  that the code asks the function at click time rather than naming UIParent or caching its answer.
+- On 1.60.1 the row's menu owner is UIParent, so a UIParent-owned or owner-less foreign menu passes
+  the owner check and is kept out by the PreClick..PostClick window and the one-menu-per-click record
+  alone. Outside a right-click such a menu gets nothing and nothing is read (FV-foreign, with the
+  top-level parent varied). One opened inside the window before Blizzard's OnClick would take the
+  record; that is not pinned (it needs another addon's click hook).
+- The fake click runs PreClick, OnClick and PostClick for any button, whatever `RegisterForClicks`
+  registered (`ui.lua` fake.click); P11's equivalence rests on the client's registration, not the fake.
+- Pre-existing stale anchors on main (not this task's, TASK-039 re-anchors them): DK50, DK91, DK92,
+  RD19, RD20, RD21, RD26.
+## Mutants added by TASK-038
+
+Onboarding (welcome card, tour, NoteWindow feed, Show the tour, `/charactercodex tour`) and its
+fakes. Runs scoped per touched file with `MUTATE_SPECS` (the scope column; every spec path under
+`spec/addon/` but ui under `spec/harness/` and static under `spec/`), one run at a time. Every
+entry KILLED. Reconciled with main after TASK-032 and TASK-033: `relayout()` and its `bottom` were
+as the plan assumed (the button went in unchanged); the settings static Guard.Safe count rose
+22 -> 24 (two textual literals, the click and the canvas's combat OnEvent; the plan's "+4" counted
+`explained`'s two closures, which are one textual pair already counted); the store fixtures and
+fresh-settings constants carry `introSeen = false` beside `listMarkers`; layout LS2 needed no change
+(the hidden word boxes leave the column room); SP-scroll and SW-height adjusted to the 38 units the
+button adds (the boxes hidden in SP-scroll, 11 reason lines in SW-height). Store.lua's schema
+comment was reworded so SW01/SW02's `  listMarkers = true,` stays unique.
+
+| Id | Result | Mutant | Scope (specs) |
+|---|---|---|---|
+| NW87 | KILLED | Save closes when Store refuses | onboarding, note_window, static, globals |
+| NW88 | KILLED | Save does not close | onboarding, note_window, static, globals |
+| NW124 | KILLED | closing keeps the field's focus | onboarding, note_window, static, globals |
+| OB01 | KILLED | introSeen defaults to true: nobody sees the card | store, init, onboarding |
+| OB02 | KILLED | feed: no status event | onboarding, note_window, static, globals |
+| OB03 | KILLED | feed: SetText counts as typing | onboarding, note_window, static, globals |
+| OB04 | KILLED | feed: userChanged compared unvetted | onboarding, note_window, static, globals |
+| OB05 | KILLED | feed: save sent after the close it causes | onboarding, note_window, static, globals |
+| OB06 | KILLED | feed: no open event from show | onboarding, note_window, static, globals |
+| OB07 | KILLED | feed: reopening the shown key sends no open | onboarding, note_window, static, globals |
+| OB08 | KILLED | feed: close sent while the window is still shown (Alt+Z) | onboarding, note_window, static, globals |
+| OB09 | KILLED | feed: close sent by the hide that ends the build | onboarding, note_window, static, globals |
+| OB10 | KILLED | feed: a subscriber is kept unwrapped | onboarding, note_window, static, globals |
+| OB11 | KILLED | Anchors: the statuses are the first button only | onboarding, note_window, static, globals |
+| OB12 | KILLED | card: not in UISpecialFrames | onboarding, layout, static, purity |
+| OB13 | KILLED | card: movable | onboarding, layout, static, purity |
+| OB14 | KILLED | card: a quiet hide (Start tour) records the tour as seen | onboarding, layout, static, purity |
+| OB15 | KILLED (first run SURVIVED scoped; KILLED after the new OB-skip / OB-anchor rows) | card: the UI hidden around it (Alt+Z) records the tour as seen | onboarding, layout, static, purity |
+| OB16 | KILLED | card: OnHide reads and writes before the lock check (SAFE-009) | onboarding, layout, static, purity |
+| OB17 | KILLED | card: not restored when the restriction ends | onboarding, layout, static, purity |
+| OB18 | KILLED | card: a restriction does not hide it | onboarding, layout, static, purity |
+| OB19 | KILLED | card: Show draws it while restricted | onboarding, layout, static, purity |
+| OB20 | KILLED | card: the word's budget ignores the icon, the slot passes 40% | onboarding, layout, static, purity |
+| OB21 | KILLED | card: each row its own marker column | onboarding, layout, static, purity |
+| OB22 | KILLED | card: the names in a fixed colour, not RAID_CLASS_COLORS | onboarding, layout, static, purity |
+| OB23 | KILLED | card: the heading in GameFontNormal | onboarding, layout, static, purity |
+| OB24 | KILLED | card: the notes in gold GameFontNormal | onboarding, layout, static, purity |
+| OB25 | KILLED | card: Skip left of Start tour | onboarding, layout, static, purity |
+| OB26 | KILLED | card: the rows start beside the portrait ring | onboarding, layout, static, purity |
+| OB27 | KILLED | card: the close button keeps the template's HideUIPanel (refused in combat) | onboarding, layout, static, purity |
+| OB28 | KILLED | step 1 advances on a status click, not on open | onboarding, static |
+| OB29 | KILLED | step 2 advances on typing | onboarding, static |
+| OB30 | KILLED | step 3 ignores typing | onboarding, static |
+| OB31 | KILLED | step 4 advances on close | onboarding, static |
+| OB32 | KILLED | Next works on step 5 only | onboarding, static |
+| OB33 | KILLED | back rule: closing on step 4 keeps step 4 | onboarding, static |
+| OB34 | KILLED | back rule: the close a save causes goes back to step 1 | onboarding, static |
+| OB35 | KILLED | buttons: Next on step 4 too | onboarding, static |
+| OB36 | KILLED | buttons: Skip beside Okay on step 6 | onboarding, static |
+| OB37 | KILLED | buttons: Next right of Skip | onboarding, static |
+| OB38 | KILLED | buttons: 4 apart | onboarding, static |
+| OB39 | KILLED | Okay, Skip and close end the tour unrecorded | onboarding, static |
+| OB40 | KILLED | Stop(true) records nothing | onboarding, static |
+| OB41 | KILLED | probe: Start tour records the tour as seen (a /reload mid-tour would not show the card) | onboarding, static |
+| OB42 | KILLED | probe: Start from the card in combat shows step 1 at once (no combat wait) | onboarding, static |
+| OB43 | KILLED | Start leaves the welcome card shown | onboarding, static |
+| OB44 | KILLED | auto-show: combat is not waited out | onboarding, static |
+| OB45 | KILLED | auto-show: before the world was entered | onboarding, static |
+| OB46 | KILLED | auto-show: due again after showing | onboarding, static |
+| OB47 | KILLED | auto-show: introSeen not asked | onboarding, static |
+| OB48 | KILLED | auto-show: a locked world entry is forgotten | onboarding, static |
+| OB49 | KILLED | auto-show: the combat check before the lock check (SAFE-009) | onboarding, static |
+| OB50 | KILLED | auto-show: scheduled while locked | onboarding, static |
+| OB51 | KILLED | lock: the callout stays shown | onboarding, static |
+| OB52 | KILLED | unlock: a closed note window keeps steps 2 to 4 | onboarding, static |
+| OB53 | KILLED | unlock: the callout is not shown again | onboarding, static |
+| OB54 | KILLED | unlock: the note window read before the lock check (SAFE-009) | onboarding, static |
+| OB55 | KILLED | feed heard while locked | onboarding, static |
+| OB56 | KILLED | anchor: the chat frame before the target frame | onboarding, static |
+| OB57 | KILLED | anchor: a hidden frame is used | onboarding, static |
+| OB58 | KILLED | anchor: an unreadable shown state is used | onboarding, static |
+| OB59 | KILLED | anchor: an off-screen frame is used | onboarding, static |
+| OB60 | KILLED | anchor: GetRect taken in UIParent units (the frame's scale ignored) | onboarding, static |
+| OB61 | KILLED (first run SURVIVED scoped; KILLED after the new OB-skip / OB-anchor rows) | anchor: step 5 on the target frame | onboarding, static |
+| OB62 | KILLED (first run SURVIVED scoped; KILLED after the new OB-skip / OB-anchor rows) | placement: left tried before right | onboarding, static |
+| OB63 | KILLED | placement: the callout over the anchor's edge | onboarding, static |
+| OB64 | KILLED | placement: no slide, straight to the centre | onboarding, static |
+| OB65 | KILLED | placement: a slide along the wrong axis | onboarding, static |
+| OB66 | KILLED | arrow: shown wherever there is a side | onboarding, static |
+| OB67 | KILLED | arrow: no half-width margin at the edge's ends | onboarding, static |
+| OB68 | KILLED | arrow: pointing away on the right side | onboarding, static |
+| OB69 | KILLED | layer: MEDIUM strata, under the Options window | onboarding, static |
+| OB70 | KILLED | layer: the callout takes the keyboard (Esc) | onboarding, static |
+| OB71 | KILLED | templates: the switch inverted | onboarding, static |
+| OB72 | KILLED | templates: the arrow's template not asked | onboarding, static |
+| OB73 | KILLED | callout text wraps at 240 | onboarding, layout |
+| OB74 | KILLED | settings: the tour button 12 under the status lines | settings, layout, onboarding, static |
+| OB75 | KILLED | settings: the import block keeps its place over the button | settings, layout, onboarding, static |
+| OB76 | KILLED | settings: the button starts the tour in combat | settings, layout, onboarding, static |
+| OB77 | KILLED | settings: the button stays enabled in combat | settings, layout, onboarding, static |
+| OB78 | KILLED | settings: no refresh on entering combat | settings, layout, onboarding, static |
+| OB79 | KILLED | settings: the button wider than the column | settings, layout, onboarding, static |
+| OB80 | KILLED | slash: tour only in lower case | slash, onboarding, static |
+| OB81 | KILLED | slash: tour starts in combat | slash, onboarding, static |
+| OB82 | KILLED | slash: tour starts while restricted | slash, onboarding, static |
+| OB83 | KILLED | slash: the help lacks the tour line | slash, onboarding, static |
+| OB84 | KILLED | fake: InCombatLockdown reads true during PLAYER_REGEN_DISABLED | ui (harness), onboarding, settings |
+| OB85 | KILLED | fake: GetRect ignores the region's scale | ui (harness), onboarding, settings |
+| OB86 | KILLED | fake: a keyboard frame does not keep Escape | ui (harness), onboarding, settings |
+| OB87 | KILLED | fake: GetTemplateInfo ignores withoutTemplates | ui (harness), onboarding, settings |
+| OB88 | KILLED | fake: SetClampedTextureRotation keeps the size | ui (harness), onboarding, settings |
+| OB89 | KILLED | fake: a disabled button keeps its normal font | ui (harness), onboarding, settings |
+| OB90 | KILLED | fake: the target frame shown with no target | ui (harness), onboarding, settings |
+| OB91 | KILLED | the restore after a restriction shows the card without redrawing it | onboarding, static |
+| OB92 | KILLED | anchor: UIParent's effective scale ignored (a UI scale other than 1 misplaces the callout) | onboarding, static |
+| OB93 | KILLED | Welcome.Hide keeps the card wanted (a restriction cycle after Start tour redraws it over the tour) | onboarding, static, purity, globals |
+| OB94 | KILLED | unlock: a step that waited for combat is not released when combat ended while locked | onboarding, static, purity, globals |
+| OB95 | KILLED | auto-show: opens in a battleground or an arena | onboarding, static, purity, globals |
+| OB96 | KILLED | pvp guard: only battlegrounds, not arenas | onboarding, static, purity, globals |
+| OB97 | KILLED | pvp guard: only arenas, not battlegrounds | onboarding, static, purity, globals |
+| OB98 | KILLED | pvp guard: the card is no longer due after the skipped try | onboarding, static, purity, globals |
+| OB99 | KILLED | pvp guard: an unreadable or missing instance type counts as open ground | onboarding, static, purity, globals |
+| OB100 | KILLED | pvp guard: IsInInstance not called under pcall | onboarding, static, purity, globals |
+| OB101 | KILLED | card restore after a restriction ignores combat and battlegrounds | onboarding, static, purity, globals |
+| OB102 | KILLED | combat end: the card a restriction hid is not restored | onboarding, static, purity, globals |
+| OB103 | KILLED | Welcome.Restore ignores combat and battlegrounds | onboarding, static, purity, globals |
+| OB104 | KILLED | combat start: the bodies keep the mouse | onboarding, static, purity, globals |
+| OB105 | KILLED | combat end: the bodies do not get the mouse back | onboarding, static, purity, globals |
+| OB106 | KILLED | showStep ignores combat for the callout's mouse | onboarding, static, purity, globals |
+| OB107 | KILLED | card drawn in combat takes the mouse | onboarding, static, purity, globals |
+| OB108 | KILLED | combat start leaves the callout's mouse on | onboarding, static, purity, globals |
+| OB109 | KILLED | Welcome.SetMouse does nothing | onboarding, static, purity, globals |
+| OB110 | KILLED | CanShowCard ignores combat | onboarding, static, purity, globals |
+| OB111 | KILLED | CanShowCard ignores battlegrounds | onboarding, static, purity, globals |
+| OB112 | KILLED | Welcome.Restore shows a card that was not wanted (skipped) | onboarding, static, purity, globals |
+| OB113 | KILLED | Welcome.Restore reads before the lock check (SAFE-009) | onboarding, static, purity, globals |
+| OB114 | KILLED | auto-show: IsInInstance read before the lock check on a world entry (SAFE-009) | onboarding, static, purity, globals |
+
+Fresh probes (scratch catalog, scope onboarding, static, layout, settings, note_window):
+- PB02 pass 1 without the fits check, PB03 `defined` without pcall (C_XMLUtil absent), PB04
+  Anchors() sharing one table, PB05 no text width, PB06 noteOpen always true, PB07 the closing line
+  out of the column, PB08 the callout's close keeping HideUIPanel, PB10 the canvas's combat OnEvent
+  refreshing nothing: KILLED.
+- PB01 (the restore shows the card without redrawing) and PB09 (UIParent's effective scale ignored)
+  SURVIVED; pinned by "OB-lock the card comes back redrawn" and "OB-anchor at a UI scale of .8",
+  promoted as OB91 and OB92, both KILLED.
+- Equivalents (not catalogued): `waiting` also checked in `showStep` (unreachable: every caller
+  checks it); `entered = true` before the lock check in onEvent (rejected by lockFirst, behaviour
+  equal); the arrow's glow offsets (look only, in-game checklist).
+- Pre-existing stale anchors on main (not this task's, TASK-039 re-anchors them): DK50, DK91, DK92,
+  RD19, RD20, RD21, RD26.
+
+Validation fixes (iteration 1; test-quality-reviewer-iter1-1 and -2, security-reviewer-iter1-1 and -2):
+- The two reviewer probes that SURVIVED are pinned and promoted: OB93 (Welcome.Hide without
+  `wanted = false`: the card redrawn over a running tour after Start tour and a restriction
+  cycle) and OB94 (`waiting = false` removed from Tour's onGuardChange: a step that waited for combat
+  stays invisible when combat ends while locked). Both KILLED.
+- New guards, each with a catalog mutant: the card never opens while IsInInstance() reports "pvp"
+  or "arena" (OB95-OB100, vetted, under pcall, failing closed, the card staying due); the card's
+  restore waits for combat to end and for the battleground to be left (OB101-OB103, OB110, OB111,
+  OB112, OB113); combat start takes the mouse off the card's and the callout's bodies and combat
+  end gives it back, also for a frame shown in combat (OB104-OB109).
+- Harness: spec/helpers/ui.lua gained IsInInstance (fake.instanceType; Blizzard reads
+  select(2, IsInInstance()) against "pvp" and "arena": PartyUtil.lua:100-101,
+  Deprecated_ArenaUI.lua:39-40) and W:IsMouseEnabled (SimpleScriptRegionAPIDocumentation.lua:73, 467).
+  Both are new functions, no existing behaviour changed.
+- Re-anchored (the line they mutate changed): OB17 and OB91 (`ns.Tour.CanShowCard()`), OB46 (the pvp line sits above `cardDue = false`).
+- Whole OB catalog rerun (OB01-OB114, scope onboarding, static, purity, globals, layout, settings, slash, note_window): all KILLED; the scoped survivors OB84, OB86, OB88 and OB89 (harness mutants) and OB46 KILLED on the whole suite.
+- Equivalent, not catalogued: `not frame:IsShown()` in Welcome.Restore (a redraw of a card that is
+  already shown is idempotent); the REGEN_DISABLED branch returning before the resume timer
+  (the resume would find combat on and return).
+- Checklist: BG-12 (next to BG-05) covers a battleground login with introSeen false, the
+  preparation room included; the PvPMatch timing there is not verified from sources.
+- Skipped as minor, per the orchestrator: test-quality-reviewer-iter1-3 to -9.
+## Mutants added by TASK-035
+
+The player-list core (`Integrations/Lists/Lists.lua`: Paused, Attach, Refresh, the initialize
+callback with its two call shapes, the hover note in Blizzard's tooltip or our own, leave),
+`MarkerSlot.Set`'s `iconOnly`, the /who surface on both clients (`Integrations/Lists/Who.lua`), the
+hook rule's DR-016 form for `ScrollUtil.AddInitializedFrameCallback`, and the fakes the specs rely
+on: the ScrollBox callback registry and frame callbacks (`spec/helpers/scrollbox.lua`), the /who
+lists (`spec/helpers/who.lua`) and the Group Finder fake building the Forever /who list
+(`spec/helpers/lfg_forever.lua`). LC74-LC76 and WH40-WH44 are the executor's fresh probes P02,
+P17, P20, P05, P08, P09, P10 and P18: each survived the first pass, was pinned by a new spec, then
+promoted. The plan's LC69 (`current[row] or { key = "" }`) was dropped as equivalent (below), so
+LC69 is unused.
+
+Scopes (`MUTATE_SPECS`): Lists.lua on lists, who, static, purity and globals; MarkerSlot on
+marker_slot, lists, layout and both groupfinder specs; static_rules on static; the fakes on the
+scrollbox, strict_safe, ui, who and lfg_forever harness specs plus lists, who, list_window and
+groupfinder_forever; Who.lua on who, lists, layout, the who harness, static, purity and globals;
+the TOC entries unscoped. Killed by: the failing tests on each file's targeted specs (TAP,
+`busted -o TAP`), "(+n more)" the other failing tests.
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| LC01 | `Integrations/Lists/Lists.lua` | Paused: the lock is ignored (SOC-003) | KILLED (346 / 5 / 1, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; suite after_each (+4 more) |
+| LC02 | `Integrations/Lists/Lists.lua` | Paused: listMarkers is ignored (SOC-001) | KILLED (345 / 6 / 0, scoped) | the player-list core LC-setting LC-setting off hides every slot and puts back every write at once; hover adds nothing; the player-list core LC-setting LC-setting on again: nothing until the next initialize, and hovering before it adds nothing (+4 more) |
+| LC03 | `Integrations/Lists/Lists.lua` | Paused: the setting is read before the lock (SAFE-009) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; player lists Lists.Paused asks the lock first (SAFE-009) |
+| LC04 | `Integrations/Lists/Lists.lua` | Paused: a setting that is not there counts as on | KILLED (349 / 2 / 0, scoped) | the player-list core LC-setting LC-setting a store with no listMarkers value (nil) counts as off; player lists Lists.Paused asks the lock first (SAFE-009) |
+| LC05 | `Integrations/Lists/Lists.lua` | hideAll: our slots stay shown | KILLED (346 / 5 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; the player-list core LC-locked (SAFE-009) LC-locked a restriction starting hides every slot and puts the writes back at once (Guard.OnChange) (+3 more) |
+| LC06 | `Integrations/Lists/Lists.lua` | hideAll: the writes are not put back (SOC-009) | KILLED (348 / 3 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; the player-list core LC-locked (SAFE-009) LC-locked a restriction starting hides every slot and puts the writes back at once (Guard.OnChange) (+1 more) |
+| LC07 | `Integrations/Lists/Lists.lua` | hideAll: the rows' players stay (a stale hover after the pause) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked a row that showed a marker adds nothing on hover once the restriction ends, until redrawn; the player-list core LC-setting LC-setting on again: nothing until the next initialize, and hovering before it adds nothing |
+| LC08 | `Integrations/Lists/Lists.lua` | Refresh: never hides | KILLED (345 / 6 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked a restriction starting hides every slot and puts the writes back at once (Guard.OnChange); the player-list core LC-locked (SAFE-009) LC-locked a row that showed a marker adds nothing on hover once the restriction ends, until redrawn (+4 more) |
+| LC09 | `Integrations/Lists/Lists.lua` | onSetting: listMarkers turning off does not refresh | KILLED (349 / 2 / 0, scoped) | the player-list core LC-setting LC-setting off hides every slot and puts back every write at once; hover adds nothing; the player-list core LC-setting LC-setting on again: nothing until the next initialize, and hovering before it adds nothing |
+| LC10 | `Integrations/Lists/Lists.lua` | no Store subscription | KILLED (349 / 2 / 0, scoped) | the player-list core LC-setting LC-setting off hides every slot and puts back every write at once; hover adds nothing; the player-list core LC-setting LC-setting on again: nothing until the next initialize, and hovering before it adds nothing |
+| LC11 | `Integrations/Lists/Lists.lua` | no Guard subscription: a restriction starting hides nothing at once | KILLED (348 / 3 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked a restriction starting hides every slot and puts the writes back at once (Guard.OnChange); the player-list core LC-locked (SAFE-009) LC-locked a row that showed a marker adds nothing on hover once the restriction ends, until redrawn (+1 more) |
+| LC12 | `Integrations/Lists/Lists.lua` | hover: the lock check moved below the first read (SAFE-009) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; player lists hover asks the lock first (SAFE-009) |
+| LC13 | `Integrations/Lists/Lists.lua` | hover: a tooltip another frame shows gets the note | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover a tooltip shown by another frame is left alone |
+| LC14 | `Integrations/Lists/Lists.lua` | hover: Blizzard's shown tooltip is replaced by ours | KILLED (343 / 7 / 1, scoped) | the player-list core LC-hover LC-hover Blizzard showed its tooltip: our note block follows its lines, then Show again; the player-list core LC-hover LC-hover the appended comment is cut as the unit tooltip's: 4 lines of 34 columns (+5 more) |
+| LC15 | `Integrations/Lists/Lists.lua` | hover: the tooltip is not shown again (no resize) | KILLED (343 / 8 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed its tooltip: our note block follows its lines, then Show again; the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block (+5 more) |
+| LC16 | `Integrations/Lists/Lists.lua` | hover: the comment cut to 2 lines, not the unit tooltip's 4 (SOC-007) | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover the appended comment is cut as the unit tooltip's: 4 lines of 34 columns |
+| LC17 | `Integrations/Lists/Lists.lua` | whoOf: elementData is not vetted | KILLED (349 / 2 / 0, scoped) | the player-list core LC-secret LC-secret a secret elementData, info or name gives no marker, no note and nothing raised; player lists whoOf vets elementData with Guard.CanRead before any other use |
+| LC18 | `Integrations/Lists/Lists.lua` | whoOf: the name is not vetted (Names re-vets: the rule only) | KILLED (350 / 1 / 0, scoped) | player lists whoOf vets name with Guard.CanRead before any other use |
+| LC19 | `Integrations/Lists/Lists.lua` | whoOf: a Forever first name alone is keyed (SOC-005) | KILLED (350 / 1 / 0, scoped) | the player-list core on Forever LC-secret a first name alone gets nothing, even with a note under it |
+| LC20 | `Integrations/Lists/Lists.lua` | whoOf: the realm given apart is dropped (SOC-005) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-hover LC-hover a recorded surface without anchor or class: ANCHOR_RIGHT, Highlight White, the realm joined; the player-list core LC-secret LC-secret a realm given apart keys with it; none means the player's realm |
+| LC21 | `Integrations/Lists/Lists.lua` | optsFor: a room smaller than the icon still draws | KILLED (349 / 2 / 0, scoped) | the player-list core LC-attach LC-attach room: nil or under the icon size draws nothing and never places; else the word's budget; the /who surface WH-fit WH-fit Forever: a name too long for a 16 icon gets no slot and Blizzard is untouched; hover still notes |
+| LC22 | `Integrations/Lists/Lists.lua` | optsFor: the icon and its gap do not come off the word's budget | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach room: nil or under the icon size draws nothing and never places; else the word's budget |
+| LC23 | `Integrations/Lists/Lists.lua` | optsFor: a surface without room never draws | KILLED (345 / 4 / 2, scoped) | the player-list core LC-attach LC-attach rows already shown get the callback at once, as (row, elementData) (ScrollUtil.lua:22-24); the player-list core LC-attach LC-attach without room: no budget; iconOnly reaches MarkerSlot.Set (+4 more) |
+| LC24 | `Integrations/Lists/Lists.lua` | optsFor: iconOnly is not passed on with a room | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach room with iconOnly: the budget object still carries iconOnly |
+| LC25 | `Integrations/Lists/Lists.lua` | draw: the row is not vetted | KILLED (350 / 1 / 0, scoped) | player lists draw vets row with Guard.CanRead before any other use |
+| LC26 | `Integrations/Lists/Lists.lua` | draw: OnEnter and OnLeave hooked on every initialize | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover the OnEnter and OnLeave hooks are added once per row however often it is initialized |
+| LC27 | `Integrations/Lists/Lists.lua` | draw: an unkeyed row keeps the previous player (SOC-008) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-pool LC-pool a row reused for an unreadable name adds nothing on hover; the player-list core LC-secret LC-secret a secret elementData, info or name gives no marker, no note and nothing raised |
+| LC28 | `Integrations/Lists/Lists.lua` | draw: a reused row's slot stays shown (SOC-006) | KILLED (345 / 6 / 0, scoped) | the player-list core LC-pool LC-pool a row reused for an unnoted player hides its slot and puts the writes back; the player-list core LC-secret LC-secret a secret elementData, info or name gives no marker, no note and nothing raised (+4 more) |
+| LC29 | `Integrations/Lists/Lists.lua` | draw: a reused row's writes are not put back (SOC-009) | KILLED (349 / 1 / 1, scoped) | the player-list core LC-pool LC-pool a row reused for an unnoted player hides its slot and puts the writes back; the /who surface WH-fit WH-fit Retail: a row reused for an unnoted player gets Blizzard's own anchor and width back |
+| LC30 | `Integrations/Lists/Lists.lua` | draw: place does not learn the slot's width | KILLED (347 / 4 / 0, scoped) | the player-list core LC-attach LC-attach place(row, slot, true, w) gets exactly MarkerSlot.Set's width; the /who surface WH-retail WH-retail icon only: the slot where Name started; Name moved and narrowed, its right edge kept (+2 more) |
+| LC31 | `Integrations/Lists/Lists.lua` | onInit: the lock check moved below the first read (the AC's probe, SAFE-009) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; player lists onInit asks the lock first (SAFE-009) |
+| LC32 | `Integrations/Lists/Lists.lua` | onInit: ForEachFrame's (row, elementData) shape is not shifted | KILLED (349 / 2 / 0, scoped) | the player-list core LC-attach LC-attach rows already shown get the callback at once, as (row, elementData) (ScrollUtil.lua:22-24); the player-list core LC-attach LC-attach a second ScrollBox gets its own surface; the walk of one never draws for the other |
+| LC33 | `Integrations/Lists/Lists.lua` | Attach: a second Attach registers again | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach attaches once per ScrollBox however often Attach runs |
+| LC34 | `Integrations/Lists/Lists.lua` | Attach: the rows already shown are not walked | KILLED (347 / 4 / 0, scoped) | the player-list core LC-attach LC-attach rows already shown get the callback at once, as (row, elementData) (ScrollUtil.lua:22-24); the player-list core LC-attach LC-attach a second ScrollBox gets its own surface; the walk of one never draws for the other (+2 more) |
+| LC35 | `Integrations/Lists/Lists.lua` | Attach: a table without the ScrollBox methods is attached | KILLED (350 / 0 / 1, scoped) | the player-list core LC-attach LC-attach a bad id, a non-frame or an incomplete surface gives false and registers nothing |
+| LC36 | `Integrations/Lists/Lists.lua` | Attach: an id that is no string is taken | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach a bad id, a non-frame or an incomplete surface gives false and registers nothing |
+| LC37 | `UI/MarkerSlot.lua` | Set: iconOnly is ignored (the word shows in the guild gap) | KILLED (1297 / 4 / 0, scoped) | MarkerSlot LC-icononly word only: the icon at size, no word, the width the icon's, whatever the budget; MarkerSlot LC-icononly both: the icon at size, no word, the width the icon's, whatever the budget (+1 more) |
+| LC38 | `spec/helpers/static_rules.lua` | hook rule: AddInitializedFrameCallback is not checked | KILLED (201 / 3 / 0, scoped) | static rules bad fixtures spec/fixtures/static/bad/hook.lua is flagged under rule hook on exactly its marked lines; player lists LC-rule LC-rule fails the same form in any other file (+1 more) |
+| LC39 | `spec/helpers/static_rules.lua` | hook rule: Lists.lua's form is not allowed | KILLED (201 / 3 / 0, scoped) | static rules pass the real addon tree, having visited its TOC; player lists Lists.lua and Who.lua break no rule; Lists.lua makes the one frame callback and the two row hooks (+1 more) |
+| LC40 | `spec/helpers/static_rules.lua` | hook rule: any fourth argument passes | KILLED (203 / 1 / 0, scoped) | player lists LC-rule LC-rule fails any other form in Lists.lua, and ScrollUtil's other frame callbacks |
+| LC41 | `spec/helpers/scrollbox.lua` | fake: iterateExisting passes the owner first (hides the shape) | KILLED (654 / 1 / 0, scoped) | the ScrollBox list fake's callbacks SB2 AddInitializedFrameCallback with iterateExisting walks the shown rows as (row, elementData) first |
+| LC42 | `spec/helpers/scrollbox.lua` | fake: ForEachFrame does not stop at a true result | KILLED (654 / 1 / 0, scoped) | the ScrollBox list fake's callbacks SB3 ForEachFrame stops at the first true result and returns it |
+| LC43 | `spec/helpers/scrollbox.lua` | fake: OnInitializedFrame fires before the row's initializer | KILLED (648 / 7 / 0, scoped) | the ScrollBox list fake's callbacks SB1 runs each row's initializer, then every callback as (owner, row, elementData), rows in order; the /who surface WH-forever-load WH-forever-load icon only: the slot right after the name text, clear of the invite button (+5 more) |
+| LC44 | `spec/helpers/scrollbox.lua` | fake: a numeric owner is accepted | KILLED (654 / 1 / 0, scoped) | the ScrollBox list fake's callbacks SB4 RegisterCallback refuses what CallbackRegistry.lua:112-121 refuses |
+| LC45 | `spec/helpers/scrollbox.lua` | fake: an owner's second registration keeps the first | KILLED (654 / 1 / 0, scoped) | the ScrollBox list fake's callbacks SB4 one callback per owner: a second registration replaces the first (:128-138) |
+| LC46 | `PlayerCodex_Mainline.toc` | Lists.lua is not in the TOC | KILLED (3783 / 1 / 1900, unscoped) | the player-list core LC-attach before_each; the player-list core after_each (+158 more) |
+| LC47 | `Integrations/Lists/Lists.lua` | hover: our tooltip for an unnoted player (the owner's rule) | KILLED (346 / 5 / 0, scoped) | the player-list core LC-pool LC-pool the hover note after reuse is the new player's, never the previous one's; the player-list core LC-hover LC-hover an unnoted player gets no tooltip at all (+3 more) |
+| LC48 | `Integrations/Lists/Lists.lua` | leave: hides the tooltip though Blizzard showed it | KILLED (346 / 5 / 0, scoped) | the player-list core LC-hover LC-hover leave never hides Blizzard's tooltip, nor ours once another frame owns it; the player-list core LC-hover LC-hover leave after our tooltip was replaced on the same row by Blizzard's hides nothing (+3 more) |
+| LC49 | `Integrations/Lists/Lists.lua` | leave: hides a tooltip another frame owns now | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover leave never hides Blizzard's tooltip, nor ours once another frame owns it |
+| LC50 | `Integrations/Lists/Lists.lua` | hover: a stale mark of ours survives Blizzard's tooltip on the row | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover leave after our tooltip was replaced on the same row by Blizzard's hides nothing |
+| LC51 | `Integrations/Lists/Lists.lua` | hideAll: the marks of our tooltip survive the pause | KILLED (350 / 1 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked our tooltip from before the restriction is not hidden by a later leave on that row |
+| LC52 | `Integrations/Lists/Lists.lua` | hover: our tooltip without the 268 width | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block |
+| LC53 | `Integrations/Lists/Lists.lua` | hover: the surface's anchor is ignored | KILLED (348 / 3 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block; the /who surface forever WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT (+1 more) |
+| LC54 | `Integrations/Lists/Lists.lua` | hover: the default anchor is not ANCHOR_RIGHT | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover a recorded surface without anchor or class: ANCHOR_RIGHT, Highlight White, the realm joined |
+| LC55 | `Integrations/Lists/Lists.lua` | hover: the name is not escaped | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover our name line is Highlight White without a readable class, and escaped |
+| LC56 | `Integrations/Lists/Lists.lua` | hover: the name line does not wrap | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block |
+| LC57 | `Integrations/Lists/Lists.lua` | hover: the class colour is ignored | KILLED (348 / 3 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block; the /who surface forever WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT (+1 more) |
+| LC58 | `Integrations/Lists/Lists.lua` | hover: our tooltip is not marked as ours (leave never hides it) | KILLED (349 / 2 / 0, scoped) | the /who surface forever WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT; the /who surface retail WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT |
+| LC59 | `Integrations/Lists/Lists.lua` | whoOf: the realm given apart is not shown | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover a recorded surface without anchor or class: ANCHOR_RIGHT, Highlight White, the realm joined |
+| LC60 | `Integrations/Lists/Lists.lua` | classOf: the class is not vetted | KILLED (350 / 1 / 0, scoped) | player lists classOf vets class with Guard.CanRead before any other use |
+| LC61 | `Integrations/Lists/Lists.lua` | classOf: a surface without class is called anyway | KILLED (342 / 5 / 16, scoped) | suite after_each; the player-list core LC-attach LC-attach rows already shown get the callback at once, as (row, elementData) (ScrollUtil.lua:22-24) (+17 more) |
+| LC62 | `Integrations/Lists/Lists.lua` | draw: the class is never read | KILLED (344 / 7 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block; the player-list core LC-hover LC-hover our name line is Highlight White without a readable class, and escaped (+5 more) |
+| LC63 | `Integrations/Lists/Lists.lua` | Attach: a room that is no function is taken | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach a bad id, a non-frame or an incomplete surface gives false and registers nothing |
+| LC64 | `Integrations/Lists/Lists.lua` | Attach: a class that is no function is taken | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach a bad id, a non-frame or an incomplete surface gives false and registers nothing |
+| LC65 | `Integrations/Lists/Lists.lua` | Attach: an anchor that is no string is taken | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach a bad id, a non-frame or an incomplete surface gives false and registers nothing |
+| LC66 | `Integrations/Lists/Lists.lua` | optional: anything passes | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach a bad id, a non-frame or an incomplete surface gives false and registers nothing |
+| LC67 | `Integrations/Lists/Lists.lua` | leave: the lock is not asked first (SAFE-009) | KILLED (349 / 2 / 0, scoped) | the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back; player lists leave asks the lock first (SAFE-009) |
+| LC68 | `Integrations/Lists/Lists.lua` | Lists.WIDTH wider than DESIGN's 268 | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block |
+| LC70 | `spec/helpers/scrollbox.lua` | fake: template rows made without their template | KILLED (562 / 0 / 93, scoped) | the ScrollBox list fake's callbacks SB7 a TEMPLATE_TYPES row is made from its frame type with the template applied; the player-list core LC-attach LC-attach attaches once per ScrollBox however often Attach runs (+69 more) |
+| LC71 | `spec/helpers/static_rules.lua` | hook rule: the Lists file pattern takes the whole folder | KILLED (203 / 1 / 0, scoped) | player lists LC-rule LC-rule fails the same form in any other file |
+| LC72 | `spec/helpers/lfg_forever.lua` | fake: the Group Finder's load ignores without = { "LFGWhoListFrame" } | KILLED (652 / 3 / 0, scoped) | the /who list fakes Forever WK1 F.load({ retail = true }) and without = { 'LFGWhoListFrame' } build no /who list; the /who surface WH-missing WH-missing Forever without LFGWhoListFrame: nothing attaches, a debug note, no error (+1 more) |
+| LC73 | `spec/helpers/lfg_forever.lua` | fake: the Group Finder's load builds no /who list | KILLED (629 / 5 / 21, scoped) | the /who list fakes Forever WK1 the Group Finder fake's load builds the /who list too (TOC:23-24), unless left out; the /who surface WH-forever-load WH-forever-load loaded at login: attached once, every Forever watcher on (+20 more) |
+| LC74 | `Integrations/Lists/Lists.lua` | Attach: attaching is not cleared after the walk | KILLED (350 / 1 / 0, scoped) | the player-list core LC-attach LC-attach a call in the walk's shape outside Attach draws nothing and raises nothing |
+| LC75 | `Integrations/Lists/Lists.lua` | onInit: a stray first argument with no walk going on draws with the last surface | KILLED (350 / 1 / 1, scoped) | the player-list core LC-attach LC-attach a call in the walk's shape outside Attach draws nothing and raises nothing; suite after_each |
+| LC76 | `Integrations/Lists/Lists.lua` | hover: Show called before the note block | KILLED (350 / 1 / 0, scoped) | the player-list core LC-hover LC-hover Show runs after the note block: the last Show sees every line, ours and Blizzard's |
+| WH01 | `Integrations/Lists/Who.lua` | infoOf: info is not vetted | KILLED (1440 / 3 / 0, scoped) | the /who surface WH-secret a secret info or fullName on either client: no marker, each vetted; the player-list core LC-secret LC-secret a secret elementData, info or name gives no marker, no note and nothing raised (+1 more) |
+| WH02 | `Integrations/Lists/Who.lua` | name: fullName is not vetted (Names re-vets: the rule only) | KILLED (1442 / 1 / 0, scoped) | player lists name vets fullName with Guard.CanRead before any other use |
+| WH03 | `Integrations/Lists/Who.lua` | Forever: the invite button does not bound the room | KILLED (1392 / 51 / 0, scoped) | the /who surface WH-fit WH-fit Forever: a long name's widest word is cut with … or gives way to the icon, clear of the button; the /who surface WH-fit WH-fit Forever: the same name with the invite button shown is cut before it |
+| WH04 | `Integrations/Lists/Who.lua` | Forever: the slot may touch the invite button | KILLED (1407 / 36 / 0, scoped) | the /who surface WH-fit WH-fit Forever: a long name's widest word is cut with … or gives way to the icon, clear of the button; the /who surface WH-fit WH-fit Forever: the same name with the invite button shown is cut before it |
+| WH05 | `Integrations/Lists/Who.lua` | Forever: no 40% bound | KILLED (1442 / 1 / 0, scoped) | purity the /who surface reads exactly LFGWhoListFrame and WhoFrame, besides Lua's own |
+| WH06 | `Integrations/Lists/Who.lua` | Forever: the larger of the two bounds | KILLED (1392 / 51 / 0, scoped) | the /who surface WH-fit WH-fit Forever: a long name's widest word is cut with … or gives way to the icon, clear of the button; the /who surface WH-fit WH-fit Forever: a name too long for a 16 icon gets no slot and Blizzard is untouched; hover still notes (+1 more) |
+| WH07 | `Integrations/Lists/Who.lua` | Forever: the slot touches the name's text | KILLED (1414 / 29 / 0, scoped) | the /who surface WH-forever-load WH-forever-load icon only: the slot right after the name text, clear of the invite button; the /who surface WH-forever-load WH-forever-load word only: the slot right after the name text, clear of the invite button (+3 more) |
+| WH08 | `Integrations/Lists/Who.lua` | Forever: a hidden invite button still bounds the room (own row) | KILLED (1441 / 2 / 0, scoped) | the /who surface WH-fit WH-fit Forever: on the player's own row (no invite button) the room reaches the name's right end |
+| WH09 | `Integrations/Lists/Who.lua` | Forever: the slot at the name region's right end (over the invite button) | KILLED (1414 / 29 / 0, scoped) | the /who surface WH-forever-load WH-forever-load icon only: the slot right after the name text, clear of the invite button; the /who surface WH-forever-load WH-forever-load word only: the slot right after the name text, clear of the invite button (+3 more) |
+| WH10 | `Integrations/Lists/Who.lua` | Retail: a Name with another anchor is shifted anyway | KILLED (1441 / 2 / 0, scoped) | the /who surface WH-fit WH-fit Retail: a Name re-anchored by someone else (a second point) gets no marker and no write |
+| WH11 | `Integrations/Lists/Who.lua` | Retail: a Name anchored at another point is shifted anyway | KILLED (1442 / 1 / 0, scoped) | the /who surface WH-fit WH-fit Retail: a Name re-anchored by someone else (another point) gets no marker and no write |
+| WH12 | `Integrations/Lists/Who.lua` | Retail: Blizzard's anchor is read again each time (shifts twice) | KILLED (1442 / 1 / 0, scoped) | the /who surface WH-fit WH-fit Retail: initialized again and again, Name is shifted once from Blizzard's anchor |
+| WH13 | `Integrations/Lists/Who.lua` | Retail: no 40% bound | KILLED (1410 / 33 / 0, scoped) | /who list layouts WH-budget Retail: within 40% of the name, the name keeps the rest (every profile, word only and both) |
+| WH14 | `Integrations/Lists/Who.lua` | Retail: the name is not narrowed (its right edge and Variable move) | KILLED (1391 / 52 / 0, scoped) | the /who surface WH-retail WH-retail icon only: the slot where Name started; Name moved and narrowed, its right edge kept; the /who surface WH-retail WH-retail word only: the slot where Name started; Name moved and narrowed, its right edge kept (+2 more) |
+| WH15 | `Integrations/Lists/Who.lua` | Retail: the name shifted without the gap | KILLED (1416 / 27 / 0, scoped) | the /who surface WH-retail WH-retail icon only: the slot where Name started; Name moved and narrowed, its right edge kept; the /who surface WH-retail WH-retail word only: the slot where Name started; Name moved and narrowed, its right edge kept (+1 more) |
+| WH16 | `Integrations/Lists/Who.lua` | Retail: the width is not put back | KILLED (1439 / 4 / 0, scoped) | the /who surface WH-fit WH-fit Retail: a row reused for an unnoted player gets Blizzard's own anchor and width back; the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back (+2 more) |
+| WH17 | `Integrations/Lists/Who.lua` | Retail: the anchor is not put back | KILLED (1439 / 4 / 0, scoped) | the /who surface WH-fit WH-fit Retail: a row reused for an unnoted player gets Blizzard's own anchor and width back; the player-list core LC-locked (SAFE-009) LC-locked the callback, hover and leave read nothing; our slot hides and Name's writes are back (+2 more) |
+| WH18 | `Integrations/Lists/Who.lua` | Forever: the icon at 13, not 16 | KILLED (1428 / 15 / 0, scoped) | the /who surface WH-forever-load WH-forever-load icon only: the slot right after the name text, clear of the invite button; the /who surface WH-forever-load WH-forever-load word only: the slot right after the name text, clear of the invite button (+1 more) |
+| WH19 | `Integrations/Lists/Who.lua` | Retail: the icon at 16, not 13 | KILLED (1440 / 3 / 0, scoped) | the /who surface WH-retail WH-retail icon only: the slot where Name started; Name moved and narrowed, its right edge kept; the /who surface WH-retail WH-retail word only: the slot where Name started; Name moved and narrowed, its right edge kept (+1 more) |
+| WH20 | `Integrations/Lists/Who.lua` | Forever: the wrong addon is watched | KILLED (1375 / 63 / 5, scoped) | the /who surface WH-forever-load WH-forever-load loaded at login: attached once, every Forever watcher on; the /who surface WH-forever-load WH-forever-load on demand: attached one frame after ADDON_LOADED, once, with the Group Finder's hooks (+17 more) |
+| WH21 | `Integrations/Lists/Who.lua` | Retail: the wrong addon is watched | KILLED (1357 / 71 / 15, scoped) | the /who surface WH-missing WH-missing Retail without WhoFrame at login: the note names it; the /who surface WH-missing WH-missing Retail with a WhoFrame that has no ScrollBox: the same note (+34 more) |
+| WH22 | `Integrations/Lists/Who.lua` | a missing list leaves no debug note (SOC-002) | KILLED (1439 / 4 / 0, scoped) | the /who surface WH-missing WH-missing Forever without LFGWhoListFrame: nothing attaches, a debug note, no error; the /who surface WH-missing WH-missing Forever with a frame but no ScrollBox: the same note (+2 more) |
+| WH23 | `Integrations/Lists/Who.lua` | Forever attaches Retail's frame | KILLED (1376 / 62 / 5, scoped) | the /who surface WH-forever-load WH-forever-load loaded at login: attached once, every Forever watcher on; the /who surface WH-forever-load WH-forever-load on demand: attached one frame after ADDON_LOADED, once, with the Group Finder's hooks (+16 more) |
+| WH24 | `spec/helpers/who.lua` | fake: OnEnter shows a tooltip for every row | KILLED (631 / 24 / 0, scoped) | the /who list fakes forever WK4 OnEnter: no tooltip for a row whose texts fit; a truncated row owns it at ANCHOR_LEFT; the /who list fakes retail WK4 OnEnter: no tooltip for a row whose texts fit; a truncated row owns it at ANCHOR_LEFT (+21 more) |
+| WH25 | `spec/helpers/who.lua` | fake: the invite button shows on the player's own row | KILLED (653 / 2 / 0, scoped) | the /who list fakes Forever WK3 InitButton: the texts; the invite button hidden only on the player's own row; the /who surface WH-fit WH-fit Forever: on the player's own row (no invite button) the room reaches the name's right end |
+| WH26 | `spec/helpers/who.lua` | fake: Retail's Name 120 wide | KILLED (645 / 10 / 0, scoped) | the /who list fakes Retail WK5 WhoFrame and its row: Name LEFT 6, 106 wide; Variable 98 at its RIGHT +5; Level 34; Class; the /who surface WH-retail WH-retail icon only: the slot where Name started; Name moved and narrowed, its right edge kept (+8 more) |
+| WH27 | `spec/helpers/who.lua` | fake: Variable hangs from the row, not Name's right | KILLED (654 / 1 / 0, scoped) | the /who list fakes Retail WK5 WhoFrame and its row: Name LEFT 6, 106 wide; Variable 98 at its RIGHT +5; Level 34; Class |
+| WH28 | `PlayerCodex_Mainline.toc` | Who.lua is not in the TOC | KILLED (5463 / 114 / 19, unscoped) | the player-list core LC-pool LC-pool the hover note after reuse is the new player's, never the previous one's; the player-list core LC-hover LC-hover Blizzard showed its tooltip: our note block follows its lines, then Show again (+51 more) |
+| WH29 | `Integrations/Lists/Who.lua` | our tooltip not at Blizzard's anchor | KILLED (1440 / 3 / 0, scoped) | the /who surface forever WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT; the /who surface retail WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT (+1 more) |
+| WH30 | `Integrations/Lists/Who.lua` | Forever's surface gives no class | KILLED (1441 / 2 / 0, scoped) | the /who surface forever WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT; the /who surface forever WH-hover a secret class reads Highlight White and is vetted |
+| WH31 | `Integrations/Lists/Who.lua` | Retail's surface names no anchor | KILLED (1441 / 2 / 0, scoped) | the /who surface retail WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT; the player-list core LC-hover LC-hover Blizzard showed none: ours, owned by the row at the surface's anchor, name then block |
+| WH32 | `Integrations/Lists/Who.lua` | infoOf: elementData is not vetted (the core vets it first: the rule only) | KILLED (1442 / 1 / 0, scoped) | player lists infoOf vets elementData with Guard.CanRead before any other use |
+| WH33 | `Integrations/Lists/Who.lua` | class: the class file is not the row's | KILLED (1436 / 7 / 0, scoped) | the /who surface forever WH-hover a noted row whose texts fit: our tooltip, the name line and the note block, at ANCHOR_LEFT; the /who surface forever WH-hover a secret class reads Highlight White and is vetted (+5 more) |
+| WH34 | `Integrations/Lists/Who.lua` | Retail's room read from a Name that is not a table | KILLED (1442 / 1 / 1, scoped) |  |
+| WH35 | `spec/helpers/who.lua` | fake: Blizzard's row tooltip at another anchor | KILLED (652 / 3 / 0, scoped) | the /who list fakes forever WK4 OnEnter: no tooltip for a row whose texts fit; a truncated row owns it at ANCHOR_LEFT; the /who list fakes retail WK4 OnEnter: no tooltip for a row whose texts fit; a truncated row owns it at ANCHOR_LEFT (+1 more) |
+| WH36 | `spec/helpers/who.lua` | fake: Forever's Name does not span the row | KILLED (649 / 5 / 3, scoped) | the /who list fakes Forever WK2 a row: Name spans the row, Level and Variable under it, the invite button at RIGHT -20; the /who list fakes Forever WK3 the tooltip fields only for a truncated name (+3 more) |
+| WH37 | `spec/helpers/who.lua` | fake: Forever's invite button at the row's right edge | KILLED (652 / 3 / 0, scoped) | the /who list fakes Forever WK2 a row: Name spans the row, Level and Variable under it, the invite button at RIGHT -20; the /who surface WH-fit WH-fit Forever: on the player's own row (no invite button) the room reaches the name's right end (+1 more) |
+| WH38 | `spec/helpers/who.lua` | fake: a cut name alone gives no tooltip | KILLED (644 / 10 / 1, scoped) | the /who list fakes Forever WK3 the tooltip fields only for a truncated name; the /who list fakes forever WK4 OnEnter: no tooltip for a row whose texts fit; a truncated row owns it at ANCHOR_LEFT (+8 more) |
+| WH39 | `spec/helpers/who.lua` | fake: Retail's row extent is one font height | KILLED (653 / 2 / 0, scoped) | the /who list fakes Retail WK5 WhoFrame and its row: Name LEFT 6, 106 wide; Variable 98 at its RIGHT +5; Level 34; Class; the /who list fakes Retail WK5 the row extent follows the font: 32 in zhCN |
+| WH40 | `Integrations/Lists/Who.lua` | infoOf: an info that is no table is indexed | KILLED (1442 / 1 / 1, scoped) | the /who surface WH-secret an info or a fullName of another type, or a row whose regions are secret: no marker, no error; suite after_each |
+| WH41 | `Integrations/Lists/Who.lua` | record: an unreadable width is taken | KILLED (1442 / 1 / 1, scoped) | the /who surface WH-fit unreadable geometry WH-fit Retail: an unreadable Name's width gives no marker and no write; suite after_each |
+| WH42 | `Integrations/Lists/Who.lua` | foreverRoom: an unreadable invite left is used | KILLED (1442 / 1 / 1, scoped) | the /who surface WH-fit unreadable geometry WH-fit Forever: an unreadable invite button's left gives no marker; suite after_each |
+| WH43 | `Integrations/Lists/Who.lua` | foreverRoom: an unreadable shown state counts as hidden | KILLED (1442 / 1 / 0, scoped) | the /who surface WH-fit unreadable geometry WH-fit Forever: an unreadable invite button's shown state gives no marker |
+| WH44 | `Integrations/Lists/Who.lua` | record: a Name hung from a non-table | KILLED (1442 / 1 / 0, scoped) | the /who surface WH-fit unreadable geometry WH-fit Retail: an unreadable Name's relative region gives no marker and no write |
+
+### Fresh probes (scratch catalog, not all promoted)
+
+| Probe | Mutant | Result |
+|-------|--------|--------|
+| P01 | hover: the row's player read before the row is vetted | KILLED: the hover/row vet-order row |
+| P02 | Attach: `attaching` not cleared after the walk | SURVIVED, then pinned (a call in the walk's shape outside Attach draws nothing) and promoted as LC74 |
+| P03 | foreverPlace: the slot one gap further | KILLED: WH-forever-load (4) |
+| P04 | draw: a row without HookScript is used | KILLED: LC-secret (a row `{}`), the empty ring |
+| P05 | infoOf: an info that is no table is indexed | SURVIVED, then pinned (WH-secret, odd infos called directly) and promoted as WH40 |
+| P06 | name: a fullName that is no string is handed on | equivalent (below) |
+| P07 | retailPlace: put back though never moved | equivalent (below) |
+| P08 | record: an unreadable width is taken | SURVIVED, then pinned (WH-fit unreadable geometry) and promoted as WH41 |
+| P09 | foreverRoom: an unreadable invite left is used | SURVIVED, then pinned and promoted as WH42 |
+| P10 | foreverRoom: an unreadable shown state counts as hidden | SURVIVED, then pinned and promoted as WH43 |
+| P11 | whoOf: the realm is not vetted | KILLED: the whoOf/second vet-order row |
+| P12 | hover: the tooltip's shown state not vetted | limit (below) |
+| P13 | draw: the class read for every row | equivalent (below) |
+| P14 | retailPlace: moved not set after a shift | KILLED: WH-fit, LC-locked (4) |
+| P15 | foreverRoom: the room measured from the name's right | KILLED: WH-forever-load, WH-fit (9) |
+| P16 | hideAll returns true (ForEachFrame stops) | equivalent (below) |
+| P17 | onInit: a stray walk-shaped call draws with the last surface | SURVIVED, then pinned and promoted as LC75 |
+| P18 | record: a Name hung from a non-table | SURVIVED, then pinned and promoted as WH44 |
+| P19 | leave: the row is not vetted | KILLED: the leave/row vet-order row |
+| P20 | hover: Show before the note block | SURVIVED, then pinned (the last Show sees every line) and promoted as LC76 |
+
+### Equivalent mutants (not in the catalog)
+
+- **LC69** (plan) `local who = current[row] or { key = "" }`: `Store.Get("")` finds no note (no key
+  is empty), so a row with no player still returns before any tooltip.
+- **P06** a fullName of another type reaches `Names.FromParts`, which refuses anything but a string.
+- **P07** `elseif r and r.moved` → `elseif r`: a record is made only for a noted row, which is shifted
+  at once, so a record that never moved is never put back; a put-back writes Blizzard's own values.
+- **P13** reading the class for unnoted rows changes only the cost: the class is used for a noted
+  player's tooltip alone.
+- **P16** `hideAll` returning true stops the walk inside a paused Attach, but `hideAll` has already
+  hidden every slot and forgotten every row, so the rest of the walk would change nothing.
+
+### Limits
+
+- LC18, WH02 and WH32 die by their vet-order rows only (Names re-vets the name; the core vets
+  elementData before the surface reads it): defence in depth, as ChatDecor D16. LC12, LC31 (the
+  AC's probe: the lock check moved below the first read) and LC67 are KILLED by LC-locked's spies
+  and the lockFirst rows; LC47 ("our tooltip for an unnoted player") and LC48 ("hide on leave though
+  Blizzard showed it") are KILLED by LC-hover, as the task asks.
+- P12: GameTooltip's `IsShown` is never secret on the client and the fake answers booleans; the
+  `yes` helper is pinned by its vet-order row.
+- The ScrollBox fake walks one event's callbacks in registration order, the client in `pairs` order
+  (`secureexecuterange`, DR-010).
+- Retail tests the truncation before our callback narrows `Name` (FriendsFrame.lua:1038-1046): a name
+  cut only by our narrowing gets our own tooltip, not Blizzard's (lists.md, Known limits).
+- Shared anchors re-anchored by this task: MR75 (iconOnly), LW78 (the frame callbacks after the
+  initializer), GR92 and GR94 (the hook rule's DR-016 strip). TASK-034 edits `allowedHooks` too: the
+  second of the two to merge re-anchors GR92/GR94 on the merged function.
+- Pre-existing stale anchors on main (not this task's): DK50, DK91, DK92, RD19, RD20, RD21, RD26.
+
+### After merging main with TASK-034 (3a59314)
+
+`allowedHooks` now keeps both forms: TASK-034's `hooksecurefunc(Menu, "PopulateDescription", …)` strip
+inside the GroupFinder branch and this task's DR-016 strip for Lists.lua, then
+`matchesRule(TEXT_RULES.hook, rest)`. `rules.hookScript` (TASK-034) passes Lists.lua's
+`HookScript("OnEnter", hover)` and `HookScript("OnLeave", leave)` (its self-test has the OnLeave literal;
+"FV-rule … the real tree passes it" now also requires both Lists files seen). The Forever /who
+watcher follows the menu's: WH-forever-load and WH-missing expect `GroupFinder`, `GroupMenuForever`,
+`ListsWho`; FL-load and FL-missing keep `GroupFinder`, `ListsWho` because groupfinder_forever_spec
+loads the TOC without ForeverMenu.lua (TASK-034's FILES). Reruns, one mutate run at a time, all KILLED:
+every `spec/helpers/static_rules.lua` entry (S04-S11, LF01-LF06, GR92-GR96, GM76-GM81, GM93,
+FV33-FV41, LC38-LC40, LC71: 39 / 39, static_spec); every `spec/helpers/lfg_forever.lua` entry
+(GR97-GR108, LC72, LC73 and TASK-034's: 20 / 20, the lfg_forever and who harness specs plus who,
+groupfinder_forever and forever_menu); every `Integrations/GroupFinder/ForeverMenu.lua` entry (41 / 41,
+forever_menu, static, purity, globals and the lfg_forever harness, since F.load now builds F.who);
+WH20-WH23 and WH30 (5 / 5, who, lists and static); the TOC entries FV29 LC46 WH28 (unscoped, 3 / 3). Full suite
+5654 / 0 / 0. Catalog ids are unique; every anchor occurs once but the 7 known stale docs entries.
+
+### TASK-035 validation iteration 1 (test-quality, code-simplifier, security findings)
+
+Fixes, each with its failing spec first: Forever /who "no Blizzard write" (test-quality-reviewer-iter1-1:
+the reviewer's probe, `spot.name:SetWidth(...)` in foreverPlace, survived; a write-spy spec on every
+Forever region now kills it, WH45-WH47); our own tooltip on a pooled row under a resting cursor
+(test-quality-reviewer-iter1-2: LC-pool-hover, 9 specs on the real Retail surface, through the update path
+and through the new `ReinitializeFrames` fake; the code did misbehave: a row initialized again in place kept
+the previous player's note, and a note deleted while ours was up left it orphaned, both fixed in
+Lists.lua `draw`/`hover`); onInit's parameter rebinding (code-simplifier-iter1-1: `shapeOf`, fresh locals,
+`hideAll()` then `return`); the lock change takes our tooltip down, reading nothing, also for the setting off
+(security-reviewer-iter1-2: LC-locked, LC-setting; `hideAll`, and `leave` now clears its claim); the stale Retail
+Name record (security-reviewer-iter1-4: `intact`/`recordOf`, WH-fit, a 0.001 tolerance for the client's
+float32).
+
+Shared fake: spec/helpers/scrollbox.lua gains `box:ReinitializeFrames()` (ScrollBox.lua:614-616,
+ScrollBoxListView.lua:449-457) and OnEnter for the row laid out under a resting cursor, after the
+initializers (the client's next focus update; harness HL14, HL15). The static rules follow the code
+(PAUSED text, `ownerOrRow`).
+
+New mutants, all KILLED: WH45-WH47 (Forever writes), LC77-LC83 (hideAll, leave claim, in-place
+initialize, second enter), LC84/LC32 (onInit shapes), WH48-WH55 (the record check), LC86-LC88 (the fake).
+Re-anchored on the new code: LC08, LC12, LC13, LC31, LC32, LC50, LC51, WH12, WH14, WH15. LC75 dropped as
+equivalent (onInit's `surface == nil` check is now defence in depth: shapeOf returns no row, which
+draw's own type check rejects); LC85 folded into LC32.
+
+A pre-existing hollow kill found: WH05 and WH13 ("no 40% bound") were killed only by the purity spec
+(`math.min` leaving the file's globals); with `math.abs` now used they survived unscoped. Two specs pin the
+bound for real (WH-fit Forever and Retail, a word far wider than the room), WH05, WH06, WH13 KILLED by
+who_spec alone.
+
+Reruns, one mutate run at a time: every Lists.lua and Who.lua entry (LC01-LC84, WH01-WH55 minus the TOC
+ones: 116 / 116 after re-anchoring, scoped to lists, who, static, globals, purity, locale_keys); the scoped
+survivors LC41, LC42, LC44, LC45, WH27, WH39 unscoped, all killed; every scrollbox fake entry unscoped
+(LC41-LC45, LC70, LW76-LW83, LW89, LW90, F104, F105, LY58: all killed); LC86-LC88 on the harness and lists.
+
+## Mutants added by TASK-037
+
+The guild and community member list surface (`Integrations/Lists/Guild.lua`: the vetted
+`memberInfo.name`, the view told apart by the name frame's anchor on the class icon, the presence
+icon's reach, the icon centred in the 18-unit gap, the class for the core's own tooltip through
+`C_CreatureInfo`, the `Compat.Watch` activation), two probes on the Lists core that GU-locked kills
+(GU29, GU30, re-anchored on the merged `onInit` and `hover`), and the member list and
+`C_CreatureInfo` fakes (`spec/helpers/communities.lua`). The plan's GU01-GU38 are as planned;
+GU35 is anchored on the fake as built (`locked() and lockedCopy(m) or m`). GU39-GU47 were added for
+what the merged core asks of a surface beyond the plan (TASK-035's owner decision of 2026-12-04:
+`surface.class`, no `surface.anchor`, since Blizzard's row tooltip is `SetOwner(self)` with none,
+`CommunitiesMemberList.lua:1178`) and for the fake's `C_CreatureInfo` and compact-view tooltip.
+GU48-GU52 are the fresh probes P06, P07, P08, P09 and P12: each survived, was pinned by a new spec
+(GU-load with a `CommunitiesFrame` or `MemberList` that is no table; GU-roster's class with a missing,
+non-table or method-less `C_CreatureInfo` and a secret result), then promoted.
+
+Validation iteration 1 (TASK-037): GU53 is test-quality-reviewer-iter1-1's probe (`classID` read-vetted
+only, not type-vetted): it SURVIVED because the `C_CreatureInfo` fake looked a non-number key up and
+returned nil, where the client's `GetClassInfo` and `GetRaceInfo` take `{ Type = "number", Nilable =
+false }` (CreatureInfoDocumentation.lua:17, :108) and raise; the fake now raises (GK10, killed by
+GU64), the GU-roster class spec feeds a string, a non-numeric string, a table and a boolean, and GU53
+is KILLED by the raise reaching Guard.Safe and the after_each Guard.Errors check. GU54-GU64 follow the
+owner's decision of 2026-12-04: a member on the mobile app has the presence icon at LEFT -2, the gap is
+16 and the icon is 12, not left out. `room(row)` now returns `room, size` (the Lists core takes the
+size for the row, the surface's `opts.size` being the default), so GU61-GU63 are on `Lists.lua`; GU54-GU60
+are on `Guild.lua`. GU16, GU17, GU22, GU23 and GU24 were re-anchored on the changed `room` and `opts`
+lines. The whole GU family was rerun with the guild_list, lists, communities harness, static, purity
+and globals specs (64 / 64 killed); GU56, GU58 and GU60 also killed by layout_spec GU-widest alone
+(the mobile row, every profile), and GU64 by GK10.
+
+Scope (`MUTATE_SPECS`): guild_list, the communities harness, lists, layout, static, sanity and
+purity specs for GU01-GU47; guild_list, static and purity for GU48-GU52; guild_list alone again for
+GU29 and GU30 (both killed: 64 / 4 / 0). Killed by: the first failing test of a TAP run over
+guild_list, the communities harness, static, purity and sanity (`busted -o TAP`), "(+n more)" the
+other failing tests there; GU19-GU22 and GU31 also fail layout_spec GU-widest.
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| GU01 | `Integrations/Lists/Guild.lua` | name: elementData is not vetted (the core vets it too: the vet row only) | KILLED (1910 / 1 / 0, scoped) | Guild.lua's name vets elementData with Guard.CanRead before any other use |
+| GU02 | `Integrations/Lists/Guild.lua` | name: memberInfo is not vetted | KILLED (1908 / 3 / 0, scoped) | GU-secret on forever GU-secret a secret memberInfo or name, or a name of another type, outside a lock: no marker, each vetted (+2 more) |
+| GU03 | `Integrations/Lists/Guild.lua` | name: memberInfo.name read before memberInfo's Guard.CanRead (the task's probe) | KILLED (1908 / 3 / 8, scoped) | GU-secret on forever GU-secret a secret memberInfo or name, or a name of another type, outside a lock: no marker, each vetted (+10 more) |
+| GU04 | `Integrations/Lists/Guild.lua` | name: the name is not vetted (the core re-vets it: the vet row only) | KILLED (1910 / 1 / 0, scoped) | Guild.lua's name vets memberName with Guard.CanRead before any other use |
+| GU05 | `Integrations/Lists/Guild.lua` | name: an invitee's row is keyed too (D6: members only) | KILLED (1909 / 2 / 0, scoped) | GU-compact on forever GU-compact members only: the invitation header and a noted invitee's row get nothing (D6) (+1 more) |
+| GU06 | `Integrations/Lists/Guild.lua` | presence: an icon anchored at another point still sets the gap | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster another addon's layout: only LEFT on the class icon's RIGHT with 17 or more (less a mobile icon's reach) gets the icon (+3 more) |
+| GU07 | `Integrations/Lists/Guild.lua` | presence: an icon anchored on another frame still sets the gap | KILLED (1909 / 2 / 0, scoped) | GU-roster on forever GU-roster another addon's layout: only LEFT on the class icon's RIGHT with 17 or more (less a mobile icon's reach) gets the icon (+1 more) |
+| GU08 | `Integrations/Lists/Guild.lua` | presence: the icon's frame is not vetted | KILLED (1908 / 3 / 0, scoped) | GU-secret on forever GU-secret secret parts of the row's layout: no marker, each vetted (+2 more) |
+| GU09 | `Integrations/Lists/Guild.lua` | presence: an offset right of the frame widens the gap (not centred in 18) | KILLED (1908 / 3 / 0, scoped) | GU-roster on forever GU-roster another addon's layout: only LEFT on the class icon's RIGHT with 17 or more (less a mobile icon's reach) gets the icon (+2 more) |
+| GU10 | `Integrations/Lists/Guild.lua` | presence: the mobile icon's 2 units are ignored | KILLED (1906 / 5 / 0, scoped) | GU-roster on forever GU-roster presence: a member on the mobile app gets the icon at 12 (the presence icon narrows the gap to 16), 2 clear each side; Away and a rank icon keep 13 (+4 more) |
+| GU11 | `Integrations/Lists/Guild.lua` | room: a name frame anchored at another point counts as the roster gap | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster another addon's layout: only LEFT on the class icon's RIGHT with 17 or more (less a mobile icon's reach) gets the icon (+3 more) |
+| GU12 | `Integrations/Lists/Guild.lua` | room: a name frame anchored on another region counts as the roster gap | KILLED (1909 / 2 / 0, scoped) | GU-roster on forever GU-roster another addon's layout: only LEFT on the class icon's RIGHT with 17 or more (less a mobile icon's reach) gets the icon (+1 more) |
+| GU13 | `Integrations/Lists/Guild.lua` | room: the name frame's anchor region is not vetted | KILLED (1908 / 3 / 0, scoped) | GU-secret on forever GU-secret secret parts of the row's layout: no marker, each vetted (+2 more) |
+| GU14 | `Integrations/Lists/Guild.lua` | room: a name frame on the class icon's left edge counts as the gap | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster another addon's layout: only LEFT on the class icon's RIGHT with 17 or more (less a mobile icon's reach) gets the icon (+3 more) |
+| GU15 | `Integrations/Lists/Guild.lua` | room: the anchor's offset is not vetted | KILLED (1909 / 2 / 4, scoped) | GU-secret on forever GU-secret secret parts of the row's layout: no marker, each vetted (+5 more) |
+| GU16 | `Integrations/Lists/Guild.lua` | room: no room kept clear (the icon may touch both neighbours) | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster presence: a member on the mobile app gets the icon at 12 (the presence icon narrows the gap to 16), 2 clear each side; Away and a rank icon keep 13 (+3 more) |
+| GU17 | `Integrations/Lists/Guild.lua` | room: CLEAR kept on one side only | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster presence: a member on the mobile app gets the icon at 12 (the presence icon narrows the gap to 16), 2 clear each side; Away and a rank icon keep 13 (+3 more) |
+| GU18 | `Integrations/Lists/Guild.lua` | CLEAR is 1, not 2 | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster presence: a member on the mobile app gets the icon at 12 (the presence icon narrows the gap to 16), 2 clear each side; Away and a rank icon keep 13 (+3 more) |
+| GU19 | `Integrations/Lists/Guild.lua` | room: the icon centred at the gap's far end | KILLED (1683 / 228 / 0, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+11 more); layout_spec GU-widest |
+| GU20 | `Integrations/Lists/Guild.lua` | place: the icon's left edge, not its centre, at the gap's middle | KILLED (1683 / 228 / 0, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+11 more) |
+| GU21 | `Integrations/Lists/Guild.lua` | place: the icon centred on the class icon's top edge (not level with it) | KILLED (1683 / 228 / 0, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+11 more) |
+| GU22 | `Integrations/Lists/Guild.lua` | the icon at 16, not 13 (it no longer fits the gap) | KILLED (1663 / 22 / 226, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+31 more) |
+| GU23 | `Integrations/Lists/Guild.lua` | iconOnly dropped: the word shows in the gap (the task's probe) | KILLED (1909 / 2 / 0, scoped) | GU-roster on forever GU-roster word only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+1 more) |
+| GU24 | `Integrations/Lists/Guild.lua` | no room function: every row, the compact view too, gets the icon | KILLED (1597 / 90 / 636, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+125 more) |
+| GU25 | `Integrations/Lists/Guild.lua` | the wrong addon is watched | KILLED (1620 / 57 / 234, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+50 more) |
+| GU26 | `Integrations/Lists/Guild.lua` | a missing list leaves no debug note (SOC-002) | KILLED (1905 / 6 / 0, scoped) | GU-load on forever GU-load noFrame: nothing attaches, the debug note names the path, no error (+5 more) |
+| GU27 | `Integrations/Lists/Guild.lua` | the member list frame itself is attached, not its ScrollBox | KILLED (1626 / 51 / 234, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+44 more) |
+| GU28 | `PlayerCodex_Mainline.toc` | Guild.lua is not in the TOC | KILLED (1619 / 58 / 234, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+51 more) |
+| GU29 | `Integrations/Lists/Lists.lua` | onInit: the lock check below the owner read and the surface lookup (the AC's probe) | KILLED (1905 / 6 / 0, scoped) | GU-secret on forever GU-secret chat lockdown: the icon hides at once; nothing is read while it lasts; after it, still-secret rows get nothing until the refresh (+4 more) |
+| GU30 | `Integrations/Lists/Lists.lua` | hover: the pause check dropped (a paused row that showed an icon adds its note) | KILLED (1905 / 6 / 0, scoped) | GU-secret on forever GU-secret chat lockdown: the icon hides at once; nothing is read while it lasts; after it, still-secret rows get nothing until the refresh (+4 more) |
+| GU31 | `spec/helpers/communities.lua` | fake: the roster name frame 16, not 18, past the class icon | KILLED (1663 / 22 / 226, scoped) | GU-roster on forever GU-roster icon only: the status icon alone at 13, centred in the gap, 2 clear each side; Blizzard's row unchanged (+31 more) |
+| GU32 | `spec/helpers/communities.lua` | fake: the compact view shows the class icon | KILLED (1825 / 86 / 0, scoped) | GU-compact on forever GU-compact icon only: no slot on any row, Blizzard's rows unchanged (+13 more) |
+| GU33 | `spec/helpers/communities.lua` | fake: the mobile presence icon stays at LEFT 0 | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster presence: a member on the mobile app gets the icon at 12 (the presence icon narrows the gap to 16), 2 clear each side; Away and a rank icon keep 13 (+3 more) |
+| GU34 | `spec/helpers/communities.lua` | fake: the roster row shows its tooltip with every text fitting | KILLED (1905 / 6 / 0, scoped) | GU-roster on forever GU-roster a noted row whose texts fit: Blizzard shows none, the core shows ours (no anchor named, the class colour); leaving hides it (+5 more) |
+| GU35 | `spec/helpers/communities.lua` | fake: chat lockdown leaves member data readable | KILLED (1907 / 4 / 0, scoped) | GU-secret on forever GU-secret chat lockdown: the icon hides at once; nothing is read while it lasts; after it, still-secret rows get nothing until the refresh (+3 more) |
+| GU36 | `spec/helpers/communities.lua` | fake: a Battle.net club keeps the class icon | KILLED (1907 / 4 / 0, scoped) | GU-compact on forever GU-compact roster rows without a class icon (a Battle.net club, an unknown class): no slot, the note follows Blizzard's tooltip (+3 more) |
+| GU37 | `spec/helpers/communities.lua` | fake: Init does not lay the row out for the view | KILLED (1901 / 10 / 0, scoped) | GU-compact on forever GU-compact icon only: no slot on any row, Blizzard's rows unchanged (+9 more) |
+| GU38 | `spec/helpers/communities.lua` | fake: an unknown class still shows its icon | KILLED (1907 / 4 / 0, scoped) | GU-compact on forever GU-compact roster rows without a class icon (a Battle.net club, an unknown class): no slot, the note follows Blizzard's tooltip (+3 more) |
+| GU39 | `Integrations/Lists/Guild.lua` | class: elementData is not vetted (the vet row) | KILLED (1910 / 1 / 0, scoped) | Guild.lua's class vets elementData with Guard.CanRead before any other use |
+| GU40 | `Integrations/Lists/Guild.lua` | class: the classID is not vetted (a secret one raises in GetClassInfo) | KILLED (1909 / 2 / 4, scoped) | GU-roster on forever GU-roster our tooltip's class: another class's colour, an unknown class and a secret classID read Highlight White (vetted) (+5 more) |
+| GU41 | `Integrations/Lists/Guild.lua` | no class function: our tooltip's name loses the class colour | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster a noted row whose texts fit: Blizzard shows none, the core shows ours (no anchor named, the class colour); leaving hides it (+3 more) |
+| GU42 | `Integrations/Lists/Guild.lua` | class: the race read as the class | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster a noted row whose texts fit: Blizzard shows none, the core shows ours (no anchor named, the class colour); leaving hides it (+3 more) |
+| GU43 | `Integrations/Lists/Guild.lua` | an anchor named that Blizzard's row tooltip does not use | KILLED (1909 / 2 / 0, scoped) | GU-roster on forever GU-roster a noted row whose texts fit: Blizzard shows none, the core shows ours (no anchor named, the class colour); leaving hides it (+1 more) |
+| GU44 | `Integrations/Lists/Guild.lua` | class: the class name (not the file) handed to the core | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster a noted row whose texts fit: Blizzard shows none, the core shows ours (no anchor named, the class colour); leaving hides it (+3 more) |
+| GU45 | `spec/helpers/communities.lua` | fake: every class's file is WARRIOR | KILLED (1907 / 4 / 0, scoped) | GU-roster on forever GU-roster our tooltip's class: another class's colour, an unknown class and a secret classID read Highlight White (vetted) (+3 more) |
+| GU46 | `spec/helpers/communities.lua` | fake: a secret class id does not raise | KILLED (1909 / 2 / 0, scoped) | forever GK9 C_CreatureInfo (CreatureInfoDocumentation.lua): className, classFile and classID, nil for an unknown id, a secret id raises (+1 more) |
+| GU47 | `spec/helpers/communities.lua` | fake: the compact row's tooltip needs a cut text too | KILLED (1907 / 4 / 0, scoped) | GU-compact on forever GU-compact hovering a noted member: Blizzard's tooltip (always shown there), then the note block (+3 more) |
+| GU48 | `Integrations/Lists/Guild.lua` | activate: CommunitiesFrame is not vetted (another addon's global raises) (probe P06) | KILLED (359 / 2 / 4, scoped) | GU-load CommunitiesFrame that is no table: nothing attaches, the debug note, no error (+ the MemberList case) |
+| GU49 | `Integrations/Lists/Guild.lua` | activate: MemberList is not vetted (a field another addon set raises) (probe P07) | KILLED (359 / 2 / 4, scoped) | GU-load CommunitiesFrame.MemberList that is no table: nothing attaches, the debug note, no error |
+| GU50 | `Integrations/Lists/Guild.lua` | class: GetClassInfo is called without its function check (probe P08) | KILLED (361 / 0 / 4, scoped) | GU-roster our tooltip's class without a usable C_CreatureInfo (the empty-ring after_each) |
+| GU51 | `Integrations/Lists/Guild.lua` | class: C_CreatureInfo is not vetted (probe P09) | KILLED (361 / 0 / 4, scoped) | GU-roster our tooltip's class without a usable C_CreatureInfo (C_CreatureInfo = true; the empty-ring after_each) |
+| GU52 | `Integrations/Lists/Guild.lua` | class: GetClassInfo's result is not vetted (a secret one is indexed) (probe P12) | KILLED (359 / 2 / 4, scoped) | GU-roster our tooltip's class without a usable C_CreatureInfo (a secret result; the empty-ring after_each) |
+| GU53 | `Integrations/Lists/Guild.lua` | class: the classID is read-vetted only, not type-vetted (GetClassInfo raises for a non-number) (test-quality-reviewer-iter1-1) | KILLED (389 / 0 / 4, scoped) | GU-roster our tooltip's class: a string, a non-numeric string, a table or a boolean classID reads Highlight White (the raise reaches Guard.Safe: after_each) |
+| GU54 | `Integrations/Lists/Guild.lua` | room: the narrow icon is 13 too (a mobile member gets none: 13 + 2 + 2 > 16) | KILLED (463 / 4 / 0, scoped) | GU-roster presence: a member on the mobile app gets the icon at 12 (+3 more) |
+| GU55 | `Integrations/Lists/Guild.lua` | room: the narrow icon is 11, not 12 | KILLED (463 / 4 / 0, scoped) | GU-roster presence: a member on the mobile app gets the icon at 12 (+3 more) |
+| GU56 | `Integrations/Lists/Guild.lua` | room: every row gets the narrow icon | KILLED (455 / 12 / 0, scoped) | GU-roster icon only: the status icon alone at 13, centred in the gap (+11 more); layout_spec GU-widest alone: 216 failures |
+| GU57 | `Integrations/Lists/Guild.lua` | room: the narrow icon already at a 13-unit room (the boundary: 17 gets 13) | KILLED (465 / 2 / 0, scoped) | GU-roster another addon's layout: 13 from 17, 12 from 16 |
+| GU58 | `Integrations/Lists/Guild.lua` | room: the row's icon size is not handed to the core (a mobile member gets none) | KILLED (463 / 4 / 0, scoped) | GU-roster presence: a member on the mobile app gets the icon at 12 (+3 more); layout_spec GU-widest alone: 72 errors |
+| GU59 | `Integrations/Lists/Guild.lua` | place: the icon centred as in an 18-unit gap whatever the gap | KILLED (463 / 4 / 0, scoped) | GU-roster presence: a member on the mobile app gets the icon at 12 (+3 more) |
+| GU60 | `Integrations/Lists/Guild.lua` | room: the presence icon's reach is not taken off the gap | KILLED (463 / 4 / 0, scoped) | GU-roster presence: a member on the mobile app gets the icon at 12 (+3 more); layout_spec GU-widest alone: 72 failures |
+| GU61 | `Integrations/Lists/Lists.lua` | optsFor: the row's size from room is ignored (the surface's size is used) | KILLED (462 / 5 / 0, scoped) | LC-attach room(row) -> room, size (+4 more) |
+| GU62 | `Integrations/Lists/Lists.lua` | optsFor: the word's budget takes the surface's size off, not the row's | KILLED (466 / 1 / 0, scoped) | LC-attach room(row) -> room, size |
+| GU63 | `Integrations/Lists/Lists.lua` | optsFor: room is compared with the surface's size, not the row's | KILLED (462 / 5 / 0, scoped) | LC-attach room(row) -> room, size (+4 more) |
+| GU64 | `spec/helpers/communities.lua` | fake: C_CreatureInfo takes an argument of any type (GetClassInfo, GetRaceInfo) | KILLED (465 / 2 / 0, scoped) | GK10 C_CreatureInfo arguments (+1 more) |
+
+### Fresh probes (a scratch catalog)
+
+| Probe | Mutant | Result |
+|-------|--------|--------|
+| P01 | `room` without the `class and frame` check | KILLED: GU-secret secret parts of the row's layout (+5) |
+| P02 | `spots` not weak | KILLED by purity (the `setmetatable` read); no behaviour of its own |
+| P03 | the icon's CENTER at `spot.x, 1` | KILLED: GU-roster icon only, word only, both (+9) |
+| P04 | `math.min(0, offset)` as `math.min(-2, offset)` | KILLED: GU-roster in every style (+31) |
+| P05 | `place`'s `if not marked then return end` dropped | SURVIVED, equivalent (below) |
+| P06 | `activate`: `CommunitiesFrame` not vetted | SURVIVED, pinned (GU-load), promoted as GU48 |
+| P07 | `activate`: `MemberList` not vetted | SURVIVED, pinned (GU-load), promoted as GU49 |
+| P08 | `class`: no function check on `GetClassInfo` | SURVIVED, pinned (GU-roster class), promoted as GU50 |
+| P09 | `class`: `C_CreatureInfo` not vetted | SURVIVED, pinned (GU-roster class, a non-table global), promoted as GU51 |
+| P10 | `presenceShift`: the offset not vetted | KILLED: GU-secret secret parts of the row's layout (+5) |
+| P11 | `presenceShift`: the icon not vetted | KILLED: GU-secret secret parts of the row's layout (+5) |
+| P12 | `class`: `GetClassInfo`'s result not vetted | SURVIVED, pinned (GU-roster class, a secret result), promoted as GU52 |
+| P13 | the icon centred at a quarter of the gap | KILLED: GU-roster in every style (+11) |
+
+### Equivalent mutants (not in the catalog)
+- P05, `place` without its `if not marked then return end`: a row with a slot always has a spot,
+  and re-anchoring our own hidden texture at the same place changes nothing visible.
+- A `presenceShift` or `room` with `rawequal` ahead of the `rel` vet: `rawequal` cannot be trapped
+  in Lua 5.1; the vet-order rows pin the order.
+
+### Limits
+- GU01, GU04 and GU39 are killed by the vet-order rows only: the core vets `elementData` and the
+  name again (defence in depth, like LC18 and WH02).
+- The roster view's tooltip shows only for a cut text (L:1170-1174); elsewhere the core's own
+  tooltip shows. Whether `SetOwner(self)` without an anchor puts Blizzard's tooltip to the row's
+  right is not in the sources; the core's `ANCHOR_RIGHT` is used (in-game checklist).
+- Whether Blizzard_Communities loads at startup or on demand is not settled by the source; both
+  paths are covered (GU-load) and the in-game checklist records which happens.
+- The fake walks callbacks in registration order, the client in `pairs` order (DR-010).
+- The `C_CreatureInfo` fake takes the documented argument type strictly (a number, Nilable = false); whether the
+  client also coerces a numeric string is not in the documentation, so a "1" raises in the fake (the surface's
+  type vet keeps either behaviour from mattering).
+- The guild icon is 12 where the gap is 16 to 17 (any layout that leaves 12 + 2 + 2 but not 13 + 2 + 2), not only
+  for presence OnlineMobile: the surface reads the row's layout, never the member's presence value.
+
+## Mutants added by TASK-036
+
+Group names here are qualified by file: `spec/addon/recent_allies_spec.lua` RA-load, RA-forever,
+RA-retail, RA-card, RA-pool, RA-moved, RA-hover, RA-locked, RA-secret, RA-boot and RA-taint, and
+`spec/addon/layout_spec.lua` RA-fit and RA-widest, not `groupfinder_retail_spec.lua`'s RA-slot,
+RA-pool, RA-secret, RA-setting and RA-tip. RK1-RK12 are `spec/harness/recent_allies_spec.lua`,
+SB8-SB11 `spec/harness/scrollbox_spec.lua`.
+
+The Recent Allies surfaces (`Integrations/Lists/RecentAllies.lua`: the list on both clients and
+Retail's card view), the Recent Allies fakes (`spec/helpers/recent_allies.lua`) and the ScrollBox
+factories, per-template pools, the event for initializer-less rows, raising initializers, right
+padding, the tree view and the extent calculator (`spec/helpers/scrollbox.lua`).
+
+Reconciled with the Lists core as merged (TASK-035), recorded here:
+- `room` subtracts `Lists.GAP` as well as adding back the shift already applied: Level, the
+  dividers and Class hang from Name's right edge in a chain, which moves by the slot and the gap,
+  so the free room must pay for both (the plan's `right - left - text + r.shift` would cut the
+  class by 4). RA-fit's narrowest row is accordingly the smallest free room of at least 16 + 4,
+  and its bound is the free room less the gap (RA13, RA18).
+- The surfaces adopt the core's stale-record rule (as TASK-035's Retail /who after its validation):
+  each room call first checks that Name still holds what we left on it (`intact`, within 0.01);
+  a Name another addon moved since is the new baseline (`rebase`), one hung any other way gets no
+  marker and no write; an unmark writes back only what still holds ours, and while paused restores
+  from the record reading nothing (RA-moved; RA24-RA27, RA31-RA36, RA61-RA63, RA65).
+- An empty `realmName` hands the core the name alone, so our own tooltip names "Thrallica", not
+  "Thrallica-" (RA60), and the key is the player's realm either way.
+- The surfaces name `anchor = "ANCHOR_RIGHT"` (Blizzard's row tooltip, Templates.lua:148, :1060) and
+  no `class`: Recent Allies' data gives a `classID`, not a class file, so our own tooltip (shown only
+  where another addon hid Blizzard's, RA-hover) names the player in Highlight White.
+- D12: the who fake's Retail `W.build` builds the Recent Allies list too; WH-missing (Retail without
+  WhoFrame, and Forever's Camelot friends frame) and WH-retail's `Compat.Active()` now expect the
+  Recent Allies note / entry beside /who's.
+- The catalog is RA01-RA69 against the code as written (the plan's RA01-RA40 renumbered: the code
+  has more branches than the prototype); LC31 (TASK-035's lock probe) rerun in the RA scope.
+
+Scopes (`MUTATE_SPECS`): RA = recent_allies, the recent_allies and scrollbox harness, lists, who,
+menu, static, purity, globals; RALAYOUT = RA plus layout_spec (the room bounds); RA46 (the TOC line)
+unscoped; FAKES (the shared scrollbox and who fake entries this task's fake edits touch) = the
+scrollbox, strict_safe, ui, who, lfg_forever, recent_allies and text harness specs plus lists, who,
+recent_allies, list_window, groupfinder_forever and settings; TEXT (text.lua's entries) = layout,
+the text harness, settings and the ui harness. "Killed by": the failing tests on the targeted specs
+(TAP), "(+n more)" the other failing tests.
+
+First pass: RA30, RA36, RA47, RA50 and RA52 survived the targeted specs. Each got a spec, then was
+KILLED: RA-card "switched to expanded right after a marked compact card" (RA30: the expanded card's
+Class spans to TextHolder, so only a stale shift could make room); RA-moved "a tight row" (RA36);
+RA-secret "a Name whose anchor offset reads secret" (RA47); RK9 "the line re-anchored" now with a
+second point that only ClearAllPoints removes (RA50, Templates.lua:890-900) and RK9 "the 50% name
+rule" (RA52, :922-934).
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| RA01 | `Integrations/Lists/RecentAllies.lua` | foreverName: characterData is not vetted | KILLED (819 / 2 / 0, scoped) | RA-secret RA-secret forever: a secret or mistyped element, characterData or name: no slot, each vetted; Recent Allies (TASK-036) foreverName vets character with Guard.CanRead before any other use |
+| RA02 | `Integrations/Lists/RecentAllies.lua` | foreverName: fullName is not vetted (Names re-vets: the rule only) | KILLED (820 / 1 / 0, scoped) | Recent Allies (TASK-036) foreverName vets fullName with Guard.CanRead before any other use |
+| RA03 | `Integrations/Lists/RecentAllies.lua` | retailName: the realm is dropped (SOC-005) | KILLED (815 / 6 / 0, scoped) | RA-retail RA-retail icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-retail keys RA-retail Garrosh of "Shattered Halls" is marked (+4 more) |
+| RA04 | `Integrations/Lists/RecentAllies.lua` | retailName: characterData.name used before its Guard.CanRead (the AC's probe) | KILLED (820 / 1 / 0, scoped) | Recent Allies (TASK-036) retailName vets name with Guard.CanRead before any other use |
+| RA05 | `Integrations/Lists/RecentAllies.lua` | retailName: elementData is not vetted | KILLED (820 / 1 / 0, scoped) | Recent Allies (TASK-036) retailName vets elementData with Guard.CanRead before any other use |
+| RA06 | `Integrations/Lists/RecentAllies.lua` | retailName: realmName is not vetted | KILLED (820 / 1 / 0, scoped) | Recent Allies (TASK-036) retailName vets realm with Guard.CanRead before any other use |
+| RA07 | `Integrations/Lists/RecentAllies.lua` | retailName: characterData is not vetted | KILLED (819 / 2 / 0, scoped) | RA-secret RA-secret retail: a secret or mistyped element, characterData or name: no slot, each vetted; Recent Allies (TASK-036) retailName vets character with Guard.CanRead before any other use |
+| RA08 | `Integrations/Lists/RecentAllies.lua` | cardName: the row is not vetted | KILLED (820 / 1 / 0, scoped) | Recent Allies (TASK-036) cardName vets row with Guard.CanRead before any other use |
+| RA09 | `Integrations/Lists/RecentAllies.lua` | cardName: row.elementData is not vetted | KILLED (819 / 2 / 0, scoped) | RA-secret RA-secret the card's elementData secret or mistyped: no slot, vetted; Recent Allies (TASK-036) cardName vets data with Guard.CanRead before any other use |
+| RA10 | `Integrations/Lists/RecentAllies.lua` | listRoom: no 40% bound | KILLED (2042 / 48 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit forever list, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec long (+40%, deDE fonts) RA-fit retail list, word only: a tight row's slot is never empty; within 40% and the free room (+46 more) |
+| RA11 | `Integrations/Lists/RecentAllies.lua` | listRoom: the row's free room is ignored (the class is cut) | KILLED (2017 / 73 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit forever list, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec long (+40%, deDE fonts) RA-fit retail list, word only: a tight row's slot is never empty; within 40% and the free room (+70 more) |
+| RA12 | `Integrations/Lists/RecentAllies.lua` | listRoom: the shift already applied is not added back | KILLED (820 / 1 / 0, scoped) | RA-pool RA-pool a row whose free room is the bound keeps the same slot over three updates (list and card) |
+| RA13 | `Integrations/Lists/RecentAllies.lua` | listRoom: the gap the chain moves by is not counted (the class is cut by 4) | KILLED (2065 / 25 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-widest list, word only: nothing of ours overlaps Blizzard's regions or passes the row's edge; layout_spec long (+40%, deDE fonts) RA-widest list, both: nothing of ours overlaps Blizzard's regions or passes the row's edge (+22 more) |
+| RA14 | `Integrations/Lists/RecentAllies.lua` | cardRoom: the shift already applied is not added back | KILLED (820 / 1 / 0, scoped) | RA-pool RA-pool a row whose free room is the bound keeps the same slot over three updates (list and card) |
+| RA15 | `Integrations/Lists/RecentAllies.lua` | cardRoom: the state icons are ignored | KILLED (820 / 1 / 0, scoped) | RA-card RA-card a pinned ally whose class leaves no room gets no slot; one with room keeps the state icons inside |
+| RA16 | `Integrations/Lists/RecentAllies.lua` | cardRoom: no 40% bound | KILLED (2066 / 24 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit retail card, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec long (+40%, deDE fonts) RA-fit retail card, both: a tight row's slot is never empty; within 40% and the free room (+22 more) |
+| RA17 | `Integrations/Lists/RecentAllies.lua` | card: the whole text line counts as the name's room | KILLED (2066 / 24 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit retail card, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec long (+40%, deDE fonts) RA-fit retail card, both: a tight row's slot is never empty; within 40% and the free room (+22 more) |
+| RA18 | `Integrations/Lists/RecentAllies.lua` | cardRoom: the gap the chain moves by is not counted | KILLED (2061 / 29 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit retail card, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec long (+40%, deDE fonts) RA-widest card, word only: nothing of ours overlaps the card's regions or passes TextHolder (+27 more) |
+| RA19 | `Integrations/Lists/RecentAllies.lua` | place: the name moves without the gap | KILLED (810 / 11 / 0, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+9 more) |
+| RA20 | `Integrations/Lists/RecentAllies.lua` | place: the slot starts at the moved name, not where it started | KILLED (812 / 9 / 0, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+7 more) |
+| RA21 | `Integrations/Lists/RecentAllies.lua` | place: no counter-anchor (the interaction line moves) | KILLED (808 / 13 / 0, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+11 more) |
+| RA22 | `Integrations/Lists/RecentAllies.lua` | place: the counter-anchor is not put back (the AC's probe) | KILLED (812 / 9 / 0, scoped) | RA-pool RA-pool forever: a reused row gets Blizzard's anchors back, and never another player's marker or note; RA-pool RA-pool retail: a reused row gets Blizzard's anchors back, and never another player's marker or note (+7 more) |
+| RA23 | `Integrations/Lists/RecentAllies.lua` | place: the name's anchor is not put back | KILLED (811 / 10 / 0, scoped) | RA-pool RA-pool forever: a reused row gets Blizzard's anchors back, and never another player's marker or note; RA-pool RA-pool retail: a reused row gets Blizzard's anchors back, and never another player's marker or note (+7 more) |
+| RA24 | `Integrations/Lists/RecentAllies.lua` | place: the line is put back over another addon's anchor | KILLED (819 / 2 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved an interaction line another addon re-anchored after our shift is left alone |
+| RA25 | `Integrations/Lists/RecentAllies.lua` | place: the name is put back over another addon's move | KILLED (819 / 2 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved a Name given a second point after our shift: no marker, Name left as the other addon left it |
+| RA26 | `Integrations/Lists/RecentAllies.lua` | place(false): reads Name while paused (SAFE-009) | KILLED (819 / 2 / 0, scoped) | RA-locked (SAFE-009) RA-locked forever: the callbacks and the hover read nothing; slots hidden, both anchors back; RA-locked (SAFE-009) RA-locked retail: the callbacks and the hover read nothing; slots hidden, both anchors back |
+| RA27 | `Integrations/Lists/RecentAllies.lua` | place(false): reads the line while paused (SAFE-009) | KILLED (819 / 2 / 0, scoped) | RA-locked (SAFE-009) RA-locked forever: the callbacks and the hover read nothing; slots hidden, both anchors back; RA-locked (SAFE-009) RA-locked retail: the callbacks and the hover read nothing; slots hidden, both anchors back |
+| RA28 | `Integrations/Lists/RecentAllies.lua` | nameAnchor: a name with two points is moved anyway | KILLED (818 / 3 / 0, scoped) | RA-forever RA-forever a Name another addon gave a second point first: no slot, no write; RA-retail RA-retail a Name another addon gave a second point first: no slot, no write (+1 more) |
+| RA29 | `Integrations/Lists/RecentAllies.lua` | listRoom: a line hung elsewhere is moved anyway | KILLED (819 / 2 / 2, scoped) | RA-forever RA-forever an interaction line another addon hung elsewhere first: no slot, no write; suite after_each (+2 more) |
+| RA30 | `Integrations/Lists/RecentAllies.lua` | cardRoom: the expanded layout (line on Level) is drawn (D6) | KILLED (820 / 1 / 0, scoped) | RA-card RA-card switched to expanded right after a marked compact card (no pause between): no slot, the line left on Level |
+| RA31 | `Integrations/Lists/RecentAllies.lua` | notice: our own counter-anchor is taken for Blizzard's (shifts twice) | KILLED (819 / 2 / 0, scoped) | RA-card RA-card the callback run three times without an update leaves one shift; RA-moved (another addon moves Name after our shift) RA-moved a Name re-anchored after our shift is the new baseline, not overwritten |
+| RA32 | `Integrations/Lists/RecentAllies.lua` | no tolerance for what the client keeps of our numbers | KILLED (820 / 1 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved the client's rounding of what we wrote (a hair off) is no other addon's move |
+| RA33 | `Integrations/Lists/RecentAllies.lua` | intact: our own shift reads as another addon's move | KILLED (811 / 10 / 0, scoped) | RA-card RA-card the callback run three times without an update leaves one shift; RA-card RA-card three updates (Blizzard re-anchors the line each time) leave the same layout (+7 more) |
+| RA34 | `Integrations/Lists/RecentAllies.lua` | recordOf: a Name another addon moved is not taken as the new baseline | KILLED (819 / 2 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved a Name re-anchored after our shift is the new baseline, not overwritten |
+| RA35 | `Integrations/Lists/RecentAllies.lua` | recordOf: the interaction line is not read | KILLED (780 / 30 / 11, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+34 more) |
+| RA36 | `Integrations/Lists/RecentAllies.lua` | rebase: the shift is kept over a new baseline | KILLED (820 / 1 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved a Name another addon moved on a tight row: the room is the row as it is now, the class never cut |
+| RA37 | `Integrations/Lists/RecentAllies.lua` | notice: a line hung from anything counts as hung from the name | KILLED (818 / 3 / 0, scoped) | RA-forever RA-forever an interaction line another addon hung elsewhere first: no slot, no write; RA-retail RA-retail an interaction line another addon hung elsewhere first: no slot, no write |
+| RA38 | `Integrations/Lists/RecentAllies.lua` | the card view is watched on Forever too (D9) | KILLED (820 / 1 / 0, scoped) | RA-load RA-load Forever with a social window and Blizzard_SocialUI loaded: no card view (PRD 3.16) |
+| RA39 | `Integrations/Lists/RecentAllies.lua` | the list waits for the wrong addon | KILLED (774 / 33 / 14, scoped) | RA-load RA-load at login on Forever: the list attached once; RA-load RA-load at login on Retail: the list and the card view, each attached once (+41 more) |
+| RA40 | `Integrations/Lists/RecentAllies.lua` | the card view waits for the wrong addon | KILLED (819 / 2 / 0, scoped) | the /who surface WH-missing WH-missing Retail without WhoFrame at login: the note names it; the /who surface WH-missing WH-missing Retail with a WhoFrame that has no ScrollBox: the same note |
+| RA41 | `Integrations/Lists/RecentAllies.lua` | a missing card view leaves no debug note (OQ-019) | KILLED (819 / 2 / 0, scoped) | RA-load RA-load a social window without the Recent Allies tab: the card view's note, the list attached; RA-load RA-load Retail with Blizzard_SocialUI loaded and no SocialUIFrame: the card view's note |
+| RA42 | `Integrations/Lists/RecentAllies.lua` | a missing list leaves no debug note | KILLED (818 / 3 / 0, scoped) | RA-load RA-load Blizzard_FriendsFrame loaded without RecentAlliesFrame: the list's note names it; the /who surface WH-missing WH-missing Retail without WhoFrame at login: the note names it (+1 more) |
+| RA43 | `Integrations/Lists/RecentAllies.lua` | the clients' name reads swapped | KILLED (804 / 13 / 4, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+15 more) |
+| RA44 | `Integrations/Lists/RecentAllies.lua` | the icon at 13, not 16 | KILLED (815 / 6 / 0, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-retail RA-retail icon only: the slot where the name started, Name +20, the interaction line unmoved (+4 more) |
+| RA45 | `Integrations/Lists/RecentAllies.lua` | our own tooltip at the wrong anchor | KILLED (820 / 1 / 0, scoped) | RA-hover (the core's own tooltip, where Blizzard's is gone) RA-hover another addon hid Blizzard's tooltip first: ours at ANCHOR_RIGHT, the name in Highlight White |
+| RA46 | `PlayerCodex_Mainline.toc` | RecentAllies.lua is not in the TOC | KILLED (6044 / 159 / 21) | RA-load RA-load at login on Forever: the list attached once; RA-load RA-load at login on Retail: the list and the card view, each attached once (+52 more) |
+| RA47 | `Integrations/Lists/RecentAllies.lua` | anchor: an unreadable or mistyped part is taken | KILLED (820 / 1 / 1, scoped) | RA-secret RA-secret a Name whose anchor offset reads secret: no slot, no write, nothing raised, the offset vetted; suite after_each |
+| RA48 | `spec/helpers/recent_allies.lua` | fake: the list's line hangs from CharacterData, not Name | KILLED (787 / 27 / 7, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+29 more) |
+| RA49 | `spec/helpers/recent_allies.lua` | fake: Name's width is not capped at maxWidth | KILLED (818 / 3 / 0, scoped) | the Recent Allies fakes RK3 initialize: Name is min(its text, maxWidth 150) wide; Level its text; Class and the line (:310-333); the Recent Allies fakes RK7 a secret fullName on forever: Blizzard's initializer raises at its math.min, no event for that row (+1 more) |
+| RA50 | `spec/helpers/recent_allies.lua` | fake: the card's line is not cleared on initialize | KILLED (820 / 1 / 0, scoped) | the Recent Allies fakes RK9 the card's line is re-anchored on every initialize; Name's point never is |
+| RA51 | `spec/helpers/recent_allies.lua` | fake: the expanded card hangs the line from Name | KILLED (818 / 3 / 0, scoped) | RA-card RA-card expanded (a larger text size): no slot, Name back, the line on Level as Blizzard put it; hover notes; the Recent Allies fakes RK10 expanded card: Level on Name's BOTTOMLEFT 0,-4, the line on Level's, StateDisplay after Name (:973-1021) |
+| RA52 | `spec/helpers/recent_allies.lua` | fake: the card's 50% name rule is dropped | KILLED (820 / 1 / 0, scoped) | the Recent Allies fakes RK9 compact card: a name too wide for the room beside 30 of class gets half the line when the whole class leaves less (:922-934) |
+| RA53 | `spec/helpers/scrollbox.lua` | fake: a row without an initializer fires no OnInitializedFrame | KILLED (818 / 3 / 0, scoped) | the Recent Allies fakes RK4 a divider element makes a 16-high divider frame with no initializer; the event still fires (:15-31); the Recent Allies fakes RK11 card elements are tree nodes: node:GetData() the ally, card.elementData the ally (:739-746) (+1 more) |
+| RA54 | `spec/helpers/scrollbox.lua` | fake: an initializer that raises still lets its event fire | KILLED (818 / 3 / 0, scoped) | the Recent Allies fakes RK7 a secret fullName on forever: Blizzard's initializer raises at its math.min, no event for that row; the Recent Allies fakes RK7 a secret name on retail: Blizzard's initializer raises at its math.min, no event for that row (+1 more) |
+| RA55 | `spec/helpers/scrollbox.lua` | fake: one pool for every template | KILLED (725 / 0 / 97, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+86 more) |
+| RA56 | `spec/helpers/scrollbox.lua` | fake: the right padding is ignored | KILLED (817 / 4 / 0, scoped) | the Recent Allies fakes RK8 card rows are 364.5 wide at the box's left +10 (TreeListView padding 10 / 7: :546-548); TextHolder 313; the Recent Allies fakes RK9 compact card: a name that fits beside 30 of class keeps its width, the class gets the rest (:922-952) (+1 more) |
+| RA57 | `spec/helpers/scrollbox.lua` | fake: the extent calculator is ignored | KILLED (791 / 1 / 29, scoped) | RA-card RA-card icon only: the slot where the name started, the line unmoved, the chain inside TextHolder; RA-card RA-card word only: the slot where the name started, the line unmoved, the chain inside TextHolder (+25 more) |
+| RA58 | `spec/helpers/scrollbox.lua` | fake: a view with a factory but no initializer is refused | KILLED (727 / 1 / 93, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+82 more) |
+| RA59 | `Integrations/Lists/RecentAllies.lua` | listRoom: Name's maxWidth not vetted (probe P01) | KILLED (820 / 1 / 1, scoped) | RA-secret RA-secret Name's maxWidth or Class's text width unreadable: no slot, nothing raised, vetted; suite after_each |
+| RA60 | `Integrations/Lists/RecentAllies.lua` | retailName: an empty realm handed on as the second part (our tooltip names 'Thrallica-'; probe P02) | KILLED (820 / 1 / 0, scoped) | RA-hover (the core's own tooltip, where Blizzard's is gone) RA-hover an own-realm ally (realmName empty) in our own tooltip: the name alone, no dangling realm |
+| RA61 | `Integrations/Lists/RecentAllies.lua` | lineIntact: the line's relPoint is not compared (probe P04) | KILLED (820 / 1 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved an interaction line another addon hung from Name's TOPLEFT after our shift is left alone |
+| RA62 | `Integrations/Lists/RecentAllies.lua` | intact: the frame Name hangs from is not compared (probe P05) | KILLED (820 / 1 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved a Name hung from another frame or another height after our shift: the unmark leaves it |
+| RA63 | `Integrations/Lists/RecentAllies.lua` | intact: Name's y offset is not compared (probe P06) | KILLED (820 / 1 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved a Name hung from another frame or another height after our shift: the unmark leaves it |
+| RA64 | `Integrations/Lists/RecentAllies.lua` | cardRoom: an unreadable shown flag of the state icons counts (probe P07) | KILLED (820 / 1 / 0, scoped) | RA-secret RA-secret the card's state icons' shown flag unreadable: no slot, vetted |
+| RA65 | `Integrations/Lists/RecentAllies.lua` | anchor: the first point is taken whatever its name (probe P12) | KILLED (820 / 1 / 0, scoped) | RA-moved (another addon moves Name after our shift) RA-moved a Name another addon hung by one other point first: no slot, no write |
+| RA66 | `Integrations/Lists/RecentAllies.lua` | listRoom: an unreadable class text width is taken as 0 (probe P13) | KILLED (820 / 1 / 0, scoped) | RA-secret RA-secret Name's maxWidth or Class's text width unreadable: no slot, nothing raised, vetted |
+| RA67 | `Integrations/Lists/RecentAllies.lua` | place: the line's shift is not recorded (probe P03) | KILLED (815 / 6 / 0, scoped) | RA-card RA-card the callback run three times without an update leaves one shift; RA-pool RA-pool forever: a reused row gets Blizzard's anchors back, and never another player's marker or note (+4 more) |
+| RA68 | `Integrations/Lists/RecentAllies.lua` | place: unmarked, lineMoved stays set (probe P10) | KILLED (820 / 1 / 0, scoped) | RA-card RA-card expanded (a larger text size): no slot, Name back, the line on Level as Blizzard put it; hover notes |
+| RA69 | `Integrations/Lists/RecentAllies.lua` | notice: the y offset of Blizzard's line is not recorded (probe P11) | KILLED (795 / 26 / 20, scoped) | RA-forever RA-forever icon only: the slot where the name started, Name +20, the interaction line unmoved; RA-forever RA-forever word only: the word in the lifted hue, Name moved by the slot and the gap (+44 more) |
+
+Shared entries rerun (this task's fake edits): FAKES scope 30 / 30 killed (LW77, LW78, F104, LC43 and LC70
+first BADPATCH on the per-template pools and the `invoke` helper the previous commit introduced, re-anchored
+and then KILLED: LW77 933 / 43 / 9, LW78 981 / 0 / 4, F104 978 / 7 / 0, LC43 960 / 23 / 2, LC70 781 / 0 / 204);
+TEXT scope (text.lua) 8 / 8 killed. LC31 KILLED in the RA scope (817 / 4 / 0) by RA-locked. An anchor check
+over the whole catalog finds only the 7 known stale docs entries (DK50, DK91, DK92, RD19, RD20, RD21, RD26).
+
+Fresh probes beyond the catalog (13), on the final code:
+
+| Probe | Mutant | Result |
+|---|---|---|
+| P01 | listRoom: Name's maxWidth not vetted | survived the first pass; pinned (RA-secret maxWidth), promoted RA59 |
+| P02 | retailName: an empty realm handed on as the second part | survived; pinned (RA-hover own realm: our tooltip read "Thrallica-"), promoted RA60 |
+| P03 | place: the line's shift not recorded | KILLED at once (RA-card, RA-pool), promoted RA67 |
+| P04 | lineIntact: the line's relPoint not compared | survived; pinned (RA-moved line from Name's TOPLEFT), promoted RA61 |
+| P05 | intact: the frame Name hangs from not compared | survived; pinned (RA-moved other frame), promoted RA62 |
+| P06 | intact: Name's y offset not compared | survived; pinned (RA-moved other height), promoted RA63 |
+| P07 | cardRoom: an unreadable shown flag of the state icons counts | survived (a secret is truthy in `if`); pinned (RA-secret the card's shown flag), promoted RA64 |
+| P08 | near: the tolerance exclusive (`<` for `<=`) | equivalent: only an offset exactly 0.01 off differs, which no float sum of ours produces |
+| P09 | place: unmarked, the shift kept | equivalent: the next draw finds Name not at `x + shift` and rebases it, resetting the shift; a paused unmark writes Name to `r.x`, where it already is |
+| P10 | place: unmarked, lineMoved stays set | KILLED at once (RA-card expanded), promoted RA68 |
+| P11 | notice: the y offset of Blizzard's line not recorded | KILLED at once (RA-forever, 46 tests), promoted RA69 |
+| P12 | anchor: the first point taken whatever its name | survived; pinned (RA-moved a Name hung by one other point), promoted RA65 |
+| P13 | listRoom: an unreadable class text width taken as 0 | survived; pinned (RA-secret class width), promoted RA66 |
+
+Limits (logged, not catalogued): the fakes' uniform extents and the default text scale (the
+expanded card layout is modelled at scale 1); the item-load tooltip re-show (Templates.lua:276-284,
+:1176-1189) is not modelled, so the note dropping from that redraw is a checklist item; rect reads
+after Blizzard's initializer are taken as resolved (Blizzard relies on it, :884-887 then :905); the
+registry walks callbacks in registration order in the fake, `pairs` in the client (DR-010).
+`GetAppropriateTooltip()` is GameTooltip in game (`FrameUtil.lua:318-320`, both clients), so the
+card's hover assumption of the plan (D10) is a source fact now.
+
+### TASK-036 change request (owner, 2026-12-04): the expanded card's marker, the class colour
+
+Deviation from the plan (D6 reversed by the owner): the Retail card's expanded layout (a text size
+above the default, Templates.lua:973-1028) now shows the marker. Level hangs from Name's BOTTOMLEFT
+and Class from Level to TextHolder's RIGHT, so Name's shift carries that row; the interaction line
+hangs from Level there, and its counter-anchor (the same DR-016 write: the line's TOPLEFT offset, now
+relative to Level) keeps the line and Location where Blizzard put them, so the interaction text is
+never narrowed by us. Chosen over leaving the line to Blizzard, which would have moved and narrowed
+it with the row. No third write. The expanded room is min(0.4 x the name's row less the state icons,
+TextHolder's right - the right of Name or of the shown state icons, Class's width - its text; each
++ the shift - GAP). A line counts as following Name only when it hangs from Name or from a Level hung
+from Name's BOTTOMLEFT (`follows`); a switch of layout on a pooled card is a fresh draw both ways
+(RA-card specs). The fake's card Name now has rect reads (RA98).
+
+Second change (orchestrator, for consistency with /who and the guild list): the surfaces give a
+`class` (`listClass`, `cardClass`): characterData.classID through C_CreatureInfo.GetClassInfo to its
+classFile, every value vetted, Highlight White for anything missing, mistyped or secret. The fake's
+GetClassInfo is strict like the client's (CreatureInfoDocumentation.lua:11-24: a non-nilable number
+argument, AllowedWhenUntainted): anything but a number raises, a secret raises (RK13); RA-class pins
+that a classID that is no number never reaches it.
+
+Every RA entry was rerun on the final code (RA scope: 87, RALAYOUT: 10, RA46 unscoped): all KILLED.
+RA08, RA09, RA21, RA22, RA31, RA37, RA61 and RA69 were re-anchored on the new code; RA30's
+description now reads "a card whose line hangs from nothing that moves with Name is drawn anyway" (the
+plan's D6 meaning is gone). RA68 (unmarked, lineMoved stays set) survived the rerun once the D6 spec
+that killed it was turned around: pinned by RA-pool "paused twice: Name and the line are each written
+back once" (a needless second write to Blizzard's line), then KILLED (841 / 1 / 0, scoped).
+
+First pass of RA70-RA98: RA73, RA74, RA76, RA77, RA80, RA82, RA84, RA85 and RA97 survived the
+targeted specs; each got a spec (RA-pool expanded card bound by either row; RA-card a long pinned
+name; the 40% of the name's row less the state icons; Level hung from Name's TOPRIGHT; a line hung
+from another region's BOTTOMLEFT; an unreadable Level and Class text width; RK13's secret message),
+then was KILLED. RA90 (listClass: classFile not vetted) is dropped as equivalent: the core's classOf
+vets what `class` returns (Guard.CanRead and a string type, Lists.lua), so a secret or mistyped
+classFile gives Highlight White either way.
+
+| Id | File | Mutant | Result | Killed by |
+|----|------|--------|--------|-----------|
+| RA70 | `Integrations/Lists/RecentAllies.lua` | expanded card: no 40% bound | KILLED (2141 / 17 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit retail expanded card, both: a tight row's slot is never empty; within 40% and the free room; layout_spec CJK (zhCN fonts) RA-fit retail expanded card, word only: a tight row's slot is never empty; within 40% and the free room (+14 more) |
+| RA71 | `Integrations/Lists/RecentAllies.lua` | expanded card: the name's row (Name and the state icons) is ignored | KILLED (2133 / 25 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-widest expanded card, word only: nothing of ours overlaps the card's regions or passes TextHolder, nothing cut by us; layout_spec long (+40%, deDE fonts) RA-widest expanded card, both: nothing of ours overlaps the card's regions or pa (+22 more) |
+| RA72 | `Integrations/Lists/RecentAllies.lua` | expanded card: the Level and Class row is ignored (the class is cut) | KILLED (2134 / 24 / 0, scoped) | layout_spec long (+40%, deDE fonts) RA-fit retail expanded card, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec long (+40%, deDE fonts) RA-fit retail expanded card, both: a tight row's slot is never empty; within 40% and the free ro (+22 more) |
+| RA73 | `Integrations/Lists/RecentAllies.lua` | expanded card: row 2's shift already applied is not added back | KILLED (840 / 1 / 0, scoped) | RA-pool RA-pool an expanded card bound by its Level and Class row, or by its name's row, keeps the same slot over three updates |
+| RA74 | `Integrations/Lists/RecentAllies.lua` | expanded card: row 1's shift already applied is not added back | KILLED (840 / 1 / 0, scoped) | RA-pool RA-pool an expanded card bound by its Level and Class row, or by its name's row, keeps the same slot over three updates |
+| RA75 | `Integrations/Lists/RecentAllies.lua` | expanded card: row 2's gap is not counted | KILLED (2154 / 4 / 0, scoped) | layout_spec CJK (zhCN fonts) RA-fit retail expanded card, word only: a tight row's slot is never empty; within 40% and the free room; layout_spec koKR RA-fit retail expanded card, word only: a tight row's slot is never empty; within 40% and the free room (+2 more) |
+| RA76 | `Integrations/Lists/RecentAllies.lua` | expanded card: the state icons after the name are ignored | KILLED (840 / 1 / 0, scoped) | RA-card RA-card expanded: a pinned ally whose long name leaves little room: the state icons stay inside TextHolder |
+| RA77 | `Integrations/Lists/RecentAllies.lua` | expanded card: the name's room keeps the state icons' share | KILLED (840 / 1 / 0, scoped) | RA-card RA-card expanded: the slot within 40% of the name's row less the state icons |
+| RA78 | `Integrations/Lists/RecentAllies.lua` | expanded card: the compact formula is used (Class ends at TextHolder: no room) | KILLED (830 / 10 / 1, scoped) | RA-card RA-card expanded: the slot where the name started, Level and Class moved with it, the line and Location kept; hover notes; RA-card RA-card expanded: the callback writes only Name's point and the line's point; three runs leave one shift (+4 more) |
+| RA79 | `Integrations/Lists/RecentAllies.lua` | follows: a Level hung anywhere counts as moving with Name | KILLED (839 / 2 / 0, scoped) | RA-card RA-card expanded: a Level another addon hung elsewhere: no slot, the line put back on Level as Blizzard hung it |
+| RA80 | `Integrations/Lists/RecentAllies.lua` | follows: a Level hung from any point of Name counts | KILLED (840 / 1 / 0, scoped) | RA-card RA-card expanded: a Level another addon hung from Name's TOPRIGHT (not Blizzard's expanded row): no slot |
+| RA81 | `Integrations/Lists/RecentAllies.lua` | notice: a line still ours is kept though its Level left Name | KILLED (839 / 2 / 0, scoped) | RA-card RA-card expanded: a Level another addon hung elsewhere: no slot, the line put back on Level as Blizzard hung it |
+| RA82 | `Integrations/Lists/RecentAllies.lua` | follows: a line hung from any region counts once Level follows Name | KILLED (840 / 1 / 0, scoped) | RA-card RA-card a line another addon hung elsewhere after our shift: no slot, Name back, the line left as it was left |
+| RA83 | `Integrations/Lists/RecentAllies.lua` | cardRoom: the card's Level is not recorded (the expanded card is never drawn) | KILLED (830 / 10 / 1, scoped) | RA-card RA-card expanded: the slot where the name started, Level and Class moved with it, the line and Location kept; hover notes; RA-card RA-card expanded: the callback writes only Name's point and the line's point; three runs leave one shift (+4 more) |
+| RA84 | `Integrations/Lists/RecentAllies.lua` | cardRoom: the card's Level is not vetted | KILLED (840 / 1 / 0, scoped) | RA-card RA-card the card's Level or the expanded Class's text width unreadable: no slot, vetted, nothing raised |
+| RA85 | `Integrations/Lists/RecentAllies.lua` | expandedRoom: an unreadable rect or text width is used | KILLED (840 / 1 / 1, scoped) | RA-card RA-card the card's Level or the expanded Class's text width unreadable: no slot, vetted, nothing raised; suite after_each |
+| RA86 | `Integrations/Lists/RecentAllies.lua` | listClass: classID not vetted (the client raises on a non-number) | KILLED (840 / 1 / 1, scoped) | RA-class RA-class a classID that is secret or no number never reaches GetClassInfo (the client raises): Highlight White; suite after_each |
+| RA87 | `Integrations/Lists/RecentAllies.lua` | listClass: C_CreatureInfo not vetted | KILLED (840 / 1 / 1, scoped) | RA-class RA-class Highlight White, nothing raised, when C_CreatureInfo or its answer is missing, mistyped or secret; suite after_each |
+| RA88 | `Integrations/Lists/RecentAllies.lua` | listClass: GetClassInfo not vetted | KILLED (840 / 1 / 1, scoped) | RA-class RA-class Highlight White, nothing raised, when C_CreatureInfo or its answer is missing, mistyped or secret; suite after_each |
+| RA89 | `Integrations/Lists/RecentAllies.lua` | listClass: the ClassInfo not vetted | KILLED (840 / 1 / 1, scoped) | RA-class RA-class Highlight White, nothing raised, when C_CreatureInfo or its answer is missing, mistyped or secret; suite after_each |
+| RA91 | `Integrations/Lists/RecentAllies.lua` | cardClass: the row is not vetted | KILLED (840 / 1 / 0, scoped) | Recent Allies (TASK-036) cardClass vets row with Guard.CanRead before any other use |
+| RA92 | `Integrations/Lists/RecentAllies.lua` | cardClass: row.elementData is not vetted | KILLED (840 / 1 / 0, scoped) | Recent Allies (TASK-036) cardClass vets data with Guard.CanRead before any other use |
+| RA93 | `Integrations/Lists/RecentAllies.lua` | the card reads its class from the node (the list's function) | KILLED (840 / 1 / 0, scoped) | RA-class RA-class card: our own tooltip names the player in the class colour of the card's classID |
+| RA94 | `Integrations/Lists/RecentAllies.lua` | Forever's list has no class | KILLED (840 / 1 / 0, scoped) | RA-class RA-class forever list: our own tooltip names the player in the class colour of its classID |
+| RA95 | `Integrations/Lists/RecentAllies.lua` | Retail's list has no class | KILLED (837 / 4 / 0, scoped) | RA-hover (the core's own tooltip, where Blizzard's is gone) RA-hover another addon hid Blizzard's tooltip first: ours at ANCHOR_RIGHT, the name in its class colour; RA-class RA-class retail list: our own tooltip names the player in the class col (+2 more) |
+| RA96 | `spec/helpers/recent_allies.lua` | fake: GetClassInfo takes a classID that is no number | KILLED (840 / 1 / 0, scoped) | the Recent Allies fakes RK13 GetClassInfo: classID is a non-nilable number, a secret one raises (AllowedWhenUntainted) |
+| RA97 | `spec/helpers/recent_allies.lua` | fake: GetClassInfo takes a secret classID | KILLED (840 / 1 / 0, scoped) | the Recent Allies fakes RK13 GetClassInfo: classID is a non-nilable number, a secret one raises (AllowedWhenUntainted) |
+| RA98 | `spec/helpers/recent_allies.lua` | fake: the card's Name has no rect reads | KILLED (831 / 9 / 1, scoped) | RA-card RA-card expanded: the slot where the name started, Level and Class moved with it, the line and Location kept; hover notes; RA-card RA-card expanded: the callback writes only Name's point and the line's point; three runs leave one shift (+4 more) |
+
+Fresh probes on the change (killers pass on the targeted specs):
+
+| Probe | Mutant | Result |
+|---|---|---|
+| Q01 | expandedRoom: row 1 ends at the state icons whatever the name | equivalent: the shown state icons hang from Name's RIGHT (+ the offset), so their right is never left of Name's |
+| Q02 | listClass: a missing GetClassInfo is called | KILLED (RA-class missing or mistyped) |
+| Q03 | cardRoom: the layout told by `lineRel == level`, not `~= name` | equivalent: a hung line's region is Name or the card's Level (`follows`) |
+| Q04 | notice: a line still ours always counts as hung | KILLED (RA-card a Level another addon hung elsewhere) |
+| Q05 | listClass: a missing classID reaches the call | KILLED (RA-class: the client raises on nil) |
+| Q06 | expandedRoom: the name's room is TextHolder's right, not its width | KILLED (RA-card the 40% of the name's row) |
+
+Limits: the expanded layout is modelled at text scale 1 (the fonts are not scaled up), so its
+numbers are relative; the in-game checklist (TASK-039) checks the expanded card at a larger text size.
+
+### TASK-036: the merge of main (TASK-037)
+
+- TOC: `Integrations\Lists\RecentAllies.lua` right after `Who.lua`, before `Guild.lua`.
+- Append-only files (spec/mutants.lua, this log and its score rows, static, purity, globals and layout specs, DR-016):
+  both sides kept, main's block first. Git left shared closing lines outside the conflicts (a spec's `end)`, the
+  GU64 entry's `]==], new = [==[]==] },`), so the four specs were rebuilt as main plus this branch's one hunk each,
+  and GU64's closing line was put back (it had swallowed RA01).
+- One C_CreatureInfo fake: the guild fake's and this branch's are now `spec/helpers/creature_info.lua` (the
+  client's class ids 1-13 and race ids 1-8, a strict number argument, a secret one raising, cited to
+  CreatureInfoDocumentation.lua), installed by whichever list fake runs first; RK13 pins that either order gives
+  the same answers. GU45, GU46 and GU64 now name that file (same text); RA96 and RA97 (this branch's copies of
+  GU46 and GU64) are retired. The guild fake's raceID citation is :110, not :108.
+- LC21, LC22 and LC24 were stale on main after TASK-037's `optsFor` change (`size` for `opts.size`): re-anchored.
+
+Reruns after the merge (d9279e1), scoped, all KILLED:
+- RA scope (recent_allies, both harnesses, scrollbox harness, lists, who, menu, static, purity, globals): 84 RA entries
+  plus LC31 (853 / 4 / 0), LC21 (853 / 4 / 0), LC22 (854 / 3 / 0) and LC24 (856 / 1 / 0): 88 / 88.
+- RA scope plus layout_spec: RA10, RA11, RA13, RA16, RA17, RA18, RA70, RA71, RA72, RA75: 10 / 10. RA46 unscoped: 1 / 1.
+- The C_CreatureInfo and member list fake entries (communities and recent_allies harnesses, guild_list,
+  recent_allies, layout and globals specs): GU31-GU38, GU45 (1926 / 9 / 0), GU46 (1929 / 6 / 0), GU47 and
+  GU64 (1931 / 4 / 0): 12 / 12.
+- Catalog anchor check: only DK50, DK91, DK92, RD19, RD20, RD21 and RD26 stale (known).
+
+
+## Mutants added by TASK-044
+
+The What's new card (`UI/WhatsNew.lua`), the release news (`Core/News.lua`), `newsSeen` (`Core/Store.lua`), the
+auto-show's choice between the welcome card, the What's new card and nothing (`UI/Tour.lua`), Welcome's shared card
+frame (`Welcome.Card`/`Text`/`Button`), the `news` command (`Integrations/Slash.lua`) and two new LC.NAMES
+(`/charactercodex tour`, `/who`). Catalog WN01-WN83 (WN24 retired, below); WN73-WN83 are fresh probes promoted after
+the specs that kill them were added. Specs: news_spec (WN-core), store_spec (WN-store), whats_new_spec (WN-auto,
+WN-card, WN-tour, WN-lock), slash_spec (WN-slash), layout_spec (WN-widest), static/purity/globals rows.
+
+The SAFE-009 probe the owner asked for, "lock check moved below the first read", is WN30-WN37 and WN36 in
+particular: every handler and public entry of the card and the command with its lock check moved below its first
+read or write, each KILLED by the locked short-circuit proof (typed secret sentinels, zero reads) or the static
+lockFirst rows.
+
+Re-anchored (their lines moved into shared code or changed shape; same mutation, rerun): ST80-ST84 and ST100
+(Store's Setting/SetSetting with the OPTIONAL settings), TR35 and TR62 (LC.NAMES gained two names), OB12, OB13 and
+OB27 (the card's frame now built by `Welcome.Card`), OB40 (Tour.Stop records newsSeen too), OB41 (Tour.Start hides
+the What's new card too), OB46 and OB47 (the auto-show's new choice), OB81 and OB82 (the reasons' lines now occur in
+`showNews` too: anchored on `startTour`'s context).
+
+Run: `tools/mutate.sh --catalog spec/mutants.lua <ids>` scoped with MUTATE_SPECS = news, store, whats_new, onboarding,
+slash, static, purity, globals, locale_keys specs and the locale_check harness (baseline 1104 / 0 / 0): 99 killed /
+0 survived / 0 badpatch. Killing test from a TAP pass on the same specs.
+
+| Mutant | What it breaks | Result (successes / failures / errors) | Killed by |
+| --- | --- | --- | --- |
+| WN01 | News: a version that is no string is parsed (raises on true, 3, a table) | KILLED (1070 / 17 / 49) | WN-core the release list WN-core holds 0.3.0 as the current version, its three items in order |
+| WN02 | News: the version pattern unanchored (four parts, spaces accepted) | KILLED (1100 / 4 / 0) | WN-core Since WN-core a malformed stored value (four parts) counts as never seen, without an error |
+| WN03 | News: versions compared as strings (0.10.0 before 0.9.0) | KILLED (1102 / 2 / 0) | WN-core Since WN-core a version gives only the releases after it |
+| WN04 | News: Compare's sign flipped | KILLED (1098 / 4 / 2) | WN-core the release list WN-core each call returns new tables: a caller's change never reaches the list |
+| WN05 | News: Compare of a malformed side gives 0 | KILLED (1103 / 1 / 0) | WN-core Compare WN-core a malformed side gives nil |
+| WN06 | News: Compare reads the major number only | KILLED (1099 / 3 / 2) | WN-core the release list WN-core each call returns new tables: a caller's change never reaches the list |
+| WN07 | News: Current is the first entry's version | KILLED (1099 / 5 / 0) | WN-core the release list WN-core the current version is the last entry's |
+| WN08 | News: Latest is the first entry's news | KILLED (1101 / 3 / 0) | WN-core the release list WN-core the current version is the last entry's |
+| WN09 | News: a malformed seen is not read as never seen (nothing shows) | KILLED (1093 / 10 / 1) | WN-core Since WN-core a malformed stored value (an empty string) counts as never seen, without an error |
+| WN10 | News: Since lists the oldest release first | KILLED (1099 / 5 / 0) | WN-core Since WN-core nil gives every listed version's news, the newest release first, each release's items in order |
+| WN11 | News: Since includes the seen version itself | KILLED (1095 / 9 / 0) | WN-core Since WN-core a version gives only the releases after it |
+| WN12 | News: Since ignores seen | KILLED (1094 / 10 / 0) | WN-core Since WN-core a version gives only the releases after it |
+| WN13 | News: 0.3.0 without the tour item | KILLED (1079 / 25 / 0) | WN-core the release list WN-core holds 0.3.0 as the current version, its three items in order |
+| WN14 | Store: Migrate keeps a newsSeen that is no string | KILLED (1101 / 3 / 0) | WN-store newsSeen WN-store a boolean is dropped, the rest of the store untouched |
+| WN15 | Store: SetSetting stores an unreadable newsSeen | KILLED (1103 / 1 / 0) | WN-store newsSeen WN-store SetSetting takes only a readable string, and tells the subscribers |
+| WN16 | Store: SetSetting stores a newsSeen of any type | KILLED (1103 / 1 / 0) | WN-store newsSeen WN-store SetSetting takes only a readable string, and tells the subscribers |
+| WN17 | Store: Setting does not read newsSeen | KILLED (1082 / 22 / 0) | WN-store newsSeen WN-store a stored version survives Migrate, a reload and a second Migrate |
+| WN18 | Welcome: Skip/close/Escape do not record newsSeen | KILLED (1102 / 2 / 0) | WN-tour WN-tour a new player who skips the welcome card gets newsSeen too: no news at the next login |
+| WN19 | Tour.Stop(true) does not record newsSeen | KILLED (1101 / 3 / 0) | WN-tour WN-tour a new player who finishes the tour gets newsSeen too, though the tour saved a note |
+| WN20 | auto-show: the welcome card whatever the notes (an upgrader gets the tour, not the news) | KILLED (1101 / 1 / 2) | WN-auto WN-auto an upgrader from 0.2.x (no tour seen, notes, no newsSeen): the What's new card with every version's news, no welcome card |
+| WN21 | auto-show: the upgrader's card does not record introSeen | KILLED (1103 / 1 / 0) | WN-auto WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing |
+| WN22 | auto-show: an empty card when there is no news | KILLED (1097 / 7 / 0) | WN-auto WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing |
+| WN23 | auto-show: newsSeen not read (every news every login) | KILLED (1095 / 9 / 0) | WN-auto WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing |
+| WN25 | resume: the What's new card a restriction hid in combat never returns | KILLED (1102 / 2 / 0) | WN-auto WN-auto a card hidden by a restriction while combat is on comes back only when combat ends |
+| WN26 | combat: the What's new card keeps the mouse | KILLED (1103 / 1 / 0) | WN-auto WN-auto the card's body takes no mouse in combat, its buttons still work; on again after |
+| WN27 | Tour.Start leaves the What's new card up | KILLED (1101 / 3 / 0) | WN-tour WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1 |
+| WN28 | step 6 keeps the old text | KILLED (1097 / 7 / 0) | WN-tour WN-tour a new player who finishes the tour gets newsSeen too, though the tour saved a note |
+| WN29 | auto-show: welcome for a seen tour with no notes (introSeen not asked) | KILLED (1100 / 3 / 1) | WN-auto WN-auto the tour seen, no newsSeen: every version's news; Okay records newsSeen and leaves introSeen |
+| WN30 | WhatsNew onHide: the lock check below the first read | KILLED (1102 / 2 / 0) | WN-lock the locked short-circuit proof WN-lock locked: every entry point given sentinels reads nothing, the card hidden, nothing recorded |
+| WN31 | WhatsNew.Show: the lock check below the build and the first writes | KILLED (1102 / 2 / 0) | WN-lock WN-lock a Show before the card was ever built does nothing while locked, and builds nothing |
+| WN32 | WhatsNew.Restore: the lock check below the combat read | KILLED (1101 / 3 / 0) | WN-lock WN-lock Show, Restore and the card's buttons do nothing while locked |
+| WN33 | WhatsNew onOkay: the lock check below the hide | KILLED (1102 / 2 / 0) | WN-lock WN-lock Show, Restore and the card's buttons do nothing while locked |
+| WN34 | WhatsNew onTour: the lock check below the store write | KILLED (1101 / 3 / 0) | WN-lock WN-lock Show, Restore and the card's buttons do nothing while locked |
+| WN35 | WhatsNew onGuardChange: the restore read before the lock check | KILLED (1102 / 2 / 0) | WN-lock the locked short-circuit proof WN-lock locked: every entry point given sentinels reads nothing, the card hidden, nothing recorded |
+| WN36 | Slash showNews: the lock check below the combat read | KILLED (1101 / 3 / 0) | WN-lock the locked short-circuit proof WN-lock locked: every entry point given sentinels reads nothing, the card hidden, nothing recorded |
+| WN37 | Slash showNews: no lock check (shows while restricted) | KILLED (1100 / 4 / 0) | WN-lock the locked short-circuit proof WN-lock locked: every entry point given sentinels reads nothing, the card hidden, nothing recorded |
+| WN38 | Slash showNews: no combat check | KILLED (1103 / 1 / 0) | WN-slash in combat: prints the combat reason and shows nothing; an unreadable InCombatLockdown counts as combat |
+| WN39 | WhatsNew: Okay/close/Escape record nothing | KILLED (1095 / 9 / 0) | WN-auto WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing |
+| WN40 | WhatsNew: introSeen never recorded for an upgrader | KILLED (1103 / 1 / 0) | WN-auto WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing |
+| WN41 | WhatsNew: introSeen always recorded | KILLED (1103 / 1 / 0) | WN-card WN-card a card shown by the command records only newsSeen, even when the tour was never seen |
+| WN42 | WhatsNew: a restriction's hide records the news as seen | KILLED (1101 / 3 / 0) | WN-card WN-card newsSeen is written only by Okay, Show the tour, the close button, Escape and the end of the tour |
+| WN43 | WhatsNew: the UI hidden around it (Alt+Z) records the news as seen | KILLED (1103 / 1 / 0) | WN-card WN-card the card's OnHide while it is still shown (the UI hidden around it, Alt+Z) records nothing |
+| WN44 | WhatsNew.Show leaves the welcome card up | KILLED (1103 / 1 / 0) | WN-card WN-card showing the card closes the welcome card, recording nothing |
+| WN45 | WhatsNew.Hide keeps the card wanted (a restriction cycle brings it back) | KILLED (1102 / 2 / 0) | WN-tour WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1 |
+| WN46 | WhatsNew Show the tour records nothing | KILLED (1101 / 3 / 0) | WN-tour WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1 |
+| WN47 | WhatsNew Show the tour starts no tour | KILLED (1101 / 3 / 0) | WN-tour WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1 |
+| WN48 | WhatsNew.Restore ignores combat and battlegrounds | KILLED (1103 / 1 / 0) | WN-auto WN-auto a card hidden by a restriction is not restored inside a battleground; leaving it does |
+| WN49 | WhatsNew: the unlock restores it in combat | KILLED (1102 / 2 / 0) | WN-auto WN-auto a card hidden by a restriction while combat is on comes back only when combat ends |
+| WN50 | WhatsNew: not restored when the restriction ends | KILLED (1103 / 1 / 0) | WN-auto WN-auto a restriction hides the card and the unlock brings it back, nothing recorded |
+| WN51 | WhatsNew: a card drawn in combat takes the mouse | KILLED (1103 / 1 / 0) | WN-auto WN-auto a card drawn while combat is on takes no mouse |
+| WN52 | WhatsNew: the spare items of a longer list stay shown | KILLED (1103 / 1 / 0) | WN-card WN-card the card grows with its news: one item less, a shorter card, the spare lines hidden |
+| WN53 | WhatsNew: the version line is not the current version | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN54 | WhatsNew: a guide line over its title | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN55 | WhatsNew: no room for the buttons | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN56 | WhatsNew: the items start beside the portrait ring | KILLED (1102 / 2 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN57 | WhatsNew: a long heading's wrap is not counted (items over the version) | KILLED (1103 / 1 / 0) | WN-card WN-card an overlong heading wraps under the portrait ring: the version and the items move down with it |
+| WN58 | WhatsNew: the heading in GameFontNormal | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN59 | WhatsNew: the item titles in white | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN60 | WhatsNew: Show the tour left of Okay | KILLED (1103 / 1 / 0) | WN-card WN-card Okay then Show the tour at the bottom right, 8 apart, 12 in; each at least 84 and fitted |
+| WN61 | WhatsNew: the close button does nothing | KILLED (1102 / 1 / 1) | WN-card WN-card the close button records newsSeen, also in combat (our own handler, not HideUIPanel) |
+| WN62 | WhatsNew: no Guard.OnChange subscriber | KILLED (1099 / 5 / 0) | WN-auto WN-auto a restriction hides the card and the unlock brings it back, nothing recorded |
+| WN63 | WhatsNew.Show: the auto-show's intro mode ignored | KILLED (1103 / 1 / 0) | WN-auto WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing |
+| WN64 | WhatsNew: the version line in Highlight | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN65 | Slash: news is not a word | KILLED (1093 / 6 / 5) | WN-card WN-card a card shown by the command records only newsSeen, even when the tour was never seen |
+| WN66 | Slash: news only in lower case | KILLED (1102 / 0 / 2) | WN-slash news in any case shows the card with the current version's news and prints nothing on forever |
+| WN67 | Slash: the help leaves out news | KILLED (1092 / 12 / 0) | Slash Retail prints the help for a name with a space (RT3) |
+| WN68 | Slash: news shows every version's news | KILLED (1101 / 3 / 0) | WN-card WN-card the card grows with its news: one item less, a shorter card, the spare lines hidden |
+| WN69 | Slash: news records introSeen too | KILLED (1103 / 1 / 0) | WN-card WN-card a card shown by the command records only newsSeen, even when the tour was never seen |
+| WN70 | LC.NAMES: /who is not a name (Latin letters in ru, ko, zh) | KILLED (1101 / 3 / 0) | have exactly the source keys, matching placeholders and plural forms, valid escapes, no exclamation mark and no English left |
+| WN71 | LC.NAMES: /charactercodex tour is not a name | KILLED (1101 / 3 / 0) | have exactly the source keys, matching placeholders and plural forms, valid escapes, no exclamation mark and no English left |
+| WN72 | Welcome.Card: the card's width not 360 | KILLED (1102 / 2 / 0) | WN-card WN-card the welcome card's frame: PortraitFrameTemplate, centred, not movable, no position kept, 360 wide, titled Player Codex, in |
+| WN73 | one note still counts as a new player (probe Q01) | KILLED (1101 / 1 / 2) | WN-auto WN-auto an upgrader from 0.2.x (no tour seen, notes, no newsSeen): the What's new card with every version's news, no welcome card |
+| WN74 | Migrate drops a valid newsSeen (probe Q03) | KILLED (1090 / 14 / 0) | WN-store newsSeen WN-store a stored version survives Migrate, a reload and a second Migrate |
+| WN75 | the guide line shows the title (probe Q04) | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN76 | the word is new (probe Q05) | KILLED (1084 / 15 / 5) | WN-card WN-card a card shown by the command records only newsSeen, even when the tour was never seen |
+| WN77 | a nil upgrade counts as intro (probe Q07) | KILLED (1103 / 1 / 0) | WN-card WN-card a card shown by the command records only newsSeen, even when the tour was never seen |
+| WN78 | Welcome records a fixed version (probe Q08) | KILLED (1103 / 1 / 0) | WN-tour each record is the current version WN-tour the welcome card's Skip records the current version |
+| WN79 | Tour.Stop records a fixed version (probe Q09) | KILLED (1103 / 1 / 0) | WN-tour each record is the current version WN-tour the callout's Skip records the current version |
+| WN80 | Show the tour records a fixed version (probe Q10) | KILLED (1103 / 1 / 0) | WN-tour each record is the current version WN-tour Show the tour records the current version |
+| WN81 | the item gap dropped (items touch) (probe Q11) | KILLED (1103 / 1 / 0) | WN-card WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order |
+| WN82 | the welcome card hidden, but the What's new card not drawn afresh on a second Show (probe Q12) | KILLED (1103 / 1 / 0) | WN-card WN-card the card grows with its news: one item less, a shorter card, the spare lines hidden |
+| WN83 | SetSetting refuses an empty newsSeen (probe Q13) | KILLED (1103 / 1 / 0) | WN-store newsSeen WN-store SetSetting takes any readable string, a malformed or empty one too (News judges it) |
+| ST80 | (re-anchored) | KILLED (1103 / 1 / 0) | settings (SET-002/003) read nil for a name that is not a setting, even one kept in the store |
+| ST81 | (re-anchored) | KILLED (1101 / 0 / 3) | Load leaves everything inert before the first Load |
+| ST82 | (re-anchored) | KILLED (1095 / 9 / 0) | settings (SET-002/003) refuse chatIcons = no, changing nothing |
+| ST83 | (re-anchored) | KILLED (1099 / 4 / 1) | settings (SET-002/003) refuse chatDots = false, changing nothing |
+| ST84 | (re-anchored) | KILLED (1102 / 0 / 2) | Load leaves everything inert before the first Load |
+| ST100 | (re-anchored) | KILLED (1102 / 2 / 0) | settings (SET-002/003) refuse future = nil, changing nothing |
+| TR35 | (re-anchored) | KILLED (1100 / 4 / 0) | have exactly the source keys, matching placeholders and plural forms, valid escapes, no exclamation mark and no English left |
+| TR62 | (re-anchored) | KILLED (1099 / 5 / 0) | have exactly the source keys, matching placeholders and plural forms, valid escapes, no exclamation mark and no English left |
+| OB12 | (re-anchored) | KILLED (1099 / 5 / 0) | WN-card WN-card the welcome card's frame: PortraitFrameTemplate, centred, not movable, no position kept, 360 wide, titled Player Codex, in |
+| OB13 | (re-anchored) | KILLED (1102 / 2 / 0) | WN-card WN-card the welcome card's frame: PortraitFrameTemplate, centred, not movable, no position kept, 360 wide, titled Player Codex, in |
+| OB27 | (re-anchored) | KILLED (1101 / 3 / 0) | WN-card WN-card the close button records newsSeen, also in combat (our own handler, not HideUIPanel) |
+| OB40 | (re-anchored) | KILLED (1080 / 24 / 0) | WN-tour WN-tour a new player who finishes the tour gets newsSeen too, though the tour saved a note |
+| OB41 | (re-anchored) | KILLED (1092 / 11 / 1) | WN-tour WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1 |
+| OB46 | (re-anchored) | KILLED (1102 / 2 / 0) | WN-card WN-card showing the card closes the welcome card, recording nothing |
+| OB47 | (re-anchored) | KILLED (1100 / 3 / 1) | WN-auto WN-auto the tour seen, no newsSeen: every version's news; Okay records newsSeen and leaves introSeen |
+| OB81 | (re-anchored) | KILLED (1102 / 2 / 0) | OB-restart OB-restart in combat: disabled with the combat reason; the command prints it and starts nothing; both end: enabled again |
+| OB82 | (re-anchored) | KILLED (1100 / 4 / 0) | OB-restart OB-restart locked: the button disabled with the restriction reason and a Disabled Grey label; the command prints it and starts n |
+
+### Fresh probes (a scratch catalog)
+
+Q01-Q14 ran through the killers pass first. Survivors got a spec, then the probe was promoted: Q08, Q09, Q10 (each
+record writes a fixed "0.3.0" instead of `News.Current()`) -> "WN-tour each record is the current version";
+Q11 (no gap between items) -> the WN-card spacing asserts (2 under the title, 10 between items); Q13 (SetSetting
+refuses an empty newsSeen) -> WN-store "takes any readable string". Q06 (onHide's lock below its own frame read) is
+killed by the static lockFirst row; Q02 and Q12 killed as written. WN57 (a wrapped heading not counted) survived the
+first pass (no profile wraps the heading) and is killed by WN-card "an overlong heading wraps".
+
+### Equivalent mutants (not in the catalog)
+
+- WN24 (retired): `if step ~= nil then return end` in the auto-show. No tour can run while the card is due:
+  `Tour.Start` clears `cardDue`, and both registrations that could start one before the first try (Slash, Settings)
+  run in TOC order before `Onboarding` sets it. The guard was dead code and was removed.
+- Q14: `Store.Setting("introSeen") == false` -> `~= true`. Store.Migrate repairs introSeen to a boolean (OB-store) and
+  SetSetting accepts only a boolean, so nil never reaches the auto-show.
+
+### Limits
+
+- The card's 0.3.0 news texts are checked in enUS (WN-card) and by the locale specs in every locale (no English
+  left, names kept, FR1 no-break spaces, CJ1 full-width punctuation); WN-widest lays the card out in every
+  layout profile with one and with three releases listed. Whether the translations read naturally is for native
+  speakers (glossary).
+- `/who` and `/charactercodex tour` are kept as written in every locale (LC.NAMES): SLASH_WHO2 is "/who" in every
+  client's GlobalStrings; the tour word is typed.
+
+### TASK-044: the merge of main (TASK-036)
+
+main (1d668a6) merged into task/TASK-044 before the What's new code: no conflict. The catalog anchor check after
+the merge and at the end lists only DK50, DK91, DK92, RD19, RD20, RD21 and RD26 stale (known, main's).
+
+### TASK-044 final-review fix pass (2026-12-05)
+
+- Test-quality review: the auto-show's cross states (no tour seen with newsSeen set: R2 a new player keeps the welcome
+  card, R4 an upgrader still gets newer news; plus notes, no tour, current news: nothing) and empty version numbers
+  (R1: "..", "0..0", "1.2.", ".3.0", "0.3." never seen, no error) now have specs; no code bug behind them. The card's
+  bottom padding (R3) is pinned: the buttons sit 14 under the last line. The saved-note mid-tour reload has its own
+  WN-auto spec (the What's new card, the owner-approved table). Compare's nil hole fixed; the frame test, the
+  UISpecialFrames count and the callout Skip/close routes split.
+- Security review: WhatsNew.Show refuses in combat, a battleground or an arena itself (Tour.CanShowCard), whoever
+  calls; /charactercodex news prints "Paused in battlegrounds and arenas. Back when you leave." there. With every
+  route to the card's draw now outside combat, its `EnableMouse(not Tour.InCombat())` became
+  `EnableMouse(true)`: WN51 retired (dead check; combat's start still turns the mouse off, WN26).
+- Owner (2026-12-05): a 4th 0.3.0 item ("Ratings during PvP") and a second sentence in step 6 say ratings pause in
+  PvP matches and while Blizzard restricts addons, and come back; all 11 locales (esMX "accesorios" overrides),
+  WN-widest and OB-widest pass in every profile.
+- Re-anchored: WN28 (step 6's key), WN31 (now the lock check below CanShowCard, the first read), WN38 (combat
+  check before the battleground line). New: WN84-WN90; WN91 and WN92 widen the heading and the item titles past
+  the column, which only WN-widest's long profile can see (killed only by layout_spec).
+
+Runs: every WN entry (WN01-WN92 less WN24 and WN51) and the 17 re-anchored ST/TR/OB entries, scoped as before
+(baseline 1122 / 0 / 0): 105 killed / 0 survived / 0 badpatch; WN91, WN92 scoped to whats_new and layout specs
+(baseline 1784 / 0 / 0): 2 / 2 killed.
+
+| Mutant | What it breaks | Result (successes / failures / errors) | Killed by |
+| --- | --- | --- | --- |
+| WN28 | step 6 keeps the old text | KILLED (1115 / 7 / 0) | WN-tour a new player who finishes the tour gets newsSeen too |
+| WN31 | WhatsNew.Show: the lock check below the first read (CanShowCard) | KILLED (1120 / 2 / 0) | WN-lock the locked short-circuit proof |
+| WN38 | Slash showNews: no combat check of its own (the battleground reason in combat) | KILLED (1121 / 1 / 0) | WN-slash in combat: prints the combat reason |
+| WN84 | News: empty version numbers parsed ('0..0' raises in Compare) (review probe R1) | KILLED (1116 / 6 / 0) | WN-core Since: a malformed stored value (two dots) counts as never seen |
+| WN85 | auto-show: a new player whose newsSeen is set loses the welcome card (review probe R2) | KILLED (1120 / 2 / 0) | WN-auto a new player whose newsSeen is already set: still the welcome card |
+| WN86 | auto-show: an upgrader who saw some news never sees newer news (review probe R4) | KILLED (1121 / 0 / 1) | WN-auto an upgrader who never saw the tour but saw 0.3.0's news: only the newer news |
+| WN87 | WhatsNew: the item gap counted into the bottom padding (review probe R3) | KILLED (1121 / 1 / 0) | WN-card the buttons 14 under the last line |
+| WN88 | WhatsNew.Show draws in combat, a battleground or an arena | KILLED (1119 / 3 / 0) | WN-auto WhatsNew.Show itself refuses in combat |
+| WN89 | Slash news: no battleground reason (shows nothing, says nothing) | KILLED (1118 / 4 / 0) | WN-slash in pvp: prints the battleground reason |
+| WN90 | News: 0.3.0 without the PvP item | KILLED (1093 / 29 / 0) | WN-core holds 0.3.0 ... its four items in order |
+| WN91 | WhatsNew: the heading wraps wider than the column (only a long translation shows it) | KILLED (1760 / 24 / 0) | layout_spec WN-widest (long profile) only |
+| WN92 | WhatsNew: the item titles wrap wider than the column (only a long translation shows it) | KILLED (1760 / 24 / 0) | layout_spec WN-widest (long profile) only |
+
+### TASK-036 final review (fix/final-A): test-quality-reviewer-A-iter1-6 and -7, security-reviewer-A-iter1-1
+
+- test-quality-reviewer-A-iter1-6 (major): fresh probe P5 (lineIntact's x offset not compared) survived. New spec
+  `RA-moved an interaction line another addon moved sideways alone`; catalogued as RA99.
+- test-quality-reviewer-A-iter1-7: fresh probe P4 (TOLERANCE 0.01 -> 1) survived. New spec `RA-moved a move of half a unit`
+  (Name and line off by 0.5 are another addon's move); catalogued as RA100.
+- security-reviewer-A-iter1-1 (DR-016 gap): `place(row, slot, false)` blind-restored whenever `Lists.Paused()`, which is also
+  true with only "Show ratings in player lists" off, so it overwrote a Name or line another addon had moved. TDD: the spec
+  `RA-moved the setting going off writes back only what still holds our write (list and card)` failed first (1 write, 0
+  expected), then place asks `Guard.IsChatLocked()` (the lock alone reads nothing). RA101 (Name) and RA102 (line) replace
+  the guarded write condition with `true`.
+
+Scoped run (recent_allies, lists, layout, static, purity, globals; baseline 2190 / 0 / 0): RA99 (2188 / 2 / 0), RA100
+(2189 / 1 / 0), RA101 (2186 / 4 / 0), RA102 (2184 / 6 / 0): 4 / 4 KILLED.
+
+### TASK-036 final review, second round (fix/final-A): owner decisions of 2026-12-05 and the same DR-016 gap in /who
+
+- Whole word or icon alone (player lists only): `MarkerSlot.Set` takes `wholeWord`, the Lists core's `optsFor` sets it for every
+  surface with a `room` (Retail /who, Forever /who, Recent Allies list and cards); with "Show icon" on a word wider than its budget
+  is no longer cut beside the icon, the icon shows alone and its width is the slot's, so the name keeps the room. With the icon off
+  the cut-word rule stays; the Group Finder does not pass `wholeWord` and is unchanged. Specs: MS-whole (two), LC-attach (the
+  option and the end-to-end draw), WH-budget and RA-fit (every profile, the 12-letter CJK own word: icon alone with the icon on,
+  cut word or icon with it off). LC89 (the cut stays), LC90 (applies with the icon off too), LC91 (the lists do not ask): KILLED.
+- Expanded Recent Allies card: the icon is the height of the card's Name font as Blizzard sets it (TextSizeManager.lua:52-61,
+  base 16: Fonts.xml:1913-1915; read by `FontString:GetFont`, SimpleFontStringAPIDocumentation.lua:121-135), at most 32, 16 for an
+  unreadable or not-larger height; the compact card keeps 16. The fake models `fake.userFontScale` (user-scaled fonts' height and
+  measures) and `R.scale` (the card's lineSpacing x scale, Templates.lua:891, :1008); RK text scale harness specs pin both.
+  Specs: RA-card expanded at scale 1, 1.2 and 1.5, the compact and unreadable cases, RA-widest at scale 1.2 and 1.5 in every profile.
+  RA103-RA107 (the size reader) and the fake's RA108-RA110: KILLED. Scale 3 is not drawn on the fake card (no room), so the cap is
+  pinned through stubbed font heights.
+- The same DR-016 gap in Retail /who (`retailPlace` blind-restored with only the setting off): spec WH-fit "the setting going off
+  writes back only what still holds our write" failed first (2 writes, 0 expected); now `Guard.IsChatLocked()`. WH52 re-anchored,
+  WH56 (the old `Lists.Paused()` condition) KILLED.
+- Re-anchored after the code changed: RA22-RA27 (`locked` for `paused`), WH51, RA78, LC24, MR75. Catalog anchor check: only DK50, DK91,
+  DK92, RD19, RD20, RD21 and RD26 stale (known).
+
+Scoped run (recent_allies, who, lists, marker_slot, layout, static, purity, globals; baseline 2320 / 0 / 0): WH52, WH56, RA22-RA27, RA99-RA110,
+LC89-LC91: 23 / 23 KILLED. Reruns of the re-anchored WH51, RA78, LC24, MR75 and the neighbours MR67, MR74, LC37, RP129: WH51, RA78, LC24, MR75, MR67, MR74, LC37 and RP129: 8 / 8 KILLED (the same scope plus guild_list).
+
+## Mutants added by TASK-039
+
+The 0.3.0 docs (DN): the README, `docs/curseforge.md`, the CHANGELOG, the in-game checklist and
+PRD §4 against the build. New checks in `spec/tools/check_docs_spec.lua`, each seen red first on the
+docs as they were: DO26 (the player lists the TOC's `Integrations\Lists\*.lua` files mark, read
+from the TOC, each named on a line with a marker; the "Show ratings in player lists" toggle read
+from the settings page; the lists' pause, after `Lists.Paused()` is shown true under a restriction),
+DO27 (the Group Finder's right-click entries per menu file in the TOC), DO28 (the tour's restart with
+the settings button's own label and `/charactercodex tour` on one line; the What's new card with
+`/charactercodex news`), DO29 (no "/who results" claim; `/who` and chat on one line only with
+"Retail"), DO30 (`News.Current()` not ahead of the TOC version; the README's and the checklist's
+release steps name `PlayerCodex/Core/News.lua`); DO24 now also wants an In-game trace row for every
+PRD-ONB and PRD-SOC requirement, at least 36 and 18 of them, and no milestone label on any of the four
+areas; DO1 now requires the 0.3.0 must-check items and pins the client of nine of them. DN16 pins the
+version bump (sanity_spec, spec/helpers/toc.lua). DN01 and DN04 survived the first run (another
+README line held "marker" and "Recent Allies", or "right-click", "Retail" and "applicant"): the
+surface words were narrowed to "card view" and "an applicant to your own listing", and both were
+killed on the rerun.
+
+| Mutant | File | Result | Killed by |
+|--------|------|--------|-----------|
+| DN01 | README.md | KILLED (survived before) | DO26 |
+| DN02 | docs/curseforge.md | KILLED | DO26 |
+| DN03 | CHANGELOG.md | KILLED | DO26 |
+| DN04 | README.md | KILLED (survived before) | DO27 |
+| DN05 | docs/curseforge.md | KILLED | DO27 |
+| DN06 | README.md | KILLED | DO28 |
+| DN07 | docs/curseforge.md | KILLED | DO28 |
+| DN08 | README.md | KILLED | DO29 |
+| DN09 | docs/curseforge.md | KILLED | DO29 |
+| DN10 | specs/product_specs.md | KILLED | DO24 |
+| DN11 | specs/product_specs.md | KILLED | DO15, DO24 |
+| DN12 | docs/testing/in-game-checklist.md | KILLED | DO1, DO15 |
+| DN13 | PlayerCodex/Core/News.lua | KILLED | DO30 |
+| DN14 | README.md | KILLED | DO30 |
+| DN15 | docs/testing/in-game-checklist.md | KILLED | DO30 |
+| DN16 | PlayerCodex/PlayerCodex_Mainline.toc | KILLED | sanity_spec, DO5, DO9, DO23, DO30 |
+| DN17 | CHANGELOG.md | KILLED | DO27 |
+| DN18 | docs/curseforge.md | KILLED | DO26 |
+| DN19 | CHANGELOG.md | KILLED | DO26 |
+| DN20 | docs/testing/in-game-checklist.md | KILLED | DO15 |
+| DN21 | specs/product_specs.md | KILLED | DO15 |
+| DN22 | docs/testing/in-game-checklist.md | KILLED | DO1 |
+| DN23 | docs/testing/in-game-checklist.md | KILLED | DO1 |
+
+### Fresh probes (a scratch catalog)
+
+| Probe | Mutant | Result |
+|-------|--------|--------|
+| P01 | README: the Retail Who tab not named | KILLED: DO26 |
+| P02 | CHANGELOG: Recent Allies' bullet without "and its card view on Retail" | SURVIVED, equivalent (below) |
+| P03 | checklist: RC-06 tagged [Forever] | SURVIVED, pinned (DO1's per-item clients), promoted as DN22 (and DN23) |
+| P04 | PRD: SOC-AC4 without its row | KILLED: DO15 |
+| P05 | checklist: ST-16 gone | KILLED: DO1, DO15 |
+| P06 | curseforge.md: the tour's restart without the button | KILLED: DO28 |
+| P07 | CHANGELOG: the What's new card without its command | KILLED: DO28 |
+
+### Equivalent mutants (not in the catalog)
+- P02: the bullet still names the card view in its last sentence ("In the card view at a larger text
+  size, the icon grows with the text"), so the line still says the card view shows the marker.
+
+### Limits
+- The doc checks read lines, not meaning: a line that names the surface and a marker passes however it
+  phrases the rest. The prose around them (the Before/Now pairs, the known issues, the checklist
+  items' steps) is checked by review only.
+- The client tags of the other new items, and whether each in-game item tests what its text says,
+  are review facts; DO1 pins only the nine whose client is their point.
+- DK50, DK91, DK92, RD19, RD20, RD21 and RD26 stay stale, as before (their anchors name 0.2.0 text).

@@ -60,4 +60,5 @@ function ns.Later()
   PlayerCodexCharDB = PlayerCodexCharDB or {}
   UISpecialFrames[#UISpecialFrames + 1] = "PlayerCodexOther"
 end
+local AddInitializedFrameCallbacks = 1 -- a longer name, not the hook (TASK-035)
 return addonName, MyFont, button

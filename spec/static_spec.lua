@@ -452,7 +452,8 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.equals(21, n) -- TASK-026: 11 at file load, 2 per explained control and 8 per word box, built once
+    assert.equals(24, n) -- TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
+    -- TASK-038: the tour button's click and the canvas's combat OnEvent
   end)
 
   -- DR-010: a box's text is the one client value the panel reads, and boxText vets it; so no
@@ -605,6 +606,95 @@ describe("Group Finder", function()
   end)
 end)
 
+-- TASK-034 (DR-014 amended, SAFE-009, LFG-035/037): the Forever right-click menu's handlers vet every
+-- game value before any use, the hook rule passes its one table form in ForeverMenu.lua only, and the
+-- HookScript rule holds in the GroupFinder and Lists folders.
+describe("Group Finder menu on Forever", function()
+  local MENU = "PlayerCodex/Integrations/GroupFinder/ForeverMenu.lua"
+  local root
+  before_each(function() root = shell.tmpdir() end)
+  after_each(function() shell.rm(root) end)
+  local function found(rule, rel, src)
+    shell.write(root .. "/" .. rel, src)
+    local out = {}
+    local list = rule == "hookscript" and rules.hookScript(root .. "/" .. rel) or rules.checkFile(root .. "/" .. rel)
+    for _, v in ipairs(list) do if v.rule == rule then out[#out + 1] = v.line end end
+    return out
+  end
+
+  for _, c in ipairs({
+    { "track", "row" }, { "pre", "button" },
+    { "populated", "isShown", "local isShown = row:IsShown()" },
+    { "populated", "resultID", "local resultID = row.resultID" },
+  }) do
+    it(("FV-rule %s vets %s with Guard.CanRead before any other use"):format(c[1], c[2]), function()
+      assert.equals("", rules.format(rules.vetOrder(MENU, { fn = c[1], var = c[2], vetter = "Guard.CanRead", from = c[3] })))
+    end)
+  end
+
+  it("FV-rule the hook rule passes hooksecurefunc(Menu, \"PopulateDescription\", f) in ForeverMenu.lua, in either quote", function()
+    local rel = "PlayerCodex/Integrations/GroupFinder/ForeverMenu.lua"
+    assert.same({}, found("hook", rel, table.concat({
+      'hooksecurefunc(Menu, "PopulateDescription", populated)',
+      "hooksecurefunc( Menu ,'PopulateDescription', f)",
+      'hooksecurefunc("LFGBrowseSearchEntry_Update", track)',
+    }, "\n") .. "\n"))
+  end)
+
+  it("FV-rule the hook rule fails the table form in any other file and on any other table or method", function()
+    assert.same({ 1 }, found("hook", "PlayerCodex/Integrations/GroupFinder/Forever.lua", 'hooksecurefunc(Menu, "PopulateDescription", f)\n'))
+    assert.same({ 1 }, found("hook", "PlayerCodex/Integrations/GroupFinder/RetailMenu.lua", 'hooksecurefunc(Menu, "PopulateDescription", f)\n'))
+    assert.same({ 1 }, found("hook", "PlayerCodex/Integrations/Menu.lua", 'hooksecurefunc(Menu, "PopulateDescription", f)\n'))
+    assert.same({ 1, 2, 3, 4, 5, 6 }, found("hook", "PlayerCodex/Integrations/GroupFinder/ForeverMenu.lua", table.concat({
+      'hooksecurefunc(Menu, "ModifyMenu", f)',
+      'hooksecurefunc(MenuUtil, "PopulateDescription", f)',
+      'hooksecurefunc(GameTooltip, "SetUnit", f)',
+      'hooksecurefunc(Menu, name, f)',
+      'hooksecurefunc(MyMenu, "PopulateDescription", f)',
+      'hooksecurefunc(Menu, "PopulateDescription", f) hooksecurefunc(Menu, "OpenMenu", g)',
+    }, "\n") .. "\n"))
+  end)
+
+  it("FV-rule the HookScript rule passes the five literals and a type check in the GroupFinder and Lists folders", function()
+    for _, dir in ipairs({ "PlayerCodex/Integrations/GroupFinder/", "PlayerCodex/Integrations/Lists/" }) do
+      assert.same({}, found("hookscript", dir .. "A.lua", table.concat({
+        'row:HookScript("PreClick", pre)', "row:HookScript('PostClick', post)",
+        'row:HookScript( "OnEnter" , hover)', 'row:HookScript("OnLeave", leave)', 'tip:HookScript("OnHide", hide)',
+        'if type(row) ~= "table" or type(row.HookScript) ~= "function" then return end',
+      }, "\n") .. "\n"))
+    end
+  end)
+
+  it("FV-rule the HookScript rule fails another script, a computed or joined name, a dot call and an alias there", function()
+    for _, dir in ipairs({ "PlayerCodex/Integrations/GroupFinder/", "PlayerCodex/Integrations/Lists/", "PlayerCodex/Integrations/Lists/sub/" }) do
+      assert.same({ 1, 2, 3, 4, 5, 6 }, found("hookscript", dir .. "B.lua", table.concat({
+        'row:HookScript("OnShow", f)',
+        "row:HookScript(name, f)",
+        'row:HookScript("On" .. "Enter", f)',
+        'row.HookScript(row, "OnEnter", f)',
+        "local h = row.HookScript",
+        'row:HookScript("OnEnter", f) row:HookScript("OnClick", g)',
+      }, "\n") .. "\n"))
+    end
+  end)
+
+  it("FV-rule the HookScript rule does not check other folders, and the real tree passes it", function()
+    assert.same({}, found("hookscript", "PlayerCodex/UI/A.lua", 'window:HookScript("OnShow", f)\n'))
+    assert.same({}, found("hookscript", "PlayerCodex/Integrations/Compat/A.lua", 'h:HookScript("OnHyperlinkEnter", f)\n'))
+    assert.same({}, found("hookscript", "PlayerCodex/Integrations/A.lua", 'h:HookScript("OnShow", f)\n'))
+    local code, listing = shell.run("find PlayerCodex -name '*.lua' | sort")
+    assert.equals(0, code)
+    local seen, lists = 0, 0
+    for path in listing:gmatch("[^\n]+") do
+      assert.equals("", rules.format(rules.hookScript(path)))
+      if path:find("Integrations/GroupFinder/", 1, true) then seen = seen + 1 end
+      if path:find("Integrations/Lists/", 1, true) then lists = lists + 1 end
+    end
+    assert.is_true(seen >= 6, "GroupFinder files seen: " .. seen)
+    assert.is_true(lists >= 2, "Lists files seen: " .. lists) -- TASK-035: Lists.lua's OnEnter and OnLeave hooks pass
+  end)
+end)
+
 describe("Group Finder on Retail", function()
   local RETAIL = "PlayerCodex/Integrations/GroupFinder/Retail.lua"
   local GATE = "if GroupFinder.Paused() then return hideAll() end"
@@ -644,5 +734,410 @@ describe("Group Finder on Retail", function()
     for _, v in ipairs(rules.checkFile(path)) do out[#out + 1] = { v.rule, v.line } end
     shell.rm(root)
     assert.same({ { "hook", last } }, out)
+  end)
+end)
+
+-- TASK-033 (DR-014 amended, SAFE-009, LFG-035): the Group Finder's right-click entries vet every
+-- value the game hands them, and Menu.ModifyMenu passes only on its tags in its two files (GM-rule).
+describe("Group Finder menus", function()
+  local MENU = "PlayerCodex/Integrations/Menu.lua"
+  local GROUPMENU = "PlayerCodex/Integrations/GroupFinder/GroupMenu.lua"
+  local RETAILMENU = "PlayerCodex/Integrations/GroupFinder/RetailMenu.lua"
+
+  for _, c in ipairs({
+    { MENU, "MenuEntry.FromName", "name" },
+    { GROUPMENU, "add", "name" },
+    { GROUPMENU, "GroupMenu.Names", "resultID" },
+    { GROUPMENU, "GroupMenu.Names", "info", "local info = api.GetSearchResultInfo(resultID)" },
+    { GROUPMENU, "GroupMenu.Names", "count", "local count = info.numMembers" },
+    { GROUPMENU, "GroupMenu.Names", "player", "local player = api.GetSearchResultPlayerInfo(resultID, i)" },
+    { RETAILMENU, "onSearch", "owner" },
+    { RETAILMENU, "onSearch", "resultID", "local resultID = owner.resultID" },
+    { RETAILMENU, "onApplicant", "owner" },
+    { RETAILMENU, "onApplicant", "parent", "local parent = owner:GetParent()" },
+    { RETAILMENU, "onApplicant", "applicantID", "local applicantID, memberIdx = parent.applicantID, owner.memberIdx" },
+    { RETAILMENU, "onApplicant", "memberIdx", "local applicantID, memberIdx = parent.applicantID, owner.memberIdx" },
+  }) do
+    it(("%s vets %s with Guard.CanRead before any other use"):format(c[2], c[3]), function()
+      assert.equals("", rules.format(rules.vetOrder(c[1], { fn = c[2], var = c[3], vetter = "Guard.CanRead", from = c[4] })))
+    end)
+  end
+
+  describe("GM-rule the menu rule", function()
+    local root
+    before_each(function() root = shell.tmpdir() end)
+    after_each(function() shell.rm(root) end)
+    local function menus(rel, src)
+      shell.write(root .. "/" .. rel, src)
+      local out = {}
+      for _, v in ipairs(rules.checkFile(root .. "/" .. rel)) do
+        if v.rule == "menu" then out[#out + 1] = v.line end
+      end
+      return out
+    end
+
+    it("passes the unit tags in Menu.lua and the two LFG tags in RetailMenu.lua, in either quote", function()
+      assert.same({}, menus(MENU, 'Menu.ModifyMenu("MENU_UNIT_" .. tag, onMenu)\nMenu.ModifyMenu( \'MENU_UNIT_\'..t, f)\n'))
+      assert.same({}, menus(RETAILMENU, 'Menu.ModifyMenu("MENU_LFG_FRAME_SEARCH_ENTRY", onSearch)\n'
+        .. "Menu.ModifyMenu('MENU_LFG_FRAME_MEMBER_APPLY', onApplicant)\n"))
+      for _, path in ipairs({ MENU, RETAILMENU }) do
+        local real = {}
+        for _, v in ipairs(rules.checkFile(path)) do real[#real + 1] = v.rule end
+        assert.same({}, real, path)
+      end
+      local f = assert(io.open(RETAILMENU, "rb")); local src = f:read("*a"); f:close()
+      local tags = {}
+      for t in rules.lex(src):gmatch('Menu%.ModifyMenu%("([%w_]+)",') do tags[#tags + 1] = t end
+      assert.same({ "MENU_LFG_FRAME_SEARCH_ENTRY", "MENU_LFG_FRAME_MEMBER_APPLY" }, tags)
+    end)
+
+    it("fails another tag, a computed tag, an alias or an indexed form in either file", function()
+      assert.same({ 1, 2, 3, 4, 5 }, menus(MENU, table.concat({
+        'Menu.ModifyMenu("MENU_UNIT_TARGET", f)',
+        "Menu.ModifyMenu(tag, f)",
+        'Menu.ModifyMenu("MENU_LFG_FRAME_SEARCH_ENTRY", f)',
+        "local m = Menu.ModifyMenu",
+        'Menu.ModifyMenu("MENU_UNIT_" .. t, f) Menu["ModifyMenu"](t, f)',
+      }, "\n") .. "\n"))
+      assert.same({ 1, 2, 3 }, menus(RETAILMENU, table.concat({
+        'Menu.ModifyMenu("MENU_LFG_FRAME_GROUP", f)',
+        'Menu.ModifyMenu("MENU_UNIT_" .. t, f)',
+        'Menu.ModifyMenu("MENU_LFG_FRAME_" .. "SEARCH_ENTRY", f)',
+      }, "\n") .. "\n"))
+    end)
+
+    it("fails any ModifyMenu in another file or in XML", function()
+      assert.same({ 1 }, menus("PlayerCodex/Integrations/Tooltip.lua", 'Menu.ModifyMenu("MENU_UNIT_" .. t, f)\n'))
+      assert.same({ 1 }, menus("PlayerCodex/Integrations/GroupFinder/ForeverMenu.lua", 'Menu.ModifyMenu("MENU_LFG_FRAME_SEARCH_ENTRY", f)\n'))
+      assert.same({ 1 }, menus("PlayerCodex/Integrations/GroupFinder/Retail.lua", 'Menu.ModifyMenu("MENU_LFG_FRAME_MEMBER_APPLY", f)\n'))
+      assert.same({ 1 }, menus("PlayerCodex/UI/A.xml", '<Script>Menu.ModifyMenu("MENU_UNIT_" .. t, f)</Script>\n'))
+      -- a path that only ends in the allowed one's characters is another file (whole path segments)
+      assert.same({ 1 }, menus("XPlayerCodex/Integrations/Menu.lua", 'Menu.ModifyMenu("MENU_UNIT_" .. t, f)\n'))
+      assert.same({ 1 }, menus("PlayerCodex/Integrations/GroupFinder/NotRetailMenu.lua",
+        'Menu.ModifyMenu("MENU_LFG_FRAME_SEARCH_ENTRY", f)\n'))
+      assert.same({}, menus("PlayerCodex/Integrations/Tooltip.lua", "-- Menu.ModifyMenu(tag, f) in a comment\nlocal ModifyMenus = 1\n"))
+    end)
+
+    it("allows exactly DR-014's two files", function()
+      local files = {}
+      for rel in pairs(rules.MENU_ALLOWED) do files[#files + 1] = rel end
+      table.sort(files)
+      assert.same({ RETAILMENU, MENU }, files)
+    end)
+  end)
+end)
+
+-- TASK-038: the onboarding (SAFE-009, PRD-ONB-REQ-019/020). Every handler the game can reach (the
+-- card's and the callout's buttons, the card's OnHide, both Guard.OnChange subscribers, the
+-- NoteWindow feed, the event frame, the timer) and the two public starts check the lock before
+-- anything else; the values they read from the game are vetted first.
+describe("onboarding", function()
+  local TOUR, WELCOME = "PlayerCodex/UI/Tour.lua", "PlayerCodex/UI/Welcome.lua"
+  local WHATSNEW = "PlayerCodex/UI/WhatsNew.lua" -- TASK-044
+  local GATE = "if Guard.IsChatLocked() then return end"
+  local LOCK_FIRST = {
+    { TOUR, { fn = "onNote", first = GATE } },
+    { TOUR, { fn = "onNext", first = GATE } },
+    { TOUR, { fn = "onFinish", first = GATE } },
+    { TOUR, { fn = "onGuardChange", first = "if Guard.IsChatLocked() then" } },
+    { TOUR, { fn = "resume", first = GATE } },
+    { TOUR, { fn = "onEvent", first = "if Guard.IsChatLocked() then" } },
+    { TOUR, { fn = "Tour.Start", first = GATE } },
+    { WELCOME, { fn = "onStart", first = GATE } },
+    { WELCOME, { fn = "onSkip", first = GATE } },
+    { WELCOME, { fn = "onHide", first = GATE } },
+    { WELCOME, { fn = "onGuardChange", first = "if Guard.IsChatLocked() then" } },
+    { WELCOME, { fn = "Welcome.Show", first = GATE } },
+    { WELCOME, { fn = "Welcome.Restore", first = GATE } },
+    { WHATSNEW, { fn = "onOkay", first = GATE } },
+    { WHATSNEW, { fn = "onTour", first = GATE } },
+    { WHATSNEW, { fn = "onHide", first = GATE } },
+    { WHATSNEW, { fn = "onGuardChange", first = "if Guard.IsChatLocked() then" } },
+    { WHATSNEW, { fn = "WhatsNew.Show", first = GATE } },
+    { WHATSNEW, { fn = "WhatsNew.Restore", first = GATE } },
+    { "PlayerCodex/Integrations/Slash.lua", { fn = "showNews",
+      first = 'if Guard.IsChatLocked() then return say(L["Paused while Blizzard restricts addons. Back when it ends."]) end' } },
+    { "PlayerCodex/UI/SettingsPanel.lua", { opens = "local startTour = Guard.Safe(function(",
+      first = "if Guard.IsChatLocked() or inCombat() then return end" } },
+    { "PlayerCodex/Integrations/Slash.lua", { fn = "startTour",
+      first = 'if Guard.IsChatLocked() then return say(L["Paused while Blizzard restricts addons. Back when it ends."]) end' } },
+  }
+  for _, c in ipairs(LOCK_FIRST) do
+    local path, spec = c[1], c[2]
+    it(("%s: %s evaluates the lock check before anything else (SAFE-009)"):format(path:match("[^/]+$"), spec.fn or spec.opens), function()
+      assert.equals("", rules.format(rules.lockFirst(path, spec)))
+    end)
+  end
+
+  -- Each handler is wrapped once, by name, right after its column-0 body: the wrapped functions
+  -- are exactly the handlers above, so no anonymous closure reaches the game unchecked.
+  for _, c in ipairs({
+    { TOUR, { "(onNote)", "(onNext)", "(onFinish)", "(onGuardChange)", "(resume)", "(onEvent)" } },
+    { WELCOME, { "(onStart)", "(onSkip)", "(onHide)", "(onGuardChange)" } },
+    { WHATSNEW, { "(onOkay)", "(onTour)", "(onHide)", "(onGuardChange)" } },
+  }) do
+    it(c[1]:match("[^/]+$") .. "'s only Guard.Safe wrappers are its named handlers", function()
+      local f = assert(io.open(c[1], "rb"))
+      local code = rules.lex(f:read("*a"))
+      f:close()
+      local wrappers = {}
+      for call in code:gmatch("Guard%.Safe%s*(%b())") do wrappers[#wrappers + 1] = (call:gsub("%s+", "")) end
+      assert.same(c[2], wrappers)
+    end)
+  end
+
+  local VET = {
+    { TOUR, "number", "v", "Guard.CanRead" },
+    { TOUR, "inCombat", "c", "Guard.CanRead", "local c = InCombatLockdown()" },
+    { TOUR, "inPvP", "kind", "Guard.CanRead", "local ok, _, kind = pcall(IsInInstance)" },
+    { TOUR, "usable", "f", "Guard.CanRead" },
+    { TOUR, "usable", "shown", "Guard.CanRead", "local okShown, shown = pcall(f.IsVisible, f)" },
+    { TOUR, "usable", "rl", "number", "local okRect, rl, rb, rw, rh = pcall(f.GetRect, f)" },
+    { TOUR, "usable", "rb", "number", "local okRect, rl, rb, rw, rh = pcall(f.GetRect, f)" },
+    { TOUR, "usable", "rw", "number", "local okRect, rl, rb, rw, rh = pcall(f.GetRect, f)" },
+    { TOUR, "usable", "rh", "number", "local okRect, rl, rb, rw, rh = pcall(f.GetRect, f)" },
+    { TOUR, "usable", "rs", "number", "local okScale, rs = pcall(f.GetEffectiveScale, f)" },
+    { TOUR, "defined", "info", "Guard.CanRead", "local ok, info = pcall(" },
+    { "PlayerCodex/UI/NoteWindow.lua", "typedByPlayer", "userChanged", "Guard.CanRead" },
+    { "PlayerCodex/UI/SettingsPanel.lua", "inCombat", "c", "Guard.CanRead", "local c = InCombatLockdown()" },
+    { "PlayerCodex/Integrations/Slash.lua", "inCombat", "c", "Guard.CanRead", "local c = InCombatLockdown()" },
+  }
+  for _, c in ipairs(VET) do
+    it(("%s: %s vets %s with %s before any other use"):format(c[1]:match("[^/]+$"), c[2], c[3], c[4]), function()
+      assert.equals("", rules.format(rules.vetOrder(c[1], { fn = c[2], var = c[3], vetter = c[4], from = c[5] })))
+    end)
+  end
+
+  it("Tour.lua, Welcome.lua and WhatsNew.lua break no static rule (no HelpTip, no secure template, no SetFont)", function()
+    for _, path in ipairs({ TOUR, WELCOME, WHATSNEW, "PlayerCodex/Core/News.lua" }) do
+      local real = {}
+      for _, v in ipairs(rules.checkFile(path)) do real[#real + 1] = v.rule .. ":" .. v.line end
+      assert.same({}, real, path)
+      local f = assert(io.open(path, "rb"))
+      local code = rules.lex(f:read("*a"))
+      f:close()
+      assert.is_nil(code:find("HelpTip", 1, true), path)
+      assert.is_nil(code:find("SetFont%f[^O]"), path)
+    end
+  end)
+end)
+
+-- TASK-035 (DR-016, SAFE-009): the player-list core and the /who surface ask the lock first and
+-- vet every value; ScrollUtil.AddInitializedFrameCallback passes the hook rule in Lists.lua only,
+-- in DR-016's one form (LC-rule).
+describe("player lists", function()
+  local LISTS = "PlayerCodex/Integrations/Lists/Lists.lua"
+  local WHO = "PlayerCodex/Integrations/Lists/Who.lua"
+  local PAUSED = "if Lists.Paused() then hideAll() return end"
+
+  for _, c in ipairs({
+    { "onInit", PAUSED },
+    { "hover", "if Lists.Paused() then return end" },
+    { "leave", "if Guard.IsChatLocked() then return end" },
+    { "Lists.Refresh", "if Lists.Paused() then hideAll() end", true },
+    { "Lists.Paused", 'return Guard.IsChatLocked() or Store.Setting("listMarkers") ~= true', true },
+  }) do
+    it(c[1] .. " asks the lock first (SAFE-009)", function()
+      assert.equals("", rules.format(rules.lockFirst(LISTS, { fn = c[1], first = c[2], only = c[3] })))
+    end)
+  end
+
+  for _, c in ipairs({
+    { LISTS, "onInit", "ownerOrRow" }, { LISTS, "draw", "row" }, { LISTS, "hover", "row" }, { LISTS, "leave", "row" },
+    { LISTS, "whoOf", "elementData" },
+    { LISTS, "whoOf", "name", "local name, second = surface.name(row, elementData)" },
+    { LISTS, "whoOf", "second", "local name, second = surface.name(row, elementData)" },
+    { LISTS, "classOf", "class", "local class = surface.class(row, elementData)" },
+    { LISTS, "yes", "v" }, { LISTS, "Lists.Attach", "scrollBox" },
+    { WHO, "infoOf", "elementData" }, { WHO, "infoOf", "info", "local info = elementData.info" },
+    { WHO, "name", "fullName", "local fullName = info.fullName" }, { WHO, "vetted", "v" },
+  }) do
+    it(("%s vets %s with Guard.CanRead before any other use"):format(c[2], c[3]), function()
+      assert.equals("", rules.format(rules.vetOrder(c[1], { fn = c[2], var = c[3], vetter = "Guard.CanRead", from = c[4] })))
+    end)
+  end
+
+  local function lexed(path)
+    local f = assert(io.open(path, "rb"))
+    local src = f:read("*a")
+    f:close()
+    return rules.lex(src)
+  end
+
+  it("Lists.lua and Who.lua break no rule; Lists.lua makes the one frame callback and the two row hooks", function()
+    for _, path in ipairs({ LISTS, WHO }) do
+      local real = {}
+      for _, v in ipairs(rules.checkFile(path)) do real[#real + 1] = v.rule end
+      assert.same({}, real)
+    end
+    local code = lexed(LISTS)
+    assert.equals(1, select(2, code:gsub("AddInitializedFrameCallback%(", "")))
+    local scripts = {}
+    for s in code:gmatch('HookScript%(%s*"(%w+)"') do scripts[#scripts + 1] = s end
+    assert.same({ "OnEnter", "OnLeave" }, scripts)
+    assert.equals(2, select(2, code:gsub("HookScript%(", "")))
+    assert.equals(0, select(2, lexed(WHO):gsub("HookScript", "")))
+  end)
+
+  it("each game-called handler is wrapped once, right after its column-0 body", function()
+    for _, c in ipairs({ { LISTS, "hover" }, { LISTS, "leave" }, { LISTS, "onInit" }, { WHO, "name" }, { WHO, "class" } }) do
+      local code = lexed(c[1])
+      assert.equals(1, select(2, code:gsub("\n" .. c[2] .. " = Guard%.Safe%(" .. c[2] .. "%)\n", "")), c[2])
+      assert.is_truthy(code:find("\nlocal function " .. c[2] .. "%b()\n.-\nend\n" .. c[2] .. " = Guard%.Safe%(" .. c[2] .. "%)\n"),
+        c[2])
+    end
+    assert.equals(5, select(2, (lexed(LISTS) .. lexed(WHO)):gsub("Guard%.Safe%(", "")))
+  end)
+
+  describe("LC-rule", function()
+    local root
+    before_each(function() root = shell.tmpdir() end)
+    after_each(function() shell.rm(root) end)
+    local function hooks(rel, src)
+      shell.write(root .. "/" .. rel, src)
+      local out = {}
+      for _, v in ipairs(rules.checkFile(root .. "/" .. rel)) do
+        if v.rule == "hook" then out[#out + 1] = v.line end
+      end
+      return out
+    end
+    local FORM = "ScrollUtil.AddInitializedFrameCallback(scrollBox, onInit, owner, true)\n"
+
+    it("LC-rule passes DR-016's form in Lists.lua, spaced either way", function()
+      assert.same({}, hooks("PlayerCodex/Integrations/Lists/Lists.lua",
+        FORM .. "ScrollUtil.AddInitializedFrameCallback( box,fn , o,true )\n"))
+    end)
+
+    it("LC-rule fails the same form in any other file", function()
+      for _, rel in ipairs({ "PlayerCodex/Integrations/Lists/Who.lua", "PlayerCodex/Integrations/Lists/Guild.lua",
+        "PlayerCodex/Integrations/GroupFinder/A.lua", "PlayerCodex/UI/A.lua", "PlayerCodex/Integrations/Lists/XLists.lua",
+        "PlayerCodex/Integrations/Lists/Lists.xml" }) do
+        assert.same({ 1 }, hooks(rel, FORM), rel)
+      end
+    end)
+
+    it("LC-rule fails any other form in Lists.lua, and ScrollUtil's other frame callbacks", function()
+      assert.same({ 1, 2, 3, 4, 5, 6, 7 }, hooks("PlayerCodex/Integrations/Lists/Lists.lua", table.concat({
+        "ScrollUtil.AddInitializedFrameCallback(scrollBox, onInit, owner, false)",
+        "ScrollUtil.AddInitializedFrameCallback(scrollBox, onInit, owner)",
+        "local add = ScrollUtil.AddInitializedFrameCallback",
+        'ScrollUtil["AddInitializedFrameCallback"](a, b, c, true)',
+        "ScrollUtil.AddAcquiredFrameCallback(a, b, c, true)",
+        "ScrollUtil.AddReleasedFrameCallback(a, b, c, true)",
+        "ScrollUtil.AddInitializedFrameCallback(a, function() end, c, true)",
+      }, "\n") .. "\n"))
+    end)
+
+    it("LC-rule ignores a comment and a longer name", function()
+      assert.same({}, hooks("PlayerCodex/Integrations/Lists/Who.lua",
+        "-- ScrollUtil.AddInitializedFrameCallback(a, b, c, true)\nlocal AddInitializedFrameCallbacks = 1\n"))
+    end)
+  end)
+end)
+
+-- TASK-037 (DR-016, SAFE-005/006): the guild member list surface vets every value it reads before
+-- any other use, writes nothing of Blizzard's (only our own texture's anchor) and wraps its two
+-- game-called handlers once each.
+describe("guild list (TASK-037)", function()
+  local GUILD = "PlayerCodex/Integrations/Lists/Guild.lua"
+
+  for _, c in ipairs({
+    { "name", "elementData" },
+    { "name", "memberInfo", "local memberInfo = elementData.memberInfo" },
+    { "name", "memberName", "local memberName = memberInfo.name" },
+    { "class", "elementData" },
+    { "class", "memberInfo", "local memberInfo = elementData.memberInfo" },
+    { "vetted", "v" },
+    { "room", "rel", "local point, rel, relPoint, x = frame:GetPoint(1)" },
+    { "presenceShift", "rel", "local point, rel, _, offset = icon:GetPoint(1)" },
+  }) do
+    it(("Guild.lua's %s vets %s with Guard.CanRead before any other use"):format(c[1], c[2]), function()
+      assert.equals("", rules.format(rules.vetOrder(GUILD, { fn = c[1], var = c[2], vetter = "Guard.CanRead", from = c[3] })))
+    end)
+  end
+
+  local function lexed()
+    local f = assert(io.open(GUILD, "rb"))
+    local src = f:read("*a")
+    f:close()
+    return rules.lex(src)
+  end
+
+  it("Guild.lua breaks no rule, hooks nothing and writes nothing of Blizzard's: one SetPoint, on our own texture", function()
+    local real = {}
+    for _, v in ipairs(rules.checkFile(GUILD)) do real[#real + 1] = v.rule end
+    assert.same({}, real)
+    local code = lexed()
+    assert.equals(0, select(2, code:gsub("HookScript", "")))
+    assert.equals(0, select(2, code:gsub("hooksecurefunc", "")))
+    local writes = 0
+    for _, w in ipairs({ "SetPoint", "ClearAllPoints", "SetWidth", "SetSize", "SetText", "Show", "Hide", "SetShown" }) do
+      writes = writes + select(2, code:gsub(":" .. w .. "%(", ""))
+    end
+    assert.equals(1, writes)
+    assert.equals(1, select(2, code:gsub("slot%.tex:SetPoint%(", "")))
+  end)
+
+  it("Guild.lua's name and class are each wrapped once, right after their column-0 body", function()
+    local code = lexed()
+    for _, fn in ipairs({ "name", "class" }) do
+      assert.equals(1, select(2, code:gsub("\n" .. fn .. " = Guard%.Safe%(" .. fn .. "%)\n", "")), fn)
+      assert.is_truthy(code:find("\nlocal function " .. fn .. "%b()\n.-\nend\n" .. fn .. " = Guard%.Safe%(" .. fn .. "%)\n"), fn)
+    end
+    assert.equals(2, select(2, code:gsub("Guard%.Safe%(", "")))
+  end)
+end)
+
+-- TASK-036 (DR-016, SAFE-009): the Recent Allies surfaces vet every value their name functions
+-- index or return, break no rule and hook nothing (the core hooks the rows).
+describe("Recent Allies (TASK-036)", function()
+  local RA = "PlayerCodex/Integrations/Lists/RecentAllies.lua"
+
+  for _, c in ipairs({
+    { "foreverName", "elementData" },
+    { "foreverName", "character", "local character = elementData.characterData" },
+    { "foreverName", "fullName", "local fullName = character.fullName" },
+    { "retailName", "elementData" },
+    { "retailName", "character", "local character = elementData.characterData" },
+    { "retailName", "name", "local name = character.name" },
+    { "retailName", "realm", "local realm = character.realmName" },
+    { "cardName", "row" },
+    { "cardName", "data", "local data = row.elementData" },
+    { "vetted", "v" },
+    { "anchor", "point", "local point, rel, relPoint, x, y = region:GetPoint(i)" },
+    { "listClass", "elementData" },
+    { "listClass", "character", "local character = elementData.characterData" },
+    { "cardClass", "row" },
+    { "cardClass", "data", "local data = row.elementData" },
+  }) do
+    it(("%s vets %s with Guard.CanRead before any other use"):format(c[1], c[2]), function()
+      assert.equals("", rules.format(rules.vetOrder(RA, { fn = c[1], var = c[2], vetter = "Guard.CanRead", from = c[3] })))
+    end)
+  end
+
+  local function lexed(path)
+    local f = assert(io.open(path, "rb"))
+    local src = f:read("*a")
+    f:close()
+    return rules.lex(src)
+  end
+
+  it("RecentAllies.lua breaks no rule and hooks nothing", function()
+    local real = {}
+    for _, v in ipairs(rules.checkFile(RA)) do real[#real + 1] = v.rule end
+    assert.same({}, real)
+    local code = lexed(RA)
+    for _, word in ipairs({ "HookScript", "hooksecurefunc", "AddInitializedFrameCallback", "SetScript", "rawset" }) do
+      assert.is_nil(code:find(word, 1, true), word)
+    end
+  end)
+
+  it("each name and class function is wrapped once, right after its column-0 body", function()
+    local code = lexed(RA)
+    for _, fn in ipairs({ "foreverName", "retailName", "cardName", "listClass", "cardClass" }) do
+      assert.equals(1, select(2, code:gsub("\n" .. fn .. " = Guard%.Safe%(" .. fn .. "%)\n", "")), fn)
+      assert.is_truthy(code:find("\nlocal function " .. fn .. "%b()\n.-\nend\n" .. fn .. " = Guard%.Safe%(" .. fn .. "%)\n"), fn)
+    end
+    assert.equals(5, select(2, code:gsub("Guard%.Safe%(", "")))
   end)
 end)

@@ -607,6 +607,43 @@ for _, P in ipairs(layout.profiles()) do
         end)
       end
 
+      -- SW-widest (TASK-032; SET-007/016): the word boxes hidden, shown with the widest own
+      -- words, shown and disabled (the word off), then hidden again, under the import block's
+      -- reason: in each state every region of the column, the four toggles' labels included,
+      -- stays left of the gutter, inside the scroll child and apart from every other, the
+      -- column is as tall as its content, and a shown box's reason fits a tooltip.
+      it("SW-widest the boxes hidden, shown, shown disabled and hidden again: the column fits, nothing overlaps, every reason fits a tooltip", function()
+        local f = openSettings({ cn = characterNotes(42) })
+        local boxes = { env.PlayerCodexSettingsWordPositive, env.PlayerCodexSettingsWordNeutral,
+          env.PlayerCodexSettingsWordNegative }
+        local function hidden()
+          ns.Store.SetSetting("markerShowWord", true)
+          ns.Store.SetSetting("markerWordSource", "default")
+        end
+        for _, state in ipairs({
+          { "hidden", hidden, false },
+          { "shown", MODES[3][2], true },
+          { "shown and disabled", function() ns.Store.SetSetting("markerShowWord", false) end, true },
+          { "hidden again", hidden, false },
+        }) do
+          state[2]()
+          fake.flush()
+          local column = env.PlayerCodexSettingsScroll:GetScrollChild()
+          columnFits(f, column)
+          for _, name in ipairs({ "ChatIcons", "TooltipNotes", "GroupFinder", "Lists" }) do
+            assert.is_true(env["PlayerCodexSettings" .. name]:IsVisible(), name)
+          end
+          for _, box in ipairs(boxes) do
+            assert.equals(state[3], box:IsVisible(), state[1])
+            if state[3] then
+              fake.hover(box)
+              if fake.tooltip.shown then tooltipFits() end
+              fake.hover(nil)
+            end
+          end
+        end
+      end)
+
       -- DESIGN.md Layout: a toggle's label starts at its box, a wrapped second line too
       it("LS5 the check box labels are drawn from their left edge, not centred in their 284 width", function()
         local f = openSettings({})
@@ -614,9 +651,192 @@ for _, P in ipairs(layout.profiles()) do
         for _, fs in ipairs(layout.texts(f)) do
           if fs:GetParent().kind == "CheckButton" then labels[#labels + 1] = fs end
         end
-        assert.equals(7, #labels) -- three toggles, Show icon, Show word and the two radios
+        assert.equals(8, #labels) -- four toggles, Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
       end)
+
+      -- OB-settings-layout (TASK-038; SET-018, DESIGN.md Settings Column): "Show the tour" at
+      -- x 16, 16 under the count line and 16 above the import block, within the column less the
+      -- gutter, in both word-box states; the column fits and nothing overlaps.
+      it("OB-settings-layout the tour button in place, the boxes hidden and shown with the widest words", function()
+        local f = openSettings({ cn = characterNotes(42) })
+        for _, state in ipairs({
+          { "hidden", function() ns.Store.SetSetting("markerShowWord", true) end },
+          { "shown", MODES[3][2] },
+        }) do
+          state[2]()
+          fake.flush()
+          local column = env.PlayerCodexSettingsScroll:GetScrollChild()
+          columnFits(f, column)
+          local b, block = env.PlayerCodexSettingsTour, env.PlayerCodexSettingsImport:GetParent()
+          local count = ns.Locale.plural(ns.Store.Count(), "%d notes")
+          local countLine = fake.find(function(w) return w.kind == "FontString" and w.text == count and w:IsVisible() end)
+          assert.near(16, left(fake, b) - left(fake, column), EPS, state[1])
+          assert.near(bottom(fake, countLine) - 16, top(fake, b), EPS, state[1])
+          assert.near(bottom(fake, b) - 16, top(fake, block), EPS, state[1])
+          assert.is_true(right(fake, b) <= left(fake, column) + 651 - 16 + EPS, state[1])
+          assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9)
+          assert.same({}, layout.apart(fake, { b, countLine, block }))
+        end
+      end)
+    end)
+
+    -------------------------------------------------------------------------
+    -- OB-widest (TASK-038; DESIGN.md Welcome Card and Callouts, LOC-006): the card's texts stay in
+    -- its 320-unit column in its 360-unit frame, which grows only in height, with the widest own
+    -- word in word only and in both; each callout's text wraps at 220 inside its 268-unit box; the
+    -- buttons fit their texts.
+    describe("OB-widest onboarding", function()
+      local CJK12 = ("界"):rep(12)
+      local function card() return env.PlayerCodexWelcome end
+      local function callout() return env.PlayerCodexCallout end
+      local function enter()
+        fake.fire("PLAYER_ENTERING_WORLD")
+        fake.flush()
+      end
+      local function buttonsFit(list)
+        for _, b in ipairs(list) do
+          if b:IsShown() then assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9, b:GetText()) end
+        end
+      end
+      local function cardFits()
+        local c = card()
+        local cl, cb, cr, ct = fake.rect(c)
+        assert.equals(360, cr - cl)
+        assert.same({}, layout.inside(fake, c))
+        local parts = {}
+        for _, fs in ipairs(layout.texts(c)) do
+          if fs ~= c:GetTitleText() and fs.parent.kind ~= "Button" then -- a button's own text is the button's
+            local l, _, r = fake.rect(fs)
+            assert.is_true(l >= cl + 20 - EPS and r <= cr - 20 + EPS, fs:GetText() .. " leaves the 320-unit column")
+            parts[#parts + 1] = fs
+          end
+        end
+        for _, t in ipairs(fake.findAll(function(w) return w.kind == "Texture" and w.parent == c and w:IsShown() and w.texture
+          and w.texture:find("Status") end)) do
+          parts[#parts + 1] = t
+        end
+        parts[#parts + 1], parts[#parts + 2] = c.StartButton, c.SkipButton
+        assert.same({}, layout.apart(fake, parts))
+        for _, b in ipairs({ c.StartButton, c.SkipButton }) do
+          local l, bb, r, t = fake.rect(b)
+          assert.is_true(l >= cl and r <= cr and bb >= cb and t <= ct, b:GetText() .. " outside the card")
+        end
+        buttonsFit({ c.StartButton, c.SkipButton })
+      end
+      -- the slot: its texture (shown or not) and its word; the drawn width at most 40% of 136
+      local function slotsFit()
+        local c = card()
+        for _, word in ipairs(fake.findAll(function(w)
+          return w.kind == "FontString" and w.parent == c and w.font == "GameFontNormalSmall" and w:IsShown()
+        end)) do
+          local tex = word.points[1][2]
+          local l = tex:IsShown() and left(fake, tex) or left(fake, word)
+          assert.is_true(right(fake, word) - l <= 54 + EPS, word:GetText() .. " passes 40% of the first column")
+          assert.is_true(left(fake, tex) >= left(fake, c) + 20 - EPS)
+        end
+      end
+
+      for _, mode in ipairs(style.MODES) do
+        it("OB-widest the card, " .. mode[1] .. " with own words of 12 CJK letters: inside, apart, the slot within 40%", function()
+          boot({ db = db() })
+          style.set(ns, mode[2], mode[3])
+          style.custom(ns, { positive = CJK12, neutral = CJK12, negative = CJK12 })
+          enter()
+          assert.is_true(card():IsShown())
+          cardFits()
+          slotsFit()
+          for _, t in ipairs(fake.findAll(function(w) return w.kind == "Texture" and w.parent == card()
+            and w.texture and w.texture:find("Status") end)) do
+            -- never an empty slot: the icon when the word cannot show one letter and "…"
+            local word = fake.find(function(w) return w.kind == "FontString" and w.points[1] and w.points[1][2] == t end)
+            assert.is_true(t:IsShown() or (word and word:IsShown()))
+          end
+        end)
+      end
+
+      it("OB-widest the card with the default words: inside and apart", function()
+        boot({ db = db() })
+        style.set(ns, true, true)
+        enter()
+        cardFits()
+        slotsFit()
+      end)
+
+      it("OB-widest each callout: the text wraps at 220 inside a 268-unit box, the buttons and the close button inside", function()
+        boot({ db = db() })
+        enter()
+        fake.click(card().StartButton)
+        local function check()
+          local c = callout()
+          local cl, cb, cr, ct = fake.rect(c)
+          assert.equals(268, cr - cl)
+          assert.equals(220, c.Text:GetWidth())
+          assert.same({}, layout.inside(fake, c))
+          local parts = { c.Text, c.CloseButton }
+          for _, b in ipairs({ c.NextButton, c.SkipButton, c.OkayButton }) do
+            if b:IsShown() then parts[#parts + 1] = b end
+          end
+          for _, w in ipairs(parts) do
+            local l, b, r, t = fake.rect(w)
+            assert.is_true(l >= cl - EPS and r <= cr + EPS and b >= cb - EPS and t <= ct + EPS, tostring(w.text or w:GetText()))
+          end
+          assert.same({}, layout.apart(fake, parts))
+          buttonsFit({ c.NextButton, c.SkipButton, c.OkayButton })
+        end
+        check()
+        env.SlashCmdList.PLAYERCODEX(P.locale == "enUS" and "Thrall Doomhammer" or "Thrall Doomhammer")
+        check()
+        fake.click(env.PlayerCodexNoteWindow.Statuses[1])
+        check()
+        fake.click(callout().NextButton)
+        check()
+        fake.click(env.PlayerCodexNoteWindow.SaveButton)
+        check()
+        fake.click(callout().NextButton)
+        check()
+        assert.equals(6, ns.Tour.Step())
+      end)
+
+      -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
+      -- in the 320-unit column of its 360-unit frame, apart, above the buttons, which fit their
+      -- texts: with the release's own news, and with three releases listed (the tallest card).
+      for _, extra in ipairs({ 0, 2 }) do
+        it("WN-widest the What's new card with " .. (extra + 1) .. " release(s) of news: inside, apart, the buttons fitted", function()
+          local d = db()
+          d.settings.introSeen = true
+          boot({ db = d, login = false })
+          for i = 1, extra do
+            local v = "0." .. (3 + i) .. ".0"
+            ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
+          end
+          fake.fire("ADDON_LOADED", "PlayerCodex", false)
+          fake.fire("PLAYER_LOGIN")
+          enter()
+          local c = env.PlayerCodexWhatsNew
+          assert.is_true(c:IsShown())
+          local cl, cb, cr, ct = fake.rect(c)
+          assert.equals(360, cr - cl)
+          assert.same({}, layout.inside(fake, c))
+          local parts, n = { c.OkayButton, c.TourButton }, 0
+          for _, fs in ipairs(layout.texts(c)) do
+            if fs ~= c:GetTitleText() and fs.parent.kind ~= "Button" and fs:IsShown() then
+              local l, b, r = fake.rect(fs)
+              assert.is_true(l >= cl + 20 - EPS and r <= cr - 20 + EPS, fs:GetText() .. " leaves the 320-unit column")
+              assert.is_true(b >= select(4, fake.rect(c.OkayButton)) - EPS, fs:GetText() .. " reaches the buttons")
+              parts[#parts + 1] = fs
+              n = n + 1
+            end
+          end
+          assert.equals(2 + 8 * (extra + 1), n) -- the heading, the version and each item's two lines
+          assert.same({}, layout.apart(fake, parts))
+          for _, b in ipairs({ c.OkayButton, c.TourButton }) do
+            local l, bb, r, t = fake.rect(b)
+            assert.is_true(l >= cl and r <= cr and bb >= cb and t <= ct, b:GetText() .. " outside the card")
+          end
+          buttonsFit({ c.OkayButton, c.TourButton })
+        end)
+      end
     end)
   end)
 end
@@ -712,6 +932,19 @@ describe("overlong translations", function()
       assert.near(button:GetTextWidth() + 40, button:GetWidth(), 1e-9)
       fits(f)
     end
+  end)
+
+  -- OB-settings-layout (TASK-038): an overlong "Show the tour" grows the button to the column
+  -- less two insets, never past the gutter.
+  it("OB-settings-layout an overlong Show the tour: the button as wide as the column less 32, at x 16", function()
+    load({ ["Show the tour"] = LONG }, { db = db() })
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local b, column = env.PlayerCodexSettingsTour, env.PlayerCodexSettingsScroll:GetScrollChild()
+    assert.is_true(b:GetTextWidth() + 40 > 651 - 32)
+    assert.equals(651 - 32, b:GetWidth())
+    assert.near(16, left(fake, b) - left(fake, column), EPS)
+    assert.near(left(fake, column) + 651 - 16, right(fake, b), EPS)
   end)
 
   it("LL7 list: a long paused line is cut at two lines, a long instruction grows the empty window", function()
@@ -996,6 +1229,485 @@ for _, P in ipairs(layout.profiles()) do
         assert.is_truthy(lines[first + 2][1]:find(WIDEST, 1, true))
         assert.equals(ns.Locale.plural(2, "and %d more"), lines[#lines][1])
       end)
+    end
+  end)
+end
+
+-- TASK-035: the /who rows on both clients (DESIGN.md Player Lists): the slot within 40% of the
+-- name's room (Forever: also before the invite button), never empty, overlapping nothing of
+-- Blizzard's; our own hover tooltip at most 268 wide.
+local who = require("spec.helpers.who")
+for _, P in ipairs(layout.profiles()) do
+  describe("/who list layouts in " .. P.name, function()
+    local WIDEST = ("\231\149\140"):rep(12)
+    local COMMENT = ("A long comment about a player we met in Warsong Gulch. "):rep(6):sub(1, 300)
+    local NAMES = {
+      forever = { "Thrallica Doomhammer", "Thrallicaxyz Doomhammerxyz", "Thrallicaxyzabc Doomhammerxyz" },
+      retail = { "Thrallica", "Thrallicaxyz-Shatteredhalls" },
+    }
+    local ns, env, fake, W
+    local function n(status)
+      return { name = "x", status = status, comment = COMMENT, created = 1, updated = 1, source = "codex" }
+    end
+    local function boot(client, mode)
+      local notes = {}
+      for _, name in ipairs(NAMES[client]) do
+        local key = client == "forever" and name:lower() or name:lower()
+        if client == "retail" and not key:find("-", 1, true) then key = key .. "-argentdawn" end
+        notes[key] = n("negative")
+      end
+      ns, env, fake = layout.load(P, { client = client, db = { version = 1, client = client, notes = notes } })
+      if client == "forever" then
+        local F = lfg.install(fake, env)
+        F.load()
+        W = F.who
+      else
+        W = who.install(fake, env)
+        W.load()
+      end
+      fake.flush()
+      style.set(ns, mode[2], mode[3])
+      style.custom(ns, { positive = WIDEST, neutral = WIDEST, negative = WIDEST })
+      for i, name in ipairs(NAMES[client]) do
+        W.results[i] = { fullName = name, level = 60, classStr = "Warrior", area = "Orgrimmar", raceStr = "Orc",
+          fullGuildName = "Iron Horde", filename = "WARRIOR" }
+      end
+      W.update()
+    end
+    local function L(w) return (fake.rect(w)) end
+    local function R(w) return (select(3, fake.rect(w))) end
+    -- Our shown regions on a row (after Blizzard's) and their span.
+    local function ours(client, row)
+      local out, l, r = {}, math.huge, -math.huge
+      local all = { row:GetRegions() }
+      for i = who.REGIONS[client] + 1, #all do
+        local region = all[i]
+        if region:IsShown() then
+          out[#out + 1] = region
+          local a, _, b = layout.drawn(fake, region)
+          l, r = math.min(l, a), math.max(r, b)
+        end
+      end
+      return out, l, r, all[who.REGIONS[client] + 1], all[who.REGIONS[client] + 2]
+    end
+
+    for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+      it("WH-budget Forever, " .. mode[1] .. ": within 40% of the name and before the invite button, never empty", function()
+        boot("forever", mode)
+        for i = 1, #NAMES.forever do
+          local row = W.row(i)
+          local regions, l, r, tex, txt = ours("forever", row)
+          local start = L(row.Name) + row.Name:GetStringWidth() + 4
+          local room = math.min(0.4 * (R(row.Name) - L(row.Name)), L(row.InviteButton) - 4 - start)
+          if room < 16 then
+            assert.equals(0, #regions, NAMES.forever[i])
+          else
+            assert.is_true(#regions >= 1, NAMES.forever[i])
+            assert.is_true(r - l <= room + EPS, NAMES.forever[i])
+            assert.is_true(l >= start - EPS)
+            if not txt:IsShown() then
+              assert.is_true(tex:IsShown())
+              assert.same({ 16, 16 }, { tex:GetSize() })
+            end
+            -- with the icon on a word is whole beside it or not there (owner, 2026-12-05); never cut
+            if mode[2] and txt:IsShown() then assert.equals(WIDEST, txt:GetText(), NAMES.forever[i]) end
+          end
+        end
+      end)
+
+      it("WH-budget Retail, " .. mode[1] .. ": within 40% of the name, the name keeps the rest, never empty", function()
+        boot("retail", mode)
+        for i = 1, #NAMES.retail do
+          local row = W.row(i)
+          local regions, l, r, tex, txt = ours("retail", row)
+          assert.is_true(#regions >= 1)
+          assert.is_true(r - l <= 0.4 * 106 + EPS)
+          assert.is_true(math.abs(row.Name:GetWidth() - (106 - (r - l) - 4)) < EPS)
+          if not txt:IsShown() then
+            assert.is_true(tex:IsShown())
+            assert.same({ 13, 13 }, { tex:GetSize() })
+          end
+          if mode[2] then
+            -- the icon on: the 12 CJK letters never fit the 40% beside it, so the icon shows alone and
+            -- the name keeps the rest of its width (owner, 2026-12-05)
+            assert.is_false(txt:IsShown(), NAMES.retail[i])
+            assert.is_true(tex:IsShown())
+            assert.is_true(math.abs((r - l) - 13) < EPS, NAMES.retail[i])
+            assert.is_true(math.abs(row.Name:GetWidth() - (106 - 13 - 4)) < EPS, NAMES.retail[i])
+          elseif txt:IsShown() then
+            -- the icon off: the cut-word rule stays (a word cut at whole letters, ending in the ellipsis)
+            assert.equals("\226\128\166", txt:GetText():sub(-3), NAMES.retail[i])
+          end
+        end
+      end)
+
+      it("WH-widest Forever, " .. mode[1] .. ": nothing of ours reaches the invite button or the lines under the name", function()
+        boot("forever", mode)
+        for i = 1, #NAMES.forever do
+          local row = W.row(i)
+          local regions = ours("forever", row)
+          for _, region in ipairs(regions) do
+            local _, b, r = layout.drawn(fake, region)
+            assert.is_true(r <= L(row.InviteButton) - 4 + EPS)
+            assert.is_true(b >= select(4, fake.rect(row.Level)) - EPS) -- Level's line, 6 under the name's
+            assert.same({}, layout.apart(fake, { region, row.Level, row.InviteButton }))
+          end
+        end
+      end)
+
+      it("WH-widest Retail, " .. mode[1] .. ": the name and slot end where the name column ended, apart from the rest", function()
+        boot("retail", mode)
+        for i = 1, #NAMES.retail do
+          local row = W.row(i)
+          local regions = ours("retail", row)
+          assert.is_true(math.abs(R(row.Name) - (L(row) + 112)) < EPS)
+          for _, region in ipairs(regions) do
+            assert.is_true(select(3, layout.drawn(fake, region)) <= L(row.Name) + EPS)
+            assert.same({}, layout.apart(fake, { region, row.Name, row.Variable, row.Level, row.Class }))
+          end
+        end
+      end)
+
+      it("WH-widest our own tooltip on both clients: at most 268 wide, its lines wrapping", function()
+        for _, client in ipairs({ "forever", "retail" }) do
+          boot(client, mode)
+          local row = W.row(client == "forever" and 2 or 1)
+          fake.hover(row)
+          assert.is_true(fake.tooltip:IsOwned(row))
+          assert.is_true(fake.tooltip.lines[1].wrap)
+          local width, problems = layout.tooltip(fake, MAX_TOOLTIP)
+          assert.same({}, problems)
+          assert.is_true(width <= MAX_TOOLTIP + EPS)
+          fake.hover(nil)
+        end
+      end)
+    end
+  end)
+end
+
+-- TASK-037: the guild member list (DESIGN.md Player Lists): in the roster view the status icon alone
+-- at 13 (12 for a member on the mobile app, whose presence icon narrows the gap to 16) stays in
+-- the 18-unit gap between the class icon and the name with 2 clear on each side,
+-- whatever the marker choices and the longest name; nothing of Blizzard's on the row moves; the
+-- compact view gets no slot; our own tooltip at most 268 wide.
+local communities = require("spec.helpers.communities")
+for _, P in ipairs(layout.profiles()) do
+  describe("guild member list layouts in " .. P.name, function()
+    local WIDEST = ("\231\149\140"):rep(12)
+    local NAMES = { forever = "Thrallicaxyz Doomhammerxyz", retail = "Thrallicaxyz-Shatteredhalls" }
+    local SHORT = { forever = "Ta Do", retail = "Ta" }
+    local KEYS = { forever = { "thrallicaxyz doomhammerxyz", "ta do" }, retail = { "thrallicaxyz-shatteredhalls", "ta-argentdawn" } }
+    local ns, env, fake, C
+    local function boot(client, mode, on, extra)
+      local notes = {}
+      for _, key in ipairs(KEYS[client]) do
+        notes[key] = { name = "x", status = "negative", comment = ("A long comment. "):rep(20), created = 1, updated = 1,
+          source = "codex" }
+      end
+      ns, env, fake = layout.load(P, { client = client, db = { version = 1, client = client, notes = notes } })
+      C = communities.install(fake, env)
+      C.load()
+      fake.flush()
+      style.set(ns, mode[2], mode[3])
+      style.custom(ns, { positive = WIDEST, neutral = WIDEST, negative = WIDEST })
+      if not on then ns.Store.SetSetting("listMarkers", false) end
+      C.members = {}
+      for i, name in ipairs({ NAMES[client], SHORT[client] }) do
+        local m = { name = name, classID = 1, race = 2, level = 60, presence = communities.PRESENCE.Online, zone = "Orgrimmar",
+          guildRank = "Member" }
+        for k, v in pairs(extra or {}) do m[k] = v end
+        C.members[i] = m
+      end
+      C.open("roster")
+    end
+    local function L(w) return (fake.rect(w)) end
+    local function R(w) return (select(3, fake.rect(w))) end
+    local function rects(row)
+      local nf = row.NameFrame
+      local out = {}
+      for k, r in pairs({ Level = row.Level, Class = row.Class, NameFrame = nf, PresenceIcon = nf.PresenceIcon, Name = nf.Name,
+        RankIcon = nf.RankIcon, Zone = row.Zone, Rank = row.Rank, Note = row.Note }) do
+        out[k] = { { fake.rect(r) }, r:IsShown() }
+      end
+      return out
+    end
+    -- case: name, member fields, the icon's size, what ends the gap on the right (a member on the mobile app has
+    -- the presence icon 2 left of the name frame, so the gap is 16 and the icon 12)
+    local CASES = { { "online", nil, 13 }, { "away", { presence = communities.PRESENCE.Away }, 13 }, { "a rank icon", { role = 2 }, 13 },
+      { "on the mobile app", { presence = communities.PRESENCE.OnlineMobile }, 12, true } }
+
+    for _, client in ipairs({ "forever", "retail" }) do
+      for _, mode in ipairs(style.MODES) do
+        for _, case in ipairs(CASES) do
+          it(("GU-widest %s, %s, %s: the icon inside the gap, 2 clear, apart from every region; Blizzard's row unmoved"):format(
+            client, mode[1], case[1]), function()
+            boot(client, mode, false, case[2])
+            local before = { rects(C.rows()[1]), rects(C.rows()[2]) }
+            boot(client, mode, true, case[2])
+            for i, row in ipairs(C.rows()) do
+              local all = { row:GetRegions() }
+              local tex, text = all[communities.REGIONS + 1], all[communities.REGIONS + 2]
+              assert.is_true(tex:IsShown(), i)
+              assert.is_false(text:IsShown(), i)
+              local l, b, r, t = layout.drawn(fake, tex)
+              local stop = case[4] and L(row.NameFrame.PresenceIcon) or L(row.NameFrame)
+              assert.is_true(l >= R(row.Class) + 2 - 1e-6 and r <= stop - 2 + 1e-6, ("%s %s"):format(l, r))
+              assert.is_true(math.abs((r - l) - case[3]) < 1e-6, ("width %s"):format(r - l))
+              local _, rb, _, rt = fake.rect(row)
+              assert.is_true(b >= rb - 1e-6 and t <= rt + 1e-6)
+              local nf = row.NameFrame
+              local list = { tex, row.Class, row.Level, nf.Name }
+              if nf.PresenceIcon:IsShown() then list[#list + 1] = nf.PresenceIcon end
+              if nf.RankIcon:IsShown() then list[#list + 1] = nf.RankIcon end
+              assert.same({}, layout.apart(fake, list))
+              assert.same(before[i], rects(row))
+            end
+          end)
+        end
+        it(("GU-widest %s, %s: the compact view gets no slot"):format(client, mode[1]), function()
+          boot(client, mode, true)
+          C.mode("chat")
+          for _, row in ipairs(C.rows()) do
+            local all = { row:GetRegions() }
+            for i = communities.REGIONS + 1, #all do assert.is_false(all[i]:IsShown()) end
+          end
+        end)
+      end
+
+      it("GU-widest " .. client .. ": our own tooltip on a roster row whose texts fit stays at most 268 wide", function()
+        boot(client, style.MODES[3], true)
+        local row = C.rows()[2]
+        fake.hover(row)
+        assert.is_true(fake.tooltip:IsOwned(row) and fake.tooltip:IsShown())
+        local width, problems = layout.tooltip(fake, 268)
+        assert.same({}, problems)
+        assert.is_true(width <= 268 + 1e-6)
+      end)
+    end
+  end)
+end
+
+-- TASK-036: Recent Allies rows on both clients and Retail's card view (DESIGN.md Player Lists): the
+-- slot within the smaller of 40% of the name's room and the row's free room, never empty,
+-- overlapping nothing of Blizzard's and inside the row.
+local allies = require("spec.helpers.recent_allies")
+for _, P in ipairs(layout.profiles()) do
+  describe("Recent Allies layouts in " .. P.name, function()
+    local WIDEST = ("\231\149\140"):rep(12)
+    local LONG = ("Thrallicaxyzabcdefghijklmnopqrs"):sub(1, 31)
+    local ns, env, fake, R
+    local function n() return { name = "x", status = "negative", comment = "c", created = 1, updated = 1, source = "codex" } end
+    -- An ally of the client, noted, named name (Forever: with a surname).
+    local function ally(client, name, classID, extra)
+      local o = { name = name, fullName = client == "forever" and (name .. " Hammer") or name, realm = "Argent Dawn",
+        classID = classID }
+      for k, v in pairs(extra or {}) do o[k] = v end
+      return R.ally(o)
+    end
+    local function boot(client, mode, names)
+      local notes = {}
+      for _, name in ipairs(names) do
+        notes[client == "forever" and (name:lower() .. " hammer") or (name:lower() .. "-argentdawn")] = n()
+      end
+      ns, env, fake = layout.load(P, { client = client, db = { version = 1, client = client, notes = notes } })
+      R = allies.install(fake, env)
+      R.load()
+      fake.flush()
+      style.set(ns, mode[2], mode[3])
+      style.custom(ns, { positive = WIDEST, neutral = WIDEST, negative = WIDEST })
+    end
+    local function L(w) return (fake.rect(w)) end
+    local function Rt(w) return (select(3, fake.rect(w))) end
+    -- Our shown regions on a row or card (after Blizzard's) and their span.
+    local function ours(row, card)
+      local out, l, r = {}, math.huge, -math.huge
+      local all = { row:GetRegions() }
+      local first = card and allies.CARD_REGIONS or allies.ROW_REGIONS
+      for i = first + 1, #all do
+        if all[i]:IsShown() then
+          out[#out + 1] = all[i]
+          local a, _, b = layout.drawn(fake, all[i])
+          l, r = math.min(l, a), math.max(r, b)
+        end
+      end
+      return out, l, r, all[first + 1], all[first + 2]
+    end
+    -- Class names one letter longer each (stand-ins for C_CreatureInfo, restored after).
+    local GROWN = {}
+    before_each(function()
+      for i = 1, 40 do allies.CLASSES[100 + i] = ("W"):rep(i); GROWN[i] = 100 + i end
+    end)
+    after_each(function()
+      for i = 1, 40 do allies.CLASSES[100 + i] = nil end
+    end)
+    -- The free room right of the class text on the first row (card), the lists off. The expanded
+    -- card (a larger text size) has two rows that move with the name: Name's, up to TextHolder's
+    -- right, and Level and Class's, Class ending at TextHolder (Templates.lua:973-1021).
+    local function freeRoom(client, name, classID, card)
+      ns.Store.SetSetting("listMarkers", false)
+      local f
+      if card then
+        R.expanded = card == "expanded"
+        R.allies = { ally(client, name, classID) }
+        R.updateCards()
+        local c = R.cards()[1]
+        if R.expanded then
+          f = math.min(Rt(c.TextHolder) - Rt(c.Name), Rt(c.Class) - L(c.Class) - c.Class:GetUnboundedStringWidth())
+        else
+          f = Rt(c.TextHolder) - Rt(c.Class)
+        end
+      else
+        R.allies = { ally(client, name, classID) }
+        R.update()
+        local cls = R.rows()[1].CharacterData.Class
+        f = Rt(cls) - L(cls) - cls:GetUnboundedStringWidth()
+      end
+      ns.Store.SetSetting("listMarkers", true)
+      return f
+    end
+    local function draw(client, name, classID, card)
+      R.allies = { ally(client, name, classID) }
+      if card then R.expanded = card == "expanded"; R.updateCards(); return R.cards()[1] end
+      R.update()
+      return R.rows()[1]
+    end
+    local SURFACES = { { "forever", false, 0.4 * 150 }, { "retail", false, 0.4 * 150 }, { "retail", "card", 0.4 * 0.5 * 313 },
+      { "retail", "expanded", 0.4 * 313 } }
+
+    for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
+      for _, s in ipairs(SURFACES) do
+        local label = s[1] .. (s[2] == "expanded" and " expanded card" or s[2] and " card" or " list")
+        it("RA-fit " .. label .. ", " .. mode[1] .. ": a tight row's slot is never empty; within 40% and the free room", function()
+          boot(s[1], mode, { "Thrallica", "Thra" })
+          local tight, wide, mid = nil, nil, nil
+          for _, id in ipairs(GROWN) do
+            local f = freeRoom(s[1], "Thrallica", id, s[2])
+            -- the narrowest room a slot still draws in: the free room less the gap the chain moves
+            -- by (Lists.GAP) at least the icon (16); one class letter narrower leaves none
+            if f >= 16 + 4 and (not tight or f < tight[2]) then tight = { id, f } end
+            if f >= 34 and f <= 54 and not mid then mid = { id, f } end
+          end
+          for _, id in ipairs({ 1, 2 }) do
+            local f = freeRoom(s[1], "Thra", id, s[2])
+            if f > 80 then wide = { id, f } end
+          end
+          assert.is_truthy(tight, "a class leaving 16 and the gap")
+          assert.is_true(tight[2] < 16 + 4 + 0.55 * 16 * 1.4 + EPS, "within one letter of the narrowest")
+          assert.is_truthy(wide, "a row with room to spare")
+          local row = draw(s[1], "Thrallica", tight[1], s[2])
+          local regions, l, r, tex, txt = ours(row, s[2])
+          assert.is_true(#regions >= 1)
+          assert.is_true(r - l <= tight[2] - 4 + EPS)
+          if not txt:IsShown() then
+            assert.is_true(tex:IsShown())
+            assert.same({ 16, 16 }, { tex:GetSize() })
+          end
+          -- owner, 2026-12-05: with the icon on the 12 CJK letters never fit beside it (their budget is
+          -- under 120), so the icon shows alone, at its size, and the room stays with the name; with the
+          -- icon off the word is cut at whole letters or gives way to the icon
+          local function iconAlone(tx, tt, a, b, what)
+            if mode[2] then
+              assert.is_true(tx:IsShown(), what)
+              assert.is_false(tt:IsShown(), what)
+              assert.is_true(math.abs((b - a) - 16) < EPS, what)
+            elseif tt:IsShown() and tt:GetText() ~= WIDEST then
+              assert.equals("\226\128\166", tt:GetText():sub(-3), what)
+            end
+          end
+          iconAlone(tex, txt, l, r, "tight")
+          row = draw(s[1], "Thra", wide[1], s[2])
+          regions, l, r, tex, txt = ours(row, s[2])
+          assert.is_true(#regions >= 1)
+          assert.is_true(r - l <= s[3] + EPS)
+          iconAlone(tex, txt, l, r, "wide")
+          if mid then
+            row = draw(s[1], "Thrallica", mid[1], s[2])
+            regions, l, r, tex, txt = ours(row, s[2])
+            assert.is_true(r - l <= mid[2] - 4 + EPS)
+            iconAlone(tex, txt, l, r, "mid")
+          end
+        end)
+      end
+
+      it("RA-widest list, " .. mode[1] .. ": nothing of ours overlaps Blizzard's regions or passes the row's edge", function()
+        local drawn = 0
+        for _, client in ipairs({ "forever", "retail" }) do
+          boot(client, mode, { LONG, "Thra", "Thrallica" })
+          local cases = { { LONG, 1 }, { "Thra", 6 }, { "Thrallica", 12 } }
+          local truncated = {}
+          ns.Store.SetSetting("listMarkers", false)
+          for i, c in ipairs(cases) do
+            R.allies = { ally(client, c[1], c[2]) }
+            R.update()
+            truncated[i] = fake.textLayout(R.rows()[1].CharacterData.Class).truncated
+          end
+          ns.Store.SetSetting("listMarkers", true)
+          for i, c in ipairs(cases) do
+            local row = draw(client, c[1], c[2])
+            local d = row.CharacterData
+            local regions = ours(row)
+            if #regions > 0 then drawn = drawn + 1 end
+            for _, region in ipairs(regions) do
+              assert.is_true(select(3, layout.drawn(fake, region)) <= Rt(row) + EPS)
+              assert.same({}, layout.apart(fake, { region, d.Name, d.NameDivider, d.Level, d.LevelDivider, d.Class,
+                d.MostRecentInteraction, d.Location, row.OnlineStatusIcon, row.StateIconContainer, row.PartyButton }))
+            end
+            assert.equals(truncated[i], fake.textLayout(d.Class).truncated, c[1])
+          end
+        end
+        assert.is_true(drawn > 0)
+      end)
+
+      for _, case in ipairs({ { false, 1 }, { true, 1 }, { true, 1.2 }, { true, 1.5 } }) do
+      local expanded, scale = case[1], case[2]
+      it("RA-widest " .. (expanded and "expanded " or "") .. (scale ~= 1 and ("(text scale " .. scale .. ") ") or "")
+        .. "card, " .. mode[1]
+        .. ": nothing of ours overlaps the card's regions or passes TextHolder, nothing cut by us", function()
+        boot("retail", mode, { LONG, "Thra", "Thrallica" })
+        R.expanded, R.scale = expanded, scale
+        local drawn, icons = 0, 0
+        for _, c in ipairs({ { LONG, 1 }, { "Thra", 6, { pinned = 1, requested = true } }, { "Thrallica", 12, { pinned = 1 } } }) do
+          R.allies = { ally("retail", c[1], c[2], c[3]) }
+          ns.Store.SetSetting("listMarkers", false)
+          R.updateCards()
+          local name = { fake.rect(R.cards()[1].Name) } -- the box Blizzard's name had
+          local cut = {}
+          for _, k in ipairs({ "Name", "Level", "Class" }) do cut[k] = fake.textLayout(R.cards()[1][k]).truncated end
+          ns.Store.SetSetting("listMarkers", true)
+          R.updateCards()
+          local card = R.cards()[1]
+          for _, k in ipairs({ "Name", "Level", "Class" }) do
+            assert.equals(cut[k], fake.textLayout(card[k]).truncated, k .. " " .. c[1])
+          end
+          local regions, _, _, tex, txt = ours(card, true)
+          if #regions > 0 then drawn = drawn + 1 end
+          if tex and tex:IsShown() then
+            -- the icon is the card's header text height (16 at the default scale), whole word or icon alone
+            assert.is_true(math.abs(tex:GetWidth() - 16 * scale) < EPS, "icon " .. tex:GetWidth())
+            assert.equals(tex:GetWidth(), tex:GetHeight())
+            icons = icons + 1
+            if mode[2] then assert.is_false(txt:IsShown(), c[1]) end
+          end
+          for _, region in ipairs(regions) do
+            local l, b, r, t = layout.drawn(fake, region)
+            assert.is_true(r <= Rt(card.TextHolder) + EPS)
+            -- TextHolder starts 4 left of and 3 above the presence icon's corner (Templates.xml:291-292,
+            -- :876-888), so Blizzard's own name box overlaps that corner: ours stays inside that box there
+            if #layout.apart(fake, { region, card.PresenceHolder }) > 0 then
+              assert.is_true(l >= name[1] - EPS and t <= name[4] + EPS and b >= name[2] - EPS)
+            end
+            local list = { region, card.Name, card.Level, card.Class, card.MostRecentInteraction, card.Location,
+              card.PartyButton }
+            if card.StateDisplay:IsShown() then list[#list + 1] = card.StateDisplay end
+            assert.same({}, layout.apart(fake, list))
+          end
+          assert.is_true(Rt(card.Class) <= Rt(card.TextHolder) + EPS)
+          if card.StateDisplay:IsShown() then assert.is_true(Rt(card.StateDisplay) <= Rt(card.TextHolder) + EPS) end
+        end
+        assert.is_true(drawn > 0)
+        if mode[2] then assert.is_true(icons > 0, "an icon was drawn and measured") end
+      end)
+      end
     end
   end)
 end

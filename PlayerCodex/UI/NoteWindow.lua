@@ -12,6 +12,13 @@ local _, ns = ...
 --     changes asks first (Discard / Keep editing) and returns false; the key opens once
 --     the player discards. The comment field takes the keyboard focus.
 --   NoteWindow.Close()  closes without saving (Cancel, Esc and the close button do this)
+--   NoteWindow.Subscribe(cb)  cb(event) on "open" (Open shows a key, from any caller), "status" (a
+--       status button clicked), "type" (the player changed the comment's text), "save" (Store took
+--       the save; before the "close" the save causes) and "close" (the window hid); each cb under
+--       its own Guard.Safe, made once here, in subscription order (TASK-038: the tour)
+--   NoteWindow.Anchors() -> { statuses, comment, save } | nil  the status buttons' row, the
+--       comment field's inset and Save: the regions the tour's callouts point at; nil until the
+--       window is built. A new table each call
 -- The box holds Format.Escape(comment) and the limit and counter count the comment as the
 -- player sees it (Store.MAX_COMMENT characters): a doubled pipe is two letters in the box
 -- and one character, so the box's SetMaxLetters is MAX_COMMENT plus the doubled pipes.
@@ -51,6 +58,7 @@ local HOVER_R, HOVER_G, HOVER_B = Util.rgb("d8d0c2")
 local IDLE, HOVER, HOVER_GREY = 0.55, 0.85, 0.4
 
 local frame, field, editBox
+local subscribers = {}
 local state -- the note last shown: { key, context, name, exists, status, comment }
 local selected = "neutral"
 
@@ -121,7 +129,15 @@ local function choose(status)
   paintAll()
 end
 
-local onStatusClick = Guard.Safe(function(b) choose(b.status) end)
+-- Every subscriber hears event (each is its own Guard.Safe: one that throws stops nothing).
+local function emit(event)
+  for _, cb in ipairs(subscribers) do cb(event) end
+end
+
+local onStatusClick = Guard.Safe(function(b)
+  choose(b.status)
+  emit("status")
+end)
 
 -- The status's rating word as a label shows it.
 local function label(status) return Format.Escape(Marker.Word(status)) end
@@ -193,10 +209,17 @@ local function updateCounter()
   end
 end
 
-local onTextChanged = Guard.Safe(function()
+-- The change came from the player's typing (ScrollingEditBox's OnTextChanged(editBox,
+-- userChanged): ScrollTemplates.lua:216-220), not from SetText.
+local function typedByPlayer(userChanged)
+  return Guard.CanRead(userChanged) and userChanged == true
+end
+
+local onTextChanged = Guard.Safe(function(_, _, userChanged)
   fit(field:GetText())
   updateCounter()
   frame.Placeholder:SetShown(field:GetText() == "")
+  if typedByPlayer(userChanged) then emit("type") end
 end)
 
 -- "Added 21 Nov · edited 3 days ago"; a time of 0 is unknown (a repaired note). "" when
@@ -223,7 +246,10 @@ local close = Guard.Safe(NoteWindow.Close)
 local save = Guard.Safe(function()
   local fields = { name = state.name, status = selected, comment = typed() }
   for _, k in ipairs(DETAILS) do fields[k] = state.context[k] end
-  if Store.Save(state.key, fields) then frame:Hide() end
+  if Store.Save(state.key, fields) then
+    emit("save")
+    frame:Hide()
+  end
 end)
 
 local delete = Guard.Safe(function()
@@ -263,6 +289,7 @@ local function show(key, context)
   paintAll()
   frame:Show()
   field:SetFocus()
+  emit("open")
 end
 
 ---------------------------------------------------------------------------
@@ -303,7 +330,12 @@ local function build()
     self:StopMovingOrSizing()
     WindowPosition.Save(frame, "NoteWindow") -- NOTE-014
   end))
-  frame:SetScript("OnHide", Guard.Safe(function() field:ClearFocus() end))
+  frame:SetScript("OnHide", Guard.Safe(function()
+    field:ClearFocus()
+    -- the window itself hid after showing a note (not the UI around it, Alt+Z, nor the hide that
+    -- ends its build): the tour hears it
+    if state and not frame:IsShown() then emit("close") end
+  end))
   -- Our own close: the template's calls HideUIPanel, which refuses in combat.
   frame.CloseButton:SetScript("OnClick", close)
   table.insert(UISpecialFrames, NAME)
@@ -323,6 +355,10 @@ local function build()
   label(L["Standing"], 16, -76)
   frame.Statuses = {}
   for i, status in ipairs(Icons.STATUSES) do frame.Statuses[i] = statusButton(status, i) end
+  -- the three buttons' area as one region, for the tour's callout (Anchors); no mouse
+  frame.StatusRow = CreateFrame("Frame", nil, frame)
+  frame.StatusRow:SetPoint("TOPLEFT", frame.Statuses[1], "TOPLEFT")
+  frame.StatusRow:SetPoint("BOTTOMRIGHT", frame.Statuses[#frame.Statuses], "BOTTOMRIGHT")
 
   local noteLabel = label(L["Note"], 16, -154)
   frame.Counter = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -333,6 +369,7 @@ local function build()
   local inset = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
   inset:SetPoint("TOPLEFT", 14, -171)
   inset:SetSize(WIDTH - 28, 80)
+  frame.Inset = inset
   field = CreateFrame("Frame", nil, inset, "ScrollingEditBoxTemplate")
   field:SetPoint("TOPLEFT", 8, -5)
   field:SetSize(WIDTH - 44, 5 * LINE) -- five visible lines (DESIGN.md Note Field)
@@ -388,6 +425,7 @@ function NoteWindow.Open(key, context)
     if state.key == key then
       frame:Raise()
       field:SetFocus()
+      emit("open")
       return true
     end
     if dirty() then
@@ -398,4 +436,13 @@ function NoteWindow.Open(key, context)
   end
   show(key, context)
   return true
+end
+
+function NoteWindow.Subscribe(cb)
+  if type(cb) == "function" then subscribers[#subscribers + 1] = Guard.Safe(cb) end
+end
+
+function NoteWindow.Anchors()
+  if not frame then return nil end
+  return { statuses = frame.StatusRow, comment = frame.Inset, save = frame.SaveButton }
 end

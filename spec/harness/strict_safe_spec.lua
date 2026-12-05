@@ -66,6 +66,13 @@ local REGISTRATIONS = {
   { "ScrollBoxListView:SetElementInitializer", function(env, _, fn)
     env.CreateScrollBoxListLinearView():SetElementInitializer("Button", fn)
   end },
+  -- TASK-035: the box calls the frame callback through its registry's securecallfunction
+  -- (CallbackRegistry.lua:207-214; ScrollUtil.lua:21-30).
+  { "ScrollUtil.AddInitializedFrameCallback", function(env, _, fn)
+    local box = env.CreateFrame("Frame", nil, env.UIParent, "WowScrollBoxList")
+    box:Init(env.CreateScrollBoxListLinearView())
+    env.ScrollUtil.AddInitializedFrameCallback(box, fn, {}, true)
+  end },
   { "Settings canvas OnRefresh", function(env, fake, fn)
     local f = env.CreateFrame("Frame")
     env.Settings.RegisterAddOnCategory((env.Settings.RegisterCanvasLayoutCategory(f, "x")))

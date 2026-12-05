@@ -1184,6 +1184,29 @@ describe("API fakes", function()
       assert.is_true(tip:IsShown())
     end)
 
+    it("a description with elements can open a submenu, its children its own (Menu.lua:409-415)", function()
+      local root = fake.openMenu("MENU_UNIT_SPEC")
+      local b = root:CreateButton("Codex Note")
+      assert.is_false(b:CanOpenSubmenu())
+      local child = b:CreateButton("Thrall")
+      assert.is_true(b:HasElements())
+      assert.is_true(b:CanOpenSubmenu())
+      assert.same({ child }, b.elements)
+      assert.same({ b }, root.elements)
+    end)
+
+    it("a drawn button's text is Highlight White, and Disabled Grey once disabled (MenuTemplates.lua:109-121, 197-273)", function()
+      local design = require("spec.helpers.design")
+      local function bytes(fs)
+        local r, g, b = fs:GetTextColor()
+        return { math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5) }
+      end
+      local e = fake.openMenu("MENU_UNIT_SPEC"):CreateButton("Codex Note")
+      assert.same({ design.bytes(design.color("highlight-white")) }, bytes(fake.renderMenu(e).fontString))
+      e:SetEnabled(false)
+      assert.same({ design.bytes(design.color("disabled-grey")) }, bytes(fake.renderMenu(e).fontString))
+    end)
+
     it("draw a button: its text at LEFT, then its initializers, on a compositor frame", function()
       local e = fake.openMenu("MENU_UNIT_SPEC"):CreateButton("Codex Note")
       local seen = {}
@@ -2372,6 +2395,63 @@ describe("list window fakes", function()
       for _, f in ipairs(box:GetFrames()) do assert.is_false(f:IsMouseOver()) end
     end)
 
+    -- The same focus update that hands the row the focus sends it OnEnter, after the Lua update
+    -- is over: the row has been laid out and initialized by then (C side; ScrollBoxListView.lua
+    -- :361-474 hides the released row, which is what sent OnLeave).
+    it("HL14 sends OnEnter to the row laid out under a resting cursor, after its initializer", function()
+      local order = {}
+      local box = list(100, 368, function(frame, data) order[#order + 1] = "init" .. data end)
+      for _, f in ipairs(box:GetFrames()) do
+        f:SetScript("OnEnter", function(self) order[#order + 1] = "enter" .. self:GetElementData() end)
+        f:SetScript("OnLeave", function(self) order[#order + 1] = "leave" .. self:GetElementData() end)
+      end
+      fake.hover(box:GetFrames()[2])
+      order = {}
+      box:SetDataProvider(env.CreateIndexRangeDataProvider(100), true)
+      -- the released row 2 left, every row was initialized, then the row now under the cursor entered
+      local entered, lastInit
+      for i, e in ipairs(order) do
+        if e:sub(1, 5) == "enter" then entered = i end
+        if e:sub(1, 4) == "init" then lastInit = i end
+      end
+      assert.equals("leave2", order[1])
+      assert.is_true(entered ~= nil and lastInit ~= nil and entered > lastInit)
+      assert.equals("enter2", order[entered])
+      assert.is_true(rawequal(box:GetFrames()[2], fake.mouseFocus))
+      -- nothing else enters, and no cursor means no OnEnter
+      local enters = 0
+      for _, e in ipairs(order) do if e:sub(1, 5) == "enter" then enters = enters + 1 end end
+      assert.equals(1, enters)
+      fake.hover(nil)
+      order = {}
+      box:SetDataProvider(env.CreateIndexRangeDataProvider(100), true)
+      for _, e in ipairs(order) do assert.is_nil(e:find("^enter")) end
+    end)
+
+    -- ScrollBox.lua:614-616 -> ScrollBoxListView.lua:449-457: every shown row's initializer runs
+    -- again in place, then OnInitializedFrame; nothing is released, hidden or entered.
+    it("HL15 ReinitializeFrames runs each shown row's initializer again, in place", function()
+      local box = list(100, 368)
+      local frames, count = {}, #box:GetFrames()
+      for i, f in ipairs(box:GetFrames()) do frames[i] = f end
+      local events = {}
+      box:RegisterCallback("OnInitializedFrame", function(_, frame, data) events[#events + 1] = { frame, data } end)
+      local left = 0
+      for _, f in ipairs(frames) do f:SetScript("OnLeave", function() left = left + 1 end) end
+      fake.hover(frames[2])
+      inits = {}
+      box:ReinitializeFrames()
+      assert.equals(count, #inits)
+      assert.equals(count, #events)
+      for i = 1, count do
+        assert.is_true(rawequal(frames[i], inits[i][1]) and rawequal(frames[i], events[i][1]))
+        assert.is_true(rawequal(frames[i], box:GetFrames()[i]))
+        assert.equals(i, inits[i][2])
+      end
+      assert.equals(0, left)
+      assert.is_true(frames[2]:IsShown() and frames[2]:IsMouseOver())
+    end)
+
     it("HL12 binds a box and a bar 1:1", function()
       local box, view, bar = list(3)
       local other = env.CreateFrame("Frame", nil, env.UIParent, "WowScrollBoxList")
@@ -2698,5 +2778,175 @@ describe("screen and scale fakes", function()
     assert.equals(14, env.PixelUtil.GetNearestPixelSize(1, 1))
     env.GetPhysicalScreenSize = function() error("no screen") end
     assert.has_error(function() env.PixelUtil.GetNearestPixelSize(1, 1, 1) end, "no screen")
+  end)
+end)
+
+-- TASK-038: the onboarding's fakes, each fact as the client gives it (citations in ui.lua).
+describe("onboarding fakes (TASK-038)", function()
+  local env, fake
+  before_each(function() _, env, fake = ui.load({ strict_safe = false, files = {} }) end)
+
+  it("OB-fake-glowarrow GlowBoxArrowTemplate: 53 x 21; Arrow ARTWORK 53 x 21 at TOPLEFT; Glow BORDER 65 x 28, ADD, .5, at TOP", function()
+    local a = env.CreateFrame("Frame", nil, env.UIParent, "GlowBoxArrowTemplate")
+    assert.same({ 53, 21 }, { a:GetSize() })
+    assert.same({ 53, 21 }, { a.Arrow:GetSize() })
+    assert.equals("ARTWORK", (a.Arrow:GetDrawLayer()))
+    assert.equals("TOPLEFT", (a.Arrow:GetPoint(1)))
+    assert.same({ 0.78515625, 0.54687500, 0.78515625, 0.58789063, 0.99218750, 0.54687500, 0.99218750, 0.58789063 },
+      { a.Arrow:GetTexCoord() })
+    assert.same({ 65, 28 }, { a.Glow:GetSize() })
+    assert.equals("BORDER", (a.Glow:GetDrawLayer()))
+    assert.equals("ADD", a.Glow:GetBlendMode())
+    assert.equals(0.5, a.Glow:GetAlpha())
+    assert.equals("TOP", (a.Glow:GetPoint(1)))
+  end)
+
+  it("OB-fake-glowbox GlowBoxTemplate: a BG inset 1, eight ADD glow edges under it and eight shadows under those; no size, text or close button", function()
+    local b = env.CreateFrame("Frame", nil, env.UIParent, "GlowBoxTemplate")
+    assert.same({ 0, 0 }, { b:GetSize() })
+    assert.equals("BACKGROUND", (b.BG:GetDrawLayer()))
+    assert.same({ "TOPLEFT", b, "TOPLEFT", 1, -1 }, { b.BG:GetPoint(1) })
+    assert.same({ "BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1 }, { b.BG:GetPoint(2) })
+    for _, part in ipairs({ "TopLeft", "TopRight", "BottomLeft", "BottomRight", "Top", "Bottom", "Left", "Right" }) do
+      assert.same({ "BACKGROUND", -1 }, { b["Glow" .. part]:GetDrawLayer() })
+      assert.equals("ADD", b["Glow" .. part]:GetBlendMode())
+      assert.same({ "BACKGROUND", -2 }, { b["Shadow" .. part]:GetDrawLayer() })
+    end
+    assert.is_nil(b.CloseButton)
+    assert.is_nil(b.Text)
+  end)
+
+  it("OB-fake-backdrop TooltipBackdropTemplate: a NineSlice over the frame that takes the backdrop colours", function()
+    local f = env.CreateFrame("Frame", nil, env.UIParent, "TooltipBackdropTemplate")
+    assert.equals("TooltipDefaultLayout", f.layoutType)
+    assert.equals(f, f.NineSlice.allPoints)
+    f:SetBackdropColor(0.1, 0.2, 0.3, 0.9)
+    f:SetBackdropBorderColor(1, 0.8, 0, 1)
+    assert.same({ 0.1, 0.2, 0.3, 0.9 }, f.NineSlice.centerColor)
+    assert.same({ 1, 0.8, 0, 1 }, f.NineSlice.borderColor)
+  end)
+
+  it("OB-fake-templateinfo GetTemplateInfo: a table for a defined template, nothing for an unknown one", function()
+    assert.equals("table", type(env.C_XMLUtil.GetTemplateInfo("GlowBoxTemplate")))
+    assert.equals(0, select("#", env.C_XMLUtil.GetTemplateInfo("NoSuchTemplate")))
+    assert.has_error(function() env.C_XMLUtil.GetTemplateInfo(nil) end)
+  end)
+
+  it("OB-fake-without withoutTemplates: CreateFrame raises for each and GetTemplateInfo returns nothing", function()
+    local _, e = ui.load({ strict_safe = false, files = {}, withoutTemplates = { "GlowBoxTemplate", "GlowBoxArrowTemplate" } })
+    for _, t in ipairs({ "GlowBoxTemplate", "GlowBoxArrowTemplate" }) do
+      assert.equals(0, select("#", e.C_XMLUtil.GetTemplateInfo(t)))
+      assert.has_error(function() e.CreateFrame("Frame", nil, e.UIParent, t) end,
+        "CreateFrame: unknown template '" .. t .. "' (register it in ui.TEMPLATES)")
+    end
+    assert.equals("table", type(e.C_XMLUtil.GetTemplateInfo("TooltipBackdropTemplate")))
+  end)
+
+  it("OB-fake-rotation SetClampedTextureRotation swaps the size at 90 and 270, reorders the coordinates, returns early on a repeat, raises for 45", function()
+    local t = env.UIParent:CreateTexture(nil, "ARTWORK")
+    t:SetSize(53, 21)
+    t:SetTexCoord(1, 2, 3, 4, 5, 6, 7, 8)
+    env.SetClampedTextureRotation(t, 90)
+    assert.same({ 21, 53 }, { t:GetSize() })
+    assert.same({ 3, 4, 7, 8, 1, 2, 5, 6 }, { t:GetTexCoord() })
+    t:SetSize(1, 1)
+    env.SetClampedTextureRotation(t, 90) -- a repeat: nothing
+    assert.same({ 1, 1 }, { t:GetSize() })
+    env.SetClampedTextureRotation(t, 180)
+    assert.same({ 53, 21 }, { t:GetSize() })
+    assert.same({ 7, 8, 5, 6, 3, 4, 1, 2 }, { t:GetTexCoord() })
+    env.SetClampedTextureRotation(t, 270)
+    assert.same({ 21, 53 }, { t:GetSize() })
+    assert.same({ 5, 6, 1, 2, 7, 8, 3, 4 }, { t:GetTexCoord() })
+    env.SetClampedTextureRotation(t, 0)
+    assert.same({ 1, 2, 3, 4, 5, 6, 7, 8 }, { t:GetTexCoord() })
+    assert.has_error(function() env.SetClampedTextureRotation(t, 45) end,
+      "SetRotation: rotationDegrees must be 0, 90, 180, or 270")
+  end)
+
+  it("OB-fake-rect GetRect is in the region's own scale (a frame at .5 reports twice its drawn rect), nothing without points", function()
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    f:SetSize(100, 50)
+    f:SetPoint("BOTTOMLEFT", 10, 20)
+    assert.same({ 10, 20, 100, 50 }, { f:GetRect() })
+    f:SetScale(0.5)
+    local l, b, r, t = fake.rect(f)
+    assert.same({ 2 * l, 2 * b, 2 * (r - l), 2 * (t - b) }, { f:GetRect() })
+    local loose = env.CreateFrame("Frame", nil, env.UIParent)
+    assert.equals(0, select("#", loose:GetRect()))
+  end)
+
+  it("OB-fake-keyboard a frame takes no keyboard until EnableKeyboard(true); then Escape is its OnKeyDown, after a focused edit box", function()
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    assert.is_false(f:IsKeyboardEnabled())
+    local keys = {}
+    f:SetScript("OnKeyDown", function(_, key) keys[#keys + 1] = key end)
+    local w = env.CreateFrame("Frame", "PlayerCodexSpecKeys", env.UIParent)
+    env.UISpecialFrames[#env.UISpecialFrames + 1] = "PlayerCodexSpecKeys"
+    f:EnableKeyboard(true)
+    assert.is_true(f:IsKeyboardEnabled())
+    local box = env.CreateFrame("EditBox", nil, env.UIParent)
+    box:SetFocus()
+    assert.equals("editbox", fake.escape())
+    box:ClearFocus()
+    assert.equals("keyboard", fake.escape())
+    assert.same({ "ESCAPE" }, keys)
+    assert.is_true(w:IsShown())
+    f:EnableKeyboard(false)
+    assert.equals("window", fake.escape())
+    assert.is_false(w:IsShown())
+  end)
+
+  it("OB-fake-combat enterCombat fires PLAYER_REGEN_DISABLED while InCombatLockdown() is false; leaveCombat fires ENABLED once it is false", function()
+    local seen = {}
+    local f = env.CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_REGEN_DISABLED")
+    f:RegisterEvent("PLAYER_REGEN_ENABLED")
+    f:SetScript("OnEvent", function(_, event) seen[#seen + 1] = { event, env.InCombatLockdown() } end)
+    fake.enterCombat()
+    assert.is_true(env.InCombatLockdown())
+    fake.leaveCombat()
+    assert.is_false(env.InCombatLockdown())
+    assert.same({ { "PLAYER_REGEN_DISABLED", false }, { "PLAYER_REGEN_ENABLED", false } }, seen)
+  end)
+
+  it("OB-fake-buttonfont a UIPanelButtonTemplate draws its text in GameFontNormal, and in GameFontDisable while disabled", function()
+    local b = env.CreateFrame("Button", nil, env.UIParent, "UIPanelButtonTemplate")
+    assert.equals("GameFontNormal", b:GetNormalFontObject())
+    assert.equals("GameFontDisable", b:GetDisabledFontObject())
+    b:Disable()
+    assert.equals("GameFontDisable", b.Text:GetFontObject())
+    b:Enable()
+    assert.equals("GameFontNormal", b.Text:GetFontObject())
+    b:SetEnabled(false)
+    assert.equals("GameFontDisable", b.Text:GetFontObject())
+    b:SetEnabled(true)
+    assert.equals("GameFontNormal", b.Text:GetFontObject())
+  end)
+
+  it("OB-fake-movable IsMovable follows SetMovable (false by default)", function()
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    assert.is_false(f:IsMovable())
+    f:SetMovable(true)
+    assert.is_true(f:IsMovable())
+  end)
+
+  it("OB-fake-frames the settings panel is HIGH; TargetFrame a hidden 232 x 100 Button, LOW, level 500; ChatFrame1 a shown 430 x 120 frame at BOTTOMLEFT 32, 95, SELECTED_CHAT_FRAME", function()
+    assert.equals("HIGH", fake.settings.panel:GetFrameStrata())
+    local t = env.TargetFrame
+    assert.equals("Button", t:GetObjectType())
+    assert.is_false(t:IsShown())
+    assert.same({ 232, 100 }, { t:GetSize() })
+    assert.equals("LOW", t:GetFrameStrata())
+    assert.equals(500, t:GetFrameLevel())
+    local c = env.ChatFrame1
+    assert.is_true(c:IsShown())
+    assert.same({ 430, 120 }, { c:GetSize() })
+    assert.same({ "BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 32, 95 }, { c:GetPoint(1) })
+    assert.equals(c, env.SELECTED_CHAT_FRAME)
+  end)
+
+  it("OB-fake-strata ui.STRATA is UI.xsd's FRAMESTRATA order", function()
+    assert.same({ "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }, ui.STRATA)
   end)
 end)

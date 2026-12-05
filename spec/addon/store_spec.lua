@@ -38,9 +38,10 @@ local function chars(s)
   return n
 end
 
--- The M6 defaults (TASK-025): Group Finder notes on, icon only, the default words.
+-- The M6 defaults (TASK-025): Group Finder notes on, icon only, the default words; and M8's
+-- (TASK-032): ratings in player lists on; (TASK-038) the welcome card not seen yet.
 local M6 = { lfgNotes = true, markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
-  markerWords = { positive = "", neutral = "", negative = "" } }
+  markerWords = { positive = "", neutral = "", negative = "" }, listMarkers = true, introSeen = false }
 local function settings(t)
   local out = deepcopy(M6)
   for k, v in pairs(t) do out[k] = v end
@@ -929,6 +930,206 @@ describe("Store", function()
       local a, b = Store.Migrate({}, "forever"), Store.Migrate({}, "forever")
       a.settings.markerWords.positive = "x"
       assert.equals("", b.settings.markerWords.positive)
+    end)
+  end)
+
+  -- SW-store (TASK-032; SET-002, SOC-001): listMarkers, "Show ratings in player lists", under
+  -- the same-type rule. Lists.Paused() (TASK-035) reads it; nothing else does yet.
+  describe("SW-store listMarkers", function()
+    local heard
+    local function listen()
+      heard = {}
+      Store.OnChange(function(kind, name) heard[#heard + 1] = kind .. ":" .. name end)
+    end
+    -- the complete v1 fixture with listMarkers set to v (nil: absent, as in a 0.2.x store)
+    local function stored(v)
+      local db = fixture("v1")
+      db.settings.listMarkers = v
+      return db
+    end
+
+    it("SW-store a fresh store has listMarkers = true", function()
+      local db = load(nil)
+      assert.is_true(Store.Setting("listMarkers"))
+      assert.is_true(db.settings.listMarkers)
+    end)
+
+    it("SW-store a 0.2.x store, without the key, gains true on its first load and keeps everything else", function()
+      local db = load(stored(nil))
+      assert.same(fixture("v1"), db)
+      assert.is_true(Store.Setting("listMarkers"))
+    end)
+
+    it("SW-store a stored false survives Migrate, a reload and a second Migrate", function()
+      local db = load(stored(false))
+      assert.is_false(Store.Setting("listMarkers"))
+      assert.same(stored(false), db)
+      load(deepcopy(db))
+      assert.is_false(Store.Setting("listMarkers"))
+      assert.is_false(Store.Migrate(deepcopy(db), "forever").settings.listMarkers)
+    end)
+
+    for _, bad in ipairs({ { "a string", "yes" }, { "the string false", "false" }, { "a number", 0 },
+      { "a table", {} } }) do
+      it("SW-store " .. bad[1] .. " is repaired to true, the rest of the store untouched", function()
+        local db = load(stored(bad[2]))
+        assert.same(fixture("v1"), db)
+        assert.is_true(Store.Setting("listMarkers"))
+      end)
+    end
+
+    it("SW-store SetSetting accepts only a boolean: strings, numbers, a table and nil are refused, and nobody hears", function()
+      local db = load(nil)
+      listen()
+      for _, v in ipairs({ "yes", "false", 0, 1, {} }) do
+        assert.is_false(Store.SetSetting("listMarkers", v), tostring(v))
+      end
+      assert.is_false(Store.SetSetting("listMarkers", nil))
+      assert.is_true(db.settings.listMarkers)
+      assert.same({}, heard)
+    end)
+
+    it("SW-store a change notifies once; the same value again stores it and notifies nobody", function()
+      local db = load(nil)
+      listen()
+      assert.is_true(Store.SetSetting("listMarkers", false))
+      assert.is_false(db.settings.listMarkers)
+      assert.same({ "setting:listMarkers" }, heard)
+      assert.is_true(Store.SetSetting("listMarkers", false))
+      assert.same({ "setting:listMarkers" }, heard)
+      assert.is_true(Store.SetSetting("listMarkers", true))
+      assert.same({ "setting:listMarkers", "setting:listMarkers" }, heard)
+      assert.is_true(Store.Setting("listMarkers"))
+    end)
+
+    it("SW-store a store that never loaded reads nil and refuses the write", function()
+      assert.is_nil(Store.Setting("listMarkers"))
+      assert.is_false(Store.SetSetting("listMarkers", false))
+    end)
+  end)
+
+  -- OB-store (TASK-038; ONB-REQ-017): introSeen, the welcome card's "seen" mark, under the same-type
+  -- rule: false by default, so a 0.2.x store gains false and its player sees the card once.
+  describe("OB-store introSeen", function()
+    local function stored(v)
+      local db = fixture("v1")
+      db.settings.introSeen = v
+      return db
+    end
+
+    it("OB-store a fresh store has introSeen = false", function()
+      local db = load(nil)
+      assert.is_false(Store.Setting("introSeen"))
+      assert.is_false(db.settings.introSeen)
+    end)
+
+    it("OB-store a 0.2.x store, without the key, gains false on its first load and keeps everything else", function()
+      local db = load(stored(nil))
+      assert.same(fixture("v1"), db)
+      assert.is_false(Store.Setting("introSeen"))
+    end)
+
+    it("OB-store a stored true survives Migrate, a reload and a second Migrate", function()
+      local db = load(stored(true))
+      assert.is_true(Store.Setting("introSeen"))
+      assert.same(stored(true), db)
+      load(deepcopy(db))
+      assert.is_true(Store.Setting("introSeen"))
+      assert.is_true(Store.Migrate(deepcopy(db), "forever").settings.introSeen)
+    end)
+
+    for _, bad in ipairs({ { "a string", "yes" }, { "the string true", "true" }, { "a number", 1 },
+      { "a table", {} } }) do
+      it("OB-store " .. bad[1] .. " is repaired to false, the rest of the store untouched", function()
+        local db = load(stored(bad[2]))
+        assert.same(fixture("v1"), db)
+        assert.is_false(Store.Setting("introSeen"))
+      end)
+    end
+
+    it("OB-store SetSetting takes only a boolean: a string, a number, a table and nil are refused", function()
+      local db = load(nil)
+      for _, v in ipairs({ "yes", "true", 1, {} }) do
+        assert.is_false(Store.SetSetting("introSeen", v), tostring(v))
+      end
+      assert.is_false(Store.SetSetting("introSeen", nil))
+      assert.is_false(db.settings.introSeen)
+      assert.is_true(Store.SetSetting("introSeen", true))
+      assert.is_true(db.settings.introSeen)
+    end)
+  end)
+
+  -- WN-store (TASK-044; DR-007): newsSeen, the last version whose news the player has seen: a
+  -- version string or nothing. Additive: a missing field reads nil (every news is new), a
+  -- fresh store gets none, anything that is not a string is dropped.
+  describe("WN-store newsSeen", function()
+    local function stored(v)
+      local db = fixture("v1")
+      db.settings.newsSeen = v
+      return db
+    end
+
+    it("WN-store a fresh store and a 0.2.x store hold no newsSeen and read nil; nothing else changes", function()
+      local db = load(nil)
+      assert.is_nil(Store.Setting("newsSeen"))
+      assert.is_nil(db.settings.newsSeen)
+      db = load(fixture("v1"))
+      assert.same(fixture("v1"), db)
+      assert.is_nil(Store.Setting("newsSeen"))
+    end)
+
+    it("WN-store a stored version survives Migrate, a reload and a second Migrate", function()
+      local db = load(stored("0.3.0"))
+      assert.equals("0.3.0", Store.Setting("newsSeen"))
+      assert.same(stored("0.3.0"), db)
+      load(deepcopy(db))
+      assert.equals("0.3.0", Store.Setting("newsSeen"))
+      assert.equals("0.3.0", Store.Migrate(deepcopy(db), "forever").settings.newsSeen)
+    end)
+
+    for _, bad in ipairs({ { "a boolean", true }, { "a number", 3 }, { "a table", { "0.3.0" } } }) do
+      it("WN-store " .. bad[1] .. " is dropped, the rest of the store untouched", function()
+        local db = load(stored(bad[2]))
+        assert.same(fixture("v1"), db)
+        assert.is_nil(Store.Setting("newsSeen"))
+      end)
+    end
+
+    it("WN-store a malformed string is kept as it is (News reads it as never seen)", function()
+      local db = load(stored("soon"))
+      assert.equals("soon", db.settings.newsSeen)
+      assert.equals("soon", Store.Setting("newsSeen"))
+    end)
+
+    it("WN-store SetSetting takes only a readable string, and tells the subscribers", function()
+      local db = load(nil)
+      local heard = {}
+      Store.OnChange(function(kind, key) heard[#heard + 1] = kind .. ":" .. key end)
+      for _, v in ipairs({ true, 3, {}, secret.new("string") }) do
+        assert.is_false(Store.SetSetting("newsSeen", v), type(v))
+      end
+      assert.is_false(Store.SetSetting("newsSeen", nil))
+      assert.is_nil(db.settings.newsSeen)
+      assert.same({}, heard)
+      assert.is_true(Store.SetSetting("newsSeen", "0.3.0"))
+      assert.equals("0.3.0", db.settings.newsSeen)
+      assert.equals("0.3.0", Store.Setting("newsSeen"))
+      assert.same({ "setting:newsSeen" }, heard)
+      assert.is_true(Store.SetSetting("newsSeen", "0.3.0"))
+      assert.same({ "setting:newsSeen" }, heard)
+    end)
+
+    it("WN-store SetSetting takes any readable string, a malformed or empty one too (News judges it)", function()
+      local db = load(nil)
+      for _, v in ipairs({ "", "soon", "0.3" }) do
+        assert.is_true(Store.SetSetting("newsSeen", v), v)
+        assert.equals(v, db.settings.newsSeen)
+      end
+    end)
+
+    it("WN-store a store that never loaded reads nil and refuses the write", function()
+      assert.is_nil(Store.Setting("newsSeen"))
+      assert.is_false(Store.SetSetting("newsSeen", "0.3.0"))
     end)
   end)
 

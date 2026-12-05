@@ -24,6 +24,7 @@ ns.Locale.register("frFR", {
   ["%dw ago"] = { one = "il y a %d sem.", other = "il y a %d sem." },
   ["%s %s: print the addon's state for a bug report"] =
     "%s %s\194\160: affiche l’état de l’add-on pour un rapport de bug",
+  ["%s %s: show the tour again"] = "%s %s\194\160: affiche de nouveau la visite",
   ["%s <name>: open your note on that character"] = "%s <nom>\194\160: ouvre votre note sur ce personnage",
   ["%s adapter off: %s is missing"] = "Adaptateur %s désactivé\194\160: %s est manquant",
   ["%s: open your codex"] = "%s\194\160: ouvre votre codex",
@@ -44,8 +45,6 @@ ns.Locale.register("frFR", {
   ["Chat ratings paused: %s. Back when it ends."] = "Évaluations de discussion en pause\194\160: %s. Retour dès la fin.",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator est chargé sans son cadre de liens\194\160: aucune note au survol dans ce chat",
-  ["Choose My own words to type your own."] =
-    "Choisissez «\194\160Mes propres mots\194\160» pour saisir les vôtres.",
   ["Client: %s (build %s, interface %s)"] = "Client\194\160: %s (build %s, interface %s)",
   ["Codex Note"] = "Note du codex",
   ["Commands:"] = "Commandes\194\160:",
@@ -58,6 +57,8 @@ ns.Locale.register("frFR", {
   ["Delete your note on %s?"] = "Supprimer votre note sur %s\194\160?",
   ["Discard"] = "Abandonner",
   ["Discard your unsaved changes to %s?"] = "Abandonner vos modifications non enregistrées pour %s\194\160?",
+  ["Don't get fooled twice."] = "Ne vous faites pas avoir deux fois.",
+  ["Done? Save."] = "Terminé\194\160? Enregistrez.",
   ["Edit Codex Note"] = "Modifier la note du codex",
   ["Feb@@short month name"] = "févr.",
   ["Found %d notes in Character Notes."] = {
@@ -68,6 +69,7 @@ ns.Locale.register("frFR", {
     "Nom complet indisponible ici. Player Codex a besoin du prénom et du nom de famille.",
   ["Good / Neutral / Bad"] = "Bon / Neutre / Mauvais",
   ["Good@@rating word"] = "Bon",
+  ["Hidden names"] = "Noms masqués",
   ["How ratings look"] = "Apparence des évaluations",
   ["Import"] = "Importer",
   ["Import from Character Notes"] = "Importer depuis Character Notes",
@@ -84,6 +86,9 @@ ns.Locale.register("frFR", {
   ["Negative"] = "Négatif",
   ["Neutral"] = "Neutre",
   ["Neutral@@rating word"] = "Neutre",
+  ["Next"] = "Suivant",
+  ["Next time they whisper you “inv”, you'll already know."] =
+    "La prochaine fois qu’on vous chuchotera «\194\160inv\194\160», vous saurez déjà.",
   ["No notes match your search."] = "Aucune note ne correspond à votre recherche.",
   ["Not available during this match. The player's name is hidden by Blizzard until the match ends."] =
     "Indisponible pendant ce combat. Blizzard masque le nom du joueur jusqu’à la fin du combat.",
@@ -97,16 +102,20 @@ ns.Locale.register("frFR", {
   ["Oct@@short month name"] = "oct.",
   ["Okay"] = "OK",
   ["Options"] = "Options",
+  ["Paused during combat. Back when it ends."] = "En pause pendant le combat. Retour dès la fin.",
   ["Paused while Blizzard restricts addons."] = "En pause tant que Blizzard restreint les add-ons.",
   ["Paused while Blizzard restricts addons. Back when it ends."] =
     "En pause tant que Blizzard restreint les add-ons. Retour dès la fin.",
   ["Paused: %s"] = "En pause\194\160: %s",
+  ["Pick how you rate them."] = "Choisissez votre évaluation.",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex – débogage",
   ["Positive"] = "Positif",
   ["PvP match"] = "combat en JcJ",
   ["Recent errors: %s"] = "Erreurs récentes\194\160: %s",
   ["Restrictions: %s"] = "Restrictions\194\160: %s",
+  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
+    "Faites un clic droit sur un joueur, un nom dans la discussion ou son portrait, puis sélectionnez Note du codex.",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "Faites un clic droit sur un joueur, sur son portrait ou sur son nom dans la discussion, puis " ..
       "sélectionnez %s.",
@@ -120,18 +129,48 @@ ns.Locale.register("frFR", {
   ["Show notes in player tooltips"] = "Afficher les notes dans les bulles d’aide des joueurs",
   ["Show notes in the Group Finder"] = "Afficher les notes dans la recherche de groupe",
   ["Show ratings in chat"] = "Afficher les évaluations dans la discussion",
+  ["Show ratings in player lists"] = "Afficher les évaluations dans les listes de joueurs",
+  ["Show the tour"] = "Afficher la visite",
   ["Show word"] = "Afficher le mot",
+  ["Skip"] = "Passer",
   ["Skipped %d: already in your codex, duplicates or unreadable."] = {
     one = "%d ignorée\194\160: déjà dans votre codex, en double ou illisible.",
     other = "%d ignorées\194\160: déjà dans votre codex, en double ou illisibles.",
   },
   ["Standing"] = "État",
+  ["Start tour"] = "Commencer la visite",
   ["Status"] = "État",
+  ["Stayed after the dungeon to help finish my quest."] =
+    "Est resté après le donjon pour m’aider à finir ma quête.",
+  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
+    "Son évaluation s’affiche désormais à côté de son nom dans la discussion. Survolez le nom pour lire votre note. Toutes les notes\194\160: /charactercodex. Paramètres\194\160: Options → Add-ons → Player Codex.",
+  ["Took the caster ring as a rogue. Never group again."] =
+    "A pris l’anneau de lanceur de sorts en jouant voleur. Plus jamais en groupe.",
   ["Turn on Show word to choose the words."] = "Activez «\194\160Afficher le mot\194\160» pour choisir les mots.",
   ["Turn on a status filter to see notes."] = "Activez un filtre d’état pour voir les notes.",
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "Utilisez le nom complet, par exemple /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Que voulez-vous retenir sur ce joueur\194\160?",
+  ["Write what you want to remember."] = "Écrivez ce que vous voulez retenir.",
+  ["%s %s: show what's new"] = "%s %s\194\160: affiche les nouveautés",
+  ["A short tour"] = "Une courte visite",
+  ["Group Finder"] = "Recherche de groupe",
+  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
+    "Il fonctionne aussi dans la recherche de groupe, /who, les alliances récentes et la liste de votre guilde, ainsi que dans tous les menus du clic droit. Pendant les combats en JcJ et tant que Blizzard restreint les add-ons, les évaluations sont suspendues puis reviennent.",
+  ["Ratings during PvP"] = "Évaluations en JcJ",
+  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
+    "Pendant les combats en JcJ et tant que Blizzard restreint les add-ons, les évaluations dans la discussion et les listes sont suspendues puis reviennent. Vos notes restent, et Note du codex fonctionne toujours.",
+  ["Paused in battlegrounds and arenas. Back when you leave."] =
+    "En pause dans les champs de bataille et les arènes. Retour dès la sortie.",
+  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
+    "Nouveau sur Player Codex, ou besoin d’un rappel\194\160? /charactercodex tour, ou Afficher la visite dans les Options.",
+  ["Player lists"] = "Listes de joueurs",
+  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
+    "Les évaluations s’affichent désormais aussi dans /who, les alliances récentes et la liste des membres de votre guilde. Survolez un nom pour lire votre note.",
+  ["Version %s"] = "Version %s",
+  ["What's new in Player Codex"] = "Nouveautés de Player Codex",
+  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
+    "Vos évaluations s’affichent à côté des noms dans la recherche de groupe\194\160; survolez un nom pour voir votre note. Faites un clic droit sur un groupe ou un postulant, puis sélectionnez Note du codex.",
   ["Your codex is empty"] = "Votre codex est vide",
   ["and %d more"] = { one = "et %d autre", other = "et %d autres" },
   ["boss encounter"] = "combat de boss",

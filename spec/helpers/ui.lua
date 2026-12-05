@@ -15,6 +15,7 @@
 --   ui.letters(s)            the UTF-8 characters of s (what SetMaxLetters counts)
 --   ui.capLetters(s, n)      s cut to n UTF-8 characters (nil or 0: no limit)
 --   ui.LINE_HEIGHT           14: a GameFontHighlight line (DESIGN.md Body)
+--   ui.STRATA                the frame stratas in drawing order, lowest first (TASK-038)
 -- FontStrings are measured by spec/helpers/text.lua (TASK-020): in the font object's height
 -- for the client's locale, wrapping at spaces; see W:GetStringWidth below.
 --
@@ -52,6 +53,8 @@
 --            are measured in its alphabet's font heights (fake.locale; TASK-020)
 --   strings  a translation table registered for locale right after Locales/Locale.lua, as a
 --            Locales/<code>.lua file registers its own (TASK-020's pseudo-locales)
+--   withoutTemplates  template names the client does not define (TASK-038): CreateFrame raises
+--            "unknown template" and C_XMLUtil.GetTemplateInfo returns nothing for each
 --   isWrapped  fn(f) -> bool, the strict_safe predicate (default: ns.Guard exists and
 --            ns.Guard.IsWrapped(f); fails closed before Guard is loaded)
 -- After loading, ui.load assigns the SavedVariables and fires ADDON_LOADED(name,
@@ -85,7 +88,8 @@
 --   pressEnter(editBox)  OnEnterPressed (a box inserts nothing itself: the script does)
 --   drag(w, dx, dy)  OnDragStart, w's first point moves by dx, dy, OnDragStop
 --   escape() -> what  the Escape key: a focused visible edit box's OnEscapePressed,
---                 else the shown hideOnEscape popups, else the shown Settings panel closes,
+--                 else a shown keyboard-enabled frame's OnKeyDown("ESCAPE") ("keyboard",
+--                 TASK-038), else the shown hideOnEscape popups, else the shown Settings panel closes,
 --                 else every shown UISpecialFrames frame hides; "editbox", "dialog",
 --                 "settings", "window" or "menu" (nothing took it)
 --   hideUIPanel(frame)  HideUIPanel for an addon's frame: refused in combat (blocked
@@ -102,6 +106,8 @@
 --   timerDelays   the delay of every C_Timer.After call, in call order (After refuses a
 --                 callback that is no function, as the client does)
 --   combat(bool)  the InCombatLockdown result
+--   enterCombat(), leaveCombat()  combat in the client's order: PLAYER_REGEN_DISABLED, then
+--                 InCombatLockdown() true; false, then PLAYER_REGEN_ENABLED (TASK-038)
 --   tooltip       GameTooltip: { owner, anchor, offset = {x, y}, minWidth, shown,
 --                 lines = {{text, r, g, b, wrap =, leftOffset =; double lines also
 --                 right =, rr =, rg =, rb =}} }
@@ -110,6 +116,8 @@
 --   secretCalls   the issecretvalue / canaccessvalue call counts (spec/helpers/secret.lua)
 --   client        the client's name (the client option)
 --   locale        the client's locale (the locale option, default "enUS")
+--   userFontScale the user text scale (default 1): the user-scaled font objects are measured
+--                 and read back (FontString:GetFont) at their base height times it
 --   rect(w[, cache]) -> left, bottom, right, top  where w is drawn, from its anchors, in
 --                 UIParent units (1024 x 768, y up); raises for a region without points
 --   textLayout(fs[, width]) -> { lines, truncated, height, lineHeight, widths }  the drawn
@@ -293,6 +301,15 @@ end
 function W:SetShown(v) if v then self:Show() else self:Hide() end end
 function W:IsShown() return self.shown end
 function W:IsMouseOver() return self.mouseOver == true end
+-- TASK-038: GetRect in the region's own scale, nothing when it cannot be placed
+-- (SimpleScriptRegionAPIDocumentation.lua:169-184, MayReturnNothing); fake.rect is where it is
+-- drawn, in UIParent units.
+function W:GetRect()
+  local ok, l, b, r, t = pcall(self._client.rect, self)
+  if not ok then return end
+  local s = self:GetEffectiveScale() / self._client.globals.UIParent:GetEffectiveScale()
+  return l / s, b / s, (r - l) / s, (t - b) / s
+end
 function W:IsVisible()
   local w = self
   while w do
@@ -347,7 +364,21 @@ function W:SetJustifyV(v) self.justifyV = v end
 -- IsTruncated) wrap at the SetWidth width only: a width that comes from anchors is laid out
 -- by the client on the next frame (C side; the stricter reading, plan D6). fake.textLayout(fs)
 -- is the drawn layout, at the anchored width.
-local function fontSize(self) return text.size(self.font, self._client.locale) end
+-- The user text scale (fake.userFontScale, default 1) multiplies the height of every user-scaled font
+-- object, as TextSizeManager does with SetFontHeight(baseHeight * scale) on each font that
+-- canBeUserScaled (Blizzard_AccessibilityTemplates/TextSizeManager.lua:52-61); the objects are the
+-- UserScaledFont* ones (FontStyles.xml:430-436).
+local function fontSize(self)
+  local size = text.size(self.font, self._client.locale)
+  if type(self.font) == "string" and self.font:find("^UserScaledFont") then size = size * (self._client.userFontScale or 1) end
+  return size
+end
+-- FontString:GetFont() -> fontFile, fontHeight, flags (SimpleFontStringAPIDocumentation.lua:121-135):
+-- the height of its font object as it is now, scale included; nothing without a font object.
+function W:GetFont()
+  if self.font == nil then return nil end
+  return "Fonts\\" .. "FRIZQT__" .. ".TTF", fontSize(self), ""
+end
 local function shownLines(self, width)
   local size, wrap = fontSize(self), self.wordWrap ~= false
   local lines, truncated = text.lines(self.text or "", size, width, wrap), false
@@ -495,9 +526,18 @@ function W:GetEffectiveScale()
 end
 function W:SetChecked(v) self.checked = v and true or false end
 function W:GetChecked() return self.checked or false end
-function W:Enable() self.enabled = true end
-function W:Disable() self.enabled = false end
-function W:SetEnabled(v) self.enabled = v and true or false end
+-- TASK-038: a button with a NormalFont and a DisabledFont draws its text in the DisabledFont
+-- while disabled (C side; the fonts: SecureUIPanelTemplates.xml:81-84).
+local function buttonFont(self)
+  if self.normalFontObject and self.fontString then
+    self.fontString.font = self.enabled == false and self.disabledFontObject or self.normalFontObject
+  end
+end
+function W:Enable() self.enabled = true; buttonFont(self) end
+function W:Disable() self.enabled = false; buttonFont(self) end
+function W:SetEnabled(v) self.enabled = v and true or false; buttonFont(self) end
+function W:GetNormalFontObject() return self.normalFontObject end
+function W:GetDisabledFontObject() return self.disabledFontObject end
 function W:IsEnabled() return self.enabled ~= false end
 function W:SetFrameStrata(s) self.strata = s end
 function W:GetFrameStrata() return self.strata or (self.parent and self.parent:GetFrameStrata()) or "MEDIUM" end
@@ -511,7 +551,14 @@ function W:Raise() self.raised = (self.raised or 0) + 1 end
 
 -- Mouse and moving.
 function W:SetMovable(v) self.movable = v end
+function W:IsMovable() return self.movable == true end
+-- TASK-038: EnableKeyboard (a frame takes no keyboard input until enabled) and
+-- IsKeyboardEnabled (SimpleFrameAPIDocumentation.lua:247-256, 848-858)
+function W:EnableKeyboard(v) self.keyboard = v and true or false end
+function W:IsKeyboardEnabled() return self.keyboard == true end
 function W:EnableMouse(v) self.mouse = v end
+-- TASK-038: IsMouseEnabled, the EnableMouse flag (SimpleScriptRegionAPIDocumentation.lua:73, 467)
+function W:IsMouseEnabled() return self.mouse == true end
 function W:RegisterForDrag(...) self.drag = { ... } end
 function W:RegisterForClicks(...) self.clicks = { ... } end
 -- A frame follows the mouse between StartMoving and StopMovingOrSizing. The fake commits
@@ -952,6 +999,8 @@ ui.TEMPLATES = {
     w.Text:SetPoint("CENTER") -- a ButtonText without anchors is centred (C side)
     w:SetFontString(w.Text)
     w.fitTextCanWidthDecrease, w.fitTextWidthPadding = true, 40
+    -- NormalFont GameFontNormal, DisabledFont GameFontDisable (SecureUIPanelTemplates.xml:81-84)
+    w.normalFontObject, w.disabledFontObject = "GameFontNormal", "GameFontDisable"
     function w:FitToText()
       local minWidth = self.fitTextCanWidthDecrease and 0 or self:GetWidth()
       self:SetWidth(math.max(minWidth, self:GetTextWidth() + (self.fitTextWidthPadding or 0)))
@@ -1174,6 +1223,49 @@ ui.TEMPLATES = {
 
 ui.TEMPLATES.WowScrollBoxList = scrollbox.TEMPLATE -- spec/helpers/scrollbox.lua
 
+-- TASK-038: Blizzard_HelpPlate/Blizzard_HelpPlate.xml (Forever = Retail 12.1.5 = 12.1.7; loaded on
+-- both through Blizzard_SharedXML.toc:3). GlowBoxArrowTemplate :105-124: 53 x 21; .Arrow (ARTWORK,
+-- HelpPlateArrowDown :3-6: 53 x 21, its texture coordinates, pointing down) at TOPLEFT; .Glow
+-- (BORDER, HelpPlateArrow-GlowDown :11-14: 65 x 28, ADD, alpha .5) at TOP.
+ui.TEMPLATES.GlowBoxArrowTemplate = function(w)
+  w:SetSize(53, 21)
+  w.Arrow = w:CreateTexture(nil, "ARTWORK")
+  w.Arrow:SetSize(53, 21)
+  w.Arrow:SetTexCoord(0.78515625, 0.99218750, 0.54687500, 0.58789063)
+  w.Arrow:SetPoint("TOPLEFT")
+  w.Glow = w:CreateTexture(nil, "BORDER")
+  w.Glow:SetSize(65, 28)
+  w.Glow:SetTexCoord(0.40625000, 0.66015625, 0.77343750, 0.82812500)
+  w.Glow:SetBlendMode("ADD")
+  w.Glow:SetAlpha(0.5)
+  w.Glow:SetPoint("TOP")
+end
+-- GlowBoxTemplate :126-233: no size of its own; .BG (BACKGROUND, TOPLEFT 1, -1 to BOTTOMRIGHT
+-- -1, 1), eight Glow* edges (BACKGROUND -1, ADD) and eight Shadow* edges (BACKGROUND -2); no text
+-- and no close button.
+ui.TEMPLATES.GlowBoxTemplate = function(w)
+  w.BG = w:CreateTexture(nil, "BACKGROUND")
+  w.BG:SetPoint("TOPLEFT", 1, -1)
+  w.BG:SetPoint("BOTTOMRIGHT", -1, 1)
+  for _, part in ipairs({ "TopLeft", "TopRight", "BottomLeft", "BottomRight", "Top", "Bottom", "Left", "Right" }) do
+    w["Glow" .. part] = w:CreateTexture(nil, "BACKGROUND", nil, -1)
+    w["Glow" .. part]:SetBlendMode("ADD")
+    w["Shadow" .. part] = w:CreateTexture(nil, "BACKGROUND", nil, -2)
+  end
+end
+-- TooltipBackdropTemplate: SharedTooltipTemplates.xml:111-121 (layoutType TooltipDefaultLayout, a
+-- NineSlice over the frame), mixin SharedTooltipTemplates.lua:226-257 (live), :232-263 (Forever):
+-- SetBackdropColor and SetBackdropBorderColor colour the NineSlice's centre and border.
+ui.TEMPLATES.TooltipBackdropTemplate = function(w, fake)
+  w.layoutType = "TooltipDefaultLayout"
+  w.NineSlice = fake.newFrame("Frame", nil, w)
+  w.NineSlice:SetAllPoints(w)
+  function w:SetBackdropColor(r, g, b, a) self.NineSlice.centerColor = { r, g, b, a } end
+  function w:SetBackdropBorderColor(r, g, b, a) self.NineSlice.borderColor = { r, g, b, a } end
+end
+-- TASK-038: UI.xsd:18-30 (FRAMESTRATA), the order frames are drawn in: the lowest first.
+ui.STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
+
 local function isSecureTemplate(t)
   return t:match("^Secure%w*Template$") ~= nil or t:match("^SecureHandler") ~= nil
 end
@@ -1191,7 +1283,7 @@ local function newClient(client)
       if isSecureTemplate(t) then
         error("CreateFrame: secure template '" .. t .. "' is forbidden (NFR-003)", 4)
       end
-      local build = ui.TEMPLATES[t]
+      local build = not fake.missingTemplates[t] and ui.TEMPLATES[t]
       if not build then error("CreateFrame: unknown template '" .. t .. "' (register it in ui.TEMPLATES)", 4) end
       build(w, fake)
     end
@@ -1357,6 +1449,18 @@ local function newClient(client)
     end
   end
   function fake.combat(v) combat = v and true or false end
+  -- TASK-038: combat starts and ends as the client sends it: PLAYER_REGEN_DISABLED fires while
+  -- InCombatLockdown() still reads false, PLAYER_REGEN_ENABLED once it reads false again
+  -- (UnitDocumentation.lua:3759-3769 names them; the order is C side: warcraft.wiki.gg
+  -- InCombatLockdown, in-game checklist).
+  function fake.enterCombat()
+    fake.fire("PLAYER_REGEN_DISABLED")
+    combat = true
+  end
+  function fake.leaveCombat()
+    combat = false
+    fake.fire("PLAYER_REGEN_ENABLED")
+  end
 
   -- securecallfunction: fn's results, or nothing when it throws (the error goes to the
   -- error handler, as for any script the client runs).
@@ -1399,6 +1503,13 @@ local function newClient(client)
     if box then
       run(box, "OnEscapePressed")
       return "editbox"
+    end
+    -- TASK-038: else a shown frame that takes the keyboard gets the key (OnKeyDown) and the
+    -- binding never runs (C side: warcraft.wiki.gg Frame:EnableKeyboard)
+    local keys = fake.find(function(w) return w.keyboard == true and w:IsVisible() end)
+    if keys then
+      run(keys, "OnKeyDown", "ESCAPE")
+      return "keyboard"
     end
     if fake.escapePopups() then return "dialog" end
     -- SettingsPanel_EscapePressed closes the shown Settings panel (live Blizzard_Settings_Shared/
@@ -1547,9 +1658,16 @@ local function newClient(client)
     return pixels * factor / layoutScale
   end
   fake.locale = "enUS"
+  fake.userFontScale = 1
   g.UISpecialFrames = {}
   g.CreateFrame = createFrame
   g.InCombatLockdown = function() return combat end
+  -- TASK-038: IsInInstance() -> inInstance, instanceType: "none", "party", "raid", "pvp",
+  -- "arena" or "scenario". Blizzard reads select(2, IsInInstance()) against "pvp" and "arena"
+  -- (Blizzard_FrameXMLUtil/PartyUtil.lua:100-101, Blizzard_Deprecated_ArenaUI.lua:39-40);
+  -- fake.instanceType sets it.
+  fake.instanceType = "none"
+  g.IsInInstance = function() return fake.instanceType ~= "none", fake.instanceType end
   g.SEARCH = "Search" -- GlobalStrings (C side), enUS
   -- IsShiftKeyDown() -> down (InputDocumentation.lua:236-243); fake.shift sets it
   g.IsShiftKeyDown = function() return fake.isShiftKeyDown() end
@@ -1688,6 +1806,56 @@ local function newClient(client)
     return out
   end
 
+  -- TASK-038: C_XMLUtil.GetTemplateInfo(name) -> info, or nothing for a template the client does
+  -- not define (XMLUtilDocumentation.lua:10-25, 41-55: MayReturnNothing); here the templates of
+  -- ui.TEMPLATES less the ones ui.load's withoutTemplates removes.
+  fake.missingTemplates = {}
+  g.C_XMLUtil = {
+    GetTemplateInfo = function(name)
+      if type(name) ~= "string" then error("bad argument #1 to 'GetTemplateInfo'", 2) end
+      if fake.missingTemplates[name] or not ui.TEMPLATES[name] then return end
+      return { type = "Frame", width = 0, height = 0, keyValues = {}, sourceLocation = "fake" }
+    end,
+  }
+  -- SetClampedTextureRotation(texture, degrees) (Blizzard_SharedXMLBase/TextureUtil.lua:60-110,
+  -- Forever = live): 0, 90, 180 or 270, else it raises; the first call keeps the texture's
+  -- coordinates and size; a repeat of the same rotation does nothing; 90 and 270 swap width
+  -- and height and every rotation reorders the original eight coordinates.
+  local ROTATED = { [0] = { 1, 2, 3, 4, 5, 6, 7, 8 }, [90] = { 3, 4, 7, 8, 1, 2, 5, 6 },
+    [180] = { 7, 8, 5, 6, 3, 4, 1, 2 }, [270] = { 5, 6, 1, 2, 7, 8, 3, 4 } }
+  g.SetClampedTextureRotation = function(t, degrees)
+    if degrees ~= 0 and degrees ~= 90 and degrees ~= 180 and degrees ~= 270 then
+      error("SetRotation: rotationDegrees must be 0, 90, 180, or 270", 2)
+    end
+    if not t.rotationDegrees then
+      t.origTexCoords = { t:GetTexCoord() }
+      t.origWidth, t.origHeight = t:GetWidth(), t:GetHeight()
+    end
+    if t.rotationDegrees == degrees then return end
+    t.rotationDegrees = degrees
+    if degrees == 0 or degrees == 180 then t:SetSize(t.origWidth, t.origHeight) else t:SetSize(t.origHeight, t.origWidth) end
+    local c, order = t.origTexCoords, ROTATED[degrees]
+    t:SetTexCoord(c[order[1]], c[order[2]], c[order[3]], c[order[4]], c[order[5]], c[order[6]], c[order[7]], c[order[8]])
+  end
+  -- TargetFrame (Blizzard_UnitFrame/Mainline/TargetFrame.xml:52-53 template: 232 x 100, LOW,
+  -- frame level 500; the frame :549 Forever, :542 live), shown only while there is a target
+  -- (TargetFrame.lua:130-136 Forever). Edit Mode places it (no anchor in the XML): here TOPLEFT
+  -- 250, -4. A Button built by the client: no template here (SecureUnitButtonTemplate).
+  g.TargetFrame = newWidget("Button", "TargetFrame", g.UIParent)
+  g.TargetFrame:SetSize(232, 100)
+  g.TargetFrame:SetPoint("TOPLEFT", 250, -4)
+  g.TargetFrame:SetFrameStrata("LOW")
+  g.TargetFrame:SetFrameLevel(500)
+  g.TargetFrame.shown = false
+  -- ChatFrame1 (Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml:709-716 Forever, :698-705
+  -- live: 430 x 120 at BOTTOMLEFT 32, 95; a ScrollingMessageFrame, a Frame here) and
+  -- SELECTED_CHAT_FRAME (FloatingChatFrame.lua:355 Forever sets it to ChatFrame1; a chat tab's
+  -- click changes it: :1726).
+  g.ChatFrame1 = newWidget("Frame", "ChatFrame1", g.UIParent)
+  g.ChatFrame1:SetSize(430, 120)
+  g.ChatFrame1:SetPoint("BOTTOMLEFT", 32, 95)
+  g.SELECTED_CHAT_FRAME = g.ChatFrame1
+
   apis.install(g, fake, client)
 
   fake.globals = g
@@ -1737,6 +1905,7 @@ function ui.load(opts)
   end }
   for k, fn in pairs(opts.wrap or {}) do env[k] = fn(env[k]) end
   for _, k in ipairs(opts.without or {}) do env[k] = nil end
+  for _, t in ipairs(opts.withoutTemplates or {}) do fake.missingTemplates[t] = true end
 
   addon.clearWrites(env) -- the setup above is not the addon's
   local name = opts.name or ADDON_NAME

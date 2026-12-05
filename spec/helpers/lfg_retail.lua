@@ -45,7 +45,25 @@
 --     (:2254), BOTTOMLEFT at the member's TOPLEFT +105 (:2255); the name, or " " (:2257-2274);
 --     the item level (:2277-2281); the application's comment after a blank, wrapping
 --     (:2312-2315); GameTooltip:Show() (:2390)
---   LFGListInfoDocumentation.lua: GetSearchResultInfo / GetSearchResultPlayerInfo /
+--   The right-click menus (TASK-033), each MenuUtil.CreateContextMenu(self, generator)
+--     (MenuUtil.lua:151-169), whose Menu.PopulateDescription runs Blizzard's generator, then the
+--     tag's ModifyMenu callbacks with (owner, root, root.contextData) (Menu.lua:2622-2637,
+--     2639-2660); the generator tags the root with no contextData (SetTag, :595-598), so the
+--     callbacks get nil and read the owner frame:
+--     - the search row: LFGListSearchEntry_OnClick's right button calls
+--       LFGListSearchEntry_CreateContextMenu(self) (:3537-3540): tag MENU_LFG_FRAME_SEARCH_ENTRY
+--       (:3496-3498), the owner is the row and its resultID the one its update set (:3421); the
+--       listing's name as the title (:3501-3508); Whisper, disabled while leaderName is nil (the
+--       API gives none before the player signs up), with the must-sign-up tooltip unless applied
+--       or invited (:3510-3522); Report group (:3527-3529); Report advertisement (:3530-3532)
+--     - the applicant member: OnMouseDown (LFGList.xml:292-295) calls
+--       LFGListApplicantMember_OnMouseDown(self) (:2204-2233): tag MENU_LFG_FRAME_MEMBER_APPLY
+--       (:2206), the owner is the member frame; applicantID from its parent, memberIdx from it
+--       (:2208-2209), the name from GetApplicantMemberInfo (:2210); the name (or "") as the title
+--       (:2213); Whisper, Report, Ignore; Whisper and Ignore disabled without a name (:2215-2231)
+--       (GetApplicantInfo, :2211, is not modelled: the report is never picked here)
+--   LFGListInfoDocumentation.lua: LfgSearchResultData.leaderName and LfgSearchResultPlayerInfo.name
+--     are Nilable strings (:978-986, :1017-1022); GetSearchResultInfo / GetSearchResultPlayerInfo /
 --     GetApplicantInfo MayReturnNothing, SecretInChatMessagingLockdown, SecretArguments
 --     AllowedWhenUntainted (:246-260, :394-445). GetApplicantMemberInfo has no entry there: it
 --     is modelled as GetApplicantInfo (a secret argument from tainted code raises)
@@ -62,6 +80,8 @@
 --     F.row(id[, x, y]) -> row, F.update(row)  a search row and Blizzard's update of it
 --     F.applicant(id[, x, y]) -> button, F.updateApplicant(button)  an applicant and its members
 --     F.calls / F.callLog  the addon's C_LFGList reads only (Blizzard's own reads go around them)
+--     F.searchMenu(row) -> root  the right-click menu of a search row, Blizzard's entries first
+--     F.applicantMenu(member) -> root  the right-click menu of an applicant member frame
 --     F.scriptHooks  each HookScript on a member frame: { member, script, fn }
 --     F.onNewMember  nil, or a function(member) called when a member frame is made, before the
 --       first update of it: lets a test watch a frame from its creation
@@ -94,12 +114,15 @@ function M.install(fake, env)
   local function info(id)
     local r = result(id)
     if not r then return nil end
+    if secret.is(r) then return r end -- a restricted client hands the whole table back secret
     return { searchResultID = id, name = r.name, leaderName = r.leaderName, numMembers = r.numMembers,
       voiceMode = r.voice and 1 or 0, comment = r.comment or "" }
   end
   local function player(id, i)
     local r = result(id)
-    return r and r.members and copy(r.members[i]) or nil
+    local m = r and r.members and r.members[i]
+    if secret.is(m) then return m end -- a secret member table comes back as it is
+    return m and copy(m) or nil
   end
   local function applicantMember(appID, i)
     if appID == nil or secret.is(appID) or i == nil or secret.is(i) then return nil end
@@ -332,6 +355,43 @@ function M.install(fake, env)
     button.applicantID = id
     F.updateApplicant(button)
     return button
+  end
+
+  -- LFGListSearchEntry_CreateContextMenu (:3496-3534): Blizzard's generator reads the result
+  -- around the counted API (its own reads are not the addon's).
+  function F.searchMenu(row)
+    return fake.openMenu("MENU_LFG_FRAME_SEARCH_ENTRY", row, nil, function(_, root)
+      local r = result(row.resultID)
+      root:CreateTitle(r.name)
+      local whisper = root:CreateButton("Whisper to Leader", function() end)
+      if not r.leaderName then
+        whisper:SetEnabled(false)
+        local applied = r.appStatus == "applied" or r.appStatus == "invited"
+        if not applied then
+          whisper:SetTooltip(function(tooltip)
+            tooltip:AddLine("Whisper")
+            tooltip:AddLine("You must sign up to whisper this group's leader.")
+          end)
+        end
+      end
+      root:CreateButton("Report Group For", function() end)
+      root:CreateButton("Report Advertisement", function() end)
+    end)
+  end
+
+  -- LFGListApplicantMember_OnMouseDown (:2204-2233).
+  function F.applicantMenu(member)
+    return fake.openMenu("MENU_LFG_FRAME_MEMBER_APPLY", member, nil, function(_, root)
+      local name = memberInfo(member:GetParent().applicantID, member.memberIdx)
+      root:CreateTitle(name or "")
+      local whisper = root:CreateButton("Whisper", function() end)
+      root:CreateButton("Report Player", function() end)
+      local ignore = root:CreateButton("Ignore", function() end)
+      if not name then
+        whisper:SetEnabled(false)
+        ignore:SetEnabled(false)
+      end
+    end)
   end
 
   function F.load(opts)

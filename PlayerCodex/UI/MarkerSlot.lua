@@ -6,14 +6,19 @@ local _, ns = ...
 --   MarkerSlot.New(parent) -> slot  { tex = Texture, text = FontString (GameFontNormalSmall) },
 --       both on parent and hidden. The caller anchors slot.tex: the slot starts at its left
 --       edge, shown or not
---   MarkerSlot.Set(slot, status, opts) -> width  opts = { size, budget }: the texture is
+--   MarkerSlot.Set(slot, status, opts) -> width  opts = { size, budget, iconOnly, wholeWord }: the texture is
 --       size x size (always, so a word alone is centred on the slot's line) and shown while the
 --       icon shows; the word, escaped (Format.Escape) in its lifted hue (Icons.TextColor), sits
 --       GAP right of the icon, or at the slot's start without it. With a budget, a wider word
 --       is cut at whole UTF-8 letters and ends in "…" until its GetStringWidth() <= budget;
 --       when not even one letter and "…" fit, the slot shows the icon instead, whatever the
---       icon choice: never an empty slot, never colour alone. Returns the width drawn: the
---       icon, GAP and the word. For anything not a status: both hidden, 0
+--       icon choice: never an empty slot, never colour alone. wholeWord (the player lists, owner
+--       2026-12-05; not the Group Finder): with the icon on, a word wider than the budget is
+--       not cut: the icon shows alone and the room goes back to the caller (no "Neu…" beside a
+--       cut name); with the icon off the cut rule above stays. Returns the width drawn: the
+--       icon, GAP and the word. For anything not a status: both hidden, 0.
+--       iconOnly (M8, the guild list's gap: lists.md): the texture at size and no word, whatever
+--       the marker choices, so never an empty slot; budget is not used and the width is size
 --   MarkerSlot.Hide(slot)  both hidden
 --   MarkerSlot.GAP (2)  the icon-to-word gap, for callers that budget a word's room
 local MarkerSlot = {}
@@ -47,10 +52,12 @@ local function letters(s)
 end
 
 -- word in fs, escaped, cut with "…" at a whole letter until it fits budget (nil: no limit);
--- false when not even its first letter and "…" fit.
-local function fit(fs, word, budget)
+-- false when not even its first letter and "…" fit, or when whole is set and the word is wider than
+-- budget (it is then never cut).
+local function fit(fs, word, budget, whole)
   fs:SetText(Format.Escape(word))
   if budget == nil or fs:GetStringWidth() <= budget then return true end
+  if whole then return false end
   local chars = letters(word)
   for n = #chars - 1, 1, -1 do
     local cut = (table.concat(chars, "", 1, n):gsub(" +$", ""))
@@ -67,7 +74,10 @@ function MarkerSlot.Set(slot, status, opts)
     return 0
   end
   local tex, text, size = slot.tex, slot.text, opts.size
-  local showWord = Marker.ShowWord() and fit(text, word, opts.budget)
+  local showWord = false
+  if not opts.iconOnly and Marker.ShowWord() then
+    showWord = fit(text, word, opts.budget, opts.wholeWord and Marker.ShowIcon())
+  end
   local showIcon = Marker.ShowIcon() or not showWord
   tex:SetSize(size, size)
   tex:SetTexture(Icons.Path(status))

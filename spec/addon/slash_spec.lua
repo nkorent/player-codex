@@ -22,6 +22,8 @@ local HELP = {
   PREFIX .. "Commands:",
   "  /charactercodex <name>: open your note on that character",
   "  /charactercodex debug: print the addon's state for a bug report",
+  "  /charactercodex news: show what's new", -- TASK-044
+  "  /charactercodex tour: show the tour again", -- TASK-038
 }
 local LIST_LINE = "  /charactercodex: open your codex"
 local LOCALES = { "enUS", "enGB", "deDE", "frFR", "esES", "esMX", "ptBR", "itIT", "ruRU", "koKR", "zhCN", "zhTW" }
@@ -379,7 +381,7 @@ describe("Slash", function()
       load("retail")
       ns.Slash.SetListOpener(function() end)
       run(CMD .. " Thrall Doomhammer")
-      assert.same({ HELP[1], LIST_LINE, HELP[2], HELP[3] }, out)
+      assert.same({ HELP[1], LIST_LINE, HELP[2], HELP[3], HELP[4], HELP[5] }, out)
     end)
 
     it("refuses an opener that is not a function and keeps the earlier one (LH3)", function()
@@ -512,7 +514,9 @@ describe("Slash", function()
       assert.equals("|cffffd100Player Codex -|r Vollen Namen nutzen", out[1])
       assert.equals("|cffffd100Player Codex -|r Befehle:", out[2])
       assert.equals("  /charactercodex <Name>: Notiz", out[3])
-      assert.equals("Player Codex Fehlerbericht", out[5])
+      assert.equals("  /charactercodex news: show what's new", out[5]) -- TASK-044; no German key here
+      assert.equals("  /charactercodex tour: show the tour again", out[6]) -- TASK-038; no German key here
+      assert.equals("Player Codex Fehlerbericht", out[7])
     end)
   end)
 
@@ -554,5 +558,189 @@ describe("Slash", function()
       assert.same({}, ns.Guard.Errors())
       assert.same({}, env.errors)
     end)
+  end)
+end)
+
+-- OB-restart (TASK-038; CMD-005, ONB-REQ-025): the word tour, with the onboarding's files loaded so
+-- the command reaches the real Tour.Start.
+describe("Slash tour (OB-restart)", function()
+  local TOUR_FILES = {}
+  for _, f in ipairs(FILES) do TOUR_FILES[#TOUR_FILES + 1] = f end
+  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/Tour.lua" }) do TOUR_FILES[#TOUR_FILES + 1] = f end
+  local PAUSED = PREFIX .. "Paused while Blizzard restricts addons. Back when it ends."
+  local COMBAT = PREFIX .. "Paused during combat. Back when it ends."
+  local ns, env, fake, out, open
+  local function load(client, globals)
+    ns, env, fake, out = ui.load({ client = client or "forever", files = TOUR_FILES, globals = globals,
+      db = { version = 1, client = client or "forever", notes = {} } })
+    open = ui.spy(ns.NoteWindow, "Open")
+  end
+  local function run(text) return fake.slashCommand(text) end
+
+  for _, client in ipairs({ "forever", "retail" }) do
+    it("OB-restart tour in any case starts the tour at step 1 and prints nothing on " .. client, function()
+      for _, typed in ipairs({ "tour", "TOUR", "Tour", "  tOuR  " }) do
+        load(client)
+        run(CMD .. " " .. typed)
+        assert.equals(1, ns.Tour.Step(), typed)
+        assert.same({}, out)
+        assert.equals(0, open.n)
+      end
+    end)
+  end
+
+  it("OB-restart on Retail Tour-ArgentDawn opens that character's note and starts no tour; Forever Tour Doomhammer too", function()
+    load("retail")
+    run(CMD .. " Tour-ArgentDawn")
+    assert.equals("tour-argentdawn", open.calls[1][1])
+    assert.is_nil(ns.Tour.Step())
+    run(CMD .. " Tourist")
+    assert.equals("tourist-argentdawn", open.calls[2][1])
+    load("forever")
+    run(CMD .. " Tour Doomhammer")
+    assert.equals("tour doomhammer", open.calls[1][1])
+    assert.is_nil(ns.Tour.Step())
+  end)
+
+  it("OB-restart while locked: prints the restriction reason and starts nothing", function()
+    load()
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    fake.flush()
+    run(CMD .. " tour")
+    assert.same({ PAUSED }, out)
+    assert.is_nil(ns.Tour.Step())
+  end)
+
+  it("OB-restart in combat: prints the combat reason and starts nothing; an unreadable InCombatLockdown counts as combat", function()
+    load()
+    fake.combat(true)
+    run(CMD .. " tour")
+    assert.same({ COMBAT }, out)
+    assert.is_nil(ns.Tour.Step())
+    load("forever", { InCombatLockdown = function() return secret.new("boolean") end })
+    run(CMD .. " tour")
+    assert.same({ COMBAT }, out)
+    assert.is_nil(ns.Tour.Step())
+  end)
+
+  it("OB-restart locked and in combat: the restriction reason", function()
+    load()
+    fake.combat(true)
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    fake.flush()
+    run(CMD .. " tour")
+    assert.same({ PAUSED }, out)
+  end)
+
+  it("OB-restart the help lists the tour line last", function()
+    load()
+    env.SlashCmdList.PLAYERCODEX(42) -- not text: the help
+    assert.equals("  /charactercodex tour: show the tour again", out[#out])
+  end)
+end)
+
+-- WN-slash (TASK-044; CMD-006, ONB-REQ-035): the word news shows the What's new card with the
+-- current version's news, with the onboarding's files loaded so the command reaches the real card.
+describe("Slash news (WN-slash)", function()
+  local NEWS_FILES = {}
+  for _, f in ipairs(FILES) do NEWS_FILES[#NEWS_FILES + 1] = f end
+  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/Tour.lua" }) do
+    NEWS_FILES[#NEWS_FILES + 1] = f
+  end
+  local PAUSED = PREFIX .. "Paused while Blizzard restricts addons. Back when it ends."
+  local COMBAT = PREFIX .. "Paused during combat. Back when it ends."
+  local ns, env, fake, out, open
+  local function load(client, globals, settings)
+    ns, env, fake, out = ui.load({ client = client or "forever", files = NEWS_FILES, globals = globals,
+      db = { version = 1, client = client or "forever", notes = {}, settings = settings } })
+    open = ui.spy(ns.NoteWindow, "Open")
+  end
+  local function run(text) return fake.slashCommand(text) end
+  local function card() return env.PlayerCodexWhatsNew end
+  local function titles()
+    local t = {}
+    for _, item in ipairs(card().Items) do
+      if item.Title:IsShown() then t[#t + 1] = item.Title:GetText() end
+    end
+    return t
+  end
+
+  for _, client in ipairs({ "forever", "retail" }) do
+    it("WN-slash news in any case shows the card with the current version's news and prints nothing on " .. client, function()
+      for _, typed in ipairs({ "news", "NEWS", "News", "  nEwS  " }) do
+        load(client, nil, { introSeen = true, newsSeen = "0.3.0" })
+        run(CMD .. " " .. typed)
+        assert.is_true(card():IsShown(), typed)
+        assert.same({ "Group Finder", "Player lists", "A short tour", "Ratings during PvP" }, titles())
+        assert.same({}, out)
+        assert.equals(0, open.n)
+      end
+    end)
+  end
+
+  it("WN-slash only the current version's news, though older news was never seen", function()
+    load("forever", nil, { introSeen = true })
+    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "0.4.0", items = function()
+      return { { title = "Title 0.4.0", text = "Text 0.4.0" } }
+    end }
+    run(CMD .. " news")
+    assert.same({ "Title 0.4.0" }, titles())
+  end)
+
+  it("WN-slash on Retail News-ArgentDawn opens that character's note and shows no card; Forever News Doomhammer too", function()
+    load("retail")
+    run(CMD .. " News-ArgentDawn")
+    assert.equals("news-argentdawn", open.calls[1][1])
+    assert.is_nil(card())
+    load("forever")
+    run(CMD .. " News Doomhammer")
+    assert.equals("news doomhammer", open.calls[1][1])
+    assert.is_nil(card())
+  end)
+
+  it("WN-slash while locked: prints the restriction reason and shows nothing", function()
+    load()
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    fake.flush()
+    run(CMD .. " news")
+    assert.same({ PAUSED }, out)
+    assert.is_nil(card())
+  end)
+
+  it("WN-slash in combat: prints the combat reason and shows nothing; an unreadable InCombatLockdown counts as combat", function()
+    load()
+    fake.combat(true)
+    run(CMD .. " news")
+    assert.same({ COMBAT }, out)
+    assert.is_nil(card())
+    load("forever", { InCombatLockdown = function() return secret.new("boolean") end })
+    run(CMD .. " news")
+    assert.same({ COMBAT }, out)
+    assert.is_nil(card())
+  end)
+
+  it("WN-slash locked and in combat: the restriction reason", function()
+    load()
+    fake.combat(true)
+    fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+    fake.flush()
+    run(CMD .. " news")
+    assert.same({ PAUSED }, out)
+  end)
+
+  for _, kind in ipairs({ "pvp", "arena" }) do
+    it("WN-slash in " .. kind .. " (no restriction on): prints the battleground reason and shows nothing", function()
+      load()
+      fake.instanceType = kind
+      run(CMD .. " news")
+      assert.same({ PREFIX .. "Paused in battlegrounds and arenas. Back when you leave." }, out)
+      assert.is_nil(card())
+    end)
+  end
+
+  it("WN-slash the help lists the news line before the tour line", function()
+    load()
+    env.SlashCmdList.PLAYERCODEX(42) -- not text: the help
+    assert.equals("  /charactercodex news: show what's new", out[#out - 1])
   end)
 end)

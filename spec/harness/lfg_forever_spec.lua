@@ -192,6 +192,113 @@ describe("the Blizzard_GroupFinder_VanillaStyle fake", function()
     assert.equals((fake.rect(row.Name)), (fake.rect(a)))
     assert.equals(8 + 16 + 30, (fake.rect(a)) - 100)
   end)
+
+  -- TASK-034: the row's clicks and its right-click menu.
+  local function texts(list)
+    local out = {}
+    for i, e in ipairs(list) do out[i] = e.kind .. (e.text and (":" .. e.text) or "") end
+    return out
+  end
+
+  it("FK12 a row's own scripts: OnClick, no PreClick or PostClick; it takes left and right button-up clicks", function()
+    F.load()
+    F.results[1] = group("Trol Llolo", 1)
+    local row = F.row(1)
+    assert.is_function(row.scripts.OnClick)
+    assert.is_nil(row.scripts.PreClick)
+    assert.is_nil(row.scripts.PostClick)
+    assert.same({ "LeftButtonUp", "RightButtonUp" }, row.clicks)
+  end)
+
+  it("FK13 one right click: PreClick, then OnClick, which builds the menu (PopulateDescription's post-hook), then PostClick", function()
+    F.load()
+    F.results[1] = group("Trol Llolo", 1)
+    local row, order = F.row(1), {}
+    row:HookScript("PreClick", function(self, button) order[#order + 1] = { "PreClick", self, button } end)
+    row:HookScript("PostClick", function(self, button) order[#order + 1] = { "PostClick", self, button } end)
+    env.hooksecurefunc(env.Menu, "PopulateDescription", function(_, _, d) order[#order + 1] = { "populated", #d.elements } end)
+    local root = F.rightClick(row)
+    assert.same({ { "PreClick", row, "RightButton" }, { "populated", 5 }, { "PostClick", row, "RightButton" } }, order)
+    assert.same({ "PreClick", "PostClick" }, F.rowHooks[row])
+    assert.is_table(root)
+  end)
+
+  it("FK14 the menu: built for LFGBrowseFrame.SearchEntryDropDown, which 1.60.1 lacks, so for the top-level parent; no tag; five entries", function()
+    F.load()
+    F.results[1] = group("Trol Llolo", 1)
+    local root = F.rightClick(F.row(1))
+    assert.is_nil(env.LFGBrowseFrame.SearchEntryDropDown)
+    assert.equals(env.UIParent, env.GetAppropriateTopLevelParent())
+    assert.equals(env.UIParent, fake.contextMenus[#fake.contextMenus].owner)
+    assert.equals(root, fake.contextMenus[#fake.contextMenus].root)
+    assert.is_nil(root.tag)
+    assert.same({ "title:Trol Llolo", "button:Send Message", "button:Invite", "button:Report Group", "button:Report Advertisement" },
+      texts(root.elements))
+    assert.is_true(root.elements[3]:IsEnabled()) -- a solo result can be invited (:1462-1478)
+    F.results[2] = group("Trol Llolo", 3)
+    assert.is_false(F.rightClick(F.row(2)).elements[3]:IsEnabled())
+    F.load({ dropDown = true })
+    F.results[3] = group("Trol Llolo", 1)
+    F.rightClick(F.row(3))
+    assert.equals(env.LFGBrowseFrame.SearchEntryDropDown, fake.contextMenus[#fake.contextMenus].owner)
+  end)
+
+  it("FK15 MenuUtil calls Menu.PopulateDescription through the table field: a post-hook runs after the generator", function()
+    F.load()
+    F.results[1] = group("Trol Llolo", 1)
+    local got
+    env.hooksecurefunc(env.Menu, "PopulateDescription", function(...) got = { select("#", ...), ... } end)
+    local root = F.rightClick(F.row(1))
+    assert.equals(3, got[1])
+    assert.is_function(got[2])
+    assert.equals(env.UIParent, got[3])
+    assert.equals(root, got[4])
+  end)
+
+  it("FK16 no menu for a delisted result, the player's own listing or a result that is gone; PostClick runs anyway", function()
+    F.load()
+    for id, extra in ipairs({ { isDelisted = true }, { hasSelf = true }, {} }) do
+      F.results[id] = group("Trol Llolo", 1)
+      for k, v in pairs(extra) do F.results[id][k] = v end
+      local row, post = F.row(id), 0
+      if id == 3 then F.results[3] = nil end
+      row:HookScript("PostClick", function() post = post + 1 end)
+      local menus = #fake.contextMenus
+      assert.is_nil(F.rightClick(row))
+      assert.equals(menus, #fake.contextMenus)
+      assert.equals(1, post)
+    end
+    F.results[4] = group("Trol Llolo", 1)
+    local row = F.row(4)
+    fake.click(row, "LeftButton")
+    assert.same({ row }, F.selected)
+    assert.is_nil(F.menu)
+  end)
+
+  it("FK17 other menus go through the same PopulateDescription with their own owner, and a tagged one runs its callbacks", function()
+    F.load()
+    local owners, chat = {}, fake.newFrame("Frame", nil, env.UIParent)
+    env.hooksecurefunc(env.Menu, "PopulateDescription", function(_, owner, d) owners[#owners + 1] = { owner, d.tag } end)
+    local called = 0
+    env.Menu.ModifyMenu("MENU_UNIT_FRIEND", function() called = called + 1 end)
+    fake.openUnitPopup("FRIEND", { name = "Garrosh-Hellscream", ownerFrame = chat }) -- FriendsFrame.lua:205-227
+    env.MenuUtil.CreateContextMenu(nil, function() end)
+    assert.same({ { chat, "MENU_UNIT_FRIEND" }, { env.UIParent, nil } }, owners)
+    assert.equals(1, called)
+  end)
+
+  it("FK18 a pooled row given another result is Init'ed again: its resultID, isDelisted reset, the update", function()
+    F.load()
+    F.results[1] = group("Trol Llolo", 1)
+    F.results[1].isDelisted = true
+    F.results[2] = group("Garrosh Hellscream", 1)
+    local row = F.row(1)
+    assert.is_true(row.isDelisted)
+    F.reuse(row, 2)
+    assert.equals(2, row.resultID)
+    assert.is_nil(row.isDelisted) -- false from Init, then the update's own (nil here)
+    assert.equals("Garrosh Hellscream", row.Name:GetText())
+  end)
 end)
 
 describe("the client's hooksecurefunc", function()

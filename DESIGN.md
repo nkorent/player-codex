@@ -180,6 +180,8 @@ Nearly every colour, face and frame part here is Blizzard stock art, inherited f
 
 **M6 visual reference.** The reference board has no M6 art. For M6 (Rating Words, Group Finder, Settings Column) the visual reference is the ASCII sketches in this file, taken from the M6 design (`docs/superpowers/specs/2026-12-02-group-finder-and-marker-style-design.md`), together with the tokens named here.
 
+**M8 and M9 visual reference.** The same holds for M8 (Welcome Card, Callouts, Player Lists, the Group Finder's menu entries, the hidden word boxes) and M9 (Import Block): the ASCII sketches below, from the 2026-12-03 design (`docs/superpowers/specs/2026-12-03-onboarding-lfg-menus-social-lists-design.md`), with the tokens named here.
+
 ## Overview
 
 **Creative North Star: "A Page of Forever's Own Interface"**
@@ -195,7 +197,7 @@ Confirmed rejections: grey AceGUI panels, 2004-era dialog borders, a clickable "
 - One codebase for Forever and Retail: each client's templates supply its own frame art, while the status icons, layout, copy and localization stay identical.
 - One added asset family: three flat 64×64 status icons, drawn at 12 to 28 units. One added copy family: the rating words, shown in the lifted hues when the player turns words on.
 - Gold labels, white body text, warm grey for secondary lines, class colour for player names.
-- Status shows where the player already looks (chat, tooltip, menu, Group Finder), not in popups.
+- Status shows where the player already looks (chat, tooltip, menu, Group Finder and, from M8, the player lists), not in popups.
 - Selection is Blizzard's checked-button plate, never a glow or a scale-up.
 - Order and copy follow Blizzard conventions: Save then Cancel on the right, Delete on the left, the menu entry appended after a divider.
 
@@ -277,7 +279,7 @@ Frames are fixed-size and anchored, as in-game windows are. They are movable, re
 - **List window** 420×466. Search box 212×20 at (62, 31). Three 18-unit filter icons top right, 4 apart. Optional restriction strip, 20 high, at y60. Row inset from y86 to 38 above the bottom. Rows are 38 high with the icon 16 at (10, 6), name at x34, date right-aligned, preview at y21. The note count sits bottom left and Options bottom right.
 - **Empty list** 420×296, with the empty state centred in the inset (max width 280 for the copy).
 - **Settings canvas**: the Blizzard Options frame. Category tree 180 wide on the left; on the right, one column that scrolls inside the canvas (M6, TASK-026; 0.1 used two columns 28 apart), 12 between checkbox rows, labels inset 16, a right gutter of the scroll bar's width (8) plus its gap. The scroll bar shows only when the column is taller than the canvas; nothing crosses the canvas's right edge less the bar's gutter, in any locale.
-- **Import confirmation**: a 340×164 StaticPopup with a 30-high title plate overlapping the top edge by 20 and the buttons centred, 10 apart, 14 from the bottom.
+- **Import confirmation**: a StaticPopup 340 wide, 164 high with three lines (from M9 its height grows with the skip lines, up to the five reasons and the longest addon name), with a 30-high title plate overlapping the top edge by 20 and the buttons centred, 10 apart, 14 from the bottom.
 - Rhythm: frame edge 7, frame gutter 14, label inset 16, button edge 12, status gap 6, button gap 8.
 
 ### Named Rules
@@ -285,7 +287,7 @@ Frames are fixed-size and anchored, as in-game windows are. They are movable, re
 
 ## Elevation & Depth
 
-Depth comes from Blizzard's material, not from a shadow scale. Frames lift off the world through the metal bar's own light-to-dark profile and one soft drop. Insets sink with an inner shadow. Tooltips and menus float on their bronze edge and dark gutter. Text carries the client's 1-unit black shadow everywhere. Nothing glows.
+Depth comes from Blizzard's material, not from a shadow scale. Frames lift off the world through the metal bar's own light-to-dark profile and one soft drop. Insets sink with an inner shadow. Tooltips and menus float on their bronze edge and dark gutter. Text carries the client's 1-unit black shadow everywhere. Nothing glows, with one exception from M8: the tour's callouts use Blizzard's own help-tip frame, whose gold glow edge is the game's art for pointing at its interface (Callouts). Player Codex adds no glow of its own, and never to a status icon.
 
 ### Shadow Vocabulary
 - **Frame drop** (`box-shadow: 0 10px 28px rgba(0,0,0,.6)`): windows and the popup, under the metal or copper bar.
@@ -307,10 +309,10 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 ## Components
 
 ### Buttons (`UIPanelButtonTemplate`)
-- **Shape:** rounded ends (4), 22 high, at least 84 wide (import 200 to 210, wider only when its text needs it), padding 9 each side. Delete follows the same 84 minimum.
+- **Shape:** rounded ends (4), 22 high, at least 84 wide, padding 9 each side; Delete follows the same 84 minimum. Import buttons: the empty list's at least 200, wider only when its text needs it (its rule stays when M9 changes its label to "Import from %s"); the settings page's 200 to 210 until M9, then the "Import" button beside the dropdown is `FitToText`, at least 84, 12 after the "?" (TASK-040).
 - **Default:** the matte Panel Red interior inside the grey metal rim and dark outline, gold label text.
 - **Hover / Active:** brighten (board ×1.28). Pressed darkens (×0.88) and the label drops 1 unit. In the build the template's own highlight and pushed states apply.
-- **Disabled:** desaturated and dimmed, with grey text. A disabled button always has a one-line reason beneath it ("Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import.").
+- **Disabled:** desaturated and dimmed, with grey text. A disabled button always has a one-line reason: beneath it for the import button ("%s isn't loaded. Enable it in the AddOns list, type /reload, then import.", from M9), in its tooltip for the settings page's other controls, the "Show the tour" button included.
 
 ### Close Button (`UIPanelCloseButton`)
 - 22 units, overlapping the frame's top-right corner at (−6, −6). Hover brightens. On list rows a 16-unit copy is the reveal-on-hover delete.
@@ -320,7 +322,7 @@ Square frames whose metal bar has chamfered corners (5). The copper popup is squ
 - **Idle:** greyed out (`SetDesaturated(true)`, `SetVertexColor(.55,.55,.55)`), label Warm Muted.
 - **Hover:** partly lifted (board: 40% grey, 0.85 brightness), label light warm grey (`#d8d0c2`). The build also shows a hover label tooltip.
 - **Selected:** full colour on the checked plate (`selected-plate` fill, an inset `selected-outline` one physical pixel wide, radius 4). The label takes the status's lifted hue. No glow and no scale. Exactly one icon is selected, and new notes default to Neutral.
-- **Sizes:** 64 source art. 28 in the note window, 22 in the empty state, 18 for list filters, 16 on list rows and in Forever's Group Finder row slots (`Icons.SIZES.row`), 13 in tooltips and menus and in Retail's Group Finder title and applicant slots (`Icons.SIZES.tooltip`), 12 in chat (`|T…:0|t`).
+- **Sizes:** 64 source art. 28 in the note window, 22 in the empty state, 18 for list filters, 16 on list rows and in Forever's Group Finder row slots (`Icons.SIZES.row`), 13 in tooltips and menus and in Retail's Group Finder title and applicant slots (`Icons.SIZES.tooltip`), 12 in chat (`|T…:0|t`). From M8: 16 in Recent Allies rows (on the expanded card 16 x the text scale, up to 32), Forever's /who rows and the welcome card's examples (`Icons.SIZES.row`); 13 in Retail's /who rows and in the guild roster's gap (`Icons.SIZES.tooltip`), 12 in that gap for a member on the mobile app.
 - **Assets:** `assets/source/status-{positive,neutral,negative}.svg`, shipped as 64×64 TGA: `Media/Status-Positive.tga`, `Media/Status-Neutral.tga`, `Media/Status-Negative.tga`.
 
 ### Rating Words (M6)
@@ -338,7 +340,7 @@ both:                 [●Bad Thrallica]: lfm deadmines
 both, own words:      [●Ninja Thrallica]: lfm deadmines     "Ninja" in ff6e5c
 ```
 
-- **Frame slots** (list rows, Group Finder rows and applicants): the icon while it shows, and the word right of it (gap 2) while the word shows, in a stock small font object (no `SetFont`). Where a slot has a width budget, a word that does not fit is cut at a whole letter and ends in "…". When the word cannot show at least one letter and "…" within its budget, the slot shows the status icon at its size instead, whatever "Show icon" says: a slot is never colour alone and never empty (Shape-First).
+- **Frame slots** (list rows, Group Finder rows and applicants; the player lists add the whole-word rule of Player Lists, Width): the icon while it shows, and the word right of it (gap 2) while the word shows, in a stock small font object (no `SetFont`). Where a slot has a width budget, a word that does not fit is cut at a whole letter and ends in "…". When the word cannot show at least one letter and "…" within its budget, the slot shows the status icon at its size instead, whatever "Show icon" says: a slot is never colour alone and never empty (Shape-First).
 - **Controls keep their icons and colours:** the note window's status buttons and the list's filter toggles show their icons in every mode. Their labels and hover tooltips use the rating word while it shows, else the status labels, in the colours those controls use today: a status button's label is Warm Muted when idle, light warm grey on hover and its lifted hue when selected, on the unchanged checked plate, with idle icons desaturated at vertex 0.55 (Checked-Plate). The word changes only the text. Markers (chat, tooltips, slots) are always in the lifted hue.
 - **Fit on every surface:** in every locale, with the widest own word (12 CJK letters), a status button's label wraps within its 88-unit hit area as today and is cut with "…" at a whole letter; the chat hover's second line never runs into its right-hand "edited …" text; the chat hover and the unit tooltip stay at most 268 wide; the right-click entry's text is never cut inside a letter.
 - **Old lines:** chat lines already printed keep the marker they were printed with.
@@ -359,6 +361,17 @@ both, own words:      [●Ninja Thrallica]: lfm deadmines     "Ninja" in ff6e5c
 - Appended after `CreateDivider()` as a single `CreateButton()`. The entry reads "Codex Note" when no note exists, or "Edit Codex Note" with the player's 13-unit status icon when one does. With words on, the coloured rating word follows the entry's text, and the icon shows only while the icon is on.
 - During a match where the name is hidden it is **disabled, not hidden**, and its tooltip explains: "Not available during this match. The player's name is hidden by Blizzard until the match ends."
 - Item rows are 18 high, inset 8, with a gold-to-transparent hover wash. The menu frame shares the tooltip edge (unverified, see Colors).
+- **Group Finder menus (M8).** The same divider and entry go at the end of Blizzard's Group Finder menus: Retail's search result and applicant menus, Forever's browse row menu. With one character the entry is the single "Codex Note" or "Edit Codex Note" above. With several, "Codex Note" opens a submenu (Blizzard's own submenu arrow and frame) with one entry per character: the escaped name in Highlight White, " · leader" after the leader's name, and the marker as on the single entry (the 13-unit icon before the name while the icon shows, the coloured word after it while the word shows). The leader comes first, then the listing order. Unreadable names collapse into one disabled "Hidden names" entry, last, whose tooltip gives the hidden-name reason above; a Forever name without a surname is a disabled entry with the no-surname reason. Nothing of Blizzard's moves.
+
+```
+… Blizzard's entries …
+────────────────────────
+Codex Note            ▸ ┌───────────────────────────────────┐
+                        │ ▲ Thrallica Doomhammer · leader Bad│
+                        │   Garrosh Hellscream               │
+                        │   Hidden names            (grey)   │
+                        └───────────────────────────────────┘
+```
 
 ### List Window (`ButtonFrameTemplate`, `SearchBoxTemplate`, `ScrollBox`)
 - **Search:** an inset 20 high with a magnifier and the prompt "Search notes". It filters names and note text.
@@ -403,20 +416,98 @@ Ara-Kara, City of Echoes
 - **Retail, search tooltip:** Blizzard's lines unchanged, then a gap and the same Player Codex list.
 - **Retail, applicants:** the marker slot in front of the applicant's name, its icon at 13 (`Icons.SIZES.tooltip`); nothing reaches the role icons. Hovering adds the unit tooltip's note block after Blizzard's lines: a gap, the rating | "Player Codex", and the note cut to about 4 lines.
 
+### Player Lists (M8)
+Markers are regions of Player Codex's own laid over Blizzard's list rows, drawn through `MarkerSlot` as in Frame slots above; Blizzard's text is never edited. While Blizzard restricts addons, or with "Show ratings in player lists" off, the lists show no marker and no note, and every row is as Blizzard draws it. A row that shows nobody noted keeps Blizzard's own layout, so a pooled row never keeps a stale marker.
+- **Recent Allies** (both clients; on Retail also the card view in the social window): a slot directly in front of the name, its icon at 16 (`Icons.SIZES.row`), the word to its right while the word shows. The name moves right by the slot and a 4-unit gap; the level and class after it move with it, and the interaction line under the name stays where Blizzard put it (re-anchored back by the same amount). With a larger text size the card puts the level and class on a row under the name; that row moves with the name too, and the interaction line still stays. On that expanded card the icon scales with the card's text (owner, 2026-12-05): 16 at the default size, 16 x the text scale above it (about 19 at 1.2, never more than twice the default), read from the height of the card's header font as Blizzard sets it, and the shift of the name and of the level and class row grows by the same amount. Both changes are put back the moment the row shows no marker.
+- **/who on Forever** (the Who window that `/who` opens): the slot right after the name text, 4 units on, its icon at 16, clear of the invite button. Nothing of Blizzard's moves.
+- **/who on Retail** (the Who tab): a slot in front of the name, where the name started, its icon at 13 (`Icons.SIZES.tooltip`). The name moves right and narrows by the slot and a 4-unit gap, so its right edge, and the zone or guild, level and class columns after it, stay where Blizzard put them.
+- **Guild member list, roster view:** the status icon alone at 13 (`Icons.SIZES.tooltip`), centred in the 18-unit gap between the class icon and the name, so at least 2 units stay clear on each side. For a member on the mobile app Blizzard moves the presence icon 2 units left, into the gap, which leaves 16: the icon is then 12, still centred and 2 clear on each side (owner, 2026-12-04); every other member keeps 13. It never shows the word, whatever the marker choices: the gap holds no word, and the icon keeps the shape (Shape-First). Two cases show no marker, only the hover note: the compact view (a 4-unit gap), and a roster row without a class icon (a Battle.net club's member or an unknown class), whose name frame starts at the row's left edge with no gap to fill. Hovering a member there adds the note after Blizzard's tooltip, as on every list.
+- **Width:** where the slot shares the name's room (Recent Allies, /who), it takes at most 40% of the room Blizzard allows the name, as in the Group Finder, and the name keeps the rest; on Forever's /who the budget is also bounded by the room before the invite button, and in Recent Allies by the row's free room to its right edge (the smaller of the two). With "Show icon" on, a rating word that cannot show whole within the slot's budget is not cut: the status icon shows alone and the room goes back to the name, so a cut word never sits beside a cut name (owner, 2026-12-05). With "Show icon" off the word is cut with "…" to its budget as before, and a word that cannot show one letter and "…" shows the status icon at the slot's size instead (Frame slots, Shape-First): a slot is never empty. This holds for the player lists only; the Group Finder's slots (M6) keep cutting the word beside the icon.
+- **Hover:** hovering a noted player's row always shows the note (owner, 2026-12-04). When Blizzard shows its own tooltip for the row, the unit tooltip's note block follows Blizzard's lines: a gap, the rating | "Player Codex", and the note cut to about 4 lines. When Blizzard shows none (as on most /who rows), Player Codex shows the GameTooltip itself, anchored as Blizzard anchors that list's tooltips (else to the row's right, as in the guild list, whose rows name no anchor): a first line with the player's name in Tooltip Title style, escaped, in its class colour when the row gives a readable class and Highlight White otherwise, then the same note block; at most 268 wide, its lines wrapping. An unnoted player never gets a tooltip of ours, and leaving the row hides only a tooltip Player Codex showed. While the lists are paused (restricted, or "Show ratings in player lists" off) hovering adds nothing, even on a row that showed a marker before.
+
+```
+Recent Allies:   (●) [▲] Thrallica Doomhammer | 60 | Warrior
+                         Grouped in Deadmines · 2 h ago        (stays put)
+/who, Forever:   Thrallica Doomhammer [▲]                      [invite]
+/who, Retail:    [▲] Thrallica Doom…  Orgrimmar   60  Warrior
+guild roster:    60 [cls] ▲ Thrallica Doomhammer      Orgrimmar
+```
+
+### Welcome Card (M8)
+- **What:** a window of Player Codex's own on the stock frame (`PortraitFrameTemplate` with the codex icon as portrait, as the note window), titled "Player Codex", shown once at the centre of the screen. It is not movable and keeps no position; it is listed in `UISpecialFrames`, so Esc closes it, and Esc and the close button count as Skip.
+- **Size:** 360 wide; its texts wrap in a 320-unit column, and the card grows in height for a long translation, never in width.
+- **Content, top to bottom:** "Don't get fooled twice." in Header Name style (`GameFontNormalLarge`, gold); two example rows in two columns, as the sketch shows: the first column holds the marker slot (`MarkerSlot`, icon at 16, the word per the player's marker choices) and the name in its class colour from `RAID_CLASS_COLORS` (Kaelthorn a rogue, Mirelle a priest); the second, beside it, holds the example note in Highlight White (`GameFontHighlight`), wrapping in its column. Both rows share one marker column width; the marker slot takes at most 40% of the first column, and a word that cannot show one letter and "…" shows the status icon instead. Then the closing line in Highlight White across the 320-unit column; then the buttons.
+- **Buttons:** bottom right, "Start tour" then "Skip", 8 apart (`UIPanelButtonTemplate`, `FitToText`, at least 84): the forward action first, as Save comes before Cancel (Blizzard Order).
+- **Copy:** the examples are translated; the two names are invented and stay as written.
+
+```
+┌ Player Codex ───────────────────────────────┐
+│ Don't get fooled twice.                     │
+│ [▲] Kaelthorn   Took the caster ring as a   │
+│                 rogue. Never group again.   │
+│ [●] Mirelle     Stayed after the dungeon to │
+│                 help finish my quest.       │
+│ Next time they whisper you “inv”,           │
+│ you'll already know.                        │
+│                       [Start tour]   [Skip] │
+└─────────────────────────────────────────────┘
+```
+
+### What's New Card (M8, TASK-044)
+- **What:** the card that tells a player who already uses Player Codex what a new version added, once, at the first login after the update (and on `/charactercodex news`). It is the welcome card's frame (`PortraitFrameTemplate`, the codex portrait, titled "Player Codex", 360 wide, centred, not movable, no position kept, in `UISpecialFrames`), built from the same code; a new player gets the welcome card and the tour instead, never both.
+- **Content, top to bottom:** "What's new in Player Codex" in Header Name style (`GameFontNormalLarge`, gold) beside the portrait ring, as the welcome card's line; under it, 4 below, "Version 0.3.0" in Meta (`GameFontDisableSmall`); then from the welcome card's row top (84 under the top, or 14 under the version when a long heading wraps lower) each news item: its title in gold Body (`GameFontNormal`), 2 above its one guide line in Highlight White (`GameFontHighlight`), 10 between items, both in the 320-unit column. Several releases' news (an account that skipped versions) list the newest release first. The card grows in height only.
+- **Buttons:** bottom right, "Okay" then "Show the tour", 8 apart, 12 from the edges (`UIPanelButtonTemplate`, `FitToText`, at least 84): the forward action first, as on the welcome card. Okay, the close button and Esc record the news as seen; Show the tour records it and starts the tour at step 1.
+- **Never** in combat, in a battleground or arena, or while Blizzard restricts addons: it waits, and a card a restriction hid comes back when the restriction ends, as the welcome card.
+
+```
+┌ Player Codex ───────────────────────────────┐
+│ What's new in Player Codex                  │
+│ Version 0.3.0                               │
+│ Group Finder                                │
+│ Your ratings show next to names in the      │
+│ Group Finder; hover a name for your note. … │
+│ Player lists                                │
+│ Ratings now show in /who, Recent Allies …   │
+│ A short tour                                │
+│ New to Player Codex, or want a refresher? … │
+│ Ratings during PvP                          │
+│ In PvP matches and while Blizzard restricts │
+│ addons, ratings in chat and in the lists …  │
+│                     [Okay]  [Show the tour] │
+└─────────────────────────────────────────────┘
+```
+
+### Callouts (M8)
+- **Look:** each tour step is one callout built on Blizzard's help-tip frames, `GlowBoxTemplate` with a `GlowBoxArrowTemplate` arrow (the frames Blizzard's `HelpTipTemplate` inherits, Forever `Blizzard_SharedXML/HelpTip.xml:3, 18-22`): the game's own dark box, gold glow edge and arrow. Never `HelpTip:Show`: its frame pool and info tables belong to Blizzard's tutorials. Forever, Retail 12.1.5 and 12.1.7 all define both templates (`Blizzard_HelpPlate/Blizzard_HelpPlate.xml:105-233`; OQ-014, resolved in TASK-038), and the tour asks the client for them at its first callout (`C_XMLUtil.GetTemplateInfo`). Where a client lacked either, the callout would be Player Codex's own: a box on `TooltipBackdropTemplate` (the GameTooltip's stock edge and ground), with no arrow, placed the same way.
+- **Text:** `GameFontHighlight`, white, wrapping at 220; the callout is at most 268 wide and grows in height.
+- **Buttons:** right-aligned at the bottom, the forward action first, then Skip, 8 apart: "Next" left of "Skip" on steps 3 and 5, "Skip" alone on steps 1, 2 and 4, "Okay" alone on step 6 (`UIPanelButtonTemplate`, `FitToText`, at least 84). A close button at the top right ends the tour like Skip. The button row and the close button stay inside the callout in every locale.
+- **Arrow and placement:** the callout goes on the first side of its anchor, in the order right, left, above, below, where it fits fully on screen, with the arrow on the callout's edge facing the anchor, 8 units from it, at the anchor's middle, clamped along that edge to the edge's length less the arrow's half-width; where the clamp cannot reach the anchor, the callout shows no arrow. A callout never overlaps the rectangle of the frame it points at: where no side has room, it slides along a side, clamped to the screen, until it fits without overlapping the anchor; where even that fails, it sits at the centre with no arrow. A callout with no usable anchor (missing, hidden, unreadable or off screen; step 6 always) sits at the centre of the screen and shows no arrow.
+- **Anchors:** step 1 the target frame while it is shown, else the selected chat frame, else the screen centre (only when both are unusable); 2 the note window's status buttons; 3 its comment field; 4 its Save button; 5 the selected chat frame; 6 none. Anchors are only read (position, size, shown), never moved, resized, shown or hidden.
+- **Layer:** a callout is drawn above the note window, the list window and the Options window (a higher strata or frame level than each), never takes keyboard input (Esc still closes the note window, and typing still reaches its comment field), and never covers the control it points at. Callouts are an intended exception to the rule that windows close on Esc: they are not in `UISpecialFrames`, and the tour ends only through Skip, the close button or Okay; Esc with the note window open closes only the note window, and the tour falls back to step 1 by its own rule.
+
+```
+                ┌──────────────────────────────────┐
+  [Save] ◄──────│ Done? Save.                      │
+                │                           [Skip] │
+                └──────────────────────────────────┘
+```
+
 ### Empty State
 - The three status icons at 22, then "Your codex is empty" (14, white), then "Right-click any player, on their portrait or their name in chat, and choose **Codex Note**." (11.5, Warm Muted, "Codex Note" in gold).
 - When Character Notes is loaded, it adds an "Import from Character Notes" button and the line "42 notes found in Character Notes". Without Character Notes, both are absent.
+- **M9 (TASK-040):** the import comes from the first loaded addon in the import dropdown's order: the button "Import from %s" and the line "%d notes found in %s", the addon's name as written. With no supported addon loaded there is no button, and the hint "To import from other addons, they need to be active in the game during the import." shows in Warm Muted.
 
 ### Settings and Import (Settings canvas, `StaticPopup`)
-- One scrolling column (Settings Column below). Three gold-labelled checkboxes ("Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder"), the "How ratings look" section, a status line ("Status Active", amber "Paused: PvP match" while restricted) with the note count ("128 notes") on the line under it, and an Import block.
+- One scrolling column (Settings Column below). Four gold-labelled checkboxes ("Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder" and, from M8, "Show ratings in player lists"), the "How ratings look" section, a status line ("Status Active", amber "Paused: PvP match" while restricted) with the note count ("128 notes") on the line under it, from M8 the "Show the tour" button, and an Import block (from M9, Import Block below).
 - The confirmation is the copper StaticPopup with its title plate. It reports before acting: "Found 42 notes in Character Notes." / "39 will be imported." in Lifted Green / "3 you already have will be skipped." in Warm Muted. Buttons: Import, Cancel.
 
 ### Settings Column (M6)
-- One column inside the Settings canvas, scrolling when it is taller than the canvas: title, rule, the three toggles, "How ratings look", the status line, then the Import block. Long translations wrap across the full width; nothing crosses the canvas's right edge less the scroll bar's gutter.
+- One column inside the Settings canvas, scrolling when it is taller than the canvas: title, rule, the toggles (four from M8), "How ratings look", the status line, the "Show the tour" button (M8), then the Import block. Long translations wrap across the full width; nothing crosses the canvas's right edge less the scroll bar's gutter.
 - **Spacing:** checkbox rows 12 apart, the label inset 16, and a right gutter as wide as the scroll bar (8) plus its gap, so nothing runs under the bar. The toggles', checkboxes' and radios' labels are gold `GameFontNormal`, and a disabled checkbox's or radio's label is Disabled Grey; "How ratings look" is a heading in the same style as the existing "Import" heading (`GameFontHighlight`); the word boxes' labels (the status labels) are gold `GameFontNormal`.
 - **Disabled reasons:** a disabled settings control (checkbox, radio, word box) gives its reason in its tooltip; the import button keeps its reason line beneath it, as before.
 - **How ratings look:** "Show icon" previews the three status icons; "Show word" sits under it. The last checked of the two is disabled, with the reason "At least one of icon or word stays on." in its tooltip. The radio pair "Good / Neutral / Bad" (previewing the three words in their lifted hues) and "My own words" is enabled only while the word shows; while the word is off both radios carry the reason "Turn on Show word to choose the words."
-- **Word boxes** (`InputBoxTemplate`, 12 letters, stock focus highlight): labelled with the status labels; enabled only while the word shows and "My own words" is selected. Each box's text is in its status's lifted hue; an empty box shows the default word as a placeholder, in Placeholder Ink (`placeholder-ink`) while the box is enabled and in Disabled Grey while it is disabled. A disabled box shows its text in Disabled Grey, cannot take focus, and carries a reason: "Turn on Show word to choose the words." while the word is off, "Choose My own words to type your own." while the default words are selected.
+- **Word boxes** (`InputBoxTemplate`, 12 letters, stock focus highlight): labelled with the status labels; shown, with their labels, only while "My own words" is selected (M8), and enabled only while the word shows too. Choosing "Good / Neutral / Bad" hides them and the column closes up: everything below moves up by their three rows (96: 12 + 20 each), with no gap, and the scroll range follows, the bar hiding when the column fits again; choosing "My own words" opens the room again. Each box's text is in its status's lifted hue; an empty box shows the default word as a placeholder, in Placeholder Ink (`placeholder-ink`) while the box is enabled and in Disabled Grey while it is disabled. With "My own words" selected and the word off, the boxes stay shown, disabled: a disabled box shows its text in Disabled Grey, cannot take focus, and carries the reason "Turn on Show word to choose the words.". A box that hides while focused loses its focus, and Tab and Shift+Tab move only among shown boxes.
+- **Show the tour (M8, TASK-038):** a `UIPanelButtonTemplate` button, "Show the tour" (`FitToText`, at least 84, never wider than the column less the bar's gutter), placed by the column's `relayout()` at label inset 16, 16 under the last status line and 16 above the Import block, so it moves with the word boxes. It starts the tour at step 1, also after it was seen. While Blizzard restricts addons it is disabled with the reason "Paused while Blizzard restricts addons. Back when it ends." in its tooltip, and in combat with "Paused during combat. Back when it ends."; the disabled label is Disabled Grey (Settings Column, Disabled reasons).
 - **Typing:** a box never takes focus by itself. Every change is saved at once, cleaned, but the box never rewrites its text while it has focus: it shows the stored, cleaned word when it loses focus, on Enter, or when the word changes elsewhere (typing "Ninja", a space, "looter" keeps the space and saves "Ninja looter"). Enter and Esc clear the box's focus, and Esc in a box never closes the Options window. Tab moves Positive → Neutral → Negative and wraps from Negative to Positive; Shift+Tab moves back.
 
 ```
@@ -425,6 +516,7 @@ Player Codex
 [x] Show ratings in chat
 [x] Show notes in player tooltips
 [x] Show notes in the Group Finder
+[x] Show ratings in player lists
 
 How ratings look
 [x] Show icon          ●  ●  ▲
@@ -442,6 +534,25 @@ Import
 Copy notes and ratings from Character Notes. Notes you …
 [ Import from Character Notes ]
 Found 30 notes.                                        ▕▒▏ scroll bar only when needed
+```
+
+The boxes' three rows are there only while "My own words" is selected; with "Good / Neutral / Bad" the status line sits 16 under "My own words". From M8 the "Show the tour" button sits between the status and the Import block. From M9 the Import block is the Import Block below.
+
+### Import Block (M9)
+- **What:** the settings page's import block becomes "Import from other addons": a heading in the style of "How ratings look" (`GameFontHighlight`), a description that wraps across the column, then one row: the label "Import from" (gold `GameFontNormal`), the dropdown, the "?" icon and the "Import" button; and a reason line under the row.
+- **Dropdown:** the client's own dropdown template (`WowStyle1DropdownTemplate` where both clients have it, else `UIDropDownMenuTemplate`; the planner verifies), 180 wide, 8 after the label. It lists Character Notes, iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes, always in that order and as written, never translated. An entry is enabled only while its addon is loaded on a client it supports; a disabled entry is in Disabled Grey, and its tooltip gives the one reason that applies, with the addon's name: "Paused while Blizzard restricts addons. Back when it ends." while restricted; "%s isn't available on this version of the game." on a client the addon does not support (iWillRemember on Retail); otherwise "%s isn't loaded. Enable it in the AddOns list, type /reload, then import.". The first enabled entry is selected; with none enabled, the dropdown shows the first entry in Disabled Grey, never a blank.
+- **"?" icon:** a 16-unit button, 6 after the dropdown, whose face is the character "?" in gold `GameFontNormal` with the stock button highlight: no texture of our own. Its tooltip (white, wrapping, at most 268 wide, `ANCHOR_RIGHT`) reads "To import from other addons, they need to be active in the game during the import." Being an icon-only control, it always has that tooltip (Accessible controls).
+- **Import button:** `UIPanelButtonTemplate`, "Import", `FitToText`, at least 84, 12 after the "?".
+- **Reason line:** "42 notes found in iWillRemember" ("%d notes found in %s") in Lifted Green when above 0, else Warm Muted; the amber "Paused while Blizzard restricts addons. Back when it ends." while restricted; and with no supported addon loaded, the "?" sentence in Warm Muted under a disabled Import button.
+- **Tokens:** the label "Import from" gold `GameFontNormal`; the heading `GameFontHighlight`; the reason line and the preview's lines as below; every colour from the tokens above (specs compare through `spec/helpers/design.lua`).
+- **Preview and summary:** the copper popup as before (Import first, Cancel second, `hideOnEscape`), its first line naming the addon ("Found %d notes in %s."), then "%d will be imported." in Lifted Green and one Warm Muted line per skipped reason that has any: "%d you already have will be skipped.", and the M9 lines below. The summary reads "Imported %d notes." and "Skipped %d.".
+- **Long text:** in every locale the row fits the 619-unit column; if the label, dropdown, "?" and button do not fit on one line, the button moves under the dropdown, never past the column's edge.
+
+```
+Import from other addons
+Copy notes and ratings from another notes addon. Notes you …
+Import from [ iWillRemember         ▼ ] (?)  [ Import ]
+42 notes found in iWillRemember
 ```
 
 ### Copy Conventions
@@ -464,10 +575,24 @@ Found 30 notes.                                        ▕▒▏ scroll bar only
   - **Slash help:** "Commands:", then "/charactercodex <name>: open your note on that character", "/charactercodex debug: print the addon's state for a bug report", and "/charactercodex: open your codex" once the list exists.
   - **Slash replies:** one-line replies start with "Player Codex:" in Blizzard Gold, the text after it in white.
   - **Group Finder tooltip:** "leader", after the leader's name, and "and %d more" for the noted players beyond five (a counted phrase).
-  - **Settings toggles (M6):** "Show ratings in chat", "Show notes in the Group Finder".
+  - **Group Finder menus (M8):** "Hidden names", the disabled entry that stands for the unreadable names. The entries reuse "Codex Note", "Edit Codex Note", "leader" and the two disabled-entry reasons above.
+  - **Settings toggles (M6, M8):** "Show ratings in chat", "Show notes in the Group Finder", "Show ratings in player lists".
   - **How ratings look (M6):** "How ratings look", "Show icon", "Show word", "Good / Neutral / Bad", "My own words".
-  - **Settings disabled reasons (M6):** "At least one of icon or word stays on.", "Turn on Show word to choose the words.", "Choose My own words to type your own."
+  - **Settings disabled reasons (M6):** "At least one of icon or word stays on.", "Turn on Show word to choose the words."
+  - **Welcome card (M8):** "Don't get fooled twice.", "Took the caster ring as a rogue. Never group again.", "Stayed after the dungeon to help finish my quest.", "Next time they whisper you “inv”, you'll already know." Buttons: Start tour, Skip. The title reuses "Player Codex"; the example names, Kaelthorn and Mirelle, are invented and are not keys.
+  - **Tour steps (M8):** "Right-click any player, a name in chat or their portrait, and choose Codex Note.", "Pick how you rate them.", "Write what you want to remember.", "Done? Save.", "Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex.", "It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends." (TASK-044 named the player lists and the PvP pause in step 6) Buttons: Next, Skip, Okay. Okay is the import popups' key; translations write Options and AddOns as the client's own menus name them, per the glossary.
+  - **Restart (M8):** "Show the tour" (the settings button) and "/charactercodex tour: show the tour again" (the slash help); in combat the button's reason and the command's reply are "Paused during combat. Back when it ends.", while restricted "Paused while Blizzard restricts addons. Back when it ends.".
+  - **What's new card (M8, TASK-044):** "What's new in Player Codex", "Version %s"; the 0.3.0 news: "Group Finder", "Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note.", "Player lists", "Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note.", "A short tour", "New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options.", "Ratings during PvP", "In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works." (the owner, 2026-12-05: nobody should think their notes vanished while ratings pause); the slash help "/charactercodex news: show what's new", and the command's replies are the restart's two reasons and, in a battleground or an arena, "Paused in battlegrounds and arenas. Back when you leave." Its buttons reuse "Okay" and "Show the tour"; the title reuses "Player Codex". Each later release's news joins this list with its keys.
 - Popups put the confirming action first (button1) and Cancel second, and close on Esc (`hideOnEscape`).
+- **Fixed strings added in M9** (enUS source; each moves into the Fixed strings list above with its `L` key in TASK-040, which also removes the strings each one replaces from the list, the code and every locale):
+  - **Import block:** "Import from other addons" (the heading; replaces "Import" as the heading, while the button keeps the key "Import"), "Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten." (replaces the Character Notes description), "Import from" (before the dropdown).
+  - **The "?" hint:** "To import from other addons, they need to be active in the game during the import." (the owner's sentence; also the reason under a disabled Import button and the empty list's hint when no supported addon is loaded).
+  - **Not loaded:** "%s isn't loaded. Enable it in the AddOns list, type /reload, then import." (a disabled entry's tooltip; replaces "Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import.").
+  - **Not on this client:** "%s isn't available on this version of the game." (a disabled entry's tooltip for an addon the running client does not support, such as iWillRemember on Retail).
+  - **Found:** "%d notes found in %s" and, in the preview, "Found %d notes in %s." (counted phrases; replace "%d notes found in Character Notes" and "Found %d notes in Character Notes."). The empty list's button: "Import from %s" (replaces "Import from Character Notes").
+  - **Preview, more reasons** (counted phrases, each line only when its count is above 0): "%d duplicates will be skipped.", "%d unreadable entries will be skipped.", "%d from other players will be skipped.", "%d ignored players without a note will be skipped."
+  - **Summary:** "Skipped %d." (replaces "Skipped %d: already in your codex, duplicates or unreadable.", since the preview now names every reason).
+  - The addons' names in the dropdown (Character Notes, iWillRemember, Global Ignore List, Blacklist Warden, Personal Player Notes) are proper names: they are never keys and never translated.
 - Strings are sentence case with no exclamation marks. English (`enUS`) is the source text; every string is localized (see Localization below).
 
 ### Localization
@@ -476,9 +601,11 @@ Found 30 notes.                                        ▕▒▏ scroll bar only
 - A status label wraps to two lines of Label Small: its icon sits 4 from the top of the 56-unit hit area and the label 2 under it. In zhCN and zhTW (a 15-unit line) a label stays on one line, five glyphs at most.
 - The gold labels ("Standing", "Note"), the header, the details and the dates line stay on one line and are cut with "..." at the window's right gutter.
 - Tooltip notes are cut by columns: a CJK character counts as two, so a CJK line is as long on screen as a Latin one. The chat hover's name line wraps at 268 instead of widening the tooltip.
-- In Settings (one scrolling column, M6) the status line wraps across the column, two lines at most, with the note count under it; a check box or radio label wraps to two lines, stopping 16 short of a preview beside it or of the column's edge; the import button widens past 210 for a long label.
+- In Settings (one scrolling column, M6) the status line wraps across the column, two lines at most, with the note count under it; a check box or radio label wraps to two lines, stopping 16 short of a preview beside it or of the column's edge; the import button widens past 210 for a long label (until M9; from M9 the settings "Import" button is `FitToText`, at least 84, and the empty list's at least 200).
 - Rating words fit their slot: in Group Finder rows a word is cut with "…" to the slot's budget (12 CJK letters are the widest case); in list rows the word and name share the name line and nothing reaches the date.
 - The list's restriction strip wraps to two lines and grows; the empty list grows only when a long translation needs it.
+- From M8, step 5's arrow (→) and the card's curly quotes around “inv” follow each locale's quote style (glossary); where a client font lacks a glyph, the translation uses the client's own separator or quote marks instead.
+- From M8: the welcome card's texts wrap in its 320-unit column and a callout's at 220, and both grow in height, never in width; their buttons fit their text. In the player lists, with the icon on, a word that does not fit its slot's room gives way to the icon alone; with the icon off it is cut with "…" to the room (the Group Finder's slots cut it beside the icon); the guild roster shows the icon alone. From M9 the import row keeps inside the column, its button moving under the dropdown when a translation needs the room.
 - Line heights are the font's own (`GetLineHeight`, Fonts.xml per alphabet), as Blizzard's own layouts count them; the long and CJK pseudo-locales carry the extra room instead of a taller line.
 - Fonts come from the game's font objects, which already switch to the right CJK/Cyrillic faces per locale. Never set a font file.
 - Blizzard's own strings (menu entries such as "Copy Character Name", class and race names) come from the client, already localized. Never re-translate them.
@@ -487,7 +614,7 @@ Found 30 notes.                                        ▕▒▏ scroll bar only
 
 ### Do:
 - **Do** build every frame from Blizzard templates (`PortraitFrameTemplate`, `ButtonFrameTemplate`, `UIPanelButtonTemplate`, `UIPanelCloseButton`, `InsetFrameTemplate`, `ScrollingEditBoxTemplate`, `SearchBoxTemplate`, `GameTooltip`, `StaticPopup`, the Settings canvas) so Forever's art arrives on its own.
-- **Do** use the same flat status icon art at every size and on every surface where the icon shows: window, chat, tooltips, menu, list, Group Finder.
+- **Do** use the same flat status icon art at every size and on every surface where the icon shows: window, chat, tooltips, menu, list, Group Finder, player lists, welcome card.
 - **Do** draw rating words in the lifted hues only, escaped, and keep the controls' icons in every mode.
 - **Do** show the selected status as full colour on the gold checked plate (`selected-plate` fill, a `selected-outline` one physical pixel wide), with idle icons desaturated at vertex 0.55.
 - **Do** write status text in the lifted hue (`status-*-text`), never the icon fill hue.
@@ -500,6 +627,7 @@ Found 30 notes.                                        ▕▒▏ scroll bar only
 - **Don't** give a status icon a gradient, gloss, metal ring, bevel or glow, and don't mark selection with a glow or a scale-up.
 - **Don't** show status as colour alone, as a plain dot, or as an empty marker. It is always a check, a bar or an exclamation-mark triangle, or the rating word, or both.
 - **Don't** edit Blizzard's Group Finder text or put markers inside Blizzard's own tooltip rows; Player Codex lays its own regions over the rows and adds its own tooltip lines.
+- **Don't** edit Blizzard's list rows beyond the allowed re-anchors (Player Lists), and don't move, resize, show or hide a frame a callout points at. Don't call `HelpTip:Show` or reuse Blizzard's tutorial frames.
 - **Don't** ship, embed or `SetFont` a custom font. Marcellus is a board stand-in for Friz Quadrata.
 - **Don't** hand-skin a frame, button or tooltip that a stock template already draws, don't ship the board's reference textures, and don't hard-code Forever textures (Retail must get its own art from the same templates).
 - **Don't** add a second accent colour or a separate warning red. Gold, the three statuses and class colours are the whole palette beyond Forever's neutrals.

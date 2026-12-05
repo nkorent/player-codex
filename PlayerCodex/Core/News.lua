@@ -1,0 +1,71 @@
+local _, ns = ...
+
+-- News (TASK-044; DR-003; PRD-ONB-REQ-028..030): what each release added, for the What's new
+-- card. Pure: no WoW API, no global; the texts come from L when asked, in the client's locale.
+--   News.RELEASES      the releases with news, oldest first: { version = "x.y.z", items = fn }
+--                      where items() returns { { title, text }, ... } (L read at call time).
+--                      Each release that adds a feature players should know about appends one
+--                      entry here, with its locale keys (the release checklist's step)
+--   News.Current()     the last entry's version (nothing is read from the TOC)
+--   News.Latest()      the current release's items
+--   News.Since(seen)   the items of every release after seen, the newest release first, each
+--                      release's items in order; seen nil or malformed (not "x.y.z" of whole
+--                      numbers) gives every release's: never seen. A new list of new tables
+--   News.Compare(a, b) -1, 0 or 1 comparing major, minor and patch as numbers; nil when a
+--                      side is malformed
+local News = {}
+ns.News = News
+
+local L = ns.L
+
+News.RELEASES = {
+  { version = "0.3.0", items = function()
+    return {
+      { title = L["Group Finder"],
+        text = L["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] },
+      { title = L["Player lists"],
+        text = L["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] },
+      { title = L["A short tour"],
+        text = L["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] },
+      { title = L["Ratings during PvP"],
+        text = L["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] },
+    }
+  end },
+}
+
+-- The three numbers of a well-formed version, or nil.
+local function parse(v)
+  if type(v) ~= "string" then return nil end
+  local major, minor, patch = v:match("^(%d+)%.(%d+)%.(%d+)$")
+  if not major then return nil end
+  return { tonumber(major), tonumber(minor), tonumber(patch) }
+end
+
+function News.Compare(a, b)
+  local x, y = parse(a), parse(b)
+  if not (x and y) then return nil end
+  for i = 1, 3 do
+    if x[i] ~= y[i] then return x[i] < y[i] and -1 or 1 end
+  end
+  return 0
+end
+
+function News.Current()
+  return News.RELEASES[#News.RELEASES].version
+end
+
+function News.Latest()
+  return News.RELEASES[#News.RELEASES].items()
+end
+
+function News.Since(seen)
+  if parse(seen) == nil then seen = nil end
+  local out = {}
+  for i = #News.RELEASES, 1, -1 do
+    local release = News.RELEASES[i]
+    if seen == nil or News.Compare(release.version, seen) == 1 then
+      for _, item in ipairs(release.items()) do out[#out + 1] = item end
+    end
+  end
+  return out
+end

@@ -171,6 +171,12 @@ describe("Locale wiring", function()
     ["At least one of icon or word stays on."] = "ícono",
     ["Show icon"] = "ícono",
     ["boss encounter"] = "encuentro contra un jefe",
+    -- TASK-038: the tour's Skip (RENOWN_LEVEL_UP_SKIP_BUTTON esMX) and step 5's AddOns menu
+    ["Skip"] = "Omitir",
+    ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] = "Accesorios",
+    -- TASK-044: the PvP sentence of step 6 and of the What's new card names the addons
+    ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] = "accesorios",
+    ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] = "accesorios",
   }
 
   -- What esMX.lua registers, and under which codes, for a client.
@@ -200,7 +206,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(10, #keys)
+    assert.equals(14, #keys) -- TASK-038: Skip and the tour's step 5; TASK-044: two PvP sentences
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()

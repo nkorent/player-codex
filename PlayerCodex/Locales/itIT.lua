@@ -23,6 +23,7 @@ ns.Locale.register("itIT", {
   ["%dw ago"] = { one = "%d sett. fa", other = "%d sett. fa" },
   ["%s %s: print the addon's state for a bug report"] =
     "%s %s: mostra lo stato dell'add-on per una segnalazione di errore",
+  ["%s %s: show the tour again"] = "%s %s: mostra di nuovo la visita guidata",
   ["%s <name>: open your note on that character"] = "%s <nome>: apre la tua nota su quel personaggio",
   ["%s adapter off: %s is missing"] = "Adattatore %s disattivato: %s mancante",
   ["%s: open your codex"] = "%s: apre il tuo diario",
@@ -43,7 +44,6 @@ ns.Locale.register("itIT", {
   ["Chat ratings paused: %s. Back when it ends."] = "Valutazioni della chat in pausa: %s. Tornano al termine.",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator è caricato senza il suo riquadro dei collegamenti: lì nessuna nota al passaggio del cursore",
-  ["Choose My own words to type your own."] = "Scegli «Parole mie» per scrivere le tue.",
   ["Client: %s (build %s, interface %s)"] = "Client: %s (build %s, interfaccia %s)",
   ["Codex Note"] = "Nota del diario",
   ["Commands:"] = "Comandi:",
@@ -56,6 +56,8 @@ ns.Locale.register("itIT", {
   ["Delete your note on %s?"] = "Eliminare la tua nota su %s?",
   ["Discard"] = "Scarta",
   ["Discard your unsaved changes to %s?"] = "Scartare le modifiche non salvate per %s?",
+  ["Don't get fooled twice."] = "Non farti fregare due volte.",
+  ["Done? Save."] = "Fatto? Salva.",
   ["Edit Codex Note"] = "Modifica nota del diario",
   ["Feb@@short month name"] = "feb",
   ["Found %d notes in Character Notes."] = {
@@ -66,6 +68,7 @@ ns.Locale.register("itIT", {
     "Nome completo non disponibile qui. Player Codex richiede nome e cognome.",
   ["Good / Neutral / Bad"] = "Buono / Neutrale / Pessimo",
   ["Good@@rating word"] = "Buono",
+  ["Hidden names"] = "Nomi nascosti",
   ["How ratings look"] = "Aspetto delle valutazioni",
   ["Import"] = "Importa",
   ["Import from Character Notes"] = "Importa da Character Notes",
@@ -82,6 +85,9 @@ ns.Locale.register("itIT", {
   ["Negative"] = "Negativo",
   ["Neutral"] = "Neutrale",
   ["Neutral@@rating word"] = "Neutrale",
+  ["Next"] = "Avanti",
+  ["Next time they whisper you “inv”, you'll already know."] =
+    "La prossima volta che ti sussurrano “inv”, saprai già con chi hai a che fare.",
   ["No notes match your search."] = "Nessuna nota corrisponde alla ricerca.",
   ["Not available during this match. The player's name is hidden by Blizzard until the match ends."] =
     "Non disponibile durante questo scontro. Blizzard nasconde il nome del giocatore fino alla fine dello " ..
@@ -96,16 +102,20 @@ ns.Locale.register("itIT", {
   ["Oct@@short month name"] = "ott",
   ["Okay"] = "OK",
   ["Options"] = "Opzioni",
+  ["Paused during combat. Back when it ends."] = "In pausa durante il combattimento. Torna disponibile al termine.",
   ["Paused while Blizzard restricts addons."] = "In pausa finché Blizzard limita gli add-on.",
   ["Paused while Blizzard restricts addons. Back when it ends."] =
     "In pausa finché Blizzard limita gli add-on. Torna disponibile al termine.",
   ["Paused: %s"] = "In pausa: %s",
+  ["Pick how you rate them."] = "Scegli come lo valuti.",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex – debug",
   ["Positive"] = "Positivo",
   ["PvP match"] = "scontro PvP",
   ["Recent errors: %s"] = "Errori recenti: %s",
   ["Restrictions: %s"] = "Restrizioni: %s",
+  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
+    "Clicca col pulsante destro su un giocatore, un nome in chat o il suo ritratto, e scegli Nota del diario.",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "Clicca col pulsante destro su un giocatore, sul suo ritratto o sul suo nome in chat, e scegli %s.",
   ["Save"] = "Salva",
@@ -118,18 +128,48 @@ ns.Locale.register("itIT", {
   ["Show notes in player tooltips"] = "Mostra note nelle descrizioni dei giocatori",
   ["Show notes in the Group Finder"] = "Mostra note nella ricerca gruppi",
   ["Show ratings in chat"] = "Mostra valutazioni in chat",
+  ["Show ratings in player lists"] = "Mostra valutazioni negli elenchi dei giocatori",
+  ["Show the tour"] = "Mostra la visita guidata",
   ["Show word"] = "Mostra parola",
+  ["Skip"] = "Salta",
   ["Skipped %d: already in your codex, duplicates or unreadable."] = {
     one = "%d saltata: già nel tuo diario, duplicata o illeggibile.",
     other = "%d saltate: già nel tuo diario, duplicate o illeggibili.",
   },
   ["Standing"] = "Valutazione",
+  ["Start tour"] = "Inizia la visita guidata",
   ["Status"] = "Stato",
+  ["Stayed after the dungeon to help finish my quest."] =
+    "È rimasto dopo la spedizione per aiutarmi a finire la mia missione.",
+  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
+    "La sua valutazione ora appare accanto al suo nome in chat. Passa il cursore sul nome per leggere la tua nota. Tutte le note: /charactercodex. Impostazioni: Opzioni → Add-on → Player Codex.",
+  ["Took the caster ring as a rogue. Never group again."] =
+    "Ha preso l'anello da incantatore giocando da ladro. Mai più in gruppo.",
   ["Turn on Show word to choose the words."] = "Attiva «Mostra parola» per scegliere le parole.",
   ["Turn on a status filter to see notes."] = "Attiva un filtro di stato per vedere le note.",
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "Usa il nome completo, ad esempio /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Cosa vuoi ricordare di questo giocatore?",
+  ["Write what you want to remember."] = "Scrivi cosa vuoi ricordare.",
+  ["%s %s: show what's new"] = "%s %s: mostra le novità",
+  ["A short tour"] = "Una breve visita guidata",
+  ["Group Finder"] = "Ricerca gruppi",
+  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
+    "Funziona anche nella ricerca gruppi, in /who, negli Alleati recenti e nell'elenco della tua gilda, e in ogni menu del clic destro. Negli scontri PvP e mentre Blizzard limita gli add-on, le valutazioni si fermano e tornano al termine.",
+  ["Ratings during PvP"] = "Valutazioni nel PvP",
+  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
+    "Negli scontri PvP e mentre Blizzard limita gli add-on, le valutazioni in chat e negli elenchi si fermano e tornano al termine. Le tue note restano e Nota del diario funziona ancora.",
+  ["Paused in battlegrounds and arenas. Back when you leave."] =
+    "In pausa nei campi di battaglia e nelle arene. Torna disponibile quando esci.",
+  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
+    "Nuovo su Player Codex o vuoi un ripasso? /charactercodex tour, oppure Mostra la visita guidata in Opzioni.",
+  ["Player lists"] = "Elenchi dei giocatori",
+  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
+    "Ora le valutazioni appaiono anche in /who, negli Alleati recenti e nell'elenco dei membri della tua gilda. Passa il cursore su un nome per leggere la tua nota.",
+  ["Version %s"] = "Versione %s",
+  ["What's new in Player Codex"] = "Novità di Player Codex",
+  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
+    "Le tue valutazioni appaiono accanto ai nomi nella ricerca gruppi; passa il cursore su un nome per vedere la tua nota. Clicca col pulsante destro su un gruppo o su un candidato e scegli Nota del diario.",
   ["Your codex is empty"] = "Il tuo diario è vuoto",
   ["and %d more"] = { one = "e %d altro", other = "e altri %d" },
   ["boss encounter"] = "scontro con un boss",

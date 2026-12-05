@@ -22,5 +22,7 @@ return {
     windows = { NoteWindow = { "CENTER", 12, -40 } },
     lfgNotes = true, markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
     markerWords = { positive = "", neutral = "", negative = "" },
+    listMarkers = true,
+    introSeen = false,
   },
 }

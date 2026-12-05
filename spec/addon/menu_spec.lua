@@ -128,7 +128,7 @@ describe("MenuEntry", function()
         it("registers through Init: one wrapped callback for each of the 18 tags at PLAYER_LOGIN", function()
           load({ login = false })
           assert.is_nil(next(fake.menuCallbacks))
-          assert.same({ "Menu", "Settings" }, ns.Init.Registered())
+          assert.same({ "Menu", "Settings", "Onboarding" }, ns.Init.Registered()) -- TASK-038: the tour's
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
           fake.fire("PLAYER_LOGIN")
           local tags, first = {}, nil
@@ -852,4 +852,132 @@ describe("MenuEntry acceptance: a note from a chat menu decorates the player's c
       assert.same({}, env.errors)
     end)
   end
+end)
+
+-- TASK-033: the name-based resolver and the shared button builder the Group Finder menus use.
+describe("MenuEntry.FromName and MenuEntry.AddButton (TASK-033)", function()
+  local ns, env, fake
+  local function load(c)
+    ns, env, fake = ui.load({ client = c, files = FILES, db = { version = 1, client = c == "forever" and "forever" or "retail",
+      notes = { ["thrallica doomhammer"] = note("negative"), ["thrallica-silvermoon"] = note("negative"),
+        ["garrosh-argentdawn"] = note("positive") } } })
+    for token, u in pairs(units(c == "forever" and "forever" or "retail")) do fake.units[token] = u end
+  end
+  local function bare() return fake.openMenu("MENU_TEST", nil, nil) end
+  local function hover(e)
+    fake.hoverMenu(e)
+    local out = {}
+    for i, line in ipairs(fake.tooltip.lines) do out[i] = line[1] end
+    return out
+  end
+
+  describe("GM-fromname", function()
+    it("a secret name gives the hidden-name reason and is never compared", function()
+      load("retail")
+      local s = secret.new("string")
+      local names = ui.spy(ns.Names, "Key")
+      assert.same({ reason = HIDDEN }, ns.MenuEntry.FromName(s))
+      assert.is_true(fake.secretCalls.vetted(s))
+      assert.equals(0, names.n)
+    end)
+
+    it("\"\", nil, a number and a table give nil", function()
+      load("retail")
+      for _, v in ipairs({ "", 42, {} }) do assert.is_nil(ns.MenuEntry.FromName(v)) end
+      assert.is_nil(ns.MenuEntry.FromName(nil))
+    end)
+
+    it("Forever: a first name alone gives the full-name reason with the name; the player's own name gives nil", function()
+      load("forever")
+      assert.same({ reason = PARTIAL, display = "Thrallica" }, ns.MenuEntry.FromName("Thrallica"))
+      assert.is_nil(ns.MenuEntry.FromName("Arthas Menethil"))
+      assert.is_nil(ns.MenuEntry.FromName("Arthas-Menethil"))
+    end)
+
+    it("Forever: a first name alone gives the full-name reason before the own-name check (it may be someone else)", function()
+      load("forever")
+      fake.units.player.second = nil -- a character whose own name keys without a surname
+      assert.same({ reason = PARTIAL, display = "Arthas" }, ns.MenuEntry.FromName("Arthas"))
+    end)
+
+    it("Forever: a noted full name gives key, display, noted and the marker by the choices", function()
+      load("forever")
+      assert.same({ key = "thrallica doomhammer", display = "Thrallica Doomhammer", noted = true,
+        icon = MEDIA .. "Negative" }, ns.MenuEntry.FromName("Thrallica-Doomhammer"))
+      style.set(ns, false, true)
+      assert.same({ key = "thrallica doomhammer", display = "thrallica doomhammer", noted = true,
+        word = "|cff" .. style.HEX.negative .. "Bad|r" }, ns.MenuEntry.FromName("thrallica doomhammer"))
+      assert.same({ key = "garrosh hellscream", display = "Garrosh Hellscream", noted = false },
+        ns.MenuEntry.FromName("Garrosh Hellscream"))
+    end)
+
+    it("Retail: Name-Realm keys by its realm, a realm-less name by the player's; no key gives the full-name reason", function()
+      load("retail")
+      assert.same({ key = "thrallica-silvermoon", display = "Thrallica-Silvermoon", noted = true, icon = MEDIA .. "Negative" },
+        ns.MenuEntry.FromName("Thrallica-Silvermoon"))
+      assert.same({ key = "garrosh-argentdawn", display = "Garrosh-ArgentDawn", noted = true, icon = MEDIA .. "Positive" },
+        ns.MenuEntry.FromName("Garrosh"))
+      assert.is_nil(ns.MenuEntry.FromName("Arthas"))
+      assert.is_nil(ns.MenuEntry.FromName("Arthas-ArgentDawn"))
+      assert.same({ reason = PARTIAL, display = "Two Words" }, ns.MenuEntry.FromName("Two Words"))
+    end)
+  end)
+
+  describe("GM-button", function()
+    it("a reason entry: disabled, its tooltip, no click, no addon code on hover", function()
+      load("retail")
+      local root = bare()
+      local b = ns.MenuEntry.AddButton(root, { reason = HIDDEN }, "Hidden names")
+      assert.is_true(rawequal(b, root.elements[1]))
+      assert.equals("Hidden names", b.text)
+      assert.is_false(b:IsEnabled())
+      assert.is_nil(b.responder)
+      assert.same({}, b.initializers)
+      local spies = {}
+      for _, k in ipairs({ "CanRead", "Safe" }) do spies[k] = ui.spy(ns.Guard, k) end
+      assert.same({ "Hidden names", HIDDEN }, hover(b))
+      assert.equals(0, spies.CanRead.n + spies.Safe.n)
+    end)
+
+    it("an enabled entry opens NoteWindow.Open(key, { name = display }), looked up at click time, and closes the menu", function()
+      load("retail")
+      local root = bare()
+      local b = ns.MenuEntry.AddButton(root, ns.MenuEntry.FromName("Garrosh"), "Garrosh-ArgentDawn")
+      assert.is_true(ns.Guard.IsWrapped(b.responder))
+      local window = ui.spy(ns.NoteWindow, "Open")
+      assert.is_true(fake.clickMenu(b))
+      assert.same({ "garrosh-argentdawn", { name = "Garrosh-ArgentDawn" } }, { window.calls[1][1], window.calls[1][2] })
+      assert.is_true(root.closed)
+    end)
+
+    it("with entry.unit the click captures class, race, level and guild; a FromName entry captures nothing and asks no unit API", function()
+      load("forever")
+      local root = bare()
+      local window = ui.spy(ns.NoteWindow, "Open")
+      local entry = ns.MenuEntry.Resolve({ unit = "target" })
+      fake.clickMenu(ns.MenuEntry.AddButton(root, entry, "Edit Codex Note"))
+      assert.same({ name = "Thrall Doomhammer", class = "SHAMAN", race = "Orc", level = 60, guild = "Horde Elite" }, window.calls[1][2])
+      local named = ns.MenuEntry.FromName("Thrallica-Doomhammer")
+      local unitName = ui.spy(env, "UnitName")
+      fake.clickMenu(ns.MenuEntry.AddButton(root, named, "x"))
+      assert.same({ name = "Thrallica Doomhammer" }, window.calls[2][2])
+      assert.equals(0, unitName.n)
+    end)
+
+    it("the icon initializer only while entry.icon; the word after the label only while entry.word; on a submenu too", function()
+      load("retail")
+      local root = bare()
+      local parent = root:CreateButton("Codex Note")
+      local plain = ns.MenuEntry.AddButton(parent, { key = "k", display = "K" }, "K")
+      assert.same({}, plain.initializers)
+      assert.equals("K", plain.text)
+      local marked = ns.MenuEntry.AddButton(parent, { key = "k", display = "K", icon = MEDIA .. "Negative", word = "W" }, "K")
+      assert.equals(1, #marked.initializers)
+      assert.equals("K W", marked.text)
+      assert.same({ plain, marked }, parent.elements)
+      assert.equals(1, #root.elements)
+      local icon = select(2, fake.renderMenu(marked):GetRegions())
+      assert.equals(MEDIA .. "Negative", icon:GetTexture())
+    end)
+  end)
 end)

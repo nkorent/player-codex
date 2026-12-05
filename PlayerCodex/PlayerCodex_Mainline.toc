@@ -22,7 +22,7 @@
 ## Notes-zhCN: 为玩家评级并记录备注。在聊天中，他们的名字旁会显示状态。
 ## Notes-zhTW: 為玩家評價並記下註記。在對話中，名稱旁會顯示其狀態。
 ## IconTexture: Interface\AddOns\PlayerCodex\Media\Logo
-## Version: 0.2.1
+## Version: 0.3.0
 ## SavedVariables: PlayerCodexDB
 ## OptionalDeps: CharacterNotes
 
@@ -48,6 +48,7 @@ Core\Format.lua
 Core\Icons.lua
 Core\Store.lua
 Core\Marker.lua
+Core\News.lua
 Core\Init.lua
 Core\Import.lua
 
@@ -64,6 +65,13 @@ Integrations\Compat\Prat.lua
 Integrations\GroupFinder\GroupFinder.lua
 Integrations\GroupFinder\Forever.lua
 Integrations\GroupFinder\Retail.lua
+Integrations\GroupFinder\GroupMenu.lua
+Integrations\GroupFinder\RetailMenu.lua
+Integrations\GroupFinder\ForeverMenu.lua
+Integrations\Lists\Lists.lua
+Integrations\Lists\Who.lua
+Integrations\Lists\RecentAllies.lua
+Integrations\Lists\Guild.lua
 
 # UI
 UI\MarkerSlot.lua
@@ -74,3 +82,6 @@ UI\Hairline.lua
 UI\NoteWindow.lua
 UI\SettingsPanel.lua
 UI\ListWindow.lua
+UI\Welcome.lua
+UI\WhatsNew.lua
+UI\Tour.lua

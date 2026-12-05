@@ -220,6 +220,78 @@ describe("Compat", function()
       assert.same({ "ElvUI" }, ns.Compat.Active())
     end)
 
+    -- GM-watch (TASK-033): several watchers share one addon (the M6 Forever markers, the Forever
+    -- menu and the Forever /who list all watch Blizzard_GroupFinder_VanillaStyle).
+    describe("GM-watch several watchers of one addon", function()
+      local ADDON = "Blizzard_GroupFinder_VanillaStyle"
+      local dep = { run = function() end } -- B's own work, which a spec can make throw
+      local function watchers(log)
+        for _, name in ipairs({ "A", "B", "C" }) do
+          ns.Compat.Watch(name, ADDON, function()
+            log[#log + 1] = name
+            if name == "B" then dep.run() end
+            return true
+          end)
+        end
+      end
+
+      it("all activate once, in registration order, one frame after a later ADDON_LOADED", function()
+        load()
+        local log = {}
+        watchers(log)
+        assert.same({}, log)
+        fake.addons[ADDON] = true
+        fake.fire("ADDON_LOADED", ADDON, false)
+        assert.same({}, log)
+        assert.same({ 0 }, fake.timerDelays) -- one timer runs the list in order
+        fake.flush()
+        assert.same({ "A", "B", "C" }, log)
+        assert.same({ "A", "B", "C" }, ns.Compat.Active())
+        fake.fire("ADDON_LOADED", ADDON, false)
+        fake.flush()
+        assert.same({ "A", "B", "C" }, log)
+        assert.same({ 0 }, fake.timerDelays)
+      end)
+
+      it("an addon loaded at the watch activates each watcher at once, in order", function()
+        load()
+        fake.addons[ADDON] = true
+        local log = {}
+        watchers(log)
+        assert.same({ "A", "B", "C" }, log)
+        assert.same({}, fake.timerDelays)
+        fake.fire("ADDON_LOADED", ADDON, false)
+        fake.flush()
+        assert.same({ "A", "B", "C" }, log)
+      end)
+
+      it("a failing activation stops none of the others: one ring entry, the rest on", function()
+        load()
+        local log = {}
+        watchers(log)
+        fake.addons[ADDON] = true
+        contained.assert_contained(function()
+          fake.fire("ADDON_LOADED", ADDON, false)
+          fake.flush()
+        end, { ns = ns, env = env, fail = { { dep, "run" } } })
+        assert.same({ "A", "B", "C" }, log)
+        assert.same({ "A", "C" }, ns.Compat.Active())
+      end)
+
+      it("a watcher of another addon is not run by this one's ADDON_LOADED", function()
+        load()
+        local log = {}
+        watchers(log)
+        ns.Compat.Watch("D", "Blizzard_Communities", function() log[#log + 1] = "D"; return true end)
+        fake.fire("ADDON_LOADED", ADDON, false)
+        fake.flush()
+        assert.same({ "A", "B", "C" }, log)
+        fake.fire("ADDON_LOADED", "Blizzard_Communities", false)
+        fake.flush()
+        assert.same({ "A", "B", "C", "D" }, log)
+      end)
+    end)
+
     it("the TOC loads the three Compat files after ChatDecor", function()
       local at = {}
       for i, f in ipairs(ui.FILES) do at[f] = i end

@@ -83,6 +83,23 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
   end)
 
+  it("creates none while the Forever menu hooks rows, records a right-click and adds its entries", function()
+    local lfg = require("spec.helpers.lfg_forever")
+    local ns, env, fake = ui.load({ db = { version = 1, notes = { ["thrallica doomhammer"] = { status = "negative" } } } })
+    local F = lfg.install(fake, env)
+    F.load()
+    fake.flush()
+    F.results[1] = { leaderName = "Thrallica Doomhammer", numMembers = 2, members = {
+      { name = "Thrallica Doomhammer", isLeader = true }, { name = "Trol Llolo", isLeader = false } } }
+    local root = F.rightClick(F.row(1))
+    assert.equals("Codex Note", root.elements[#root.elements].text)
+    fake.clickMenu(root.elements[#root.elements].elements[1]) -- the note window: its own two names
+    assert.same({}, ns.Guard.Errors())
+    assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexNoteWindow", "PlayerCodexNoteWindowCloseButton" },
+      addon.writes(env))
+    assert.same({}, addon.leaks(env))
+  end)
+
   it("creates none while the Retail Group Finder hooks, draws rows and applicants and adds tooltip lines", function()
     local lfg = require("spec.helpers.lfg_retail")
     local ns, env, fake = ui.load({ client = "retail", db = { version = 1, client = "retail", notes = {
@@ -244,6 +261,105 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
   end)
 
+  -- TASK-035: the /who list attaches, draws, scrolls, hovers and pauses (the who fakes' globals are
+  -- the client's, assigned as the client does: LFGWhoListFrame, WhoFrame).
+  for _, client in ipairs({ "forever", "retail" }) do
+    it("creates none while the /who list attaches, draws, scrolls, hovers and pauses on " .. client, function()
+      local lfg = require("spec.helpers.lfg_forever")
+      local who = require("spec.helpers.who")
+      local key = client == "forever" and "thrall doomhammer" or "thrall-argentdawn"
+      local name = client == "forever" and "Thrall Doomhammer" or "Thrall"
+      local ns, env, fake = ui.load({ client = client, db = { version = 1, client = client, notes = {
+        [key] = { name = name, status = "negative", comment = "ok" } } } })
+      local W
+      if client == "forever" then
+        local F = lfg.install(fake, env)
+        F.load()
+        W = F.who
+      else
+        W = who.install(fake, env)
+        W.load()
+      end
+      fake.flush()
+      for i = 1, 20 do W.results[i] = { fullName = i % 2 == 0 and name or ("Player" .. i), level = 60, filename = "MAGE" } end
+      W.update()
+      W.scroll(1)
+      W.scroll(0)
+      fake.hover(W.rows()[2])
+      fake.leave(W.rows()[2])
+      ns.Store.SetSetting("listMarkers", false)
+      ns.Store.SetSetting("listMarkers", true)
+      W.update()
+      assert.is_true(#W.callbacks() == 1)
+      assert.same(LOGIN, addon.writes(env))
+      assert.same({}, addon.leaks(env))
+    end)
+  end
+
+  -- TASK-037: the guild member list attaches, draws in both views, scrolls, hovers and pauses (the
+  -- communities fake's globals, CommunitiesFrame and C_CreatureInfo, are the client's).
+  for _, client in ipairs({ "forever", "retail" }) do
+    it("creates none while the guild list attaches, draws in both views, scrolls, hovers and pauses on " .. client, function()
+      local communities = require("spec.helpers.communities")
+      local key = client == "forever" and "thrall doomhammer" or "thrall-argentdawn"
+      local name = client == "forever" and "Thrall Doomhammer" or "Thrall"
+      local ns, env, fake = ui.load({ client = client, db = { version = 1, client = client, notes = {
+        [key] = { name = name, status = "negative", comment = "ok" } } } })
+      local C = communities.install(fake, env)
+      C.load()
+      fake.flush()
+      for i = 1, 30 do C.members[i] = { name = i % 2 == 0 and name or ("Player" .. i), classID = 8, presence = 1 } end
+      C.open("roster")
+      C.scroll(1)
+      C.scroll(0)
+      fake.hover(C.rows()[2])
+      fake.leave(C.rows()[2])
+      C.mode("chat")
+      fake.hover(C.rows()[2])
+      fake.leave(C.rows()[2])
+      ns.Store.SetSetting("listMarkers", false)
+      ns.Store.SetSetting("listMarkers", true)
+      C.update()
+      assert.is_true(#C.callbacks() == 1)
+      assert.same(LOGIN, addon.writes(env))
+      assert.same({}, addon.leaks(env))
+    end)
+  end
+
+  -- TASK-036: Recent Allies (and Retail's card view) attach, draw, scroll, hover and pause (the
+  -- fakes' globals are the client's, assigned as the client does: RecentAlliesFrame, SocialUIFrame).
+  for _, client in ipairs({ "forever", "retail" }) do
+    it("creates none while Recent Allies and the card view attach, draw, scroll, hover and pause on " .. client, function()
+      local allies = require("spec.helpers.recent_allies")
+      local key = client == "forever" and "thrall doomhammer" or "thrall-argentdawn"
+      local ns, env, fake = ui.load({ client = client, db = { version = 1, client = client, notes = {
+        [key] = { name = "Thrall", status = "negative", comment = "ok" } } } })
+      local R = allies.install(fake, env)
+      R.load()
+      fake.flush()
+      for i = 1, 20 do
+        R.allies[i] = R.ally(i % 2 == 0 and { name = "Thrall", fullName = "Thrall Doomhammer", realm = "Argent Dawn" }
+          or { name = "Player" .. i, fullName = "Player" .. i .. " Nobody", realm = "Doomhammer" })
+      end
+      R.dividerAt = 4
+      R.update()
+      R.box:SetScrollPercentage(1)
+      R.box:SetScrollPercentage(0)
+      fake.hover(R.rows()[2])
+      fake.leave(R.rows()[2])
+      if client == "retail" then
+        R.updateCards({ headers = true })
+        fake.hover(R.cards()[2])
+      end
+      ns.Store.SetSetting("listMarkers", false)
+      ns.Store.SetSetting("listMarkers", true)
+      R.update()
+      assert.equals(1, #R.callbacks())
+      assert.same(LOGIN, addon.writes(env))
+      assert.same({}, addon.leaks(env))
+    end)
+  end
+
   -- TASK-017: the Chattynator adapter waits for Chattynator, hooks it, shows and hides a
   -- note through it (the fake's global is Chattynator's, assigned as the client does).
   it("creates none while the Chattynator adapter waits, hooks and hovers", function()
@@ -273,6 +389,29 @@ describe("global hygiene", function()
     local hidden = fake.openMenu("MENU_UNIT_FRIEND", nil, { name = "Thrall" })
     fake.hoverMenu(hidden.elements[#hidden.elements])
     assert.is_true(fake.clickMenu(e))
+    assert.same({}, addon.leaks(env))
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexNoteWindow = true,
+      PlayerCodexNoteWindowCloseButton = true }, written)
+  end)
+
+  it("creates none while the Group Finder menus add, draw, hover and click their entries (only the window's names)", function()
+    local lfg = require("spec.helpers.lfg_retail")
+    local _, env, fake = ui.load({ client = "retail", db = { version = 1, client = "retail", notes = {
+      ["thrallica-silvermoon"] = { name = "Thrallica-Silvermoon", status = "negative" } } } })
+    local F = lfg.install(fake, env)
+    F.load()
+    fake.flush()
+    F.results[1] = { name = "Chill keys", leaderName = "Thrallica-Silvermoon", numMembers = 2, members = {
+      { name = "Thrallica-Silvermoon", isLeader = true }, { name = "Garrosh" } } }
+    F.applicants[3] = { members = { { name = "Jaina-Silvermoon" } } }
+    local root = F.searchMenu(F.row(1))
+    local kids = root.elements[#root.elements].elements
+    fake.renderMenu(kids[1])
+    fake.hoverMenu(kids[1])
+    local applicant = F.applicantMenu(F.applicant(3).Members[1])
+    assert.is_true(fake.clickMenu(applicant.elements[#applicant.elements]))
     assert.same({}, addon.leaks(env))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
@@ -346,6 +485,7 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexSettingsChatIcons)
     fake.click(env.PlayerCodexSettingsTooltipNotes)
     fake.click(env.PlayerCodexSettingsGroupFinder)
+    fake.click(env.PlayerCodexSettingsLists)
     fake.click(env.PlayerCodexSettingsShowWord)
     fake.click(env.PlayerCodexSettingsWordsCustom)
     fake.click(env.PlayerCodexSettingsWordNeutral)
@@ -361,13 +501,52 @@ describe("global hygiene", function()
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexSettingsChatIcons = true, PlayerCodexSettingsChatIconsText = true,
       PlayerCodexSettingsTooltipNotes = true, PlayerCodexSettingsTooltipNotesText = true,
       PlayerCodexSettingsGroupFinder = true, PlayerCodexSettingsGroupFinderText = true,
+      PlayerCodexSettingsLists = true, PlayerCodexSettingsListsText = true,
       PlayerCodexSettingsShowIcon = true, PlayerCodexSettingsShowIconText = true,
       PlayerCodexSettingsShowWord = true, PlayerCodexSettingsShowWordText = true,
       PlayerCodexSettingsWordsDefault = true, PlayerCodexSettingsWordsDefaultText = true,
       PlayerCodexSettingsWordsCustom = true, PlayerCodexSettingsWordsCustomText = true,
       PlayerCodexSettingsWordPositive = true, PlayerCodexSettingsWordNeutral = true,
       PlayerCodexSettingsWordNegative = true, PlayerCodexSettingsScroll = true,
-      PlayerCodexSettingsImport = true }, written)
+      PlayerCodexSettingsImport = true, PlayerCodexSettingsTour = true }, written)
+    assert.same({}, addon.leaks(env))
+  end)
+
+  -- TASK-038: the welcome card and the tour name only their own two frames.
+  it("creates only the card and the callout while the welcome card and the tour run", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {} } })
+    fake.fire("PLAYER_ENTERING_WORLD")
+    fake.flush()
+    fake.click(env.PlayerCodexWelcome.StartButton)
+    env.SlashCmdList.PLAYERCODEX("Thrall Doomhammer")
+    local note = env.PlayerCodexNoteWindow
+    fake.click(note.Statuses[1])
+    fake.type(note.Field:GetEditBox(), "x")
+    fake.click(note.SaveButton)
+    fake.click(env.PlayerCodexCallout.NextButton)
+    fake.click(env.PlayerCodexCallout.OkayButton)
+    assert.is_true(ns.Store.Setting("introSeen"))
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWelcome = true,
+      PlayerCodexWelcomeCloseButton = true, PlayerCodexCallout = true, PlayerCodexNoteWindow = true,
+      PlayerCodexNoteWindowCloseButton = true }, written)
+    assert.same({}, addon.leaks(env))
+  end)
+
+  -- TASK-044: the What's new card names only its own frame.
+  it("creates only the What's new card while it shows and closes", function()
+    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {}, settings = { introSeen = true } } })
+    fake.fire("PLAYER_ENTERING_WORLD")
+    fake.flush()
+    fake.click(env.PlayerCodexWhatsNew.OkayButton)
+    env.SlashCmdList.PLAYERCODEX("news")
+    fake.escape()
+    assert.equals("0.3.0", ns.Store.Setting("newsSeen"))
+    local written = {}
+    for _, name in ipairs(addon.writes(env)) do written[name] = true end
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWhatsNew = true,
+      PlayerCodexWhatsNewCloseButton = true }, written)
     assert.same({}, addon.leaks(env))
   end)
 

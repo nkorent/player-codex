@@ -45,6 +45,15 @@ M.FONTS = {
   -- InputBoxTemplate's text (TASK-026): ChatFontNormal inherits NumberFont_Shadow_Med
   -- (Blizzard_Fonts_Shared/Shared/Fonts.xml:1373-1375; Mainline/Fonts.xml:775-810: 14, 13, 14, 14)
   ChatFontNormal = heights(14, 13, 14, 14),
+  -- TASK-035, the /who rows: GameFontNormalMed1 inherits SystemFont_Med2 (FontStyles.xml:245;
+  -- Fonts.xml:399-414: 13, 13, 14, 13); UserScaledFontGameNormalSmall inherits
+  -- GameFontNormalSmall (FontStyles.xml:448), at the user's text scale (1 here)
+  GameFontNormalMed1 = heights(13, 13, 14, 13), UserScaledFontGameNormalSmall = SMALL,
+  -- TASK-036, Recent Allies: Game11Font (GameFonts.xml:679-697: 11 in every alphabet); the card's
+  -- UserScaledFontHeader and UserScaledFontBody (FontStyles.xml:430-436) inherit
+  -- UserScaledFontSystem_Header and _Body (Fonts.xml:1913-1975: 16 and 14), at text scale 1
+  Game11Font = heights(11, 11, 11, 11), UserScaledFontHeader = heights(16, 16, 16, 16),
+  UserScaledFontBody = heights(14, 14, 14, 14),
 }
 
 local ALPHABETS = { koKR = "korean", zhCN = "simplifiedchinese", zhTW = "traditionalchinese", ruRU = "russian" }

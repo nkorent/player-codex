@@ -12,12 +12,18 @@
 --                          evaluates (SAFE-009: no game value is read while chat is locked)
 --   rules.globalReads(path) -> names  every global the file reads (GGET, in every
 --                          function, spec/helpers/bcreads.lua), once each, sorted
+--   rules.hookScript(path) -> violations  the HookScript rule (DR-014 amended, TASK-034), for
+--                          a .lua file under PlayerCodex/Integrations/GroupFinder/ or
+--                          PlayerCodex/Integrations/Lists/; {} for any other file
 --
 -- What each file kind is checked for:
---   .lua  send, font, hook, secure, lib (comments stripped; strings kept), and global
+--   .lua  send, font, hook, secure, lib, menu (comments stripped; strings kept), and global
 --         (on the bytecode, spec/helpers/bcglobals.lua; allowlist in own_globals.lua);
---         hook: hooksecurefunc anywhere, but for the DR-014 allowlist (rules.HOOK_ALLOWED)
---   .xml  send, font, hook, secure, lib (raw text)
+--         hook: hooksecurefunc anywhere, but for the DR-014 allowlist (rules.HOOK_ALLOWED) and,
+--         in ForeverMenu.lua only, hooksecurefunc(Menu, "PopulateDescription", ...);
+--         and ScrollUtil's frame callbacks anywhere, but for DR-016's one form in Lists.lua;
+--         menu: ModifyMenu anywhere, but for the tags DR-014 allows in their files (rules.MENU_ALLOWED)
+--   .xml  send, font, hook, secure, lib, menu (raw text)
 --   .toc  lib (raw text)
 local shell = require("spec.helpers.shell")
 
@@ -27,9 +33,10 @@ M.RULES = {
   send = "chat or addon-message sending (NFR-005/007)",
   font = "SetFont or a font file (No Shipped Font)",
   global = "a write to a global or into one outside our names, or _G / getfenv / setfenv / getglobal / setglobal (NFR-003)",
-  hook = "hooksecurefunc outside the DR-014 allowlist (NFR-003)",
+  hook = "hooksecurefunc outside the DR-014 allowlist and its one table form, or a ScrollUtil frame callback outside DR-016's one form (NFR-003)",
   lib = "an embedded library: LibStub or Libs\\ (NFR-011)",
   secure = "a secure template or handler (NFR-003)",
+  menu = "Menu.ModifyMenu outside its tags and files (DR-014, amended in M8)",
 }
 
 ---------------------------------------------------------------------------
@@ -97,9 +104,11 @@ local TEXT_RULES = {
   send = { word("SendChatMessage"), word("SendAddonMessage"), word("RegisterAddonMessagePrefix"),
     word("BNSendWhisper") },
   font = { "%f[%w_]SetFont%s*%(", lower = { "%.ttf", "%.otf", "fonts[\\/]" } },
-  hook = { word("hooksecurefunc") },
+  hook = { word("hooksecurefunc"), word("AddInitializedFrameCallback"), word("AddAcquiredFrameCallback"),
+    word("AddReleasedFrameCallback") },
   lib = { word("LibStub"), "%f[%w_]Libs[\\/]" },
   secure = { "%f[%w]Secure%w*Template", "%f[%w]SecureHandler" },
+  menu = { word("ModifyMenu") },
 }
 
 local function matchesRule(spec, line)
@@ -122,19 +131,60 @@ M.HOOK_ALLOWED = {
   LFGListApplicationViewer_UpdateApplicantMember = true,
 }
 local HOOK_FILES = "PlayerCodex/Integrations/GroupFinder/[^/]+%.lua$"
+-- DR-014 (amended, M8): the one table form allowed anywhere, in this file only.
+local TABLE_HOOK_FILE = "PlayerCodex/Integrations/GroupFinder/ForeverMenu%.lua$"
+local TABLE_HOOK = "%f[%w_]hooksecurefunc%s*%(%s*Menu%s*,%s*([\"'])PopulateDescription%1%s*,"
+
+-- DR-016 (TASK-035): ScrollUtil.AddInitializedFrameCallback(<box>, <fn>, <owner>, true), names as
+-- its first three arguments and true last, in PlayerCodex/Integrations/Lists/Lists.lua only;
+-- ScrollUtil's other frame callbacks nowhere.
+local LISTS_FILE = "PlayerCodex/Integrations/Lists/Lists%.lua$"
+local SCROLL_FORM = "%f[%w_]ScrollUtil%.AddInitializedFrameCallback%(%s*[%w_]+%s*,%s*[%w_]+%s*,%s*[%w_]+%s*,%s*true%s*%)"
 
 local function allowedHooks(file, line)
-  if not file:find(HOOK_FILES) then return false end
-  local rest = line:gsub("%f[%w_]hooksecurefunc%s*%(%s*([\"'])([%w_]+)%1%s*,", function(_, target)
-    if M.HOOK_ALLOWED[target] then return "" end
-  end)
-  return not rest:find(word("hooksecurefunc"))
+  local rest = line
+  if file:find(HOOK_FILES) then
+    rest = rest:gsub("%f[%w_]hooksecurefunc%s*%(%s*([\"'])([%w_]+)%1%s*,", function(_, target)
+      if M.HOOK_ALLOWED[target] then return "" end
+    end)
+    if file:find(TABLE_HOOK_FILE) then rest = rest:gsub(TABLE_HOOK, "") end
+  end
+  if file:find(LISTS_FILE) then rest = rest:gsub(SCROLL_FORM, "") end
+  return not matchesRule(TEXT_RULES.hook, rest)
 end
+
+-- DR-014 (amended in M8): Menu.ModifyMenu passes only in these files, each with its own tag
+-- form; any other mention of ModifyMenu (another tag or form, a computed tag, an alias, another
+-- file, XML) is a violation. Each pattern is removed from the lexed line, then nothing may be left.
+M.MENU_ALLOWED = {
+  ["PlayerCodex/Integrations/Menu.lua"] = { "%f[%w_]Menu%.ModifyMenu%(%s*([\"'])MENU_UNIT_%1%s*%.%." },
+  ["PlayerCodex/Integrations/GroupFinder/RetailMenu.lua"] = {
+    "%f[%w_]Menu%.ModifyMenu%(%s*([\"'])MENU_LFG_FRAME_SEARCH_ENTRY%1%s*,",
+    "%f[%w_]Menu%.ModifyMenu%(%s*([\"'])MENU_LFG_FRAME_MEMBER_APPLY%1%s*,",
+  },
+}
+
+-- The MENU_ALLOWED forms of the file path is (the path itself, or one ending in "/" .. it), or nil.
+local function menuForms(file)
+  for rel, forms in pairs(M.MENU_ALLOWED) do
+    if file == rel or file:sub(-(#rel + 1)) == "/" .. rel then return forms end
+  end
+end
+
+local function allowedMenus(file, line)
+  local forms = menuForms(file)
+  if not forms then return false end
+  local rest = line
+  for _, form in ipairs(forms) do rest = rest:gsub(form, "") end
+  return not rest:find(word("ModifyMenu"))
+end
+
+local ALLOWED = { hook = allowedHooks, menu = allowedMenus }
 
 local function checkText(textLines, names, file, raw, out)
   for n, line in ipairs(textLines) do
     for _, name in ipairs(names) do
-      if matchesRule(TEXT_RULES[name], line) and not (name == "hook" and allowedHooks(file, line)) then
+      if matchesRule(TEXT_RULES[name], line) and not (ALLOWED[name] and ALLOWED[name](file, line)) then
         out[#out + 1] = { rule = name, file = file, line = n, text = raw[n] }
       end
     end
@@ -168,7 +218,7 @@ local function read(path)
   return s
 end
 
-local LUA_TEXT_RULES = { "send", "font", "hook", "secure", "lib" }
+local LUA_TEXT_RULES = { "send", "font", "hook", "secure", "lib", "menu" }
 
 function M.checkFile(path)
   local src = read(path)
@@ -321,6 +371,32 @@ function M.lockFirst(path, spec)
   local name = spec.fn or spec.opens
   return { { rule = "lock", file = path, line = n, text = raw[n],
     what = ("%s does not %s `%s`"):format(name, spec.only and "consist of only" or "start with", spec.first) } }
+end
+
+-- The HookScript rule (DR-014 amended, TASK-034). In a .lua file under PlayerCodex/Integrations/
+-- GroupFinder/ or PlayerCodex/Integrations/Lists/, where the hooked frames are Blizzard's, every
+-- HookScript is a method call whose first argument is one of these string literals, or the type
+-- check type(<name>.HookScript); any other mention there is a violation (another script, a computed
+-- or concatenated name, a dot call, an alias). Other files are not checked: their HookScript calls
+-- are on frames of our own and the Chattynator exception, and a text rule cannot tell Blizzard's
+-- frames from ours, so the folder is the boundary.
+M.HOOKSCRIPT_ALLOWED = { PreClick = true, PostClick = true, OnEnter = true, OnLeave = true, OnHide = true }
+local HOOKSCRIPT_FILES = { "PlayerCodex/Integrations/GroupFinder/.+%.lua$", "PlayerCodex/Integrations/Lists/.+%.lua$" }
+
+function M.hookScript(path)
+  local checked = false
+  for _, p in ipairs(HOOKSCRIPT_FILES) do checked = checked or path:find(p) ~= nil end
+  if not checked then return {} end
+  local src = read(path)
+  local raw, out = lines(src), {}
+  for n, line in ipairs(lines((M.lex(src)))) do
+    local rest = line:gsub(":%s*HookScript%s*%(%s*([\"'])([%w_]+)%1%s*,", function(_, script)
+      if M.HOOKSCRIPT_ALLOWED[script] then return "" end
+    end)
+    rest = rest:gsub("%f[%w_]type%s*%(%s*[%w_]+%.HookScript%s*%)", "")
+    if rest:find(word("HookScript")) then out[#out + 1] = { rule = "hookscript", file = path, line = n, text = raw[n] } end
+  end
+  return out
 end
 
 local BCREADS = shell.ROOT .. "/spec/helpers/bcreads.lua"

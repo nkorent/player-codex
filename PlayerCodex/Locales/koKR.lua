@@ -16,6 +16,7 @@ ns.Locale.register("koKR", {
   ["%dd ago"] = { other = "%d일 전" },
   ["%dw ago"] = { other = "%d주 전" },
   ["%s %s: print the addon's state for a bug report"] = "%s %s: 오류 보고용으로 애드온 상태를 출력합니다",
+  ["%s %s: show the tour again"] = "%s %s: 둘러보기를 다시 표시합니다",
   ["%s <name>: open your note on that character"] = "%s <이름>: 해당 캐릭터에 대한 쪽지를 엽니다",
   ["%s adapter off: %s is missing"] = "%s 어댑터 꺼짐: %s 없음",
   ["%s: open your codex"] = "%s: 도감을 엽니다",
@@ -36,7 +37,6 @@ ns.Locale.register("koKR", {
   ["Chat ratings paused: %s. Back when it ends."] = "대화 평가 일시 중지: %s. 끝나면 다시 표시됩니다.",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator가 하이퍼링크 프레임 없이 불러와졌습니다: 그곳에서는 마우스를 올려도 쪽지가 표시되지 않습니다",
-  ["Choose My own words to type your own."] = "직접 입력하려면 '직접 입력한 단어'를 선택하세요.",
   ["Client: %s (build %s, interface %s)"] = "클라이언트: %s (빌드 %s, 인터페이스 %s)",
   ["Codex Note"] = "도감 쪽지",
   ["Commands:"] = "명령어:",
@@ -48,6 +48,8 @@ ns.Locale.register("koKR", {
   ["Delete your note on %s?"] = "%s에 대한 쪽지를 삭제하시겠습니까?",
   ["Discard"] = "버리기",
   ["Discard your unsaved changes to %s?"] = "%s에 대한 저장하지 않은 변경 사항을 버리시겠습니까?",
+  ["Don't get fooled twice."] = "두 번 속지 마세요.",
+  ["Done? Save."] = "다 됐나요? 저장하세요.",
   ["Edit Codex Note"] = "도감 쪽지 편집",
   ["Feb@@short month name"] = "2월",
   ["Found %d notes in Character Notes."] = { other = "Character Notes에서 쪽지 %d개를 찾았습니다." },
@@ -55,6 +57,7 @@ ns.Locale.register("koKR", {
     "여기서는 전체 이름을 확인할 수 없습니다. Player Codex에는 이름과 성이 모두 필요합니다.",
   ["Good / Neutral / Bad"] = "좋음 / 중립 / 나쁨",
   ["Good@@rating word"] = "좋음",
+  ["Hidden names"] = "숨겨진 이름",
   ["How ratings look"] = "평가 표시 방식",
   ["Import"] = "가져오기",
   ["Import from Character Notes"] = "Character Notes에서 가져오기",
@@ -71,6 +74,9 @@ ns.Locale.register("koKR", {
   ["Negative"] = "부정적",
   ["Neutral"] = "중립적",
   ["Neutral@@rating word"] = "중립",
+  ["Next"] = "다음",
+  ["Next time they whisper you “inv”, you'll already know."] =
+    "다음에 누가 “초대”라고 귓속말하면 이미 알고 있을 겁니다.",
   ["No notes match your search."] = "검색과 일치하는 쪽지가 없습니다.",
   ["Not available during this match. The player's name is hidden by Blizzard until the match ends."] =
     "이 전투 중에는 사용할 수 없습니다. 블리자드가 전투가 끝날 때까지 플레이어 이름을 숨깁니다.",
@@ -83,16 +89,21 @@ ns.Locale.register("koKR", {
   ["Oct@@short month name"] = "10월",
   ["Okay"] = "확인",
   ["Options"] = "설정",
+  ["Paused during combat. Back when it ends."] =
+    "전투 중에는 일시 중지됩니다. 전투가 끝나면 다시 작동합니다.",
   ["Paused while Blizzard restricts addons."] = "블리자드가 애드온을 제한하는 동안 일시 중지됩니다.",
   ["Paused while Blizzard restricts addons. Back when it ends."] =
     "블리자드가 애드온을 제한하는 동안 일시 중지됩니다. 제한이 끝나면 다시 작동합니다.",
   ["Paused: %s"] = "일시 중지: %s",
+  ["Pick how you rate them."] = "어떻게 평가할지 고르세요.",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex 디버그",
   ["Positive"] = "긍정적",
   ["PvP match"] = "플레이어 간 전투",
   ["Recent errors: %s"] = "최근 오류: %s",
   ["Restrictions: %s"] = "제한: %s",
+  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
+    "플레이어나 대화창의 이름, 초상화를 마우스 오른쪽 클릭한 다음 도감 쪽지 항목을 선택하세요.",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "플레이어의 초상화나 대화창의 이름을 마우스 오른쪽 클릭한 다음 %s 항목을 선택하세요.",
   ["Save"] = "저장",
@@ -104,17 +115,46 @@ ns.Locale.register("koKR", {
   ["Show notes in player tooltips"] = "플레이어 툴팁에 쪽지 표시",
   ["Show notes in the Group Finder"] = "파티 찾기에 쪽지 표시",
   ["Show ratings in chat"] = "대화창에 평가 표시",
+  ["Show ratings in player lists"] = "플레이어 목록에 평가 표시",
+  ["Show the tour"] = "둘러보기 표시",
   ["Show word"] = "단어 표시",
+  ["Skip"] = "건너뛰기",
   ["Skipped %d: already in your codex, duplicates or unreadable."] = {
     other = "%d개 건너뜀: 이미 도감에 있거나, 중복되었거나, 읽을 수 없습니다.",
   },
   ["Standing"] = "관계",
+  ["Start tour"] = "둘러보기 시작",
   ["Status"] = "상태",
+  ["Stayed after the dungeon to help finish my quest."] =
+    "던전이 끝난 뒤에도 남아서 내 퀘스트를 끝까지 도와줌.",
+  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
+    "이제 대화창의 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 모든 쪽지: /charactercodex. 애드온 설정: 설정 → 애드온 → Player Codex.",
+  ["Took the caster ring as a rogue. Never group again."] =
+    "도적인데 주문 시전자용 반지를 가져감. 다시는 파티 안 함.",
   ["Turn on Show word to choose the words."] = "단어를 고르려면 '단어 표시'를 켜세요.",
   ["Turn on a status filter to see notes."] = "쪽지를 보려면 상태 필터를 켜세요.",
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "전체 이름을 입력하세요. 예: /charactercodex Thrall Doomhammer",
   ["What should you remember about them?"] = "이 플레이어에 대해 무엇을 기억하고 싶으신가요?",
+  ["Write what you want to remember."] = "기억하고 싶은 내용을 적으세요.",
+  ["%s %s: show what's new"] = "%s %s: 새 소식을 표시합니다",
+  ["A short tour"] = "짧은 둘러보기",
+  ["Group Finder"] = "파티 찾기",
+  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
+    "파티 찾기, /who, 최근 동료, 길드 명단과 모든 오른쪽 클릭 메뉴에서도 사용할 수 있습니다. 플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 평가가 잠시 멈추고, 끝나면 다시 표시됩니다.",
+  ["Ratings during PvP"] = "플레이어 간 전투 중 평가",
+  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
+    "플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 대화창과 목록의 평가가 잠시 멈추고, 끝나면 다시 표시됩니다. 쪽지는 그대로 남아 있으며 도감 쪽지도 계속 사용할 수 있습니다.",
+  ["Paused in battlegrounds and arenas. Back when you leave."] = "전장과 투기장에서는 일시 중지됩니다. 나가면 다시 작동합니다.",
+  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
+    "Player Codex가 처음이거나 다시 살펴보고 싶다면 /charactercodex tour를 입력하거나 설정에서 둘러보기 표시를 누르세요.",
+  ["Player lists"] = "플레이어 목록",
+  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
+    "이제 /who, 최근 동료, 길드 명단에도 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다.",
+  ["Version %s"] = "버전 %s",
+  ["What's new in Player Codex"] = "Player Codex 새 소식",
+  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
+    "파티 찾기에서 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 파티나 신청자를 마우스 오른쪽 클릭한 다음 도감 쪽지 항목을 선택하세요.",
   ["Your codex is empty"] = "도감이 비어 있습니다",
   ["and %d more"] = { other = "외 %d명" },
   ["boss encounter"] = "우두머리 전투",

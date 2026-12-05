@@ -67,7 +67,9 @@ local KEEP = {
     interface = "INTERFACE_OPTIONS deDE \"Interface-Optionen\"",
     name = "COMMUNITIES_ROSTER_COLUMN_TITLE_NAME deDE \"Name\"",
     neutral = "FACTION_STANDING_LABEL4 deDE \"Neutral\"", status = "STATUS deDE \"Status\"",
+    quest = "TRACK_QUEST deDE \"Quest beobachten\" (TASK-038's welcome card)",
     tooltips = "HUD_EDIT_MODE_SETTING_COOLDOWN_VIEWER_SHOW_TOOLTIPS deDE \"Tooltips anzeigen\"",
+    version = "VERSION deDE \"Version\" (TASK-044's What's new card)",
   },
   frFR = {
     boss = "BOSS frFR \"Boss\"", build = "the French developer word, debug report only",
@@ -76,7 +78,9 @@ local KEEP = {
     interface = "the French word (interface), debug report only", note = "NOTE_COLON frFR \"Note :\"",
     notes = "NOTE_COLON frFR \"Note :\" (plural)", options = "OPTIONS frFR \"Options\"",
     portrait = "HELPFRAME_REPORT_PLAYER_TEXT1 frFR \"portrait du personnage\"",
+    combat = "COMBAT frFR \"Combat\" (TASK-038's combat reason)",
     restrictions = "the French word (restrictions), debug report only",
+    version = "VERSION frFR \"Version\" (TASK-044's What's new card)",
   },
   esES = ES,
   esMX = ES,
@@ -88,6 +92,7 @@ local KEEP = {
     boss = "BOSS itIT \"Boss\"", build = "the Italian developer word, debug report only", chat = "CHAT itIT \"Chat\"",
     client = "the Italian developer word, debug report only", debug = "BINDING_HEADER_DEBUG itIT \"Debug\"",
     no = "NO itIT \"No\"", note = "the Italian plural of nota (LABEL_NOTE itIT \"Nota\")",
+    menu = "MAINMENU_BUTTON itIT \"Menu di gioco\" (TASK-038's last tour step)",
   },
   ruRU = { PvP = "TALENT_TOOLTIP_ADD_REST_ERROR_PVP ruRU \"PvP-матча\"" },
   koKR = {},
@@ -261,7 +266,7 @@ describe("Locale keys in the addon", function()
     assert.is_true(#want >= 24, #want .. " fixed strings found")
     local plural, plain = pluralAndPlainKeys()
     for _, s in ipairs(want) do
-      local key = s:gsub("^/charactercodex debug", "%%s %%s"):gsub("^/charactercodex", "%%s"):gsub("^(Player Codex):$", "%1")
+      local key = s:gsub("^/charactercodex %a+:", "%%s %%s:"):gsub("^/charactercodex", "%%s"):gsub("^(Player Codex):$", "%1")
       assert(plain[key] or plural[key], "a DESIGN.md fixed string that is no key: " .. s)
     end
   end)

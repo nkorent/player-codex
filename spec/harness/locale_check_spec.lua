@@ -671,8 +671,19 @@ describe("locale check: names kept as written", function()
   it("lists the one documented exception and nothing else", function()
     assert.same({ koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" } },
       LC.NATIVE)
-    assert.same({ "Thrall Doomhammer", "Character Notes", "/charactercodex", "Player Codex", "Chattynator",
-      "Blizzard", "/reload" }, LC.NAMES)
+    assert.same({ "/charactercodex tour", "Thrall Doomhammer", "Character Notes", "/charactercodex", "Player Codex",
+      "Chattynator", "Blizzard", "/reload", "/who" }, LC.NAMES)
+  end)
+
+  -- TASK-044: a typed command's word is part of the name, so a translated word is flagged.
+  it("flags /charactercodex tour with its word translated, and a translated /who; passes both kept", function()
+    local en = "Type /charactercodex tour, or look in /who."
+    assert.same({}, LC.nameProblems("deDE", en, "Gebt /charactercodex tour ein oder schaut in /who."))
+    assert.same({ "a name not kept as written: /charactercodex tour", "a name not kept as written: /charactercodex" },
+      LC.nameProblems("deDE", en, "Gebt /charactercodex rundgang ein oder schaut in /who."))
+    assert.same({ "a name not kept as written: /who" },
+      LC.nameProblems("ruRU", en, "Введите /charactercodex tour или посмотрите в /кто."))
+    assert.same({}, LC.englishLeft("ruRU", en, "Введите /charactercodex tour или посмотрите в /who."))
   end)
 end)
 

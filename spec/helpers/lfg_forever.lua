@@ -11,11 +11,33 @@
 --       argument raises (Doc:398). F.calls / F.callLog count the calls made through env.C_LFGList:
 --       the fake's Blizzard code reads the same data uncounted, so they are the addon's reads
 --     F.results[id] = { leaderName, numMembers, members = { { name, classFilename, level, isLeader } },
---       discord, newPlayerFriendly, activity }: values may be secrets (activity: the ActivityName text); members holds the leader, flagged
---     F.load(opts)  the addon's globals and LFGBrowseSearchEntryTooltip, set as the client sets them,
---       then ADDON_LOADED(ADDON); opts.retail: Retail's three globals instead; opts.without: names left out
+--       discord, newPlayerFriendly, activity, isDelisted, hasSelf }: values may be secrets (activity: the
+--       ActivityName text); members holds the leader, flagged
+--     F.load(opts)  the addon's globals, LFGBrowseSearchEntryTooltip and LFGBrowseFrame, set as the client
+--       sets them, then ADDON_LOADED(ADDON); opts.retail: Retail's three globals instead; opts.without:
+--       names left out; opts.dropDown: LFGBrowseFrame.SearchEntryDropDown is a frame (a stated model of a
+--       build that defines it: 1.60.1 defines none, Browse.xml:426-625 and no Lua line sets it, so the
+--       row menu's owner is GetAppropriateTopLevelParent(), MenuUtil.lua:152-154)
+--     LFGBrowseFrame:CreateSearchEntryMenu(row)  Browse.lua:1008-1041: nothing when the result's info is
+--       gone (:1009-1012); else MenuUtil.CreateContextMenu(LFGBrowseFrame.SearchEntryDropDown, generator),
+--       no tag; the generator adds Blizzard's five entries: the leader's name as the title, Send Message
+--       (enabled when leaderName ~= nil), the invite (LFGBrowseUtil_GetInviteActionForResult :1462-1478:
+--       enabled for a solo result), Report Group and Report Advertisement (stand-in labels for the
+--       GlobalStrings)
+--       The addon's own /who list too (TOC:23-24; spec/helpers/who.lua) as F.who, built before
+--       ADDON_LOADED, unless opts.retail or without = { "LFGWhoListFrame" } (TASK-035)
 --     F.row(id[, x, y])  a row (Browse.xml:139-209) under UIParent, TOPLEFT at x, y (100, 600), set up as
---       LFGBrowseSearchEntry_Init does (Browse.lua:357-362); its 7 regions come first among its regions
+--       LFGBrowseSearchEntry_Init does (Browse.lua:357-362); its 7 regions come first among its regions.
+--       Its scripts are the template's (Browse.xml:202-208): OnLoad registers LeftButtonUp and RightButtonUp
+--       (Browse.lua:506-509), OnClick is LFGBrowseSearchEntry_OnClick (:521-532: nothing for a delisted result
+--       or the player's own listing, isDelisted and hasSelf from the update, :402-403; a left click toggles
+--       the selection, F.selected; a right click calls LFGBrowseFrame:CreateSearchEntryMenu(row)), and it has
+--       no PreClick or PostClick. One click runs PreClick, OnClick, PostClick (fake.click, C side).
+--       F.rowHooks[row] lists the scripts HookScript was called with on it, in order
+--     F.reuse(row, id)  the ScrollBox hands the pooled row another result: Init again (Browse.lua:94-101,
+--       357-362: resultID, isDelisted false, then the update)
+--     F.rightClick(row) -> root | nil  fake.click(row, "RightButton"); the menu CreateSearchEntryMenu opened
+--       during that click (F.menu), if any
 --     F.update(row)  the update by name (OnEvent, Browse.lua:511-517); F.hover(row), F.leave()
 --     F.tooltip, F.listed (the names its last UpdateAndShow listed), F.scriptHooks (HookScript calls)
 --     F.clamped(w) -> l, b, r, t  w's rect kept on the 1024 x 768 screen when w is clamped
@@ -31,6 +53,7 @@ local layout = require("spec.helpers.layout")
 local secret = require("spec.helpers.secret")
 local text = require("spec.helpers.text")
 local ui = require("spec.helpers.ui")
+local who = require("spec.helpers.who")
 
 local M = { ADDON = "Blizzard_GroupFinder_VanillaStyle", CROWN = 16, TIP_ROW = 14, PADDING = 10, SCREEN = { 1024, 768 } }
 
@@ -62,13 +85,14 @@ ui.TEMPLATES.GameTooltipTemplate = function(w, fake)
 end
 
 function M.install(fake, env)
-  local F = { results = {}, calls = 0, callLog = {}, listed = {}, scriptHooks = {} }
+  local F = { results = {}, calls = 0, callLog = {}, listed = {}, scriptHooks = {}, rowHooks = {}, selected = {} }
 
   local function info(id)
     local r = F.results[id]
     if not r then return nil end
     return { searchResultID = id, leaderName = r.leaderName, numMembers = r.numMembers,
-      newPlayerFriendly = r.newPlayerFriendly, discord = r.discord, activity = r.activity }
+      newPlayerFriendly = r.newPlayerFriendly, discord = r.discord, activity = r.activity,
+      isDelisted = r.isDelisted, hasSelf = r.hasSelf }
   end
   local function player(id, i)
     local r = F.results[id]
@@ -133,6 +157,7 @@ function M.install(fake, env)
       self.Name:SetPoint("TOPLEFT", self.PartyIcon, "TOPRIGHT", self.NameGroupOffsetX, self.NameGroupOffsetY)
       self.NewPlayerFriendlyIcon:SetPoint("LEFT", self.DiscordIcon or self.Name, "RIGHT", 2, 0)
     end
+    self.isDelisted, self.hasSelf = i.isDelisted, i.hasSelf -- :402-403
     self.Name:SetWidth(0)
     self.Name:SetText(i.leaderName)
     self.ActivityName:SetText(i.activity or "") -- :474 (the text itself: :415-431, a name or "N activities")
@@ -207,6 +232,23 @@ function M.install(fake, env)
     return r
   end
 
+  -- LFGBrowseSearchEntry_OnClick (Browse.lua:521-532); the global LFGBrowseFrame read at call time.
+  local function onClick(self, button)
+    if self.isDelisted or self.hasSelf then return end
+    if button == "LeftButton" then
+      F.selected[#F.selected + 1] = self -- LFGBrowseFrame.selectionBehavior:ToggleSelect(self)
+    elseif button == "RightButton" then
+      env.LFGBrowseFrame:CreateSearchEntryMenu(self)
+    end
+  end
+
+  -- LFGBrowseSearchEntry_Init (Browse.lua:357-362).
+  local function init(row, id)
+    row.resultID = id
+    row.isDelisted = false
+    env.LFGBrowseSearchEntry_Update(row)
+  end
+
   function F.row(id, x, y)
     local row = fake.newFrame("Button", nil, env.UIParent)
     row:SetSize(312, 52)
@@ -233,9 +275,25 @@ function M.install(fake, env)
     row.PartyIcon, row.Name, row.DiscordIcon, row.Level, row.ClassIcon = party, name, discord, level, class
     row.NewPlayerFriendlyIcon, row.ActivityName, row.DataDisplay = newPlayer, activity, data
     row.scripts.OnEnter, row.scripts.OnLeave = onEnter, onLeave -- bound at creation (:202-208)
-    row.resultID = id
-    env.LFGBrowseSearchEntry_Update(row)
+    row.scripts.OnClick = onClick -- :205; no PreClick or PostClick (:202-208)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp") -- OnLoad (Browse.lua:506-509)
+    local hookScript = row.HookScript
+    function row:HookScript(script, fn)
+      local list = F.rowHooks[self] or {}
+      F.rowHooks[self] = list
+      list[#list + 1] = script
+      return hookScript(self, script, fn)
+    end
+    init(row, id)
     return row
+  end
+
+  function F.reuse(row, id) init(row, id) end
+
+  function F.rightClick(row)
+    F.menu = nil
+    fake.click(row, "RightButton")
+    return F.menu
   end
 
   function F.update(row) env.LFGBrowseSearchEntry_Update(row) end
@@ -267,9 +325,31 @@ function M.install(fake, env)
       end
       F.tooltip = t
       set("LFGBrowseSearchEntryTooltip", t)
+      -- LFGBrowseFrame (Browse.xml:426): CreateSearchEntryMenu (Browse.lua:1008-1041).
+      local browse = fake.newFrame("Frame", nil, env.UIParent)
+      browse.name = "LFGBrowseFrame"
+      if opts.dropDown then browse.SearchEntryDropDown = fake.newFrame("Frame", nil, browse) end
+      function browse:CreateSearchEntryMenu(entry)
+        local r = info(entry.resultID)
+        if r == nil then return end
+        F.menu = env.MenuUtil.CreateContextMenu(env.LFGBrowseFrame.SearchEntryDropDown, function(_, root)
+          root:CreateTitle(r.leaderName)
+          root:CreateButton("Send Message", function() end):SetEnabled(r.leaderName ~= nil)
+          local solo = r.numMembers == 1
+          root:CreateButton("Invite", solo and function() end or nil):SetEnabled(solo)
+          root:CreateButton("Report Group", function() end)
+          root:CreateButton("Report Advertisement", function() end)
+        end)
+      end
+      F.browse = browse
+      set("LFGBrowseFrame", browse)
       set("LFGBrowseSearchEntry_Update", update)
       set("LFGBrowseSearchEntry_OnEnter", onEnter)
       set("LFGBrowseSearchEntryTooltip_UpdateAndShow", updateAndShow)
+    end
+    if not opts.retail and not skip.LFGWhoListFrame then -- the addon's own /who list (TOC:23-24)
+      F.who = who.install(fake, env)
+      F.who.build()
     end
     fake.addons[M.ADDON] = true
     fake.fire("ADDON_LOADED", M.ADDON, false)

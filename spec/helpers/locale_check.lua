@@ -288,9 +288,11 @@ end
 -- What a translation must not keep or add.
 ---------------------------------------------------------------------------
 -- The names every locale writes as they are: the addon, the addon it imports from, a chat
--- addon, the example name, the commands and the company. Longest first.
-LC.NAMES = { "Thrall Doomhammer", "Character Notes", "/charactercodex", "Player Codex", "Chattynator",
-  "Blizzard", "/reload" }
+-- addon, the example name, the commands and the company. Longest first. TASK-044: the typed
+-- command "/charactercodex tour" (its word is never translated) and "/who" (SLASH_WHO2 "/who"
+-- in every client's GlobalStrings).
+LC.NAMES = { "/charactercodex tour", "Thrall Doomhammer", "Character Notes", "/charactercodex", "Player Codex",
+  "Chattynator", "Blizzard", "/reload", "/who" }
 -- What a client writes for a name instead (D3: koKR and zh write Blizzard as their
 -- GlobalStrings do); every other name stays as it is in every locale.
 LC.NATIVE = { koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" } }

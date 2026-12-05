@@ -3,12 +3,21 @@ local _, ns = ...
 -- Slash (CMD-001..004, NFR-006): the /charactercodex command. Registered through Init at
 -- PLAYER_LOGIN: nothing touches the game at file load, and nothing at all on an
 -- unsupported client. It registers and runs whatever the restriction state: SAFE-009
--- lets the command and the note window run during a PvP match, so nothing here asks
--- Guard.IsChatLocked().
+-- lets the command and the note window run during a PvP match, so only the tour and news words
+-- ask Guard.IsChatLocked() (neither is part of the note flow).
 --   /charactercodex         the codex list once TASK-013 sets the opener; the help until then
 --   /charactercodex debug   Guard.DebugReport(), one printed line each. The literal word
 --                           (any case) wins over a name: a Retail character named Debug
 --                           is reached as Debug-Realm
+--   /charactercodex tour    Tour.Start() (read at call time), printing nothing; while Blizzard
+--                           restricts addons or in combat the reason instead, and nothing
+--                           starts (TASK-038, CMD-005, ONB-REQ-025). The literal word (any
+--                           case), as debug: a Retail character named Tour is Tour-Realm
+--   /charactercodex news    the What's new card with the current version's news (TASK-044,
+--                           CMD-006, ONB-REQ-035): WhatsNew.Show(News.Latest()), read at call
+--                           time, printing nothing; while Blizzard restricts addons, in combat or
+--                           in a battleground or an arena the reason instead. The literal word
+--                           (any case), as debug
 --   /charactercodex <name>  the note window for Names.Key(name). The typed name heads a
 --                           new note only: an existing note keeps its stored name. A name
 --                           without a surname (the Forever form) gets the full-name
@@ -31,6 +40,8 @@ local L, Locale = ns.L, ns.Locale
 
 Slash.COMMAND = "/charactercodex"
 local DEBUG = "debug"
+local TOUR = "tour"
+local NEWS = "news"
 
 local listOpener
 
@@ -53,6 +64,30 @@ local function help()
   if listOpener then print("  " .. Locale.format("%s: open your codex", Slash.COMMAND)) end
   print("  " .. Locale.format("%s <name>: open your note on that character", Slash.COMMAND))
   print("  " .. Locale.format("%s %s: print the addon's state for a bug report", Slash.COMMAND, DEBUG))
+  print("  " .. Locale.format("%s %s: show what's new", Slash.COMMAND, NEWS))
+  print("  " .. Locale.format("%s %s: show the tour again", Slash.COMMAND, TOUR))
+end
+
+local function inCombat()
+  local c = InCombatLockdown()
+  return not Guard.CanRead(c) or c == true
+end
+
+-- The tour from step 1 (Tour.Start, read now); while Blizzard restricts addons or in combat the
+-- reason instead, and nothing starts (ONB-REQ-025).
+local function startTour()
+  if Guard.IsChatLocked() then return say(L["Paused while Blizzard restricts addons. Back when it ends."]) end
+  if inCombat() then return say(L["Paused during combat. Back when it ends."]) end
+  ns.Tour.Start()
+end
+
+-- The What's new card with the current version's news (WhatsNew and News read now); while
+-- Blizzard restricts addons or in combat the reason instead, and nothing shows.
+local function showNews()
+  if Guard.IsChatLocked() then return say(L["Paused while Blizzard restricts addons. Back when it ends."]) end
+  if inCombat() then return say(L["Paused during combat. Back when it ends."]) end
+  if not ns.Tour.CanShowCard() then return say(L["Paused in battlegrounds and arenas. Back when you leave."]) end
+  ns.WhatsNew.Show(ns.News.Latest())
 end
 
 -- The report; when building it fails, its title and the recorded errors as they are
@@ -84,6 +119,8 @@ local function handle(msg)
     return help()
   end
   if Util.fold(text) == DEBUG then return printReport() end
+  if Util.fold(text) == TOUR then return startTour() end
+  if Util.fold(text) == NEWS then return showNews() end
   return openNote(text)
 end
 

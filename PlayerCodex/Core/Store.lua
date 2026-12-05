@@ -10,7 +10,8 @@ local _, ns = ...
 --                         updated, source = "codex" | "characternotes" } },
 --     settings = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
 --                  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
---                  markerWords = { positive = "", neutral = "", negative = "" } } }
+--                  markerWords = { positive = "", neutral = "", negative = "" },
+--                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent } }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
 --                            version v - 1 store to v in place (none yet: 1 is the first)
@@ -41,6 +42,10 @@ local _, ns = ...
 --                            Format.CleanWord, anything else "". Migrate repairs the same:
 --                            both choices off loads icon on, an unknown source "default",
 --                            each word cleaned. Identical words are kept (MARK-014)
+--                            OPTIONAL settings have no default (TASK-044): newsSeen, the last
+--                            version whose news the player saw, is a string or absent. Setting
+--                            reads it or nil, SetSetting takes only a readable string, Migrate
+--                            drops anything else (a malformed string stays: News reads it)
 --   Store.OnChange(cb)       cb(kind, key) after a change: "save" / "delete" with the key,
 --                            "setting" with the name; each subscriber under its own
 --                            Guard.Safe
@@ -63,7 +68,10 @@ local DEFAULTS = {
   chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
   markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
   markerWords = { positive = "", neutral = "", negative = "" },
+  listMarkers = true,
+  introSeen = false,
 }
+local OPTIONAL = { newsSeen = "string" } -- settings without a default: that type or absent
 local WORDS = { "positive", "neutral", "negative" } -- the keys of markerWords
 Store.WORD_SOURCES = { "default", "custom" }
 local WORD_SOURCE = {}
@@ -129,6 +137,9 @@ function Store.Migrate(store, client)
   local settings = store.settings
   for name, default in pairs(DEFAULTS) do
     if type(settings[name]) ~= type(default) then settings[name] = copy(default) end
+  end
+  for name, kind in pairs(OPTIONAL) do
+    if type(settings[name]) ~= kind then settings[name] = nil end
   end
   if not settings.markerShowIcon and not settings.markerShowWord then settings.markerShowIcon = true end
   if not WORD_SOURCE[settings.markerWordSource] then settings.markerWordSource = "default" end
@@ -250,7 +261,7 @@ end
 -- Settings and change callbacks
 ---------------------------------------------------------------------------
 function Store.Setting(name)
-  if not db or DEFAULTS[name] == nil then return nil end
+  if not db or (DEFAULTS[name] == nil and OPTIONAL[name] == nil) then return nil end
   return db.settings[name]
 end
 
@@ -273,8 +284,14 @@ local function cleanWords(t)
   return out
 end
 
+-- The type a setting takes: its default's, or an OPTIONAL one's (a readable value only).
+local function settable(name, v)
+  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] end
+  return DEFAULTS[name] ~= nil and type(v) == type(DEFAULTS[name])
+end
+
 function Store.SetSetting(name, v)
-  if not db or DEFAULTS[name] == nil or type(v) ~= type(DEFAULTS[name]) then return false end
+  if not db or not settable(name, v) then return false end
   local settings = db.settings
   if refused(name, v, settings) then return false end
   if name == "markerWords" then v = cleanWords(v) end

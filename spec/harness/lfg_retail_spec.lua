@@ -321,4 +321,75 @@ describe("the Retail Blizzard_GroupFinder LFGList fake", function()
     F.updateApplicant(button)
     assert.equals(1, enters)
   end)
+
+  -- TASK-033: the two right-click menus (LFGList.lua:3496-3534, 2204-2233; Menu.lua:2622-2660).
+  local function callback(log)
+    return env.Menu and function(owner, root, contextData)
+      log[#log + 1] = { owner = owner, root = root, contextData = contextData, tag = root:GetTag(), n = #root.elements }
+    end
+  end
+
+  it("RK16 the search row's menu: tag MENU_LFG_FRAME_SEARCH_ENTRY, no contextData, the row as owner, Blizzard's four entries first", function()
+    F.load()
+    F.results[1] = listing("Chill keys")
+    local row = F.row(1)
+    local log = {}
+    env.Menu.ModifyMenu("MENU_LFG_FRAME_SEARCH_ENTRY", callback(log))
+    local root = F.searchMenu(row)
+    assert.equals(1, #log)
+    assert.is_true(rawequal(row, log[1].owner))
+    assert.is_true(rawequal(root, log[1].root))
+    assert.is_nil(log[1].contextData)
+    assert.equals("MENU_LFG_FRAME_SEARCH_ENTRY", log[1].tag)
+    assert.equals(4, log[1].n) -- the callbacks run after Blizzard's generator
+    assert.same({ "title", "button", "button", "button" }, { root.elements[1].kind, root.elements[2].kind,
+      root.elements[3].kind, root.elements[4].kind })
+    assert.equals("Chill keys", root.elements[1].text)
+    assert.is_true(root.elements[2]:IsEnabled())
+    assert.equals(1, row.resultID)
+    assert.equals(0, F.calls) -- Blizzard's own reads are not the addon's
+  end)
+
+  it("RK17 no leaderName (before sign-up): Whisper disabled with the sign-up tooltip unless applied or invited; member names may be nil or secret", function()
+    F.load()
+    F.results[1] = listing("Chill keys", { leaderName = false })
+    F.results[1].leaderName = nil
+    local root = F.searchMenu(F.row(1))
+    assert.is_false(root.elements[2]:IsEnabled())
+    assert.is_function(root.elements[2].onEnter)
+    F.results[2] = listing("Chill keys", { appStatus = "applied" })
+    F.results[2].leaderName = nil
+    root = F.searchMenu(F.row(2))
+    assert.is_false(root.elements[2]:IsEnabled())
+    assert.is_nil(root.elements[2].onEnter)
+    local s = secret.new("string")
+    F.results[1].members[2].name = s
+    assert.is_nil(env.C_LFGList.GetSearchResultInfo(1).leaderName)
+    assert.is_true(rawequal(s, env.C_LFGList.GetSearchResultPlayerInfo(1, 2).name))
+    local n = secret.new("number")
+    F.results[1].numMembers = n
+    assert.is_true(rawequal(n, env.C_LFGList.GetSearchResultInfo(1).numMembers))
+  end)
+
+  it("RK18 the applicant's menu: tag MENU_LFG_FRAME_MEMBER_APPLY, no contextData, the member as owner, its parent's applicantID and its memberIdx", function()
+    F.load()
+    F.applicants[3] = { members = { { name = "Jaina-Silvermoon" }, {} } }
+    local button = F.applicant(3)
+    local log = {}
+    env.Menu.ModifyMenu("MENU_LFG_FRAME_MEMBER_APPLY", callback(log))
+    local root = F.applicantMenu(button.Members[1])
+    assert.is_true(rawequal(button.Members[1], log[1].owner))
+    assert.is_nil(log[1].contextData)
+    assert.equals(4, log[1].n)
+    assert.equals(3, button.Members[1]:GetParent().applicantID)
+    assert.equals(1, button.Members[1].memberIdx)
+    assert.equals("Jaina-Silvermoon", root.elements[1].text)
+    assert.is_true(root.elements[2]:IsEnabled())
+    root = F.applicantMenu(button.Members[2])
+    assert.equals("", root.elements[1].text)
+    assert.is_false(root.elements[2]:IsEnabled())
+    assert.is_true(root.elements[3]:IsEnabled())
+    assert.is_false(root.elements[4]:IsEnabled())
+    assert.equals(0, F.calls)
+  end)
 end)

@@ -19,8 +19,20 @@ local _, ns = ...
 --     server for 12.1.5). A name that still carries "-Realm" with no second part keys as
 --     Names.FromChatSender would (Names.FromParts(name, nil) is Names.Key(name)). On
 --     Retail a missing realm is the player's (MENU-010, Names).
+--   MenuEntry.FromName(name) -> entry | nil  the same for a full name as the game lists it
+--       (the chat-sender form; TASK-033, the Group Finder menus), in this order: unreadable:
+--       { reason } (MENU-006), nothing else read; not a non-empty string: nil; no key from
+--       Names.Key, or a Forever name without a surname: { reason, display } (MENU-007, the name);
+--       the player's own key: nil; else { key, display, noted, icon, word } with no unit, so
+--       its click captures no details. Resolve and FromName build that entry alike (enabled).
+--   MenuEntry.AddButton(description, entry, label) -> button  one button with label on
+--       description (a root or any element: a submenu). A reason entry: disabled, its tooltip
+--       Blizzard's SetTitleAndTextTooltip(label, reason), no marker. Else the click opens
+--       ns.NoteWindow.Open(key, { name = display }) (looked up at click time, plus the unit's
+--       details while entry.unit), the coloured word after label while entry.word and the
+--       icon initializer while entry.icon.
 -- The ModifyMenu callback (one Guard.Safe wrapper for every tag) resolves first, then adds
--- CreateDivider and CreateButton together: a failure adds nothing (NFR-004). It never
+-- CreateDivider, then its button through AddButton: a failure adds nothing (NFR-004). It never
 -- reads, moves or changes Blizzard's elements. It runs while chat is restricted
 -- (SAFE-009: the note flow works in a PvP match). The click (the button's responder) and
 -- the icon initializer are Guard.Safe wrappers too, built once here.
@@ -67,6 +79,17 @@ local function isMe(key)
   return Names.FromParts(name, second) == key
 end
 
+-- The enabled entry for key: its name for the window (display), the unit whose details the
+-- click captures (nil: none), whether a note exists, and that note's marker: icon while
+-- Marker.ShowIcon(), the escaped word in its lifted hue while Marker.ShowWord() (MARK-021).
+local function enabled(key, display, unit)
+  local note = Store.Get(key)
+  local status = note and note.status
+  return { key = key, display = display, unit = unit, noted = note ~= nil,
+    icon = note and Marker.ShowIcon() and Icons.Path(status) or nil,
+    word = note and Marker.ShowWord() and colored(status, Format.Escape(Marker.Word(status))) or nil }
+end
+
 function MenuEntry.Resolve(contextData)
   if not Guard.CanRead(contextData) or type(contextData) ~= "table" then return nil end
   local unit = contextData.unit
@@ -93,11 +116,20 @@ function MenuEntry.Resolve(contextData)
   if not full then
     return { reason = L["Full name unavailable here. Player Codex needs the full first and last name."] }
   end
-  local note = Store.Get(key)
-  local status = note and note.status
-  return { key = key, display = Names.Display(name, second), unit = unit, noted = note ~= nil,
-    icon = note and Marker.ShowIcon() and Icons.Path(status) or nil,
-    word = note and Marker.ShowWord() and colored(status, Format.Escape(Marker.Word(status))) or nil }
+  return enabled(key, Names.Display(name, second), unit)
+end
+
+function MenuEntry.FromName(name)
+  if not Guard.CanRead(name) then
+    return { reason = L["Not available during this match. The player's name is hidden by Blizzard until the match ends."] }
+  end
+  if type(name) ~= "string" or name == "" then return nil end
+  local key, has = Names.Key(name)
+  if key == nil or not has then
+    return { reason = L["Full name unavailable here. Player Codex needs the full first and last name."], display = name }
+  end
+  if isMe(key) then return nil end
+  return enabled(key, Names.Display(name))
 end
 
 -- context gets the unit's class (file name), race, level and guild, each only when
@@ -133,20 +165,25 @@ local decorate = Guard.Safe(function(button, description)
   button.fontString:SetPoint("LEFT", icon, "RIGHT", 6, 0)
 end)
 
+function MenuEntry.AddButton(description, entry, label)
+  if entry.reason then
+    local button = description:CreateButton(label)
+    button:SetEnabled(false)
+    button:SetTitleAndTextTooltip(label, entry.reason)
+    return button
+  end
+  if entry.word then label = label .. " " .. entry.word end
+  local button = description:CreateButton(label, click, entry)
+  if entry.icon then button:AddInitializer(decorate) end
+  return button
+end
+
 local onMenu = Guard.Safe(function(_, root, contextData)
   local entry = MenuEntry.Resolve(contextData)
   if entry == nil then return end
   local label = entry.noted and L["Edit Codex Note"] or L["Codex Note"]
   root:CreateDivider()
-  if entry.reason then
-    local button = root:CreateButton(label)
-    button:SetEnabled(false)
-    button:SetTitleAndTextTooltip(label, entry.reason)
-    return
-  end
-  if entry.word then label = label .. " " .. entry.word end
-  local button = root:CreateButton(label, click, entry)
-  if entry.icon then button:AddInitializer(decorate) end
+  MenuEntry.AddButton(root, entry, label)
 end)
 
 ns.Init.Register("Menu", function()
