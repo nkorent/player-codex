@@ -11,7 +11,9 @@
 --   layout.inside(fake, root)  every such text stays inside its holder (its parent; a check
 --       button's label sits beside the box, so its holder is the button's parent) and inside
 --       root, and is never lower than one of its lines (the AC: no FontString exceeds its
---       parent region)
+--       parent region); a DropdownButton's own text (WowStyle1DropdownTemplate: 10 high for a
+--       GameFontHighlight line, MenuTemplates.xml:20-26) is Blizzard's sizing and only checked
+--       for staying inside (TASK-040)
 --   layout.drawn(fake, w)  the box w is drawn in: a frame's rect, a text's widest drawn line
 --       placed by its justifyH (default centre) and justifyV (default middle)
 --   layout.apart(fake, list | root)  no two drawn boxes overlap (touching is fine)
@@ -92,7 +94,7 @@ function layout.inside(fake, root)
         problems[#problems + 1] = ("%s is %.2f outside %s"):format(label(fs), over, h == root and "the window" or "its parent")
       end
     end
-    if t - b + layout.EPS < fake.textLayout(fs, r - l).lineHeight then
+    if fs:GetParent().kind ~= "DropdownButton" and t - b + layout.EPS < fake.textLayout(fs, r - l).lineHeight then
       problems[#problems + 1] = ("%s is lower than one of its lines"):format(label(fs))
     end
   end

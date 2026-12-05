@@ -31,7 +31,8 @@
 -- in unordered pairs() order (the fake: registration order), and Menu.ModifyMenu also
 -- calls SignalUpdate (not faked).
 -- The env is an empty proxy: every global write goes through it and is logged, so
--- writes inside functions are seen; a rawset(_G, ...) lands on the proxy itself.
+-- writes inside functions are seen; a rawset(_G, ...) lands on the proxy itself, and a
+-- rawget(_G, name) reads the store, as it reads the globals table in game.
 local load_addon = require("spec.helpers.load_addon")
 local secret = require("spec.helpers.secret")
 
@@ -94,6 +95,13 @@ function M.env(extra)
   stores[env] = store
 
   store._G = env
+  -- In game _G is the globals table itself, so rawget(_G, name) reads what the client set; here
+  -- that is the store behind the proxy. Any other table: Lua's rawget (it raises on a non-table).
+  local luaRawget = rawget
+  store.rawget = function(t, k)
+    if t == env then t = store end
+    return luaRawget(t, k)
+  end
   store.geterrorhandler = function() return function(e) errors[#errors + 1] = tostring(e) end end
   -- print (Blizzard_PrintHandler.lua:66-72, 84-95; Forever 1.60.1 and live 12.1.5
   -- alike): the default handler joins tostring of every argument with " " and adds the

@@ -50,6 +50,16 @@ GlobalStrings do). Never translated: player names, comments, class and race name
 menu entries; the debug report's restriction identifiers (Combat, Encounter, Map, Chat).
 The welcome card's example names, Kaelthorn and Mirelle (TASK-038), are invented and stay as
 written in every locale; they are not keys.
+The import sources (TASK-040): Character Notes, iWillRemember, Global Ignore List, Blacklist
+Warden and Personal Player Notes are addons' names, shown as written in every locale and never
+keys: they reach a text only as its `%s` ("Import from %s", "%d notes found in %s", "Found %d
+notes in %s.", "%s isn't loaded. …", "%s isn't available on this version of the game."), so a
+translation keeps the `%s` and builds its grammar around it (ko writes "%s 애드온이" where a
+particle would depend on the name; pt "O %s"). The one exception (TASK-043): 1.0.0's news line
+"iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns →
+Player Codex → Import from." names the four new sources in its key; every locale keeps the names as
+written (`LC.NAMES`), lists them with its own "and" (ko 및, zh 、 and 和), and writes the path with
+the client's Options and AddOns menus and the block's own "Import from" label.
 
 ## Terms
 
@@ -95,6 +105,13 @@ written in every locale; they are not keys.
 | tour (the guided tour) | Rundgang | visite | recorrido | guia | visita guidata | обзор | 둘러보기 | 导览 | 導覽 | no Blizzard term: SHOW_TUTORIALS names Blizzard's own tutorials; "tour" itself would be English left in the Latin locales (TASK-038) |
 | Start tour | Rundgang starten | Commencer la visite | Empezar el recorrido | Iniciar o guia | Inizia la visita guidata | Начать обзор | 둘러보기 시작 | 开始导览 | 開始導覽 | the tour row with the locale's start verb (TASK-038) |
 | Show the tour | Rundgang anzeigen | Afficher la visite | Mostrar el recorrido | Exibir o guia | Mostra la visita guidata | Показать обзор | 둘러보기 표시 | 显示导览 | 顯示導覽 | SHOW with the tour row (TASK-038) |
+| Import from (the label before the import dropdown) | Importieren aus | Importer depuis | Importar de | Importar de | Importa da | Импорт из | 가져올 애드온 | 导入来源 | 匯入來源 | Import (HOUSING_BLUEPRINT_COLLECTION_IMPORT) with the locale's "from"; ko and zh name the source ("the addon to import from", "import source"), their word order puts "from" after the name (TASK-040) |
+| addons (the import block: "Import from other addons", "another notes addon") | Addons / Notiz-Addon | add-ons | addons [accesorios] | AddOns | add-on | модификации | 애드온 | 插件 | 插件 | ADDONS, as the AddOns list row; esMX "Accesorios" lower-cased mid-sentence (TASK-040) |
+| active in the game (the "?" hint: other addons must be active during the import) | im Spiel aktiv | actifs dans le jeu | activos en el juego | ativos no jogo | attivi nel gioco | включены в игре | 게임에서 활성화되어 | 在游戏中处于启用状态 | 在遊戲中處於啟用狀態 | no Blizzard term; ru "включены" and zh "启用/啟用" are the AddOns list's enable verb (ADDON_LIST "Включить", 启用) (TASK-040) |
+| duplicates (preview: "%d duplicates will be skipped.") | Duplikat / Duplikate | doublon(s) | duplicado(s) | duplicata(s) | duplicato / duplicati | дубликат | 중복된 쪽지 | 重复项 | 重複項目 | no Blizzard term; each locale's existing "skipped" verb from "%d you already have will be skipped." (übersprungen, ignoré(e)(s), omitir, ignorada(s), saltare, пропустить, 건너뜁니다, 跳过 / 略過) (TASK-040) |
+| unreadable entries | nicht lesbare Einträge | entrées illisibles | entradas ilegibles | entradas ilegíveis | voci illeggibili | нечитаемые записи | 읽을 수 없는 항목 | 无法读取的条目 | 無法讀取的項目 | no Blizzard term; "unreadable" as the old summary's "nicht lesbar", "illisible", "ilegible", "ilegível", "illeggibile", "не читается", "읽을 수 없", "无法读取", "無法讀取" (TASK-040) |
+| from other players (notes another player wrote) | Notizen anderer Spieler | notes d’autres joueurs | notas de otros jugadores | notas de outros jogadores | note di altri giocatori | заметки других игроков | 다른 플레이어의 쪽지 | 来自其他玩家的备注 | 來自其他玩家的註記 | PLAYER as in "character / player" (TASK-040) |
+| ignored players without a note | ignorierte Spieler ohne Notiz | joueurs ignorés sans note | jugadores ignorados sin nota | jogadores ignorados sem nota | giocatori ignorati senza nota | игнорируемые игроки без заметки | 쪽지가 없는 차단한 플레이어 | 没有备注的已屏蔽玩家 | 沒有註記的已忽略玩家 | IGNORED ("Ignoriert", "Ignoré", "Ignorado", "Ignorado", "Ignorato", "Игнорируются", 차단, 已屏蔽, 已忽略) and IGNORE (차단, 屏蔽, 忽略); fr says "écarté" for skipped here, so the line never reads "ignoré … ignoré" (TASK-040) |
 | Show ratings in player lists | Bewertungen in Spielerlisten anzeigen | Afficher les évaluations dans les listes de joueurs | Mostrar valoraciones en las listas de jugadores | Exibir avaliações nas listas de jogadores | Mostra valutazioni negli elenchi dei giocatori | Показывать оценки в списках игроков | 플레이어 목록에 평가 표시 | 在玩家列表中显示评价 | 在玩家列表中顯示評價 | SHOW and "ratings" as in "Show ratings in chat", with the row above |
 | Recent Allies (Retail's list) | Kürzliche Verbündete | alliances récentes | Aliados recientes | Aliados recentes | Alleati recenti | Недавние союзники | 최근 동료 | 近期往来 | 近期盟友 | SOCIAL_UI_RECENT_ALLIES_TAB_NAME, CONTACTS_RECENT_ALLIES_TITLE; fr lower-case mid-line as SOCIAL_LOCATION_VISIBILITY_FRIEND_GUILD_ALLIES (TASK-044) |
 | guild member list | Mitgliederliste Eurer Gilde / Gildenliste | liste des membres de votre guilde | lista de miembros de tu hermandad | lista de integrantes da sua guilda | elenco dei membri della tua gilda | список членов вашей гильдии | 길드 명단 | 公会成员名单 | 公會名冊 | GUILD_ROSTER (ko, zh as written; the others GUILD with the list word) (TASK-044) |
@@ -128,6 +145,12 @@ Short month names (no GlobalStrings term; CLDR abbreviated format):
 - **chat lockdown** and **restricted area**: no tag; built from CHAT and CHAT_MSG_RESTRICTED.
 - Two phrasings avoid an English look-alike: it "mantenute invariate" (not "così come
   sono": "come"), de "Link-Rahmen" (not "Hyperlink-Rahmen").
+- **"%s isn't available on this version of the game."** (TASK-040, a disabled import entry such
+  as iWillRemember on Retail): "version of the game" has no tag of its own; fr keeps "version du
+  jeu" as ADDONS_OUT_OF_DATE writes it ("une nouvelle version du jeu", a KEEP entry), de
+  "Spielversion", the others their plain word. The addon's name stays as written in the `%s`.
+- **"Nothing new to import."** (TASK-040) is the first sentence of the existing "Nothing new to
+  import. All %d notes are already in your codex." in each locale, cut where it ends.
 
 ## Layout shortenings (TASK-020's layout specs, run with every real table)
 

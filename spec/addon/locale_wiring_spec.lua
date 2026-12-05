@@ -44,9 +44,12 @@ local function filled(v, n, number)
   return out
 end
 
--- s without LC.NAMES (they read the same in every locale).
+-- The import sources' names (TASK-040): shown as written in every locale, through a %s.
+local ADDONS = { "Personal Player Notes", "Global Ignore List", "Blacklist Warden", "Character Notes", "iWillRemember" }
+-- s without LC.NAMES and the sources' names (they read the same in every locale).
 local function unnamed(s)
   for _, name in ipairs(LC.NAMES) do s = s:gsub((name:gsub("%p", "%%%0")), " ") end
+  for _, name in ipairs(ADDONS) do s = s:gsub((name:gsub("%p", "%%%0")), " ") end
   return s
 end
 
@@ -163,7 +166,11 @@ describe("Locale wiring", function()
   local REGIONAL = {
     ["%s %s: print the addon's state for a bug report"] = "reporte",
     ["Added %s"] = "Agregada",
-    ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "Accesorios",
+    -- TASK-040: the import block's addons (ADDONS esMX "Accesorios")
+    ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "Accesorios",
+    ["Import from other addons"] = "accesorios",
+    ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] = "accesorio",
+    ["To import from other addons, they need to be active in the game during the import."] = "accesorios",
     ["Mythic+ dungeon"] = "calabozo mítico+",
     ["Paused while Blizzard restricts addons."] = "accesorios",
     ["Paused while Blizzard restricts addons. Back when it ends."] = "accesorios",
@@ -177,6 +184,8 @@ describe("Locale wiring", function()
     -- TASK-044: the PvP sentence of step 6 and of the What's new card names the addons
     ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] = "accesorios",
     ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] = "accesorios",
+    -- TASK-043: 1.0.0's import news names the AddOns menu (ADDONS esMX "Accesorios")
+    ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] = "Accesorios",
   }
 
   -- What esMX.lua registers, and under which codes, for a client.
@@ -206,7 +215,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(14, #keys) -- TASK-038: Skip and the tour's step 5; TASK-044: two PvP sentences
+    assert.equals(18, #keys) -- TASK-038: Skip and the tour's step 5; TASK-040: three more import lines; TASK-044: two PvP sentences; TASK-043: the import news
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()
@@ -333,8 +342,14 @@ describe("Locale on each client", function()
         fake.settings.open()
         fake.settings.select(fake.settings.added[1])
         assert.equals(T["Player Codex"], fake.settings.added[1].name)
-        assert.equals(T["Import from Character Notes"], fake.named("PlayerCodexSettingsImport"):GetText())
+        assert.equals(T["Import"], fake.named("PlayerCodexSettingsImport"):GetText())
+        local block = fake.named("PlayerCodexSettingsImport"):GetParent()
+        assert.equals(T["Import from other addons"], block.Heading:GetText())
+        assert.equals(T["Import from"], block.Label:GetText())
+        assert.equals(T["To import from other addons, they need to be active in the game during the import."], block.Reason:GetText())
+        fake.hover(fake.named("PlayerCodexSettingsImportHelp"))
         collect()
+        fake.hover(nil)
 
         lock()
         assert.equals(T["Chat ratings paused: %s. Back when it ends."]:format(T["PvP match"]), list.Strip.Text:GetText())
@@ -344,6 +359,7 @@ describe("Locale on each client", function()
 
       it("CL3 sees " .. client .. " text and no English in the import flow, both plural forms of each line", function()
         boot({ CharacterNotesDB = dofile(CN) })
+        fake.addons.CharacterNotes = true
         fake.settings.open()
         fake.settings.select(fake.settings.added[1])
         collect()
@@ -351,16 +367,25 @@ describe("Locale on each client", function()
         local confirm = popup()
         assert.equals(T["Import"], confirm.button1)
         assert.equals(T["Cancel"], confirm.button2)
-        assert.matches(plural(T, client, 10, "Found %d notes in Character Notes."), confirm.text, 1, true)
+        assert.matches(ns.Locale.plural(10, "Found %d notes in %s.", ns.Locale.number(10), "Character Notes"), confirm.text, 1, true)
         fake.clickPopup(confirm, 1)
         local done = popup()
         assert.equals(T["Okay"], done.button1)
         assert.matches(plural(T, client, 7, "Imported %d notes."), done.text, 1, true)
         for _, n in ipairs({ 1, 5 }) do
-          ns.Dialogs.ConfirmImport(n, n, n, function() end)
-          ns.Dialogs.ImportNothing(n)
+          local p = { found = n, toImport = { {} }, skippedExisting = n, skippedDuplicates = n, skippedInvalid = n,
+            skippedShared = n, skippedIgnored = n }
+          ns.Dialogs.ConfirmImport("Character Notes", p, function() end)
+          ns.Dialogs.ImportNothing(p)
+          ns.Dialogs.ImportNothing({ found = n, toImport = {}, skippedExisting = n, skippedDuplicates = 0,
+            skippedInvalid = 0, skippedShared = 0, skippedIgnored = 0 })
           ns.Dialogs.ImportDone(n, n)
         end
+        -- the reasons of a disabled source, and the empty list's button
+        add(ns.Locale.format("%s isn't available on this version of the game.", "iWillRemember"))
+        add(ns.Locale.format("%s isn't loaded. Enable it in the AddOns list, type /reload, then import.", "Character Notes"))
+        add(ns.Locale.format("Import from %s", "Character Notes"))
+        add(ns.Locale.plural(3, "%d notes found in %s", "3", "Character Notes"))
         collect()
         assertNoEnglish(englishPieces(T), texts, client)
       end)

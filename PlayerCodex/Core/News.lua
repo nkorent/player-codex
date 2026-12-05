@@ -19,7 +19,8 @@ ns.News = News
 local L = ns.L
 
 News.RELEASES = {
-  { version = "0.3.0", items = function()
+  -- 1.0.0: M8 and M9 together (0.3.0 never shipped, so nobody has seen its news; TASK-043)
+  { version = "1.0.0", items = function()
     return {
       { title = L["Group Finder"],
         text = L["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] },
@@ -29,6 +30,8 @@ News.RELEASES = {
         text = L["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] },
       { title = L["Ratings during PvP"],
         text = L["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] },
+      { title = L["Import from other addons"],
+        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] },
     }
   end },
 }

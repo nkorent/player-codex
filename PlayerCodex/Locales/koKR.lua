@@ -8,8 +8,12 @@ ns.Locale.register("koKR", {
   ["%d %s %d@@a date: day, short month name and year"] = "%3$d년 %2$s %1$d일",
   ["%d %s@@a date: day and short month name"] = "%2$s %1$d일",
   ["%d days ago"] = { other = "%d일 전" },
+  ["%d duplicates will be skipped."] = { other = "중복된 쪽지 %d개는 건너뜁니다." },
+  ["%d from other players will be skipped."] = { other = "다른 플레이어의 쪽지 %d개는 건너뜁니다." },
+  ["%d ignored players without a note will be skipped."] = { other = "쪽지가 없는 차단한 플레이어 %d명은 건너뜁니다." },
   ["%d notes"] = { other = "쪽지 %d개" },
-  ["%d notes found in Character Notes"] = { other = "Character Notes에서 쪽지 %d개를 찾았습니다" },
+  ["%d notes found in %s"] = { other = "%2$s에서 쪽지 %1$d개를 찾았습니다" },
+  ["%d unreadable entries will be skipped."] = { other = "읽을 수 없는 항목 %d개는 건너뜁니다." },
   ["%d weeks ago"] = { other = "%d주 전" },
   ["%d will be imported."] = { other = "쪽지 %d개를 가져옵니다." },
   ["%d you already have will be skipped."] = { other = "이미 있는 쪽지 %d개는 건너뜁니다." },
@@ -19,6 +23,9 @@ ns.Locale.register("koKR", {
   ["%s %s: show the tour again"] = "%s %s: 둘러보기를 다시 표시합니다",
   ["%s <name>: open your note on that character"] = "%s <이름>: 해당 캐릭터에 대한 쪽지를 엽니다",
   ["%s adapter off: %s is missing"] = "%s 어댑터 꺼짐: %s 없음",
+  ["%s isn't available on this version of the game."] = "%s 애드온은 이 게임 버전에서 사용할 수 없습니다.",
+  ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
+    "%s 애드온이 불러와지지 않았습니다. 애드온 목록에서 활성화하고 /reload를 입력한 뒤 가져오세요.",
   ["%s: open your codex"] = "%s: 도감을 엽니다",
   ["%s:@@a slash reply's prefix: the addon name, then a colon"] = "%s:",
   ["(no surname)"] = "(성 없음)",
@@ -31,8 +38,6 @@ ns.Locale.register("koKR", {
   ["Aug@@short month name"] = "8월",
   ["Bad@@rating word"] = "나쁨",
   ["Cancel"] = "취소",
-  ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
-    "Character Notes가 불러와지지 않았습니다. 애드온 목록에서 활성화하고 /reload를 입력한 뒤 가져오세요.",
   ["Chat locked (cached): %s"] = "대화 잠김 (캐시): %s",
   ["Chat ratings paused: %s. Back when it ends."] = "대화 평가 일시 중지: %s. 끝나면 다시 표시됩니다.",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
@@ -40,8 +45,8 @@ ns.Locale.register("koKR", {
   ["Client: %s (build %s, interface %s)"] = "클라이언트: %s (빌드 %s, 인터페이스 %s)",
   ["Codex Note"] = "도감 쪽지",
   ["Commands:"] = "명령어:",
-  ["Copy notes and ratings from Character Notes. Notes you already have in Player Codex are never overwritten."] =
-    "Character Notes의 쪽지와 평가를 복사합니다. Player Codex에 이미 있는 쪽지는 절대 덮어쓰지 않습니다.",
+  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
+    "다른 쪽지 애드온의 쪽지와 평가를 복사합니다. Player Codex에 이미 있는 쪽지는 절대 덮어쓰지 않습니다.",
   ["Dec@@short month name"] = "12월",
   ["Delete"] = "삭제",
   ["Delete note"] = "쪽지 삭제",
@@ -52,7 +57,7 @@ ns.Locale.register("koKR", {
   ["Done? Save."] = "다 됐나요? 저장하세요.",
   ["Edit Codex Note"] = "도감 쪽지 편집",
   ["Feb@@short month name"] = "2월",
-  ["Found %d notes in Character Notes."] = { other = "Character Notes에서 쪽지 %d개를 찾았습니다." },
+  ["Found %d notes in %s."] = { other = "%2$s에서 쪽지 %1$d개를 찾았습니다." },
   ["Full name unavailable here. Player Codex needs the full first and last name."] =
     "여기서는 전체 이름을 확인할 수 없습니다. Player Codex에는 이름과 성이 모두 필요합니다.",
   ["Good / Neutral / Bad"] = "좋음 / 중립 / 나쁨",
@@ -60,7 +65,9 @@ ns.Locale.register("koKR", {
   ["Hidden names"] = "숨겨진 이름",
   ["How ratings look"] = "평가 표시 방식",
   ["Import"] = "가져오기",
-  ["Import from Character Notes"] = "Character Notes에서 가져오기",
+  ["Import from"] = "가져올 애드온",
+  ["Import from %s"] = "%s에서 가져오기",
+  ["Import from other addons"] = "다른 애드온에서 가져오기",
   ["Imported %d notes."] = { other = "쪽지 %d개를 가져왔습니다." },
   ["Jan@@short month name"] = "1월",
   ["Jul@@short month name"] = "7월",
@@ -82,6 +89,7 @@ ns.Locale.register("koKR", {
     "이 전투 중에는 사용할 수 없습니다. 블리자드가 전투가 끝날 때까지 플레이어 이름을 숨깁니다.",
   ["Note"] = "쪽지",
   ["Notes:"] = "참고:",
+  ["Nothing new to import."] = "가져올 새 쪽지가 없습니다.",
   ["Nothing new to import. All %d notes are already in your codex."] = {
     other = "가져올 새 쪽지가 없습니다. 쪽지 %d개가 모두 이미 도감에 있습니다.",
   },
@@ -119,9 +127,7 @@ ns.Locale.register("koKR", {
   ["Show the tour"] = "둘러보기 표시",
   ["Show word"] = "단어 표시",
   ["Skip"] = "건너뛰기",
-  ["Skipped %d: already in your codex, duplicates or unreadable."] = {
-    other = "%d개 건너뜀: 이미 도감에 있거나, 중복되었거나, 읽을 수 없습니다.",
-  },
+  ["Skipped %d."] = { other = "%d개 건너뜀." },
   ["Standing"] = "관계",
   ["Start tour"] = "둘러보기 시작",
   ["Status"] = "상태",
@@ -129,6 +135,8 @@ ns.Locale.register("koKR", {
     "던전이 끝난 뒤에도 남아서 내 퀘스트를 끝까지 도와줌.",
   ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
     "이제 대화창의 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 모든 쪽지: /charactercodex. 애드온 설정: 설정 → 애드온 → Player Codex.",
+  ["To import from other addons, they need to be active in the game during the import."] =
+    "다른 애드온에서 가져오려면 가져오는 동안 해당 애드온이 게임에서 활성화되어 있어야 합니다.",
   ["Took the caster ring as a rogue. Never group again."] =
     "도적인데 주문 시전자용 반지를 가져감. 다시는 파티 안 함.",
   ["Turn on Show word to choose the words."] = "단어를 고르려면 '단어 표시'를 켜세요.",
@@ -145,6 +153,9 @@ ns.Locale.register("koKR", {
   ["Ratings during PvP"] = "플레이어 간 전투 중 평가",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 대화창과 목록의 평가가 잠시 멈추고, 끝나면 다시 표시됩니다. 쪽지는 그대로 남아 있으며 도감 쪽지도 계속 사용할 수 있습니다.",
+  -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
+  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] =
+    "iWillRemember, Global Ignore List, Blacklist Warden 및 Personal Player Notes: 설정 → 애드온 → Player Codex → 가져올 애드온.",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "전장과 투기장에서는 일시 중지됩니다. 나가면 다시 작동합니다.",
   ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
     "Player Codex가 처음이거나 다시 살펴보고 싶다면 /charactercodex tour를 입력하거나 설정에서 둘러보기 표시를 누르세요.",

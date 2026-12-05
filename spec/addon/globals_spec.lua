@@ -438,7 +438,7 @@ describe("global hygiene", function()
     fake.clickPopup(fake.shownPopups()[1], 1)
     fake.flush()
     fake.drag(f, 4, 4)
-    ns.ListWindow.SetImportSource({ State = function() return true, "x" end, Start = function() end })
+    ns.ListWindow.SetImportSource({ List = function() return {} end, State = function() return true, "x" end, Start = function() end })
     fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
     fake.flush()
     fake.hover(f.Options)
@@ -452,20 +452,32 @@ describe("global hygiene", function()
       PlayerCodexListWindowSearchSearchIcon = true, PlayerCodexListWindowSearchClearButton = true }, written)
   end)
 
-  -- TASK-015: the core, Import and Dialogs (Slash's login write is its own case).
+  -- TASK-015: the core, Import and Dialogs (Slash's login write is its own case); TASK-040: the
+  -- Character Notes source and a source registered later, listed, counted and imported.
   it("creates none while Import counts, previews, imports and reports", function()
     local files = {}
     for i, f in ipairs(CORE) do files[i] = f end
     files[#files + 1] = "Core/Import.lua"
+    files[#files + 1] = "Core/Importers/CharacterNotes.lua"
     files[#files + 1] = "UI/Dialogs.lua"
     local cn = { realm = { Kazzak = { notes = { Thrall = "x", Jaina = "y" }, ratings = { Thrall = 1 } } } }
     local ns, env, fake = ui.load({ client = "retail", files = files, db = { version = 1, client = "retail", notes = {} },
       globals = { CharacterNotesDB = cn } })
-    assert.is_true((ns.Import.Source.State()))
-    ns.Import.Source.Start()
+    fake.addons.CharacterNotes = true
+    assert.is_true(ns.Import.Register({ id = "x", folder = "X", label = "X", clients = { retail = true },
+      Read = function() return { { name = "Anduin", second = "Kazzak", status = "neutral" } }, {} end }))
+    fake.addons.X = true
+    assert.equals(2, #ns.Import.Source.List())
+    assert.is_true((ns.Import.Source.State("characternotes")))
+    ns.Import.Source.Start("characternotes")
     local shown = fake.shownPopups()
     fake.clickPopup(shown[#shown], 1)
-    ns.Import.Source.Start()
+    ns.Import.Source.Start("characternotes")
+    ns.Import.Source.Start("x")
+    shown = fake.shownPopups()
+    fake.clickPopup(shown[#shown], 1)
+    assert.equals(3, ns.Store.Count())
+    ns.Store.Delete("anduin-kazzak")
     assert.equals(2, ns.Store.Count())
     assert.same({ "PlayerCodexDB" }, addon.writes(env))
     assert.same({}, addon.leaks(env))
@@ -491,7 +503,11 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexSettingsWordNeutral)
     fake.type(env.PlayerCodexSettingsWordNeutral, "Meh")
     fake.pressEnter(env.PlayerCodexSettingsWordNeutral)
-    ns.SettingsPanel.SetImportSource({ State = function() return true, "x", "positive" end, Start = function() end })
+    ns.SettingsPanel.SetImportSource({ List = function() return {} end, State = function() return true, "x", "positive" end,
+      Start = function() end })
+    fake.addons.CharacterNotes = true
+    fake.openDropdown(env.PlayerCodexSettingsImportSource)
+    fake.hover(env.PlayerCodexSettingsImportHelp)
     ns.Store.Save("thrall doomhammer", {})
     fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
     fake.flush()
@@ -508,7 +524,8 @@ describe("global hygiene", function()
       PlayerCodexSettingsWordsCustom = true, PlayerCodexSettingsWordsCustomText = true,
       PlayerCodexSettingsWordPositive = true, PlayerCodexSettingsWordNeutral = true,
       PlayerCodexSettingsWordNegative = true, PlayerCodexSettingsScroll = true,
-      PlayerCodexSettingsImport = true, PlayerCodexSettingsTour = true }, written)
+      PlayerCodexSettingsImport = true, PlayerCodexSettingsTour = true,
+      PlayerCodexSettingsImportSource = true, PlayerCodexSettingsImportHelp = true }, written)
     assert.same({}, addon.leaks(env))
   end)
 
@@ -534,6 +551,42 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
   end)
 
+  -- TASK-041: the iWillRemember and Global Ignore List sources, listed, counted, previewed
+  -- and imported; their SavedVariables are read, never written.
+  it("creates none while iWillRemember and Global Ignore List import, and leaves their data as they were", function()
+    local iwr = require("spec.helpers.importers.iwillremember")
+    local gil = require("spec.helpers.importers.globalignorelist")
+    local files = {}
+    for i, f in ipairs(CORE) do files[i] = f end
+    for _, f in ipairs({ "Core/Import.lua", "Core/Importers/CharacterNotes.lua", "Core/Importers/iWillRemember.lua",
+      "Core/Importers/GlobalIgnoreList.lua", "UI/Dialogs.lua" }) do files[#files + 1] = f end
+    local db = iwr.note(iwr.note({}, "Garrosh Hellscream", { rating = -6, note = "x" }), "Jaina Proudmoore",
+      { rating = 3, author = iwr.author("Someone Else") })
+    local settings = { MyCharacters = { [iwr.ME] = true } }
+    local gdb = gil.note(gil.ignore(gil.db(), "Spam Bot-Forever(US)", "Gold"), "Baine Bloodhoof-Forever(US)", "Tank", true)
+    local function copy(v)
+      if type(v) ~= "table" then return v end
+      local out = {}
+      for k, x in next, v do out[k] = copy(x) end
+      return out
+    end
+    local before = copy({ db, settings, gdb })
+    local ns, env, fake = ui.load({ client = "forever", files = files, db = { version = 1, client = "forever", notes = {} },
+      globals = { iWRDatabase = db, iWRSettings = settings, GlobalIgnoreDB = gdb } })
+    fake.addons.iWillRemember, fake.addons.GlobalIgnoreList = true, true
+    for _, id in ipairs({ "iwillremember", "globalignorelist" }) do
+      assert.is_true(ns.Import.Source.List()[id == "iwillremember" and 2 or 3].enabled)
+      assert.is_true((ns.Import.Source.State(id)))
+      ns.Import.Source.Start(id)
+      local shown = fake.shownPopups()
+      fake.clickPopup(shown[#shown], 1)
+    end
+    assert.equals(3, ns.Store.Count())
+    assert.same({ "PlayerCodexDB" }, addon.writes(env))
+    assert.same({}, addon.leaks(env))
+    assert.same(before, copy({ db, settings, gdb }))
+  end)
+
   -- TASK-044: the What's new card names only its own frame.
   it("creates only the What's new card while it shows and closes", function()
     local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {}, settings = { introSeen = true } } })
@@ -542,7 +595,7 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)
     env.SlashCmdList.PLAYERCODEX("news")
     fake.escape()
-    assert.equals("0.3.0", ns.Store.Setting("newsSeen"))
+    assert.equals("1.0.0", ns.Store.Setting("newsSeen"))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWhatsNew = true,
@@ -570,4 +623,40 @@ describe("global hygiene", function()
       assert.same({ "Hidden (rawset)", "LeakyFrame", "leaked" }, addon.leaks(env))
     end)
   end)
+
+  -- TASK-045: the Blacklist Warden and Personal Player Notes sources (TASK-042), as TASK-041's
+  -- case above: listed, counted, previewed and imported on each client; their SavedVariables
+  -- read, never written, and no global created.
+  for _, case in ipairs({ { "blacklistwarden", "BlacklistWarden", "BlacklistWardenDB", "blacklistwarden" },
+    { "personalplayernotes", "PersonalPlayerNotes", "PersonalPlayerNotesDB", "personalplayernotes" } }) do
+    local id, folder, global, helper = case[1], case[2], case[3], case[4]
+    for _, c in ipairs({ "forever", "retail" }) do
+      it("creates none while " .. folder .. " imports on " .. c .. ", and leaves its data as it was", function()
+        local files = {}
+        for i, f in ipairs(CORE) do files[i] = f end
+        for _, f in ipairs({ "Core/Import.lua", "Core/Importers/CharacterNotes.lua", "Core/Importers/iWillRemember.lua",
+          "Core/Importers/GlobalIgnoreList.lua", "Core/Importers/BlacklistWarden.lua",
+          "Core/Importers/PersonalPlayerNotes.lua", "UI/Dialogs.lua" }) do files[#files + 1] = f end
+        local data = require("spec.helpers.importers." .. helper)[c]()
+        local function copy(v)
+          if type(v) ~= "table" then return v end
+          local out = {}
+          for k, x in next, v do out[k] = copy(x) end
+          return out
+        end
+        local before = copy(data)
+        local ns, env, fake = ui.load({ client = c, files = files, db = { version = 1, client = c, notes = {} },
+          globals = { [global] = data } })
+        fake.addons[folder] = true
+        assert.is_true((ns.Import.Source.State(id)))
+        ns.Import.Source.Start(id)
+        local shown = fake.shownPopups()
+        fake.clickPopup(shown[#shown], 1)
+        assert.is_true(ns.Store.Count() > 0)
+        assert.same({ "PlayerCodexDB" }, addon.writes(env))
+        assert.same({}, addon.leaks(env))
+        assert.same(before, copy(data))
+      end)
+    end
+  end
 end)

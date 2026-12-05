@@ -7,6 +7,7 @@
 --     unless own_globals allows it                     writes <key> into global <name>
 --   rawset on a table read from a global               rawset on global <name>
 --   any read of _G, getfenv, setfenv, getglobal or setglobal   uses <name>
+--     (but rawget(_G, "<constant>"): one named global read raw, no metamethod; TASK-045)
 -- Exits 1 when the file does not compile.
 local jutil = require("jit.util")
 local vmdef = require("jit.vmdef")
@@ -41,6 +42,22 @@ local function opname(ins)
   return (vmdef.bcnames:sub(at + 1, at + 6):gsub("%s+$", ""))
 end
 
+-- The constant name K when the GGET of _G at pc is the first argument of rawget(_G, "K"): the
+-- GGET of rawget just before it (into the call's base; with LJ_FR2 the argument sits at base + 2,
+-- else at base + 1), a KSTR into the next register, then a CALL or CALLT of base with two
+-- arguments. nil for any other use of _G.
+local function rawgetConstant(fn, pc, a)
+  local prev, key, call = funcbc(fn, pc - 1), funcbc(fn, pc + 1), funcbc(fn, pc + 2)
+  if not (prev and key and call) or opname(prev) ~= "GGET" or opname(key) ~= "KSTR" then return nil end
+  local base = band(rshift(prev, 8), 0xff)
+  if funck(fn, -rshift(prev, 16) - 1) ~= "rawget" or not (a == base + 1 or a == base + 2) then return nil end
+  if band(rshift(key, 8), 0xff) ~= a + 1 or band(rshift(call, 8), 0xff) ~= base then return nil end
+  local op = opname(call)
+  local args = op == "CALL" and band(rshift(call, 16), 0xff) or op == "CALLT" and rshift(call, 16) or nil
+  if args ~= 3 then return nil end
+  return funck(fn, -rshift(key, 16) - 1)
+end
+
 local found = {}
 local function report(fn, pc, what)
   found[#found + 1] = funcinfo(fn, pc).currentline .. "\t" .. what
@@ -65,7 +82,7 @@ local function scan(fn)
     local held
     if op == "GGET" then
       local name = funck(fn, -d - 1)
-      if BANNED[name] then report(fn, pc, "uses " .. name) end
+      if BANNED[name] and not (name == "_G" and rawgetConstant(fn, pc, a)) then report(fn, pc, "uses " .. name) end
       held = name
     elseif op == "GSET" then
       local name = funck(fn, -d - 1)

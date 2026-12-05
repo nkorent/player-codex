@@ -4,7 +4,7 @@
 -- Silent, exit 0 when all holds; else one problem a line on stderr, exit 1; 2: bad usage
 -- or an unreadable file. Checklist (docs/testing/in-game-checklist.md): every task-list
 -- line reads "- [ ] **AB-01** [Forever|Retail|Both] text", ids unique, each item under
--- "## Must-check…" (blocks the beta) or "## Nice-to-check", both tiers non-empty.
+-- "## Must-check…" (blocks the release) or "## Nice-to-check", both tiers non-empty.
 -- --prd: the "### In-game trace" rows "| <ref> | <starts with> | <covered by> |": <ref>
 -- is MENU-AC1 (first acceptance criterion of the (`MENU`) block) or a requirement id;
 -- <starts with> is the exact start of its text; <covered by> lists checklist ids and

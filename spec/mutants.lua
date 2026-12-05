@@ -50,6 +50,12 @@
 -- SC71 and SC126 re-anchored on the shown-only boxes.
 -- Then TASK-038's onboarding (OB): Welcome, Tour, the NoteWindow feed, the settings button, the
 -- slash word and their fakes; NW87, NW88 and NW124 re-anchored on the feed's save and OnHide.
+-- Then TASK-040's import registry (IR): Register and the shared planner, the Character Notes
+-- source (its CI entries moved with the code), the settings dropdown block, the empty list, the
+-- preview lines and the dropdown fakes; stale CI/SP/LW/LY/SC/TR/DK entries re-anchored or retired
+-- (spec/MUTATION_LOG.md).
+-- Then TASK-041's iWillRemember and Global Ignore List sources and their SavedVariables fakes (IW).
+-- Then TASK-042's Blacklist Warden and Personal Player Notes sources (IB).
 -- Then TASK-035's list core, MarkerSlot iconOnly, the frame-callback hook rule and the ScrollBox
 -- and lfg fakes (LC), and the /who surface and its fake (WH); MR75 re-anchored on iconOnly, LW78 on
 -- the frame callbacks, GR92 and GR94 on the hook rule's DR-016 form.
@@ -2784,11 +2790,11 @@ end)]==] },
     old = [==[[ -f "$CHANGELOG" ] || fail "no changelog at $CHANGELOG"]==],
     new = [==[:]==] },
   { id = "RC15", file = "tools/check-release.sh", desc = "a heading that starts with the version is its section (0.1.10 for 0.1.1)",
-    old = [==[$0 == h || index($0, h " ") == 1 { on = 1 }]==],
+    old = [==[$0 == h || index($0, h " ") == 1 || index($0, h ",") == 1 { on = 1 }]==],
     new = [==[index($0, h) == 1 { on = 1 }]==] },
   { id = "RC16", file = "tools/check-release.sh", desc = "a bare ## <version> heading is not found",
-    old = [==[$0 == h || index($0, h " ") == 1 { on = 1 }]==],
-    new = [==[index($0, h " ") == 1 { on = 1 }]==] },
+    old = [==[$0 == h || index($0, h " ") == 1 || index($0, h ",") == 1 { on = 1 }]==],
+    new = [==[index($0, h " ") == 1 || index($0, h ",") == 1 { on = 1 }]==] },
   { id = "RC17", file = "tools/check-release.sh", desc = "the section runs past the next ## heading",
     old = [==[  on && /^## / { exit }
 ]==],
@@ -4778,17 +4784,17 @@ end)]==], new = [==[for _, tag in ipairs(MenuEntry.TAGS) do Menu.ModifyMenu("MEN
   { id = "SP06", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "status: the generic pause in white",
     old = [==[  return L["Paused while Blizzard restricts addons."], r, g, b]==], new = [==[  return L["Paused while Blizzard restricts addons."], 1, 1, 1]==] },
   { id = "SP07", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "askSource: a failing State enables the button",
-    old = [==[local askSource = Guard.Safe(function() return source.State() end, false)]==], new = [==[local askSource = Guard.Safe(function() return source.State() end, true)]==] },
+    old = [==[local askSource = Guard.Safe(function() return source.State(chosen) end, false)]==], new = [==[local askSource = Guard.Safe(function() return source.State(chosen) end, true)]==] },
   { id = "SP08", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: the block never shows",
-    old = [==[  if not source then return end
-  block:Show()]==], new = [==[  if not source then return end]==] },
+    old = [==[  block:Show()
+  for i = #isPicked + 1, #list do buildEntry(i) end]==], new = [==[  for i = #isPicked + 1, #list do buildEntry(i) end]==] },
   { id = "SP09", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: shown without a source (raises later)",
     old = [==[  if not source then return end
-  block:Show()]==], new = [==[  block:Show()]==] },
+  local list = askList()]==], new = [==[  local list = askList()]==] },
   { id = "SP10", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: the lock is ignored (source asked, button live: SAFE-009)",
-    old = [==[  block:Show()
-  if Guard.IsChatLocked() then]==], new = [==[  block:Show()
-  if false then]==] },
+    old = [==[  if Guard.IsChatLocked() then
+    button:Disable()]==], new = [==[  if false then
+    button:Disable()]==] },
   { id = "SP11", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: locked leaves the button enabled",
     old = [==[    button:Disable()
     reason:SetText(L["Paused while Blizzard restricts addons. Back when it ends."])]==], new = [==[    reason:SetText(L["Paused while Blizzard restricts addons. Back when it ends."])]==] },
@@ -4796,11 +4802,9 @@ end)]==], new = [==[for _, tag in ipairs(MenuEntry.TAGS) do Menu.ModifyMenu("MEN
     old = [==[    reason:SetTextColor(Icons.TextColor("neutral"))]==], new = [==[    reason:SetTextColor(Icons.FillColor("neutral"))]==] },
   { id = "SP13", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: locked still asks the source",
     old = [==[    reason:SetTextColor(Icons.TextColor("neutral"))
-    return
-  end]==], new = [==[    reason:SetTextColor(Icons.TextColor("neutral"))
+  elseif chosen == nil then]==], new = [==[    reason:SetTextColor(Icons.TextColor("neutral"))
     askSource()
-    return
-  end]==] },
+  elseif chosen == nil then]==] },
   { id = "SP14", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: any truthy State enables",
     old = [==[  button:SetEnabled(enabled == true)]==], new = [==[  button:SetEnabled(enabled)]==] },
   { id = "SP15", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: the button ignores State",
@@ -4810,7 +4814,7 @@ end)]==], new = [==[for _, tag in ipairs(MenuEntry.TAGS) do Menu.ModifyMenu("MEN
   { id = "SP17", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: the tones swapped",
     old = [==[  if tone == "positive" then]==], new = [==[  if tone ~= "positive" then]==] },
   { id = "SP18", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refreshImport: the positive tone in the fill hue",
-    old = [==[    reason:SetTextColor(Icons.TextColor("positive"))]==], new = [==[    reason:SetTextColor(Icons.FillColor("positive"))]==] },
+    old = [==[if tone == "positive" then reason:SetTextColor(Icons.TextColor("positive"))]==], new = [==[if tone == "positive" then reason:SetTextColor(Icons.FillColor("positive"))]==] },
   { id = "SP19", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refresh: the chat box shows tooltipNotes",
     old = [==[  chat:SetChecked(Store.Setting("chatIcons") == true)]==], new = [==[  chat:SetChecked(Store.Setting("tooltipNotes") == true)]==] },
   { id = "SP20", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refresh: the tooltip box shows chatIcons",
@@ -4848,14 +4852,12 @@ end)]==], new = [==[for _, tag in ipairs(MenuEntry.TAGS) do Menu.ModifyMenu("MEN
   { id = "SP33", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "startImport: starts under a lock no refresh has shown (SAFE-009)",
     old = [==[  if Guard.IsChatLocked() or not source then return end]==], new = [==[  if not source then return end]==] },
   { id = "SP34", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "startImport: never starts",
-    old = [==[  source.Start()
+    old = [==[  source.Start(chosen)
 end)]==], new = [==[end)]==] },
   { id = "SP35", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "check box and radio labels keep the templates' small font (Gold Label)", old = [==[  fs:SetFontObject("GameFontNormal")
 ]==], new = [==[]==] },
   { id = "SP36", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "checkbox: OnClick unwrapped (DR-005)",
     old = [==[  box:SetScript("OnClick", onClick)]==], new = [==[  box:SetScript("OnClick", function(...) return onClick(...) end)]==] },
-  { id = "SP37", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "import button at the 84 minimum, not 210 (DESIGN.md Buttons)",
-    old = [==[local IMPORT_WIDTH = 210]==], new = [==[local IMPORT_WIDTH = 84]==] },
   { id = "SP38", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "import button enabled before any state",
     old = [==[  button:Disable()
   button:SetScript("OnClick", startImport)]==], new = [==[  button:SetScript("OnClick", startImport)]==] },
@@ -4863,10 +4865,10 @@ end)]==], new = [==[end)]==] },
     old = [==[  reason:SetJustifyH("LEFT")
   reason:SetWordWrap(true)]==], new = [==[  reason:SetJustifyH("LEFT")]==] },
   { id = "SP40", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "reason line under the description, not the button",
-    old = [==[  reason:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -6)]==], new = [==[  reason:SetPoint("TOPLEFT", about, "BOTTOMLEFT", 0, -6)]==] },
+    old = [==[  reason:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -(below + 6))]==], new = [==[  reason:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -(rowTop + 6))]==] },
   { id = "SP41", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the block is shown before a source exists",
-    old = [==[  reason:SetWordWrap(true)
-  block:Hide()]==], new = [==[  reason:SetWordWrap(true)]==] },
+    old = [==[  layoutImport(width) -- every region placed, also while the block waits for a source
+  block:Hide()]==], new = [==[  layoutImport(width) -- every region placed, also while the block waits for a source]==] },
   { id = "SP42", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the title in a body font", old = [==[  local title = fontString(child, "GameFontHighlightHuge")]==], new = [==[  local title = fontString(child, "GameFontNormal")]==] },
   { id = "SP44", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "onShow builds on every display",
     old = [==[  if not started then
@@ -4996,15 +4998,15 @@ end)]==], new = [==[end)]==] },
 ]==], new = [==[]==] },
   { id = "SP103", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layout: the count in the gold label font", old = [==[  count = fontString(child, "GameFontHighlightSmall")]==], new = [==[  count = fontString(child, "GameFontNormalSmall")]==] },
   { id = "SP104", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layout: the import button 40 high, not 22",
-    old = [==[button:SetSize(IMPORT_WIDTH, 22)]==], new = [==[button:SetSize(IMPORT_WIDTH, 40)]==] },
+    old = [==[local UNDER_GAP, BUTTON_H = 8, 22]==], new = [==[local UNDER_GAP, BUTTON_H = 8, 2]==] },
   { id = "SP105", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layout: the heading 30 from the block's left",
     old = [==[heading:SetPoint("TOPLEFT")]==], new = [==[heading:SetPoint("TOPLEFT", 30, 0)]==] },
   { id = "SP106", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layout: the description 40 under the heading, not 4",
     old = [==[about:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)]==], new = [==[about:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -40)]==] },
   { id = "SP107", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layout: the import button 100 under the description, not 10",
-    old = [==[button:SetPoint("TOPLEFT", about, "BOTTOMLEFT", 0, -10)]==], new = [==[button:SetPoint("TOPLEFT", about, "BOTTOMLEFT", 0, -100)]==] },
+    old = [==[  local rowTop = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10]==], new = [==[  local rowTop = heading:GetStringHeight() + 4 + about:GetStringHeight() + 100]==] },
   { id = "SP108", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layout: the reason line 60 under the button, not 6",
-    old = [==[reason:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -6)]==], new = [==[reason:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -60)]==] },
+    old = [==[  reason:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -(below + 6))]==], new = [==[  reason:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -(below + 60))]==] },
   { id = "SP109", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "parenting: the check boxes created with no parent (orphans on the player's screen)", old = [==[CreateFrame("CheckButton", name, child, "UICheckButtonTemplate")]==], new = [==[CreateFrame("CheckButton", name, nil, "UICheckButtonTemplate")]==] },
   { id = "SP110", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "parenting: the import block created with no parent", old = [==[  block = CreateFrame("Frame", nil, child)]==], new = [==[  block = CreateFrame("Frame", nil, nil)]==] },
   { id = "SP111", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "parenting: the import button created under the canvas, not the block",
@@ -5099,10 +5101,9 @@ end)]==], new = [==[end)]==] },
 end]==], new = [==[  return ""
 end]==] },
   { id = "LW39", file = "PlayerCodex/UI/ListWindow.lua", desc = "strip: names the second restriction", old = [==[Guard.ActiveRestrictions()[1]]==], new = [==[Guard.ActiveRestrictions()[2]]==] },
-  { id = "LW40", file = "PlayerCodex/UI/ListWindow.lua", desc = "import: the source is asked while locked", old = [==[  if paused then
-    area:Show()]==], new = [==[  if false then
-    area:Show()]==] },
-  { id = "LW41", file = "PlayerCodex/UI/ListWindow.lua", desc = "import: shown though the source says no", old = [==[  area:SetShown(enabled == true)]==], new = [==[  area:Show()]==] },
+  { id = "LW40", file = "PlayerCodex/UI/ListWindow.lua", desc = "import: the source is asked while locked", old = [==[  local first = not paused and firstEnabled() or nil]==], new = [==[  local first = firstEnabled()]==] },
+  { id = "LW41", file = "PlayerCodex/UI/ListWindow.lua", desc = "import: shown though the source says no", old = [==[  if enabled ~= true then area:Hide(); return end
+]==], new = [==[]==] },
   { id = "LW42", file = "PlayerCodex/UI/ListWindow.lua", desc = "layout: the strip does not push the rows down (re-anchored TASK-020)",
     old = [==[    top = top + h + STRIP_GAP
 ]==], new = [==[]==] },
@@ -5131,8 +5132,8 @@ end]==] },
 ]==], new = [==[]==] },
   { id = "LW56", file = "PlayerCodex/UI/ListWindow.lua", desc = "Options: opens the panel without a category", old = [==[  if id ~= nil then Settings.OpenToCategory(id) end]==], new = [==[  Settings.OpenToCategory(id)]==] },
   { id = "LW57", file = "PlayerCodex/UI/ListWindow.lua", desc = "import click: no lock check", old = [==[  if Guard.IsChatLocked() or not source then return end
-  source.Start()]==], new = [==[  if not source then return end
-  source.Start()]==] },
+  source.Start(firstId)]==], new = [==[  if not source then return end
+  source.Start(firstId)]==] },
   { id = "LW58", file = "PlayerCodex/UI/ListWindow.lua", desc = "import hook: a second source replaces the first", old = [==[  if source or type(s) ~= "table"]==], new = [==[  if type(s) ~= "table"]==] },
   { id = "LW59", file = "PlayerCodex/UI/WindowPosition.lua", desc = "position: the saved point is ignored", old = [==[  local p = w and w[key]]==], new = [==[  local p = nil]==] },
   { id = "LW60", file = "PlayerCodex/UI/ListWindow.lua", desc = "position: centred by default", old = [==[  WindowPosition.Restore(frame, "ListWindow", "RIGHT", UIParent, "CENTER", -180, 0)]==], new = [==[  WindowPosition.Restore(frame, "ListWindow", "CENTER")]==] },
@@ -5182,7 +5183,7 @@ end]==] },
   { id = "LW91", file = "PlayerCodex/UI/ListWindow.lua", desc = "closing keeps the search focus", old = [==[  frame:SetScript("OnHide", Guard.Safe(function() search:ClearFocus() end))
 ]==], new = [==[]==] },
   { id = "LW92", file = "PlayerCodex/UI/ListWindow.lua", desc = "untip hides whoever owns the tooltip", old = [==[  if GameTooltip:IsOwned(owner) then GameTooltip:Hide() end]==], new = [==[  GameTooltip:Hide()]==] },
-  { id = "LW93", file = "PlayerCodex/UI/ListWindow.lua", desc = "import line not type-checked", old = [==[  area.Line:SetText(type(line) == "string" and line or "")]==], new = [==[  area.Line:SetText(line)]==] },
+  { id = "LW93", file = "PlayerCodex/UI/ListWindow.lua", desc = "import line not type-checked", old = [==[  line:SetText(type(found) == "string" and found or "")]==], new = [==[  line:SetText(found)]==] },
   { id = "LW94", file = "PlayerCodex/UI/ListWindow.lua", desc = "scroll bar shown on the empty state", old = [==[  frame.Bar:SetShown(not empty)
 ]==], new = [==[]==] },
   { id = "LW95", file = "PlayerCodex/UI/ListWindow.lua", desc = "tooltip anchor", old = [==[  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")]==], new = [==[  GameTooltip:SetOwner(owner, "ANCHOR_LEFT")]==] },
@@ -5256,7 +5257,7 @@ end]==] },
 ]==], new = [==[]==] },
   { id = "LW132", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: area.Button:SetPoint('TOP') dropped", old = [==[  area.Button:SetPoint("TOP")
 ]==], new = [==[]==] },
-  { id = "LW133", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: area.Line:SetPoint('TOP', area.Button, 'BOTTOM', 0, -4) dropped", old = [==[  area.Line:SetPoint("TOP", area.Button, "BOTTOM", 0, -4)
+  { id = "LW133", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: area.Line:SetPoint('TOP', area.Button, 'BOTTOM', 0, -4) dropped", old = [==[  line:SetPoint("TOP", b, "BOTTOM", 0, -4)
 ]==], new = [==[]==] },
   { id = "LW134", file = "PlayerCodex/UI/ListWindow.lua", desc = "placement: scrollBox:SetPoint('TOPLEFT') dropped", old = [==[  scrollBox:SetPoint("TOPLEFT")
 ]==], new = [==[]==] },
@@ -5299,108 +5300,81 @@ end]==] },
   { id = "F106", file = "spec/helpers/ui.lua", desc = "fake Hide: a frame hidden under the cursor keeps the mouse focus", old = [==[    if self._client.mouseFocus == self then self._client.mouseFocus = nil end
 ]==], new = [==[]==] },
   -- TASK-015: Import (CI01-CI67 and CI89-CI104; CI83 is the list window's hand-off), its popups (CI68-CI76), English plural forms (CI77-CI80), Store byte ceiling (CI81-CI82).
-  { id = "CI01", file = "PlayerCodex/Core/Import.lua", desc = "Available: the lock is ignored (SAFE-009, IMP-003)",
-    old = [==[  if Guard.IsChatLocked() then return false end
-  return type(CharacterNotesDB) == "table"]==], new = [==[  return type(CharacterNotesDB) == "table"]==] },
-  { id = "CI02", file = "PlayerCodex/Core/Import.lua", desc = "Available: any value counts as loaded",
-    old = [==[  return type(CharacterNotesDB) == "table"]==], new = [==[  return CharacterNotesDB ~= nil]==] },
   { id = "CI03", file = "PlayerCodex/Core/Import.lua", desc = "the read limit is a billion keys",
     old = [==[Import.MAX_READS = 20000]==], new = [==[Import.MAX_READS = 1e9]==] },
-  { id = "CI04", file = "PlayerCodex/Core/Import.lua", desc = "collect: no read limit",
+  { id = "CI04", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: no read limit",
     old = [==[    if left <= 0 then return 0 end
 ]==], new = [==[]==] },
-  { id = "CI05", file = "PlayerCodex/Core/Import.lua", desc = "collect: a read is not counted",
+  { id = "CI05", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: a read is not counted",
     old = [==[    left = left - 1
 ]==], new = [==[]==] },
-  { id = "CI06", file = "PlayerCodex/Core/Import.lua", desc = "collect: a key is not vetted (DR-010)",
+  { id = "CI06", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: a key is not vetted (DR-010)",
     old = [==[    if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then]==], new = [==[    if not (skip and rawget(skip, k) ~= nil) then]==] },
-  { id = "CI07", file = "PlayerCodex/Core/Import.lua", desc = "collect: a rated name with a note counts twice (no union)",
+  { id = "CI07", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: a rated name with a note counts twice (no union)",
     old = [==[    if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then]==], new = [==[    if Guard.CanRead(k) then]==] },
-  { id = "CI08", file = "PlayerCodex/Core/Import.lua", desc = "collect: a key that is no string is not an entry",
+  { id = "CI08", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: a key that is no string is not an entry",
     old = [==[      if type(k) == "string" then strings[#strings + 1] = k else others[#others + 1] = k end]==], new = [==[      if type(k) == "string" then strings[#strings + 1] = k end]==] },
-  { id = "CI09", file = "PlayerCodex/Core/Import.lua", desc = "ordered: not sorted (first-wins follows the table's order)",
+  { id = "CI09", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "ordered: not sorted (first-wins follows the table's order)",
     old = [==[  table.sort(strings)
 ]==], new = [==[]==] },
-  { id = "CI10", file = "PlayerCodex/Core/Import.lua", desc = "ordered: the keys that are no strings are dropped",
+  { id = "CI10", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "ordered: the keys that are no strings are dropped",
     old = [==[  for _, k in ipairs(others) do strings[#strings + 1] = k end
 ]==], new = [==[]==] },
-  { id = "CI11", file = "PlayerCodex/Core/Import.lua", desc = "walk: reads the wrong section",
+  { id = "CI11", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: reads the wrong section",
     old = [==[tableOf(rawget(cnDB, "realm"))]==], new = [==[tableOf(rawget(cnDB, "realms"))]==] },
-  { id = "CI12", file = "PlayerCodex/Core/Import.lua", desc = "walk: ratings without a note are not entries",
+  { id = "CI12", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: ratings without a note are not entries",
     old = [==[      left = collect(ratings, notes, names, odd, left)
 ]==], new = [==[]==] },
-  { id = "CI13", file = "PlayerCodex/Core/Import.lua", desc = "walk: note and rating swapped",
+  { id = "CI13", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: note and rating swapped",
     old = [==[        visit(bucket, name, notes and rawget(notes, name), ratings and rawget(ratings, name))]==], new = [==[        visit(bucket, name, ratings and rawget(ratings, name), notes and rawget(notes, name))]==] },
-  { id = "CI14", file = "PlayerCodex/Core/Import.lua", desc = "walk: indexes a bucket (runs its __index)",
+  { id = "CI14", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: indexes a bucket (runs its __index)",
     old = [==[      local notes, ratings = tableOf(rawget(b, "notes")), tableOf(rawget(b, "ratings"))]==], new = [==[      local notes, ratings = tableOf(b.notes), tableOf(b.ratings)]==] },
-  { id = "CI15", file = "PlayerCodex/Core/Import.lua", desc = "walk: indexes the Character Notes table (runs its __index)",
+  { id = "CI15", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: indexes the Character Notes table (runs its __index)",
     old = [==[tableOf(rawget(cnDB, "realm"))]==], new = [==[tableOf(cnDB.realm)]==] },
-  { id = "CI16", file = "PlayerCodex/Core/Import.lua", desc = "walk: indexes the notes for a rating-only name (runs its __index)",
+  { id = "CI16", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: indexes the notes for a rating-only name (runs its __index)",
     old = [==[notes and rawget(notes, name), ratings]==], new = [==[notes and notes[name], ratings]==] },
-  { id = "CI17", file = "PlayerCodex/Core/Import.lua", desc = "collect: indexes the notes to skip (runs its __index)",
+  { id = "CI17", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: indexes the notes to skip (runs its __index)",
     old = [==[(skip and rawget(skip, k) ~= nil)]==], new = [==[(skip and skip[k] ~= nil)]==] },
-  { id = "CI18", file = "PlayerCodex/Core/Import.lua", desc = "tableOf: not vetted (DR-010)",
+  { id = "CI18", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "tableOf: not vetted (DR-010)",
     old = [==[  if Guard.CanRead(v) and type(v) == "table" then return v end]==], new = [==[  if type(v) == "table" then return v end]==] },
-  { id = "CI19", file = "PlayerCodex/Core/Import.lua", desc = "short: no length limit (a megabyte name is keyed)",
-    old = [==[  if Guard.CanRead(s) and type(s) == "string" and #s <= LONGEST then return s end]==], new = [==[  if Guard.CanRead(s) and type(s) == "string" then return s end]==] },
   { id = "CI20", file = "PlayerCodex/Core/Import.lua", desc = "short: a 128-byte name is refused",
-    old = [==[#s <= LONGEST then return s end]==], new = [==[#s < LONGEST then return s end]==] },
-  { id = "CI21", file = "PlayerCodex/Core/Import.lua", desc = "short: not vetted (DR-010)",
-    old = [==[  if Guard.CanRead(s) and type(s) == "string" and #s <= LONGEST then return s end]==], new = [==[  if type(s) == "string" and #s <= LONGEST then return s end]==] },
-  { id = "CI22", file = "PlayerCodex/Core/Import.lua", desc = "textOf: an empty note is text",
+    old = [==[  if #v > LONGEST then return false end]==], new = [==[  if #v >= LONGEST then return false end]==] },
+  { id = "CI22", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "textOf: an empty note is text",
     old = [==[  if Guard.CanRead(note) and type(note) == "string" and note ~= "" then return note end]==], new = [==[  if Guard.CanRead(note) and type(note) == "string" then return note end]==] },
-  { id = "CI23", file = "PlayerCodex/Core/Import.lua", desc = "textOf: not vetted (DR-010)",
+  { id = "CI23", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "textOf: not vetted (DR-010)",
     old = [==[  if Guard.CanRead(note) and type(note) == "string" and note ~= "" then return note end]==], new = [==[  if type(note) == "string" and note ~= "" then return note end]==] },
-  { id = "CI24", file = "PlayerCodex/Core/Import.lua", desc = "statusOf: not vetted (DR-010)",
+  { id = "CI24", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "statusOf: not vetted (DR-010)",
     old = [==[  if not Guard.CanRead(rating) then return nil end
 ]==], new = [==[]==] },
-  { id = "CI25", file = "PlayerCodex/Core/Import.lua", desc = "ratings: -1 and 1 swapped (IMP-006)",
+  { id = "CI25", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "ratings: -1 and 1 swapped (IMP-006)",
     old = [==[local STATUSES = { [-1] = "negative", [0] = "neutral", [1] = "positive" }]==], new = [==[local STATUSES = { [-1] = "positive", [0] = "neutral", [1] = "negative" }]==] },
-  { id = "CI26", file = "PlayerCodex/Core/Import.lua", desc = "ratings: 0 is no rating",
+  { id = "CI26", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "ratings: 0 is no rating",
     old = [==[[0] = "neutral", ]==], new = [==[]==] },
-  { id = "CI27", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: Forever keyed in the realm form (IMP-009)",
-    old = [==[  if surnames then
-    local key, has = Names.Key(name)]==], new = [==[  if false then
-    local key, has = Names.Key(name)]==] },
-  { id = "CI28", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: Forever never reports a missing surname (IMP-009)",
-    old = [==[    return key, Names.Display(name), has]==], new = [==[    return key, Names.Display(name), true]==] },
-  { id = "CI29", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: a blank realm counts as a realm (the player's, not the bucket's)",
-    old = [==[  if realm == nil or not realm:find("[^%s%-%.]") then]==], new = [==[  if realm == nil then]==] },
-  { id = "CI30", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: the bucket's realm even after a written one",
-    old = [==[  if realm == nil or not realm:find("[^%s%-%.]") then]==], new = [==[  if true then]==] },
+  { id = "CI30", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "keyOf: the bucket's realm even after a written one",
+    old = [==[  if surnames or type(name) ~= "string" or hasRealm(name) then return nil end]==], new = [==[  if surnames or type(name) ~= "string" then return nil end]==] },
   { id = "CI31", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: a bucket that is no realm falls back to the player's realm",
-    old = [==[    if second == nil then return nil end
-]==], new = [==[]==] },
+    old = [==[  if not name or second == false then return nil end]==], new = [==[  if not name then return nil end
+  if second == false then second = nil end]==] },
   { id = "CI32", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: a realm-less name takes the player's realm (IMP-013)",
     old = [==[  local key, has = Names.FromParts(name, second)]==], new = [==[  local key, has = Names.Key(name)]==] },
   { id = "CI33", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: shown without the bucket's realm",
     old = [==[  return key, Names.Display(name, second), has]==], new = [==[  return key, Names.Display(name), has]==] },
-  { id = "CI34", file = "PlayerCodex/Core/Import.lua", desc = "Count: counts each entry twice",
-    old = [==[  walk(cnDB, function() found = found + 1 end)]==], new = [==[  walk(cnDB, function() found = found + 2 end)]==] },
-  { id = "CI35", file = "PlayerCodex/Core/Import.lua", desc = "Plan: Forever never recognised",
-    old = [==[  local surnames = client.surnames == true]==], new = [==[  local surnames = false]==] },
   { id = "CI36", file = "PlayerCodex/Core/Import.lua", desc = "Plan: found not counted",
-    old = [==[    plan.found = plan.found + 1
-]==], new = [==[]==] },
-  { id = "CI37", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a note needs both text and a rating",
-    old = [==[(comment == nil and status == nil)]==], new = [==[(comment == nil or status == nil)]==] },
-  { id = "CI38", file = "PlayerCodex/Core/Import.lua", desc = "Plan: an entry with nothing readable is imported (IMP-012)",
-    old = [==[    if key == nil or (comment == nil and status == nil) then]==], new = [==[    if key == nil then]==] },
-  { id = "CI39", file = "PlayerCodex/Core/Import.lua", desc = "Plan: an invalid entry hides a later valid one",
-    old = [==[      plan.skippedInvalid = plan.skippedInvalid + 1
-]==], new = [==[      plan.skippedInvalid = plan.skippedInvalid + 1
-      if key then seen[key] = true end
-]==] },
+    old = [==[  plan.found = #plan.toImport + plan.skippedExisting + plan.skippedDuplicates + plan.skippedInvalid]==], new = [==[  plan.found = #plan.toImport]==] },
+  { id = "CI37", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "Plan: a note needs both text and a rating",
+    old = [==[    if comment == nil and status == nil then]==], new = [==[    if comment == nil or status == nil then]==] },
   { id = "CI40", file = "PlayerCodex/Core/Import.lua", desc = "Plan: duplicates are not detected (IMP-008)",
     old = [==[    elseif seen[key] then]==], new = [==[    elseif false then]==] },
   { id = "CI41", file = "PlayerCodex/Core/Import.lua", desc = "Plan: asks the bound Store, not the store it is given",
     old = [==[      if store.Get(key) ~= nil then]==], new = [==[      if Store.Get(key) ~= nil then]==] },
   { id = "CI42", file = "PlayerCodex/Core/Import.lua", desc = "Plan: existing notes are planned (IMP-007)",
     old = [==[      if store.Get(key) ~= nil then]==], new = [==[      if false then]==] },
-  { id = "CI43", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a note without a rating is positive (IMP-006)",
+  { id = "CI43", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "Plan: a note without a rating is positive (IMP-006)",
     old = [==[status = status or "neutral",]==], new = [==[status = status or "positive",]==] },
   { id = "CI44", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a rating alone has no comment string",
-    old = [==[          comment = comment or "", surnameless = not has }]==], new = [==[          comment = comment, surnameless = not has }]==] },
+    old = [==[    comment = ""
+  elseif type(comment) == "string" then]==], new = [==[    comment = nil
+  elseif type(comment) == "string" then]==] },
   { id = "CI45", file = "PlayerCodex/Core/Import.lua", desc = "Plan: surnameless inverted",
     old = [==[surnameless = not has }]==], new = [==[surnameless = has }]==] },
   { id = "CI46", file = "PlayerCodex/Core/Import.lua", desc = "Apply: the lock is ignored (IMP-003)",
@@ -5410,36 +5384,25 @@ end]==] },
     old = [==[    if Store.Get(e.key) == nil
       and Store.Save(]==], new = [==[    if Store.Save(]==] },
   { id = "CI48", file = "PlayerCodex/Core/Import.lua", desc = "Apply: stored as the codex's own (DATA-008)",
-    old = [==[source = "characternotes" })]==], new = [==[source = "codex" })]==] },
+    old = [==[comment = e.comment, source = sourceId }) then]==], new = [==[comment = e.comment, source = "codex" }) then]==] },
   { id = "CI49", file = "PlayerCodex/Core/Import.lua", desc = "Apply: the name is not stored",
     old = [==[{ name = e.name, status = e.status,]==], new = [==[{ status = e.status,]==] },
   { id = "CI50", file = "PlayerCodex/Core/Import.lua", desc = "Apply: imported notes are not counted",
     old = [==[      imported = imported + 1
 ]==], new = [==[]==] },
-  { id = "CI51", file = "PlayerCodex/Core/Import.lua", desc = "state: asks Character Notes while locked (no lock check)",
-    old = [==[local function state()
-  if Guard.IsChatLocked() then return false end
-]==], new = [==[local function state()
-]==] },
   { id = "CI52", file = "PlayerCodex/Core/Import.lua", desc = "state: enabled with nothing found",
     old = [==[  return found > 0, Locale.plural(]==], new = [==[  return true, Locale.plural(]==] },
   { id = "CI53", file = "PlayerCodex/Core/Import.lua", desc = "state: green even with nothing found",
     old = [==[found > 0 and "positive" or nil]==], new = [==["positive"]==] },
   { id = "CI54", file = "PlayerCodex/Core/Import.lua", desc = "state: no reload hint when not loaded",
-    old = [==[    return false, L["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."]
-]==], new = [==[    return false
-]==] },
+    old = [==[    return false, Locale.format("%s isn't loaded. Enable it in the AddOns list, type /reload, then import.", s.label)]==], new = [==[    return false]==] },
   { id = "CI55", file = "PlayerCodex/Core/Import.lua", desc = "start: no lock or loaded check (SAFE-009)",
-    old = [==[  if not Import.Available() then return end
-]==], new = [==[]==] },
+    old = [==[local function start(id)
+  if Guard.IsChatLocked() then return end
+]==], new = [==[local function start(id)
+]==] },
   { id = "CI56", file = "PlayerCodex/Core/Import.lua", desc = "start: plans in the realm form on Forever",
-    old = [==[{ surnames = Client.UsesSurnames() }]==], new = [==[{ surnames = false }]==] },
-  { id = "CI57", file = "PlayerCodex/Core/Import.lua", desc = "start: previews even with nothing new",
-    old = [==[  if count == 0 then]==], new = [==[  if false then]==] },
-  { id = "CI58", file = "PlayerCodex/Core/Import.lua", desc = "start: nothing-new shows the count to import, not found",
-    old = [==[    ns.Dialogs.ImportNothing(plan.found)]==], new = [==[    ns.Dialogs.ImportNothing(count)]==] },
-  { id = "CI59", file = "PlayerCodex/Core/Import.lua", desc = "start: the preview skips only the existing notes",
-    old = [==[ns.Dialogs.ConfirmImport(plan.found, count, plan.found - count, function()]==], new = [==[ns.Dialogs.ConfirmImport(plan.found, count, plan.skippedExisting, function()]==] },
+    old = [==[surnames = Client.UsesSurnames() }]==], new = [==[surnames = false }]==] },
   { id = "CI60", file = "PlayerCodex/Core/Import.lua", desc = "confirm: the summary's skipped count from the plan, not the import",
     old = [==[ns.Dialogs.ImportDone(imported, plan.found - imported)]==], new = [==[ns.Dialogs.ImportDone(imported, plan.found - count)]==] },
   { id = "CI61", file = "PlayerCodex/Core/Import.lua", desc = "confirm: a summary while locked",
@@ -5461,9 +5424,9 @@ end]==] },
   { id = "CI68", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: the count to import in the fill hue (Two-Tone)",
     old = [==[Icons.TextColor("positive")]==], new = [==[Icons.FillColor("positive")]==] },
   { id = "CI69", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: the skipped line in white",
-    old = [==[muted.r, muted.g, muted.b]==], new = [==[1, 1, 1]==] },
+    old = [==[colored(existingLine(plan), muted.r, muted.g, muted.b)]==], new = [==[colored(existingLine(plan), 1, 1, 1)]==] },
   { id = "CI70", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: the skipped line shows the count to import",
-    old = [==[Locale.plural(skipped, "%d you already have will be skipped.")]==], new = [==[Locale.plural(count, "%d you already have will be skipped.")]==] },
+    old = [==[  return Locale.plural(plan.skippedExisting, "%d you already have will be skipped.")]==], new = [==[  return Locale.plural(#plan.toImport, "%d you already have will be skipped.")]==] },
   { id = "CI71", file = "PlayerCodex/UI/Dialogs.lua", desc = "import popup: Cancel first (Blizzard Order)",
     old = [==[    button1 = L["Import"],
     button2 = L["Cancel"],]==], new = [==[    button1 = L["Cancel"],
@@ -5501,11 +5464,11 @@ end]==] },
   { id = "CI77", file = "PlayerCodex/Locales/Locale.lua", desc = "English: 'Imported 1 notes.'",
     old = [==[{ one = "Imported %d note.", other]==], new = [==[{ one = "Imported %d notes.", other]==] },
   { id = "CI78", file = "PlayerCodex/Locales/Locale.lua", desc = "English: '1 notes found in Character Notes'",
-    old = [==[{ one = "%d note found in Character Notes",]==], new = [==[{ one = "%d notes found in Character Notes",]==] },
+    old = [==[{ one = "%d note found in %s",]==], new = [==[{ one = "%d notes found in %s",]==] },
   { id = "CI79", file = "PlayerCodex/Locales/Locale.lua", desc = "English: 'All 1 notes are already in your codex.'",
     old = [==[    one = "Nothing new to import. Your %d note is already in your codex.",]==], new = [==[    one = "Nothing new to import. All %d notes are already in your codex.",]==] },
   { id = "CI80", file = "PlayerCodex/Locales/Locale.lua", desc = "English: 'Found 1 notes in Character Notes.'",
-    old = [==[{ one = "Found %d note in Character Notes.",]==], new = [==[{ one = "Found %d notes in Character Notes.",]==] },
+    old = [==[{ one = "Found %d note in %s.",]==], new = [==[{ one = "Found %d notes in %s.",]==] },
   { id = "CI81", file = "PlayerCodex/Core/Store.lua", desc = "capped: a 3-byte ceiling cuts 4-byte characters",
     old = [==[  if #s > 4 * n then s = s:sub(1, 4 * n) end]==], new = [==[  if #s > 3 * n then s = s:sub(1, 3 * n) end]==] },
   { id = "CI82", file = "PlayerCodex/Core/Store.lua", desc = "capped: no byte ceiling (malformed text stored whole, O(bytes))",
@@ -5515,7 +5478,7 @@ end]==] },
   { id = "CI83", file = "PlayerCodex/Core/Import.lua", desc = "the list window never gets the source (LIST-011)",
     old = [==[  if ns.ListWindow then ns.ListWindow.SetImportSource(Import.Source) end
 ]==], new = [==[]==] },
-  { id = "CI84", file = "PlayerCodex/Core/Import.lua", desc = "ordered: the keys that are no strings come first (a stray bucket wins on Forever)",
+  { id = "CI84", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "ordered: the keys that are no strings come first (a stray bucket wins on Forever)",
     old = [==[  table.sort(strings)
   for _, k in ipairs(others) do strings[#strings + 1] = k end
   return strings]==], new = [==[  table.sort(strings)
@@ -5523,52 +5486,52 @@ end]==] },
   return others]==] },
   { id = "CI85", file = "PlayerCodex/Core/Import.lua", desc = "Apply: counts a save the store refused",
     old = [==[    if Store.Get(e.key) == nil
-      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = "characternotes" }) then
+      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = sourceId }) then
       imported = imported + 1
     end]==], new = [==[    if Store.Get(e.key) == nil then
-      Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = "characternotes" })
+      Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = sourceId })
       imported = imported + 1
     end]==] },
-  { id = "CI86", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: a written realm of periods counts as a realm (the player's, not the bucket's)",
-    old = [==[not realm:find("[^%s%-%.]")]==], new = [==[not realm:find("[^%s%-]")]==] },
+  { id = "CI86", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "keyOf: a written realm of periods counts as a realm (the player's, not the bucket's)",
+    old = [==[realm:find("[^%s%-%.]") ~= nil]==], new = [==[realm:find("[^%s%-]") ~= nil]==] },
   { id = "CI87", file = "PlayerCodex/UI/Dialogs.lua", desc = "result popup: refused while dead",
     old = [==[    button1 = L["Okay"],
     hideOnEscape = true,
     whileDead = true,]==], new = [==[    button1 = L["Okay"],
     hideOnEscape = true,]==] },
   { id = "CI88", file = "PlayerCodex/Core/Import.lua", desc = "start: the Forever form on any Forever client, not Names' form",
-    old = [==[{ surnames = Client.UsesSurnames() }]==], new = [==[{ surnames = Client.IS_FOREVER }]==] },
+    old = [==[surnames = Client.UsesSurnames() }]==], new = [==[surnames = Client.IS_FOREVER }]==] },
   -- TASK-015 validation (test-quality review, iteration 1): the fresh mutants that SURVIVED the whole
   -- suite. CI89-CI93 the read budget across buckets and tables, CI94-CI96 the shapes a saved
   -- bucket really has (ratings only, an empty note with a rating, a note of false), CI97-CI99 the
   -- popups' `shown`, CI100-CI101 the store's byte ceiling, CI102-CI103 Apply's contract, CI104 Available.
-  { id = "CI89", file = "PlayerCodex/Core/Import.lua", desc = "walk: a ratings table's reads are not charged to the budget (the next bucket restarts with the notes-only remainder)",
+  { id = "CI89", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: a ratings table's reads are not charged to the budget (the next bucket restarts with the notes-only remainder)",
     old = [==[      left = collect(ratings, notes, names, odd, left)]==], new = [==[      collect(ratings, notes, names, odd, left)]==] },
-  { id = "CI90", file = "PlayerCodex/Core/Import.lua", desc = "walk: a notes table's reads are not charged to the budget",
+  { id = "CI90", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: a notes table's reads are not charged to the budget",
     old = [==[      left = collect(notes, nil, names, odd, left)]==], new = [==[      collect(notes, nil, names, odd, left)]==] },
-  { id = "CI91", file = "PlayerCodex/Core/Import.lua", desc = "walk: every bucket's notes start with the full budget",
+  { id = "CI91", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: every bucket's notes start with the full budget",
     old = [==[      left = collect(notes, nil, names, odd, left)]==], new = [==[      left = collect(notes, nil, names, odd, Import.MAX_READS)]==] },
-  { id = "CI92", file = "PlayerCodex/Core/Import.lua", desc = "collect: only a readable key is charged, so a flood of unreadable keys is free",
+  { id = "CI92", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: only a readable key is charged, so a flood of unreadable keys is free",
     old = [==[    left = left - 1
     if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then]==], new = [==[    if Guard.CanRead(k) then left = left - 1 end
     if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then]==] },
-  { id = "CI93", file = "PlayerCodex/Core/Import.lua", desc = "collect: a ratings key its notes table has is not charged",
+  { id = "CI93", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: a ratings key its notes table has is not charged",
     old = [==[    left = left - 1
     if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then]==], new = [==[    if not (skip and rawget(skip, k) ~= nil) then left = left - 1 end
     if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then]==] },
-  { id = "CI94", file = "PlayerCodex/Core/Import.lua", desc = "collect: a name whose note is false is no longer skipped as the notes' own (counted twice)",
+  { id = "CI94", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "collect: a name whose note is false is no longer skipped as the notes' own (counted twice)",
     old = [==[not (skip and rawget(skip, k) ~= nil)]==], new = [==[not (skip and rawget(skip, k))]==] },
-  { id = "CI95", file = "PlayerCodex/Core/Import.lua", desc = "walk: a bucket without a notes table loses its ratings (IMP-006)",
+  { id = "CI95", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "walk: a bucket without a notes table loses its ratings (IMP-006)",
     old = [==[notes and rawget(notes, name), ratings and rawget(ratings, name))]==], new = [==[notes and rawget(notes, name), notes and ratings and rawget(ratings, name))]==] },
-  { id = "CI96", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a note that is no usable text (empty, false, a number) hides its rating (IMP-006)",
+  { id = "CI96", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "Plan: a note that is no usable text (empty, false, a number) hides its rating (IMP-006)",
     old = [==[    local comment, status = textOf(note), statusOf(rating)]==], new = [==[    local comment = textOf(note)
     local status = (note == nil or comment ~= nil) and statusOf(rating) or nil]==] },
   { id = "CI97", file = "PlayerCodex/UI/Dialogs.lua", desc = "ConfirmImport: returns nothing, not whether the popup showed",
-    old = [==[  return show("PLAYERCODEX_IMPORT", Locale.plural(found,]==], new = [==[  show("PLAYERCODEX_IMPORT", Locale.plural(found,]==] },
+    old = [==[  return show("PLAYERCODEX_IMPORT", Locale.plural(plan.found,]==], new = [==[  show("PLAYERCODEX_IMPORT", Locale.plural(plan.found,]==] },
   { id = "CI98", file = "PlayerCodex/UI/Dialogs.lua", desc = "ImportNothing: returns nothing, not whether the popup showed",
-    old = [==[  return show("PLAYERCODEX_IMPORT_RESULT",
-    Locale.plural(found, "Nothing new]==], new = [==[  show("PLAYERCODEX_IMPORT_RESULT",
-    Locale.plural(found, "Nothing new]==] },
+    old = [==[    return show("PLAYERCODEX_IMPORT_RESULT",
+      Locale.plural(plan.found, "Nothing new]==], new = [==[    show("PLAYERCODEX_IMPORT_RESULT",
+      Locale.plural(plan.found, "Nothing new]==] },
   { id = "CI99", file = "PlayerCodex/UI/Dialogs.lua", desc = "ImportDone: returns nothing, not whether the popup showed",
     old = [==[  return show("PLAYERCODEX_IMPORT_RESULT", Locale.plural(imported,]==], new = [==[  show("PLAYERCODEX_IMPORT_RESULT", Locale.plural(imported,]==] },
   { id = "CI100", file = "PlayerCodex/Core/Store.lua", desc = "capped: the byte ceiling is 8 x the limit (a malformed 4001 to 8000 bytes is stored whole)",
@@ -5586,8 +5549,11 @@ end]==] },
 ]==], new = [==[  if #plan.toImport == 0 then return nil end
   local imported = 0
 ]==] },
-  { id = "CI104", file = "PlayerCodex/Core/Import.lua", desc = "Available: any value but nil or a string counts as Character Notes being loaded",
-    old = [==[  return type(CharacterNotesDB) == "table"]==], new = [==[  return CharacterNotesDB ~= nil and type(CharacterNotesDB) ~= "string"]==] },
+  -- CI39 retired (TASK-040 moved the validity checks into entryOf, so its added line never ran):
+  -- an invalid entry has no key to hide a later one with. CI105 keeps the property where
+  -- invalid rows are met now: eachRow walking past them.
+  { id = "CI105", file = "PlayerCodex/Core/Import.lua", desc = "eachRow: an invalid (false) row ends the list and hides every later valid one",
+    old = [==[    if Guard.CanRead(row) and row == nil then return end]==], new = [==[    if Guard.CanRead(row) and not row then return end]==] },
   -- TASK-020: layouts that hold localized text (LOC-006): the note window, chat hover, Truncate's
   -- columns, settings, list, popups (LY01-LY30, LY51-LY56) and the text model, anchor resolver,
   -- pseudo-locales and layout checks in the fakes (LY31-LY50, LY57-LY65); LY66-LY73 are executor probes
@@ -5644,7 +5610,7 @@ end]==] },
   { id = "LY20", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "settings: the count follows the state on its line",
     old = [==[  count:SetPoint("TOPLEFT", state, "BOTTOMLEFT", 0, -4)]==], new = [==[  count:SetPoint("LEFT", state, "RIGHT", 10, 0)]==] },
   { id = "LY21", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "settings: the import button keeps 210 whatever its text",
-    old = [==[  button:SetWidth(math.max(IMPORT_WIDTH, button:GetWidth()))]==], new = [==[  button:SetWidth(IMPORT_WIDTH)]==] },
+    old = [==[  button:SetWidth(math.max(MIN_BUTTON, button:GetWidth()))]==], new = [==[  button:SetWidth(MIN_BUTTON)]==] },
   { id = "LY23", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the strip text is one line again",
     old = [==[  strip.Text:SetMaxLines(2) -- a long translation wraps (LOC-006)]==], new = [==[  strip.Text:SetWordWrap(false)]==] },
   { id = "LY24", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the strip keeps 20 whatever its text",
@@ -5729,7 +5695,7 @@ end]==] },
     old = [==[  count:SetWordWrap(false)
 ]==], new = [==[]==] },
   { id = "LY54", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the import area keeps 26 whatever its line",
-    old = [==[  area:SetHeight(22 + 4 + area.Line:GetStringHeight()) -- the button, 4, then the line's wrapped lines
+    old = [==[  area:SetHeight(22 + 4 + line:GetStringHeight()) -- the button, 4, then the line's wrapped lines
 ]==], new = [==[]==] },
   { id = "LY55", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the empty heading is not bounded",
     old = [==[  empty.Title:SetWidth(AREA_LINE)
@@ -5750,7 +5716,7 @@ end]==] },
   { id = "LY61", file = "spec/helpers/ui.lua", desc = "PortraitFrameTemplate: TitleText 15 under its container's top",
     old = [==[  title:SetPoint("TOP", 0, -5)]==], new = [==[  title:SetPoint("TOP", 0, -15)]==] },
   { id = "LY62", file = "spec/helpers/layout.lua", desc = "layout.inside: a text lower than its lines passes",
-    old = [==[    if t - b + layout.EPS < fake.textLayout(fs, r - l).lineHeight then]==], new = [==[    if false then]==] },
+    old = [==[    if fs:GetParent().kind ~= "DropdownButton" and t - b + layout.EPS < fake.textLayout(fs, r - l).lineHeight then]==], new = [==[    if false then]==] },
   { id = "LY63", file = "spec/helpers/layout.lua", desc = "layout.profiles: no translation file joins",
     old = [==[    if K.isTranslation(f) then
       local code]==], new = [==[    if false then
@@ -5882,7 +5848,7 @@ Locales\esES.lua
   if why then report(why .. ": " .. where) end]==], new = [==[]==] },
   { id = "TR33", file = "spec/helpers/locale_check.lua", desc = "checkLocales: stale KEEP entries never reported", old = [==[then stale[#stale + 1] = client .. " " .. word end]==], new = [==[then end]==] },
   { id = "TR34", file = "spec/helpers/locale_check.lua", desc = "plural forms judged against the key, not the English forms", old = [==[  local en = forEn and (forEn.one .. " " .. forEn.other) or bareKey(k.key)]==], new = [==[  local en = bareKey(k.key)]==] },
-  { id = "TR35", file = "spec/helpers/locale_check.lua", desc = "NAMES: Blizzard counts as English", old = [==[  "Chattynator", "Blizzard", "/reload", "/who" }]==], new = [==[  "Chattynator", "/reload", "/who" }]==] },
+  { id = "TR35", file = "spec/helpers/locale_check.lua", desc = "NAMES: Blizzard counts as English", old = [==["Chattynator", "Blizzard", "/reload", "/who" }]==], new = [==["Chattynator", "/reload", "/who" }]==] },
   { id = "TR36", file = "spec/helpers/locale_check.lua", desc = "LATIN: ptBR judged as another script", old = [==[ptBR = true, itIT = true }]==], new = [==[itIT = true }]==] },
   { id = "TR37", file = "PlayerCodex/Locales/frFR.lua", desc = "frFR: the slash prefix without the no-break space before its colon", old = [==[["%s:@@a slash reply's prefix: the addon name, then a colon"] = "%s\194\160:"]==], new = [==[["%s:@@a slash reply's prefix: the addon name, then a colon"] = "%s :"]==] },
   { id = "TR38", file = "PlayerCodex/Integrations/Slash.lua", desc = "say: the prefix built once at file load (a later locale switch never reaches it)", old = [==[local function say(text)
@@ -5908,7 +5874,7 @@ end]==] },
 ]==], new = [==[]==] },
   { id = "TR49", file = "PlayerCodex/Locales/esMX.lua", desc = "esMX: gated on any client that has a Locale (registers for every client)", old = [==[ns.Locale.client == "esMX"]==], new = [==[ns.Locale.client ~= nil]==] },
   { id = "TR50", file = "PlayerCodex/Locales/deDE.lua", desc = "deDE: Delete reads Speichern (the same text as Save)", old = [==[["Delete"] = "Löschen"]==], new = [==[["Delete"] = "Speichern"]==] },
-  { id = "TR51", file = "PlayerCodex/Locales/deDE.lua", desc = "deDE: the Character Notes name translated in the import label", old = [==[["Import from Character Notes"] = "Aus Character Notes importieren"]==], new = [==[["Import from Character Notes"] = "Aus Charakternotizen importieren"]==] },
+  { id = "TR51", file = "PlayerCodex/Locales/deDE.lua", desc = "deDE: the Character Notes name translated in the import label", old = [==[["Import from %s"] = "Aus %s importieren"]==], new = [==[["Import from %s"] = "Aus Charakternotizen importieren"]==] },
   { id = "TR52", file = "PlayerCodex/Locales/deDE.lua", desc = "deDE: the example command translated", old = [==["Gebt den vollständigen Namen ein, zum Beispiel /charactercodex Thrall Doomhammer."]==], new = [==["Gebt den vollständigen Namen ein, zum Beispiel /kodex Thrall Doomhammer."]==] },
   { id = "TR53", file = "PlayerCodex/Locales/deDE.lua", desc = "deDE: /reload translated", old = [==[gebt /reload ein]==], new = [==[gebt /neuladen ein]==] },
   { id = "TR54", file = "PlayerCodex/Locales/zhCN.lua", desc = "zhCN: the example name translated", old = [==[例如 /charactercodex Thrall Doomhammer。]==], new = [==[例如 /charactercodex 萨尔。]==] },
@@ -5986,11 +5952,11 @@ end]==] },
   { id = "DK47", file = "docs/curseforge.md", desc = "curseforge.md: the wrong language count", old = [==[- **11 languages.**]==], new = [==[- **12 languages.**]==] },
   { id = "DK48", file = "docs/testing/in-game-checklist.md", desc = "checklist: two items with one id", old = [==[- [ ] **BG-02** [Forever]]==], new = [==[- [ ] **BG-01** [Forever]]==] },
   { id = "DK49", file = "CHANGELOG.md", desc = "CHANGELOG: the heading lacks the beta marker and the date", old = [==[## 0.1.0 (beta), 2026-11-29]==], new = [==[## 0.1.0]==] },
-  { id = "DK50", file = "CHANGELOG.md", desc = "CHANGELOG: no known issues", old = [==[### Known issues
+  { id = "DK50", file = "CHANGELOG.md", desc = "CHANGELOG: no known issues (the top section's, by its first line)", old = [==[### Known issues
 
-- Retail: hovering]==], new = [==[### Notes
+- Retail's Premade Groups may not name]==], new = [==[### Notes
 
-- Retail: hovering]==] },
+- Retail's Premade Groups may not name]==] },
   -- TASK-021: probes promoted after CK18-CK21 (DK51-DK62).
   { id = "DK51", file = "tools/check-docs.lua", desc = "tierOf: a tier name anywhere in the heading opens the tier", old = [==[    if heading:sub(1, #t[1]) == t[1] then return t[2] end]==], new = [==[    if heading:find(t[1], 1, true) then return t[2] end]==] },
   { id = "DK52", file = "tools/check-docs.lua", desc = "checklist: an item whose text is only spaces is accepted", old = [==[%[(%a+)%] (%S.*)$")]==], new = [==[%[(%a+)%] (.*)$")]==] },
@@ -6027,7 +5993,7 @@ end]==] },
   { id = "DK78", file = "docs/curseforge.md", desc = "curseforge.md: another CurseForge project id", old = [==[CurseForge project 1837735]==], new = [==[CurseForge project 1837736]==] },
   { id = "DK79", file = "CHANGELOG.md", desc = "CHANGELOG: a date that does not exist", old = [==[## 0.1.0 (beta), 2026-11-29]==], new = [==[## 0.1.0 (beta), 9999-99-99]==] },
   { id = "DK80", file = "docs/curseforge.md", desc = "curseforge.md: the settings page is under Interface", old = [==[Open **Options → AddOns → Player Codex**]==], new = [==[Open **Options → Interface → Player Codex**]==] },
-  { id = "DK81", file = "docs/curseforge.md", desc = "curseforge.md: the import button has another label", old = [==[click **Import from Character Notes**]==], new = [==[click **Import notes**]==] },
+  { id = "DK81", file = "docs/curseforge.md", desc = "curseforge.md: the import button has another label", old = [==[click **Import**]==], new = [==[click **Import notes**]==] },
   { id = "DK82", file = "README.md", desc = "README: the bug report asks for a subcommand that does not exist", old = [==[Include the output of `/charactercodex debug`.]==], new = [==[Include the output of `/charactercodex dbg`.]==] },
   { id = "DK83", file = "CHANGELOG.md", desc = "CHANGELOG: a subcommand that does not exist", old = [==[`/charactercodex debug` prints a report for bug reports.]==], new = [==[`/charactercodex status` prints a report for bug reports.]==] },
   { id = "DK84", file = "docs/testing/in-game-checklist.md", desc = "checklist SL-02: the macro uses a subcommand that does not exist", old = [==[A macro with `/charactercodex debug` prints the report]==], new = [==[A macro with `/charactercodex dbg` prints the report]==] },
@@ -6037,8 +6003,8 @@ end]==] },
   { id = "DK88", file = "docs/testing/in-game-checklist.md", desc = "checklist SL-01: a hint the addon does not print", old = [==["Use the full name, for example /charactercodex Thrall Doomhammer."]==], new = [==["Type more."]==] },
   { id = "DK89", file = "docs/testing/in-game-checklist.md", desc = "checklist ST-02: a checkbox label the page does not show", old = [==["Show ratings in chat" off]==], new = [==["Show chat ratings" off]==] },
   { id = "DK90", file = "docs/testing/in-game-checklist.md", desc = "checklist BG-03: a reference to an item that does not exist", old = [==[the same as BG-02.]==], new = [==[the same as BG-92.]==] },
-  { id = "DK91", file = "docs/testing/in-game-checklist.md", desc = "checklist: a zip of another version", old = [==[`PlayerCodex-0.2.0.zip`]==], new = [==[`PlayerCodex-0.9.0.zip`]==] },
-  { id = "DK92", file = "docs/testing/in-game-checklist.md", desc = "checklist RT-01: another addon version", old = [==[shows Player Codex 0.2.0 with its icon]==], new = [==[shows Player Codex 0.9.0 with its icon]==] },
+  { id = "DK91", file = "docs/testing/in-game-checklist.md", desc = "checklist: a zip of another version", old = [==[unpack `PlayerCodex-]==], new = [==[unpack `PlayerCodex-9]==] },
+  { id = "DK92", file = "docs/testing/in-game-checklist.md", desc = "checklist RT-01: another addon version", old = [==[shows Player Codex ]==], new = [==[shows Player Codex 9]==] },
   { id = "DK93", file = "docs/testing/in-game-checklist.md", desc = "checklist: the forced-failure item DB-02 is gone", old = [==[**DB-02**]==], new = [==[**DB-92**]==] },
   { id = "DK94", file = "docs/testing/in-game-checklist.md", desc = "checklist: the Retail battleground smoke test RT-04 is gone", old = [==[**RT-04**]==], new = [==[**RT-94**]==] },
   { id = "DK95", file = "docs/testing/in-game-checklist.md", desc = "checklist: BG-11, which the PRD trace and RT-04 cite, is renamed", old = [==[**BG-11**]==], new = [==[**BG-91**]==] },
@@ -6518,8 +6484,7 @@ local GOLD_R]==] },
   { id = "SC48", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "paintControls: the boxes enabled with the default words", old = [==[    paintBox(status, word and custom, why)]==], new = [==[    paintBox(status, word, why)]==] },
   { id = "SC49", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the count line is not counted", old = [==[  local bottom = top - math.max(statusName:GetStringHeight(), state:GetStringHeight()) - 4
     - count:GetStringHeight()]==], new = [==[  local bottom = top - math.max(statusName:GetStringHeight(), state:GetStringHeight()) - 4]==] },
-  { id = "SC50", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the reason line is not counted", old = [==[    local h = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10 + button:GetHeight() + 6
-      + reason:GetStringHeight()]==], new = [==[    local h = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10 + button:GetHeight() + 6]==] },
+  { id = "SC50", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the reason line is not counted", old = [==[  return math.max(below + 6 + reason:GetStringHeight(), rowTop + DROPDOWN_H + ART_BELOW)]==], new = [==[  return math.max(below + 6, rowTop + DROPDOWN_H + ART_BELOW)]==] },
   { id = "SC51", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the gap above the import block is not counted", old = [==[    bottom = bottom - SECTION_GAP - h]==], new = [==[    bottom = bottom - h]==] },
   { id = "SC52", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the scroll child keeps no height", old = [==[  child:SetHeight(-bottom)]==], new = [==[  child:SetHeight(0)]==] },
   { id = "SC53", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "refresh: no relayout (the height never follows)", old = [==[  refreshImport()
@@ -6626,7 +6591,7 @@ local GOLD_R]==] },
   { id = "SC125", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "boxText: a text that is not a string is handed on (a number would wipe the stored word)", old = [==[  if not Guard.CanRead(text) or type(text) ~= "string" then return nil end]==], new = [==[  if not Guard.CanRead(text) then return nil end]==] },
   { id = "SC126", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "paintControls: the word boxes also need Show icon (disabled, no reason, in word-only mode)", old = [==[    paintBox(status, word and custom, why)]==], new = [==[    paintBox(status, word and custom and icon, why)]==] },
   { id = "SC127", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "paintControls: My own words also needs Show icon (disabled in word-only mode)", old = [==[  paintCheck(wordsCustom, custom, word, off)]==], new = [==[  paintCheck(wordsCustom, custom, word and icon, off)]==] },
-  { id = "SC128", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the import block's height over-counts in every non-English locale (the heading gap)", old = [==[    local h = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10 + button:GetHeight() + 6]==], new = [==[    local h = heading:GetStringHeight() + (L["Import"] ~= "Import" and 64 or 4) + about:GetStringHeight() + 10 + button:GetHeight() + 6]==] },
+  { id = "SC128", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "relayout: the import block's height over-counts in every non-English locale (the heading gap)", old = [==[  local rowTop = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10]==], new = [==[  local rowTop = heading:GetStringHeight() + (L["Import"] ~= "Import" and 64 or 4) + about:GetStringHeight() + 10]==] },
   { id = "SC129", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "save: an emptied box is not saved (the old word stays stored)", old = [==[  if text == nil then return end]==], new = [==[  if text == nil or text == "" then return end]==] },
   -- TASK-028: Retail Premade Groups and applicants (RP).
   { id = "RP01", file = "PlayerCodex/Integrations/GroupFinder/GroupFinder.lua", desc = "vetted: the type is asked before Guard.CanRead", old = [==[  if not Guard.CanRead(v) or type(v) ~= kind then return nil end]==], new = [==[  if type(v) ~= kind or not Guard.CanRead(v) then return nil end]==] },
@@ -6749,13 +6714,9 @@ local GOLD_R]==] },
   { id = "RD16", file = "docs/testing/in-game-checklist.md", desc = "checklist: the long-word item LO-17 is a nice-to-check", old = [==[- [ ] **LO-17**]==], new = [==[- [ ] **LO-97**]==] },
   { id = "RD17", file = "CHANGELOG.md", desc = "CHANGELOG: an older section with a newer version", old = [==[## 0.1.0 (beta), 2026-11-29]==], new = [==[## 0.3.0 (beta), 2026-11-29]==] },
   { id = "RD18", file = "CHANGELOG.md", desc = "CHANGELOG: a version that was never released", old = [==[Ratings your way, and your notes in the Group Finder]==], new = [==[Ratings your way since 0.1.5, and your notes in the Group Finder]==] },
-  { id = "RD19", file = "docs/testing/in-game-checklist.md", desc = "checklist RT-01: no addon version", old = [==[shows Player Codex 0.2.0 with its icon]==], new = [==[shows Player Codex with its icon]==] },
-  { id = "RD20", file = "docs/testing/in-game-checklist.md", desc = "checklist: the install step names no zip version", old = [==[`PlayerCodex-0.2.0.zip`]==], new = [==[`PlayerCodex.zip`]==] },
-  { id = "RD21", file = "docs/curseforge.md", desc = "curseforge.md: no build version", old = [==[Checked against the 0.2.0 build;]==], new = [==[Checked against the current build;]==] },
-  { id = "RD25", file = "docs/testing/in-game-checklist.md", desc = "checklist MK-04: Glass is claimed to show the note", old = [==[Hovering a name in Glass shows no note, as in the previous beta]==], new = [==[Hovering a name in Glass shows the note, as in the previous beta]==] },
+  { id = "RD21", file = "docs/curseforge.md", desc = "curseforge.md: no build version", old = [==[Checked against the ]==], new = [==[Checked against the current build, not the ]==] },
+  { id = "RD25", file = "docs/testing/in-game-checklist.md", desc = "checklist MK-04: Glass is claimed to show the note", old = [==[Hovering a name in Glass shows no note, as before]==], new = [==[Hovering a name in Glass shows the note, as before]==] },
   -- TASK-029 probes promoted (RD26-RD30): DO1's client per Group Finder group, DO24, DO25.
-  { id = "RD26", file = "CHANGELOG.md", desc = "CHANGELOG: the Retail role-icon known issue is gone", old = [==[- Retail: hovering an applicant's role icons shows no note; hover the name.
-]==], new = [==[]==] },
   { id = "RD27", file = "docs/testing/in-game-checklist.md", desc = "checklist: a Forever Group Finder item tagged Retail", old = [==[- [ ] **LF-02** [Forever]]==], new = [==[- [ ] **LF-02** [Retail]]==] },
   { id = "RD29", file = "docs/curseforge.md", desc = "curseforge.md: the Retail role-icon limit is gone", old = [==[ Hovering an applicant's role icons shows no note; hover the name.]==], new = [==[]==] },
   { id = "RD30", file = "README.md", desc = "README: the Retail role-icon limit is gone", old = [==[- On Retail, hovering an applicant's role icons shows Blizzard's tooltip only; hover the applicant's name for your note.
@@ -7606,6 +7567,377 @@ end]==] },
   if Guard.IsChatLocked() then]==], new = [==[local function onEvent(_, event)
   inPvP()
   if Guard.IsChatLocked() then]==] },
+  -- TASK-040: import registry (IR), its dropdown block, empty state and dropdown fakes.
+  { id = "IR01", file = "PlayerCodex/Core/Import.lua", desc = "Register: a second source with the same id is kept", old = [==[    or type(source.clients) ~= "table" or type(source.Read) ~= "function" or byId[source.id] ~= nil then]==], new = [==[    or type(source.clients) ~= "table" or type(source.Read) ~= "function" then]==] },
+  { id = "IR02", file = "PlayerCodex/Core/Import.lua", desc = "Register: a source without Read is kept", old = [==[    or type(source.clients) ~= "table" or type(source.Read) ~= "function" or byId[source.id] ~= nil then]==], new = [==[    or type(source.clients) ~= "table" or byId[source.id] ~= nil then]==] },
+  { id = "IR03", file = "PlayerCodex/Core/Import.lua", desc = "Register: a source without a folder is kept", old = [==[  if type(source) ~= "table" or not named(source.id) or not named(source.folder) or not named(source.label)]==], new = [==[  if type(source) ~= "table" or not named(source.id) or not named(source.label)]==] },
+  { id = "IR04", file = "PlayerCodex/Core/Import.lua", desc = "SOURCES: newest first, not the TOC order", old = [==[  Import.SOURCES[#Import.SOURCES + 1] = s]==], new = [==[  table.insert(Import.SOURCES, 1, s)]==] },
+  { id = "IR05", file = "PlayerCodex/Core/Import.lua", desc = "Register: every source counts as on both clients", old = [==[    clients = { forever = source.clients.forever == true, retail = source.clients.retail == true } }]==], new = [==[    clients = { forever = true, retail = true } }]==] },
+  { id = "IR06", file = "PlayerCodex/Core/Import.lua", desc = "uncolor: colour codes kept (IMP-025)", old = [==[  if s:find("^c%x%x%x%x%x%x%x%x", at) then return 9 end]==], new = [==[  if false then return 9 end]==] },
+  { id = "IR07", file = "PlayerCodex/Core/Import.lua", desc = "uncolor: an escaped pipe is stripped too", old = [==[      if (b - a + 1) % 2 == 0 then -- even: the pipes are escaped text, the code stays]==], new = [==[      if false then -- even: the pipes are escaped text, the code stays]==] },
+  { id = "IR08", file = "PlayerCodex/Core/Import.lua", desc = "Plan: comments not cut to 1000", old = [==[    comment = cut(uncolor(comment:sub(1, COMMENT_RAW)), Store.MAX_COMMENT)]==], new = [==[    comment = uncolor(comment:sub(1, COMMENT_RAW))]==] },
+  { id = "IR09", file = "PlayerCodex/Core/Import.lua", desc = "cut: one character short", old = [==[      if count > n then return s:sub(1, i - 1) end]==], new = [==[      if count >= n then return s:sub(1, i - 1) end]==] },
+  { id = "IR10", file = "PlayerCodex/Core/Import.lua", desc = "cut: multi-byte text under 4n bytes is not cut", old = [==[  if #s <= n then return s end -- no more characters than bytes]==], new = [==[  if #s <= 4 * n then return s end -- no more characters than bytes]==] },
+  { id = "IR11", file = "PlayerCodex/Core/Import.lua", desc = "part: no length limit (a megabyte name reaches Names)", old = [==[  if #v > LONGEST then return false end]==], new = [==[]==] },
+  { id = "IR12", file = "PlayerCodex/Core/Import.lua", desc = "part: not vetted (DR-010)", old = [==[  if not Guard.CanRead(v) then return false end]==], new = [==[]==] },
+  { id = "IR13", file = "PlayerCodex/Core/Import.lua", desc = "part: a name that is no string is used", old = [==[  if type(v) ~= "string" or #v > LONGEST_RAW then return false end]==], new = [==[  if #v > LONGEST_RAW then return false end]==] },
+  { id = "IR14", file = "PlayerCodex/Core/Import.lua", desc = "entryOf: a refused second reaches Names", old = [==[  if not name or second == false then return nil end]==], new = [==[  if not name then return nil end]==] },
+  { id = "IR15", file = "PlayerCodex/Core/Import.lua", desc = "entryOf: an unknown status is imported", old = [==[  if not Guard.CanRead(status) or STATUSES[status] == nil or not Guard.CanRead(comment) then return nil end]==], new = [==[  if not Guard.CanRead(status) or not Guard.CanRead(comment) then return nil end]==] },
+  { id = "IR16", file = "PlayerCodex/Core/Import.lua", desc = "entryOf: a comment that is no string becomes empty", old = [==[    comment = cut(uncolor(comment:sub(1, COMMENT_RAW)), Store.MAX_COMMENT)
+  else
+    return nil]==], new = [==[    comment = cut(uncolor(comment:sub(1, COMMENT_RAW)), Store.MAX_COMMENT)
+  else
+    comment = ""]==] },
+  { id = "IR17", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a duplicate key is imported again (IMP-008)", old = [==[    elseif seen[key] then]==], new = [==[    elseif false then]==] },
+  { id = "IR18", file = "PlayerCodex/Core/Import.lua", desc = "Plan: an existing note is planned over (IMP-007)", old = [==[      if store.Get(key) ~= nil then]==], new = [==[      if false then]==] },
+  { id = "IR19", file = "PlayerCodex/Core/Import.lua", desc = "Plan: found leaves out the shared count", old = [==[    + plan.skippedShared + plan.skippedIgnored]==], new = [==[    + plan.skippedIgnored]==] },
+  { id = "IR20", file = "PlayerCodex/Core/Import.lua", desc = "Plan: the source's shared count is dropped", old = [==[skippedShared = counted(counts, "shared"),]==], new = [==[skippedShared = 0,]==] },
+  { id = "IR21", file = "PlayerCodex/Core/Import.lua", desc = "Plan: the source's ignored count is dropped", old = [==[    skippedIgnored = counted(counts, "ignored") }]==], new = [==[    skippedIgnored = 0 }]==] },
+  { id = "IR22", file = "PlayerCodex/Core/Import.lua", desc = "counted: no upper bound", old = [==[n % 1 == 0 and n >= 0 and n <= Import.MAX_READS then]==], new = [==[n % 1 == 0 and n >= 0 then]==] },
+  { id = "IR23", file = "PlayerCodex/Core/Import.lua", desc = "counted: a negative count is kept", old = [==[n % 1 == 0 and n >= 0 and n <= Import.MAX_READS then]==], new = [==[n % 1 == 0 and n <= Import.MAX_READS then]==] },
+  { id = "IR24", file = "PlayerCodex/Core/Import.lua", desc = "counted: a fraction is kept", old = [==[type(n) == "number" and n % 1 == 0 and n >= 0]==], new = [==[type(n) == "number" and n >= 0]==] },
+  { id = "IR25", file = "PlayerCodex/Core/Import.lua", desc = "eachRow: no read bound", old = [==[  for i = 1, Import.MAX_READS do
+    local row = rawget(rows, i)]==], new = [==[  for i = 1, math.huge do
+    local row = rawget(rows, i)]==] },
+  { id = "IR26", file = "PlayerCodex/Core/Import.lua", desc = "eachRow: rows read by a plain index (a metamethod runs)", old = [==[    local row = rawget(rows, i)]==], new = [==[    local row = rows[i]]==] },
+  { id = "IR27", file = "PlayerCodex/Core/Import.lua", desc = "eachRow: an unreadable row ends the list", old = [==[    if Guard.CanRead(row) and row == nil then return end]==], new = [==[    if not Guard.CanRead(row) or row == nil then return end]==] },
+  { id = "IR28", file = "PlayerCodex/Core/Import.lua", desc = "Apply: writes while restricted (IMP-003)", old = [==[  if Guard.IsChatLocked() then return nil end]==], new = [==[]==] },
+  { id = "IR29", file = "PlayerCodex/Core/Import.lua", desc = "Apply: every note saved as Character Notes' (IMP-027)", old = [==[comment = e.comment, source = sourceId }) then]==], new = [==[comment = e.comment, source = "characternotes" }) then]==] },
+  { id = "IR30", file = "PlayerCodex/Core/Import.lua", desc = "loaded: the answer is not vetted (DR-010)", old = [==[  return ok and Guard.CanRead(on) and on == true]==], new = [==[  return ok and on == true]==] },
+  { id = "IR31", file = "PlayerCodex/Core/Import.lua", desc = "loaded: any truthy answer counts", old = [==[  return ok and Guard.CanRead(on) and on == true]==], new = [==[  return ok and Guard.CanRead(on) and on ~= nil and on ~= false]==] },
+  { id = "IR32", file = "PlayerCodex/Core/Import.lua", desc = "availability: the lock is not a reason", old = [==[  if locked then return false, L["Paused while Blizzard restricts addons. Back when it ends."] end]==], new = [==[]==] },
+  { id = "IR33", file = "PlayerCodex/Core/Import.lua", desc = "availability: the client is not checked (iWillRemember on Retail)", old = [==[  if s.clients[clientOf().id] ~= true then]==], new = [==[  if false then]==] },
+  { id = "IR34", file = "PlayerCodex/Core/Import.lua", desc = "availability: an addon that is not loaded is enabled", old = [==[  if not loaded(s.folder) then]==], new = [==[  if false then]==] },
+  { id = "IR35", file = "PlayerCodex/Core/Import.lua", desc = "list: the lock is never asked", old = [==[  local locked = Guard.IsChatLocked()]==], new = [==[  local locked = false]==] },
+  { id = "IR36", file = "PlayerCodex/Core/Import.lua", desc = "read: a raising Read errors", old = [==[  local ok, rows, counts = pcall(s.Read, client)]==], new = [==[  local ok, rows, counts = true, s.Read(client)]==] },
+  { id = "IR37", file = "PlayerCodex/Core/Import.lua", desc = "state: enabled with nothing found", old = [==[  return found > 0, Locale.plural(found, "%d notes found in %s", Locale.number(found), s.label),]==], new = [==[  return true, Locale.plural(found, "%d notes found in %s", Locale.number(found), s.label),]==] },
+  { id = "IR38", file = "PlayerCodex/Core/Import.lua", desc = "state: the found line always green", old = [==[    found > 0 and "positive" or nil]==], new = [==[    "positive"]==] },
+  { id = "IR39", file = "PlayerCodex/Core/Import.lua", desc = "state: reads while restricted (SAFE-009)", old = [==[  if Guard.IsChatLocked() then return false end
+  local s = byId[id]]==], new = [==[  local s = byId[id]]==] },
+  { id = "IR40", file = "PlayerCodex/Core/Import.lua", desc = "start: a disabled source is read and previewed", old = [==[  if s == nil or not availability(s, false) then return end]==], new = [==[  if s == nil then return end]==] },
+  { id = "IR41", file = "PlayerCodex/Core/Import.lua", desc = "start: previews with nothing new", old = [==[  if #plan.toImport == 0 then]==], new = [==[  if false then]==] },
+  { id = "IR42", file = "PlayerCodex/Core/Import.lua", desc = "foundOf: the source's counts left out (State disagrees with Plan)", old = [==[  for _, field in ipairs(COUNTS) do found = found + counted(counts, field) end]==], new = [==[]==] },
+  { id = "IR43", file = "PlayerCodex/Core/Import.lua", desc = "clientOf: Forever taken for Retail", old = [==[  return { id = Client.IS_FOREVER and "forever" or "retail", surnames = Client.UsesSurnames() }]==], new = [==[  return { id = "retail", surnames = Client.UsesSurnames() }]==] },
+  { id = "IR44", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "secondOf: a Forever bucket becomes a surname (IMP-009)", old = [==[  if surnames or type(name) ~= "string" or hasRealm(name) then return nil end]==], new = [==[  if type(name) ~= "string" or hasRealm(name) then return nil end]==] },
+  { id = "IR45", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "hasRealm: a blank realm counts as written (IMP-013)", old = [==[  return realm ~= nil and realm:find("[^%s%-%.]") ~= nil]==], new = [==[  return realm ~= nil]==] },
+  { id = "IR46", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "read: an entry with nothing readable becomes a row (IMP-012)", old = [==[    if comment == nil and status == nil then]==], new = [==[    if false then]==] },
+  { id = "IR47", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "read: an invalid entry is not counted", old = [==[      invalid = invalid + 1]==], new = [==[      invalid = invalid]==] },
+  { id = "IR48", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "registered under another folder than the addon's", old = [==[Import.Register({ id = "characternotes", folder = "CharacterNotes", label = "Character Notes",]==], new = [==[Import.Register({ id = "characternotes", folder = "Character Notes", label = "Character Notes",]==] },
+  { id = "IR49", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "read: the client's form is ignored", old = [==[  local surnames = type(client) == "table" and client.surnames == true]==], new = [==[  local surnames = false]==] },
+  { id = "IR50", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "probe: rawget replaced by a plain index (realm)", old = [==[  local realms = tableOf(cnDB) and tableOf(rawget(cnDB, "realm"))]==], new = [==[  local realms = tableOf(cnDB) and tableOf(cnDB.realm)]==] },
+  { id = "IR51", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "probe: rawget replaced by a plain index (a ratings-only name)", old = [==[        visit(bucket, name, notes and rawget(notes, name), ratings and rawget(ratings, name))]==], new = [==[        visit(bucket, name, notes and notes[name], ratings and rawget(ratings, name))]==] },
+  { id = "IR52", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: a reason line for a 0", old = [==[  if type(n) ~= "number" or n <= 0 then return "" end]==], new = [==[  if type(n) ~= "number" then return "" end]==] },
+  { id = "IR53", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: the reason lines in white", old = [==[  return "\n" .. colored(text, muted.r, muted.g, muted.b)]==], new = [==[  return "\n" .. text]==] },
+  { id = "IR54", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: Character Notes named whatever the source", old = [==["Found %d notes in %s.", Locale.number(plan.found), addon)]==], new = [==["Found %d notes in %s.", Locale.number(plan.found), "Character Notes")]==] },
+  { id = "IR55", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: the duplicates line shows the unreadable count", old = [==[skipLine(plan.skippedDuplicates, Locale.plural(plan.skippedDuplicates,]==], new = [==[skipLine(plan.skippedDuplicates, Locale.plural(plan.skippedInvalid,]==] },
+  { id = "IR56", file = "PlayerCodex/UI/Dialogs.lua", desc = "preview: the existing line counts every skip", old = [==[Locale.plural(plan.skippedExisting, "%d you already have will be skipped.")]==], new = [==[Locale.plural(plan.found - #plan.toImport, "%d you already have will be skipped.")]==] },
+  { id = "IR57", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "dropdown: a disabled entry has no reason", old = [==[    if e.enabled ~= true then radio:SetTooltip(onWhy[i]) end]==], new = [==[]==] },
+  { id = "IR58", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "dropdown: every entry enabled", old = [==[    radio:SetEnabled(e.enabled == true)]==], new = [==[    radio:SetEnabled(true)]==] },
+  { id = "IR59", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "dropdown: the face is not grey when nothing is enabled", old = [==[  dropdown:SetDefaultText(GREY_TEXT .. entries[1].label .. "|r")]==], new = [==[  dropdown:SetDefaultText(entries[1].label)]==] },
+  { id = "IR60", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "chosen: the player's pick is forgotten on refresh", old = [==[      if e.id == picked then chosen = e.id end]==], new = [==[]==] },
+  { id = "IR61", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "pick: works while restricted (SAFE-009)", old = [==[    if Guard.IsChatLocked() or not (entries[i] and entries[i].enabled == true) then return end]==], new = [==[    if not (entries[i] and entries[i].enabled == true) then return end]==] },
+  { id = "IR62", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "import: nothing enabled gives no reason", old = [==[    reason:SetText(L["To import from other addons, they need to be active in the game during the import."])]==], new = [==[    reason:SetText("")]==] },
+  { id = "IR63", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" 8 after the dropdown, not 6", old = [==[local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 6, 12]==], new = [==[local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 8, 12]==] },
+  { id = "IR64", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "Import: no 84 minimum", old = [==[  button:SetWidth(math.max(MIN_BUTTON, button:GetWidth()))
+]==], new = [==[]==] },
+  { id = "IR65", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "Import never moves under the dropdown", old = [==[  if row + IMPORT_GAP + button:GetWidth() <= width then]==], new = [==[  if true then]==] },
+  { id = "IR66", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the reason overlaps an Import moved under the dropdown", old = [==[    below = below + ART_BELOW + UNDER_GAP + BUTTON_H
+]==], new = [==[]==] },
+  { id = "IR67", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" has no tooltip", old = [==[  help.reason = L["To import from other addons, they need to be active in the game during the import."]
+]==], new = [==[]==] },
+  { id = "IR68", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "pick: the button and reason not repainted", old = [==[    paintImport()
+    relayout()
+  end)]==], new = [==[    relayout()
+  end)]==] },
+  { id = "IR69", file = "PlayerCodex/UI/ListWindow.lua", desc = "empty list: the first entry, enabled or not", old = [==[    if e.enabled == true then return e end]==], new = [==[    return e]==] },
+  { id = "IR70", file = "PlayerCodex/UI/ListWindow.lua", desc = "empty list: Start without the source id", old = [==[  source.Start(firstId)]==], new = [==[  source.Start()]==] },
+  { id = "IR71", file = "PlayerCodex/UI/ListWindow.lua", desc = "empty list: the hint with a button", old = [==[    b:Hide()
+]==], new = [==[]==] },
+  { id = "IR72", file = "PlayerCodex/UI/ListWindow.lua", desc = "empty list: the button does not name the source", old = [==[  b:SetText(Locale.format("Import from %s", first.label))]==], new = [==[  b:SetText(L["Import"])]==] },
+  { id = "IR73", file = "PlayerCodex/Core/Store.lua", desc = "Store: iwillremember not a source id (DATA-008)", old = [==[characternotes = true, iwillremember = true,]==], new = [==[characternotes = true,]==] },
+  { id = "IR74", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: the Character Notes source not loaded", old = [==[Core\Importers\CharacterNotes.lua
+]==], new = [==[]==] },
+  { id = "IR75", file = "PlayerCodex/Core/Import.lua", desc = "start: a popup with nothing found", old = [==[    if plan.found > 0 then ns.Dialogs.ImportNothing(plan) end]==], new = [==[    ns.Dialogs.ImportNothing(plan)]==] },
+  { id = "IR76", file = "PlayerCodex/UI/Dialogs.lua", desc = "nothing new: the codex-only sentence whatever the reasons", old = [==[  if plan.skippedExisting == plan.found then]==], new = [==[  if true then]==] },
+  { id = "IR77", file = "PlayerCodex/UI/Dialogs.lua", desc = "nothing new: the existing line left out of the reasons", old = [==[  return show("PLAYERCODEX_IMPORT_RESULT", L["Nothing new to import."]
+    .. skipLine(plan.skippedExisting, existingLine(plan)) .. reasons(plan))]==], new = [==[  return show("PLAYERCODEX_IMPORT_RESULT", L["Nothing new to import."]
+    .. reasons(plan))]==] },
+  { id = "IR78", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the column ends above the dropdown's art when the reason is empty", old = [==[local ART_SIDE, ART_BELOW = 8, 9]==], new = [==[local ART_SIDE, ART_BELOW = 8, 0]==] },
+  { id = "IR79", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the hidden block has no anchors (measured unplaced)", old = [==[  layoutImport(width) -- every region placed, also while the block waits for a source
+]==], new = [==[]==] },
+  { id = "IR80", file = "PlayerCodex/UI/ListWindow.lua", desc = "empty list: locked shows the hint, not the paused line", old = [==[    if paused then
+      line:SetText(]==], new = [==[    if false then
+      line:SetText(]==] },
+  { id = "IR81", file = "PlayerCodex/UI/Dialogs.lua", desc = "nothing new: returns nothing, not whether the popup showed (reasons)", old = [==[  return show("PLAYERCODEX_IMPORT_RESULT", L["Nothing new to import."]]==], new = [==[  show("PLAYERCODEX_IMPORT_RESULT", L["Nothing new to import."]]==] },
+  { id = "IR82", file = "spec/helpers/apis.lua", desc = "fake: a disabled dropdown opens (DropdownButton.lua:108-111)", old = [==[    if not dropdown:IsEnabled() then return nil end
+]==], new = [==[]==] },
+  { id = "IR83", file = "spec/helpers/ui.lua", desc = "fake: the dropdown text stays white while disabled (MenuTemplates.lua:990-998)", old = [==[    if self:IsEnabled() then self.Text:SetTextColor(1, 1, 1) else self.Text:SetTextColor(127 / 255, 127 / 255, 127 / 255) end]==], new = [==[    self.Text:SetTextColor(1, 1, 1)]==] },
+  { id = "IR84", file = "spec/helpers/apis.lua", desc = "fake: no response callback after a pick (Menu.lua:2373)", old = [==[      for _, fn in ipairs(copy(root.responseCallbacks or {})) do fn(root, self) end
+]==], new = [==[]==] },
+  { id = "IR85", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the menu not registered: the face never shows the choice", old = [==[  dropdown:RegisterMenu(root)
+]==], new = [==[]==] },
+  { id = "IR86", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "Start of nothing: the chosen id not handed over", old = [==[  source.Start(chosen)]==], new = [==[  source.Start()]==] },
+  { id = "IR87", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "an empty List shows the block (registerMenu reads entries[1]: an error)", old = [==[  if type(list) ~= "table" or list[1] == nil then]==], new = [==[  if type(list) ~= "table" then]==] },
+  -- TASK-040 validation iteration 1: the shared planner's reads, the colour stripper, the "?"
+  { id = "IR88", file = "PlayerCodex/Core/Import.lua", desc = "probe: rawget replaced by a plain index (a row's status)", old = [==[  local status, comment = rawget(row, "status"), rawget(row, "comment")]==], new = [==[  local status, comment = row.status, rawget(row, "comment")]==] },
+  { id = "IR89", file = "PlayerCodex/Core/Import.lua", desc = "probe: rawget replaced by a plain index (a row's comment)", old = [==[  local status, comment = rawget(row, "status"), rawget(row, "comment")]==], new = [==[  local status, comment = rawget(row, "status"), row.comment]==] },
+  { id = "IR90", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "probe: rawget replaced by a plain index (a note-only name beside a ratings table)", old = [==[        visit(bucket, name, notes and rawget(notes, name), ratings and rawget(ratings, name))]==], new = [==[        visit(bucket, name, notes and rawget(notes, name), ratings and ratings[name])]==] },
+  { id = "IR91", file = "PlayerCodex/Core/Import.lua", desc = "uncolor: the quadratic gsub patterns again (a run of pipes freezes the client)", old = [==[  return stripped(stripped(s, colourLength), resetLength)]==], new = [==[  local out = s:gsub("(|+)c%x%x%x%x%x%x%x%x", function(pipes) if #pipes % 2 == 1 then return pipes:sub(2) end end)
+  return (out:gsub("(|+)r", function(pipes) if #pipes % 2 == 1 then return pipes:sub(2) end end))]==] },
+  { id = "IR92", file = "PlayerCodex/Core/Import.lua", desc = "part: no limit before the colour codes are stripped", old = [==[  if type(v) ~= "string" or #v > LONGEST_RAW then return false end]==], new = [==[  if type(v) ~= "string" then return false end]==] },
+  { id = "IR93", file = "PlayerCodex/Core/Import.lua", desc = "uncolor: an odd run keeps its first pipe", old = [==[        out[n] = s:sub(a + 1, b)]==], new = [==[        out[n] = s:sub(a, b)]==] },
+  { id = "IR94", file = "PlayerCodex/Core/Import.lua", desc = "uncolor: any byte after a run counts as |r", old = [==[  if s:byte(at) == 114 then return 1 end]==], new = [==[  if s:byte(at) then return 1 end]==] },
+  { id = "IR95", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" 6 after the dropdown's frame, not its art (overlaps the art by 2)", old = [==[  help:SetPoint("LEFT", dropdown, "RIGHT", ART_SIDE + HELP_GAP, 0) -- HELP_GAP after the dropdown's art]==], new = [==[  help:SetPoint("LEFT", dropdown, "RIGHT", HELP_GAP, 0)]==] },
+  { id = "IR96", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "layoutImport: the row's width leaves out the dropdown's art", old = [==[DROPDOWN_W + ART_SIDE + HELP_GAP + HELP_SIZE]==], new = [==[DROPDOWN_W + HELP_GAP + HELP_SIZE]==] },
+  -- IR97-IR101 retired (the owner's tooltip decision: Blizzard's title-plus-body idiom replaced our
+  -- own 268-wide wrapping; the code they patched is gone). IR102-IR111 guard the new tooltip and the
+  -- row's gaps measured from the dropdown's art.
+  { id = "IR102", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the label touches the dropdown's art (8 after the label, not 16)", old = [==[local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 6, 12]==], new = [==[local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 8, 16, 6, 12]==] },
+  { id = "IR103", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "Import 14 after the \"?\", not 12", old = [==[local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 6, 12]==], new = [==[local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 6, 14]==] },
+  { id = "IR104", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the wrapped Import at the dropdown's frame edge, not the art's", old = [==[dropdown, "BOTTOMLEFT", -ART_SIDE, -(ART_BELOW + UNDER_GAP))]==], new = [==[dropdown, "BOTTOMLEFT", 0, -(ART_BELOW + UNDER_GAP))]==] },
+  { id = "IR105", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the wrapped Import 8 under the dropdown's frame, overlapping its art", old = [==[dropdown, "BOTTOMLEFT", -ART_SIDE, -(ART_BELOW + UNDER_GAP))]==], new = [==[dropdown, "BOTTOMLEFT", -ART_SIDE, -UNDER_GAP)]==] },
+  { id = "IR106", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the row's width leaves out the label's 16 to the frame", old = [==[importLabel:GetStringWidth() + SOURCE_GAP + DROPDOWN_W]==], new = [==[importLabel:GetStringWidth() + DROPDOWN_W]==] },
+  { id = "IR107", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" tooltip has no title line", old = [==[      GameTooltip:SetText(control.tipTitle, 1, 1, 1, 1, false)]==], new = [==[      GameTooltip:SetText("", 1, 1, 1, 1, false)]==] },
+  { id = "IR108", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" tooltip's body does not wrap", old = [==[      GameTooltip:AddLine(control.reason, 1, 1, 1, true)]==], new = [==[      GameTooltip:AddLine(control.reason, 1, 1, 1, false)]==] },
+  { id = "IR109", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" tooltip's body is gold, not white", old = [==[      GameTooltip:AddLine(control.reason, 1, 1, 1, true)]==], new = [==[      GameTooltip:AddLine(control.reason, 1, 0.82, 0, true)]==] },
+  { id = "IR110", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" has no tooltip title (one plain sentence again)", old = [==[  help.tipTitle = L["Import from other addons"]
+]==], new = [==[]==] },
+  { id = "IR111", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "the \"?\" tooltip's title is in the body's place: the sentence first, the heading under it", old = [==[      GameTooltip:SetText(control.tipTitle, 1, 1, 1, 1, false)
+      GameTooltip:AddLine(control.reason, 1, 1, 1, true)]==], new = [==[      GameTooltip:SetText(control.reason, 1, 1, 1, 1, false)
+      GameTooltip:AddLine(control.tipTitle, 1, 1, 1, true)]==] },
+  -- TASK-041: iWillRemember and Global Ignore List sources (IW)
+  -- iWillRemember.lua
+  { id = "IW01", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "tableOf: not vetted (DR-010)", old = [==[  if Guard.CanRead(v) and type(v) == "table" then return v end]==], new = [==[  if type(v) == "table" then return v end]==] },
+  { id = "IW02", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "textOf: a secret note is handed on", old = [==[  if Guard.CanRead(note) and type(note) == "string" then return note end]==], new = [==[  if type(note) == "string" then return note end]==] },
+  { id = "IW03", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "textOf: a note that is no string is handed on", old = [==[  if Guard.CanRead(note) and type(note) == "string" then return note end]==], new = [==[  if Guard.CanRead(note) then return note end]==] },
+  { id = "IW04", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: the rating is not vetted", old = [==[  if not Guard.CanRead(rating) or type(rating) ~= "number" or rating ~= rating]==], new = [==[  if type(rating) ~= "number" or rating ~= rating]==] },
+  { id = "IW05", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: a rating that is no number is compared", old = [==[  if not Guard.CanRead(rating) or type(rating) ~= "number" or rating ~= rating]==], new = [==[  if not Guard.CanRead(rating) or rating ~= rating]==] },
+  { id = "IW06", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: NaN is neutral", old = [==[  if not Guard.CanRead(rating) or type(rating) ~= "number" or rating ~= rating]==], new = [==[  if not Guard.CanRead(rating) or type(rating) ~= "number"]==] },
+  { id = "IW07", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: infinity is a rating", old = [==[    or rating == math.huge or rating == -math.huge then]==], new = [==[    then]==] },
+  { id = "IW08", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: 0 is negative", old = [==[  if rating < 0 then return "negative" end]==], new = [==[  if rating <= 0 then return "negative" end]==] },
+  { id = "IW09", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: -1 is neutral", old = [==[  if rating < 0 then return "negative" end]==], new = [==[  if rating < -1 then return "negative" end]==] },
+  { id = "IW10", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: 0 is positive", old = [==[  if rating > 0 then return "positive" end]==], new = [==[  if rating >= 0 then return "positive" end]==] },
+  { id = "IW11", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "statusOf: 1 is neutral", old = [==[  if rating > 0 then return "positive" end]==], new = [==[  if rating > 1 then return "positive" end]==] },
+  { id = "IW12", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: a character's name is not vetted", old = [==[      if Guard.CanRead(name) and Guard.CanRead(on) and on and type(name) == "string" and #name <= LONGEST then]==], new = [==[      if Guard.CanRead(on) and on and type(name) == "string" and #name <= LONGEST then]==] },
+  { id = "IW13", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: an unreadable flag counts as true", old = [==[      if Guard.CanRead(name) and Guard.CanRead(on) and on and type(name) == "string" and #name <= LONGEST then]==], new = [==[      if Guard.CanRead(name) and type(name) == "string" and #name <= LONGEST then]==] },
+  { id = "IW14", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: a character set false still counts", old = [==[      if Guard.CanRead(name) and Guard.CanRead(on) and on and type(name) == "string" and #name <= LONGEST then]==], new = [==[      if Guard.CanRead(name) and Guard.CanRead(on) and type(name) == "string" and #name <= LONGEST then]==] },
+  { id = "IW15", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: no read bound", old = [==[    for name, on in next, chars or {} do
+      if left <= 0 then break end]==], new = [==[    for name, on in next, chars or {} do]==] },
+  { id = "IW16", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: its reads are not charged", old = [==[    for name, on in next, chars or {} do
+      if left <= 0 then break end
+      left = left - 1]==], new = [==[    for name, on in next, chars or {} do
+      if left <= 0 then break end]==] },
+  { id = "IW17", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: characters kept as written, not keyed", old = [==[        if key then own[key] = true end]==], new = [==[        if key then own[name] = true end]==] },
+  { id = "IW18", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (MyCharacters)", old = [==[local chars = store.settings and tableOf(rawget(store.settings, "MyCharacters"))]==], new = [==[local chars = store.settings and tableOf(store.settings.MyCharacters)]==] },
+  { id = "IW19", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "authorship: the author is not vetted", old = [==[  if not Guard.CanRead(author) then return nil end]==], new = [==[]==] },
+  { id = "IW20", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "authorship: no author counts as another player", old = [==[  if author == nil then return "own" end]==], new = [==[  if author == nil then return "shared" end]==] },
+  { id = "IW21", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "authorship: an overlong author is a name", old = [==[  if type(author) ~= "string" or #author > LONGEST then return nil end]==], new = [==[  if type(author) ~= "string" then return nil end]==] },
+  { id = "IW22", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "authorship: colour codes kept (every own note looks shared)", old = [==[  author = author:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")]==], new = [==[]==] },
+  { id = "IW23", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "authorship: a blank author counts as another player", old = [==[  if not author:find("%S") then return "own" end]==], new = [==[]==] },
+  { id = "IW24", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "authorship: every author is the player's own (IMP-023)", old = [==[  return "shared"
+end]==], new = [==[  return "own"
+end]==] },
+  { id = "IW25", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: no read bound", old = [==[  for key, value in next, t do
+    if left <= 0 then break end]==], new = [==[  for key, value in next, t do]==] },
+  { id = "IW26", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: database keys are not charged", old = [==[  for key, value in next, t do
+    if left <= 0 then break end
+    left = left - 1]==], new = [==[  for key, value in next, t do
+    if left <= 0 then break end]==] },
+  { id = "IW27", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: a key is not vetted", old = [==[    if Guard.CanRead(key) and type(key) == "string" then]==], new = [==[    if type(key) == "string" then]==] },
+  { id = "IW28", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: a key that is no string is kept", old = [==[    if Guard.CanRead(key) and type(key) == "string" then]==], new = [==[    if Guard.CanRead(key) then]==] },
+  { id = "IW29", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: a bad key is not counted", old = [==[      bad = bad + 1
+]==], new = [==[]==] },
+  { id = "IW30", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: next's order, not byte order (the first occurrence varies)", old = [==[  table.sort(keys)]==], new = [==[]==] },
+  { id = "IW31", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (the author)", old = [==[local whose = status and authorship(rawget(entry, 6), own)]==], new = [==[local whose = status and authorship(entry[6], own)]==] },
+  { id = "IW32", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (the note)", old = [==[comment = textOf(rawget(entry, 1)) }]==], new = [==[comment = textOf(entry[1]) }]==] },
+  { id = "IW33", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: a shared note counted invalid", old = [==[        counts.shared = counts.shared + 1]==], new = [==[        counts.invalid = counts.invalid + 1]==] },
+  { id = "IW34", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: a shared note imported (IMP-023)", old = [==[      elseif whose == "shared" then]==], new = [==[      elseif false then]==] },
+  { id = "IW35", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: the -Forever suffix kept (IMP-025)", old = [==[rows[#rows + 1] = { name = (key:gsub("%-Forever$", "")), status = status,]==], new = [==[rows[#rows + 1] = { name = key, status = status,]==] },
+  { id = "IW36", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: -Forever dropped anywhere in the key", old = [==[rows[#rows + 1] = { name = (key:gsub("%-Forever$", "")), status = status,]==], new = [==[rows[#rows + 1] = { name = (key:gsub("%-Forever", "")), status = status,]==] },
+  { id = "IW37", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read at load, not at the press (IMP-018)", old = [==[local LONGEST = 128 -- bytes: longer than any character's name]==], new = [==[local LONGEST = 128 -- bytes: longer than any character's name
+local _G = { iWRDatabase = rawget(_G, "iWRDatabase"), iWRSettings = rawget(_G, "iWRSettings"), iWRRulesetStores = rawget(_G, "iWRRulesetStores") }]==] },
+  { id = "IW38", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "registered for Retail too", old = [==[  clients = { forever = true }, Read = read })]==], new = [==[  clients = { forever = true, retail = true }, Read = read })]==] },
+  { id = "IW39", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "registered under another folder than the addon's", old = [==[Import.Register({ id = "iwillremember", folder = "iWillRemember", label = "iWillRemember",]==], new = [==[Import.Register({ id = "iwillremember", folder = "iwillremember", label = "iWillRemember",]==] },
+  -- GlobalIgnoreList.lua
+  { id = "IW40", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "tableOf: not vetted (DR-010)", old = [==[  if Guard.CanRead(v) and type(v) == "table" then return v end]==], new = [==[  if type(v) == "table" then return v end]==] },
+  { id = "IW41", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "stringOf: a secret is handed on", old = [==[  if Guard.CanRead(v) and type(v) == "string" then return v end]==], new = [==[  if type(v) == "string" then return v end]==] },
+  { id = "IW42", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "stringOf: a value that is no string is handed on", old = [==[  if Guard.CanRead(v) and type(v) == "string" then return v end]==], new = [==[  if Guard.CanRead(v) then return v end]==] },
+  { id = "IW43", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "partsOf: the server kept on Forever (IMP-025)", old = [==[  name = name:match("^[^%-]*")]==], new = [==[]==] },
+  { id = "IW44", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "partsOf: the realm dropped on Retail too", old = [==[  if not forever then return name end]==], new = [==[]==] },
+  { id = "IW45", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "read: Forever taken from surnames (Forever without regional names keeps the server)", old = [==[  local forever = type(client) == "table" and client.id == "forever"]==], new = [==[  local forever = type(client) == "table" and client.surnames == true]==] },
+  { id = "IW46", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "each: an entry is compared before it is vetted", old = [==[    if Guard.CanRead(v) and v == nil then return left - i + 1 end]==], new = [==[    if v == nil then return left - i + 1 end]==] },
+  { id = "IW47", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "each: an unreadable entry ends the list", old = [==[    if Guard.CanRead(v) and v == nil then return left - i + 1 end]==], new = [==[    if not Guard.CanRead(v) or v == nil then return left - i + 1 end]==] },
+  { id = "IW48", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "each: no read bound", old = [==[  for i = 1, left do
+    local v = rawget(list, i)]==], new = [==[  for i = 1, math.huge do
+    local v = rawget(list, i)]==] },
+  { id = "IW49", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "each: one read too many charged at the end of a list", old = [==[    if Guard.CanRead(v) and v == nil then return left - i + 1 end]==], new = [==[    if Guard.CanRead(v) and v == nil then return left - i end]==] },
+  { id = "IW50", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "each: a list that used every read leaves them all", old = [==[    fn(i, v)
+  end
+  return 0]==], new = [==[    fn(i, v)
+  end
+  return left]==] },
+  { id = "IW51", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (a list's end)", old = [==[    local v = rawget(list, i)]==], new = [==[    local v = list[i]]==] },
+  { id = "IW52", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "noteRow: kos not vetted", old = [==[  if name == nil or not Guard.CanRead(kos) then]==], new = [==[  if name == nil then]==] },
+  { id = "IW53", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "noteRow: kos ignored (every note neutral)", old = [==[row(name, forever, kos and "negative" or "neutral",]==], new = [==[row(name, forever, "neutral",]==] },
+  { id = "IW54", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "noteRow: only kos == true is kill on sight", old = [==[row(name, forever, kos and "negative" or "neutral",]==], new = [==[row(name, forever, kos == true and "negative" or "neutral",]==] },
+  { id = "IW55", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "noteRow: a bad note not counted", old = [==[  if name == nil or not Guard.CanRead(kos) then
+    counts.invalid = counts.invalid + 1]==], new = [==[  if name == nil or not Guard.CanRead(kos) then]==] },
+  { id = "IW56", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (kos)", old = [==[  local kos = entry and rawget(entry, "kos")]==], new = [==[  local kos = entry and entry.kos]==] },
+  { id = "IW57", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (a note's text)", old = [==[stringOf(rawget(entry, "note"))]==], new = [==[stringOf(entry.note)]==] },
+  { id = "IW58", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: the type not vetted", old = [==[  if not Guard.CanRead(kind) then]==], new = [==[  if false then]==] },
+  { id = "IW59", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: a missing type is no player", old = [==[  elseif kind == nil or kind == "player" then]==], new = [==[  elseif kind == "player" then]==] },
+  { id = "IW60", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: npc and server entries are players", old = [==[  elseif kind == nil or kind == "player" then]==], new = [==[  elseif true then]==] },
+  { id = "IW61", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: the note not vetted", old = [==[    if name == nil or not Guard.CanRead(note) then]==], new = [==[    if name == nil then]==] },
+  { id = "IW62", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: an ignored player without a note imported (IMP-024)", old = [==[    elseif type(note) == "string" and note:find("%S") then]==], new = [==[    elseif true then]==] },
+  { id = "IW63", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: a blank note counts as a note", old = [==[    elseif type(note) == "string" and note:find("%S") then]==], new = [==[    elseif type(note) == "string" and note ~= "" then]==] },
+  { id = "IW64", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: without a note counted invalid, not ignored", old = [==[      counts.ignored = counts.ignored + 1]==], new = [==[      counts.invalid = counts.invalid + 1]==] },
+  { id = "IW65", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "ignoredRow: an ignored player with a note is neutral (IMP-020)", old = [==[      rows[#rows + 1] = row(name, forever, "negative", note)]==], new = [==[      rows[#rows + 1] = row(name, forever, "neutral", note)]==] },
+  { id = "IW66", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (the parallel notes)", old = [==[ignoredRow(name, notes and rawget(notes, i), types and rawget(types, i), forever, rows, counts)]==], new = [==[ignoredRow(name, notes and notes[i], types and rawget(types, i), forever, rows, counts)]==] },
+  { id = "IW67", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (the parallel types)", old = [==[ignoredRow(name, notes and rawget(notes, i), types and rawget(types, i), forever, rows, counts)]==], new = [==[ignoredRow(name, notes and rawget(notes, i), types and types[i], forever, rows, counts)]==] },
+  { id = "IW68", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "read: the ignore list gets every read, not what the notes left", old = [==[  each(tableOf(rawget(db, "ignoreList")), left, function(i, name)]==], new = [==[  each(tableOf(rawget(db, "ignoreList")), Import.MAX_READS, function(i, name)]==] },
+  { id = "IW69", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "read at load, not at the press (the addon replaces its table)", old = [==[local Guard, Import = ns.Guard, ns.Import]==], new = [==[local Guard, Import = ns.Guard, ns.Import
+local _G = { GlobalIgnoreDB = rawget(_G, "GlobalIgnoreDB") }]==] },
+  { id = "IW70", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "registered for Forever only", old = [==[  clients = { forever = true, retail = true }, Read = read })]==], new = [==[  clients = { forever = true }, Read = read })]==] },
+  -- TOC and fakes
+  { id = "IW71", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: iWillRemember not loaded", old = "Core\\Importers\\iWillRemember.lua\n", new = "" },
+  { id = "IW72", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: Global Ignore List before iWillRemember", old = "Core\\Importers\\iWillRemember.lua\nCore\\Importers\\GlobalIgnoreList.lua\n", new = "Core\\Importers\\GlobalIgnoreList.lua\nCore\\Importers\\iWillRemember.lua\n" },
+  { id = "IW73", file = "spec/helpers/importers/iwillremember.lua", desc = "fake: the author saved without its class colour", old = [==[  return (colours[class] or "|cffff9716") .. name .. "|r"]==], new = [==[  return name]==] },
+  { id = "IW74", file = "spec/helpers/importers/iwillremember.lua", desc = "fake: activate leaves MyCharacters as it was", old = [==[  env.iWRSettings.MyCharacters = b.settings.MyCharacters]==], new = [==[]==] },
+  { id = "IW75", file = "spec/helpers/importers/globalignorelist.lua", desc = "fake: ignore leaves the type unset", old = [==[db.typeList[i], db.syncInfo[i] = note or "", 0, kind or "player", {}]==], new = [==[db.typeList[i], db.syncInfo[i] = note or "", 0, kind, {}]==] },
+  { id = "IW76", file = "spec/helpers/importers/globalignorelist.lua", desc = "fake: playerNotes not sorted", old = [==[  table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)]==], new = [==[]==] },
+  { id = "IW77", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (the rating)", old = [==[    local status = entry and statusOf(rawget(entry, 2))]==], new = [==[    local status = entry and statusOf(entry[2])]==] },
+  { id = "IW78", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (a note's name)", old = [==[  local name = entry and stringOf(rawget(entry, "name"))]==], new = [==[  local name = entry and stringOf(entry.name)]==] },
+  { id = "IW79", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (playerNotes)", old = [==[  local left = each(tableOf(rawget(db, "playerNotes")), Import.MAX_READS, function(_, entry)]==], new = [==[  local left = each(tableOf(db.playerNotes), Import.MAX_READS, function(_, entry)]==] },
+  { id = "IW80", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (notes)", old = [==[  local notes, types = tableOf(rawget(db, "notes")), tableOf(rawget(db, "typeList"))]==], new = [==[  local notes, types = tableOf(db.notes), tableOf(rawget(db, "typeList"))]==] },
+  { id = "IW81", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (typeList)", old = [==[  local notes, types = tableOf(rawget(db, "notes")), tableOf(rawget(db, "typeList"))]==], new = [==[  local notes, types = tableOf(rawget(db, "notes")), tableOf(db.typeList)]==] },
+  -- the ruleset stores (iWRRulesetStores)
+  { id = "IW82", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: the live table not read first (the active ruleset loses; pending notes lost)", old = [==[  add(list, seen, rawget(_G, "iWRDatabase"), rawget(_G, "iWRSettings"))]==], new = [==[]==] },
+  { id = "IW83", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: the other rulesets' buckets not read", old = [==[  if buckets then]==], new = [==[  if false then]==] },
+  { id = "IW84", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "add: the live bucket read twice", old = [==[  if db == nil or seen[db] then return end]==], new = [==[  if db == nil then return end]==] },
+  { id = "IW85", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "migrated: an unreadable migration counts as none", old = [==[  return not Guard.CanRead(to) or to ~= nil]==], new = [==[  return Guard.CanRead(to) and to ~= nil]==] },
+  { id = "IW86", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: a migrated store is read", old = [==[      local b = not migrated(migrations, key) and tableOf(values[key])]==], new = [==[      local b = tableOf(values[key])]==] },
+  { id = "IW87", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: the legacy copy read after a ruleset adopted it", old = [==[  local legacy = Guard.CanRead(assigned) and not assigned and tableOf(rawget(s, "legacy"))]==], new = [==[  local legacy = tableOf(rawget(s, "legacy"))]==] },
+  { id = "IW88", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: the legacy copy never read", old = [==[  local legacy = Guard.CanRead(assigned) and not assigned and tableOf(rawget(s, "legacy"))]==], new = [==[  local legacy = false]==] },
+  { id = "IW89", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: legacyAssignedTo compared before it is vetted", old = [==[  local legacy = Guard.CanRead(assigned) and not assigned and tableOf(rawget(s, "legacy"))]==], new = [==[  local legacy = not assigned and tableOf(rawget(s, "legacy"))]==] },
+  { id = "IW90", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: only the live store's characters", old = [==[  for _, store in ipairs(list) do
+    local chars]==], new = [==[  for _, store in ipairs({ list[1] }) do
+    local chars]==] },
+  { id = "IW91", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "add: a store without a readable database table is kept", old = [==[  if db == nil or seen[db] then return end]==], new = [==[  if seen[db] then return end]==] },
+  { id = "IW92", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: bucket keys not charged", old = [==[    keys, values, left = sortedKeys(buckets, left)]==], new = [==[    keys, values = sortedKeys(buckets, left)]==] },
+  { id = "IW93", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "read: unreadable or non-string note keys not counted", old = [==[    counts.invalid = counts.invalid + bad]==], new = [==[]==] },
+  { id = "IW94", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (buckets)", old = [==[tableOf(rawget(s, "buckets"))]==], new = [==[tableOf(s.buckets)]==] },
+  { id = "IW95", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (scopeMigrations)", old = [==[tableOf(rawget(s, "scopeMigrations"))]==], new = [==[tableOf(s.scopeMigrations)]==] },
+  { id = "IW96", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (legacyAssignedTo)", old = [==[  local assigned = rawget(s, "legacyAssignedTo")]==], new = [==[  local assigned = s.legacyAssignedTo]==] },
+  { id = "IW97", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (legacy)", old = [==[not assigned and tableOf(rawget(s, "legacy"))]==], new = [==[not assigned and tableOf(s.legacy)]==] },
+  { id = "IW98", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (a bucket's database)", old = [==[      if b then add(list, seen, rawget(b, "database"), rawget(b, "settings")) end]==], new = [==[      if b then add(list, seen, b.database, rawget(b, "settings")) end]==] },
+  { id = "IW99", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (a bucket's settings)", old = [==[      if b then add(list, seen, rawget(b, "database"), rawget(b, "settings")) end]==], new = [==[      if b then add(list, seen, rawget(b, "database"), b.settings) end]==] },
+  { id = "IW100", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (the legacy database)", old = [==[  if legacy then add(list, seen, rawget(legacy, "database"), rawget(legacy, "settings")) end]==], new = [==[  if legacy then add(list, seen, legacy.database, rawget(legacy, "settings")) end]==] },
+  { id = "IW101", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (the legacy settings)", old = [==[  if legacy then add(list, seen, rawget(legacy, "database"), rawget(legacy, "settings")) end]==], new = [==[  if legacy then add(list, seen, rawget(legacy, "database"), legacy.settings) end]==] },
+  { id = "IW102", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "probe: rawget replaced by a plain index (a migration)", old = [==[  local to = migrations and rawget(migrations, key)]==], new = [==[  local to = migrations and migrations[key]]==] },
+  -- TASK-041 executor: the read site TASK-041's plan left out, the values sortedKeys keeps, and the fake's legacy copy
+  { id = "IW103", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = "probe: rawget replaced by a plain index (ignoreList)", old = [==[  each(tableOf(rawget(db, "ignoreList")), left, function(i, name)]==], new = [==[  each(tableOf(db.ignoreList), left, function(i, name)]==] },
+  { id = "IW104", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "sortedKeys: the values next gave are not kept (every entry and bucket lost)", old = [==[      values[key] = value
+]==], new = [==[]==] },
+  { id = "IW105", file = "spec/helpers/importers/iwillremember.lua", desc = "fake: activate does not keep the old saves as legacy", old = [==[function iwr.activate(env, stores, key)
+  keepLegacy(env, stores)]==], new = [==[function iwr.activate(env, stores, key)]==] },
+  { id = "IW106", file = "spec/helpers/importers/iwillremember.lua", desc = "fake: a new bucket does not adopt the legacy store", old = [==[      b, stores.legacyAssignedTo = copy(stores.legacy), key]==], new = [==[      b = { database = {}, backup = {}, memory = {}, settings = {} }]==] },
+  { id = "IW107", file = "spec/helpers/importers/iwillremember.lua", desc = "fake: legacy keeps the saved table itself, not a copy", old = [==[  stores.legacy = copy({ database = env.iWRDatabase or {}, backup = {}, memory = {}, settings = { MyCharacters = chars } })]==], new = [==[  stores.legacy = { database = env.iWRDatabase or {}, backup = {}, memory = {}, settings = { MyCharacters = chars } }]==] },
+  { id = "IW108", file = "spec/helpers/importers/iwillremember.lua", desc = "fake: pending does not keep the old saves as legacy", old = [==[function iwr.pending(env, stores)
+  keepLegacy(env, stores)]==], new = [==[function iwr.pending(env, stores)]==] },
+  { id = "IW109", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: a character's name of any length goes to Names (no name is over 128 bytes)", old = [==[type(name) == "string" and #name <= LONGEST then]==], new = [==[type(name) == "string" then]==] },
+  { id = "IW110", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "storesOf: a false legacyAssignedTo counts as adopted (the addon still adopts the legacy then)", old = [==[Guard.CanRead(assigned) and not assigned and]==], new = [==[Guard.CanRead(assigned) and assigned == nil and]==] },
+  { id = "IW111", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "mine: a MyCharacters key that is no string is measured (a number or boolean key raises)", old = [==[and on and type(name) == "string" and #name <= LONGEST then]==], new = [==[and on and #name <= LONGEST then]==] },
+  { id = "IW112", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = "add: a store's settings of the wrong type are kept and indexed (iWRSettings or a bucket's settings = 42)", old = [==[list[#list + 1] = { db = db, settings = tableOf(settings) }]==], new = [==[list[#list + 1] = { db = db, settings = settings }]==] },
+  -- TASK-042: Blacklist Warden and Personal Player Notes sources (IB).
+  { id = "IB01", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW keysOf: no read bound (IMP-029)", old = [==[    if left <= 0 then break end]==], new = [==[]==] },
+  { id = "IB02", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW keysOf: one key past the bound", old = [==[    if left <= 0 then break end]==], new = [==[    if left < 0 then break end]==] },
+  { id = "IB03", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW keysOf: an unreadable key is not counted invalid", old = [==[      unreadable = unreadable + 1]==], new = [==[      unreadable = unreadable]==] },
+  { id = "IB04", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW keysOf: keys in next order (the duplicate kept depends on the table)", old = [==[  table.sort(strings)]==], new = [==[]==] },
+  { id = "IB05", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW read: the bound fixed at load, not read per call", old = [==[keysOf(players, Import.MAX_READS)]==], new = [==[keysOf(players, 20000)]==] },
+  { id = "IB06", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: the name is not vetted (DR-010)", old = [==[  if not Guard.CanRead(name) or type(name) ~= "string" then return nil end]==], new = [==[  if type(name) ~= "string" then return nil end]==] },
+  { id = "IB07", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: a name that is no string becomes a row", old = [==[  if not Guard.CanRead(name) or type(name) ~= "string" then return nil end]==], new = [==[  if not Guard.CanRead(name) then return nil end]==] },
+  { id = "IB08", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: a reason or notes of the wrong type is used", old = [==[  if not server or not reason or not notes then return nil end]==], new = [==[  if not server then return nil end]==] },
+  { id = "IB09", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: rows neutral, not negative (IMP-021)", old = [==[status = "negative"]==], new = [==[status = "neutral"]==] },
+  { id = "IB10", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW joined: the parts joined by a space, not ': '", old = [==[  return a .. ": " .. b]==], new = [==[  return a .. " " .. b]==] },
+  { id = "IB11", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW joined: the reason alone keeps a trailing ': '", old = [==[  if b == "" then return a end]==], new = [==[]==] },
+  { id = "IB12", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW joined: the notes alone get a leading ': '", old = [==[  if a == "" then return b end]==], new = [==[]==] },
+  { id = "IB13", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW joined: blank parts are not trimmed", old = [==[  a, b = trim(a), trim(b)]==], new = [==[]==] },
+  { id = "IB14", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW textOf: an absent reason or notes makes the entry invalid", old = [==[  if v == nil then return "" end]==], new = [==[  if v == nil then return false end]==] },
+  { id = "IB15", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "probe: rawget replaced by a plain index (an entry's notes)", old = [==[  local notes = textOf(rawget(entry, "notes"))]==], new = [==[  local notes = textOf(entry.notes)]==] },
+  { id = "IB16", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "probe: rawget replaced by a plain index (global)", old = [==[  local global = db and tableOf(rawget(db, "global"))]==], new = [==[  local global = db and tableOf(db.global)]==] },
+  { id = "IB17", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW read: an invalid entry is not counted", old = [==[      if row then rows[#rows + 1] = row else invalid = invalid + 1 end]==], new = [==[      if row then rows[#rows + 1] = row end]==] },
+  { id = "IB18", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW registered under another folder than the addon's", old = [==[folder = "BlacklistWarden"]==], new = [==[folder = "Blacklist Warden"]==] },
+  { id = "IB19", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW registered for Retail only", old = [==[  clients = { forever = true, retail = true }, Read = read })]==], new = [==[  clients = { retail = true }, Read = read })]==] },
+  { id = "IB20", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: Blacklist Warden's source not loaded", old = "Core\\Importers\\BlacklistWarden.lua\n", new = "" },
+  { id = "IB21", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN keysOf: no read bound (IMP-029)", old = [==[    if left <= 0 then break end]==], new = [==[]==] },
+  { id = "IB22", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN keysOf: indexes in next order", old = [==[  table.sort(numbers)]==], new = [==[]==] },
+  { id = "IB23", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN keysOf: profiles in next order (the duplicate kept depends on the table)", old = [==[  table.sort(strings)]==], new = [==[]==] },
+  { id = "IB24", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN keysOf: an unreadable key is not counted invalid", old = [==[      unreadable = unreadable + 1]==], new = [==[      unreadable = unreadable]==] },
+  { id = "IB25", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: only the first profile is read", old = [==[    for _, p in ipairs(names) do]==], new = [==[    for _, p in ipairs({ names[1] }) do]==] },
+  { id = "IB26", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: each profile gets the whole bound", old = [==[        ids, left, unreadable = keysOf(players, left)]==], new = [==[        ids, left, unreadable = keysOf(players, Import.MAX_READS)]==] },
+  { id = "IB27", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: the bound fixed at load, not read per call", old = [==[keysOf(profiles, Import.MAX_READS)]==], new = [==[keysOf(profiles, 20000)]==] },
+  { id = "IB28", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: unreadable player keys are not counted", old = [==[        invalid = invalid + unreadable]==], new = [==[        invalid = invalid]==] },
+  { id = "IB29", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: an invalid entry is not counted", old = [==[            invalid = invalid + 1
+]==], new = [==[]==] },
+  { id = "IB30", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN rowOf: rows positive, not neutral (IMP-022)", old = [==[status = "neutral"]==], new = [==[status = "positive"]==] },
+  { id = "IB31", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN joined: the parts joined by a space, not ': '", old = [==[  return a .. ": " .. b]==], new = [==[  return a .. " " .. b]==] },
+  { id = "IB32", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN joined: the label alone keeps a trailing ': '", old = [==[  if b == "" then return a end]==], new = [==[]==] },
+  { id = "IB33", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN joined: the description alone gets a leading ': '", old = [==[  if a == "" then return b end]==], new = [==[]==] },
+  { id = "IB34", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN joined: blank parts are not trimmed", old = [==[  a, b = trim(a), trim(b)]==], new = [==[]==] },
+  { id = "IB35", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN labelOf: the built-in reason 1 is shown as a label ('None: ...')", old = [==[  if not reasons or id == nil or id == NONE then return "" end]==], new = [==[  if not reasons or id == nil then return "" end]==] },
+  { id = "IB36", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: the profile's reasons never reach the row (no label)", old = [==[rowOf(tableOf(rawget(players, i)), reasons, surnames)]==], new = [==[rowOf(tableOf(rawget(players, i)), nil, surnames)]==] },
+  { id = "IB37", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN labelOf: a label that is no string is used", old = [==[  if Guard.CanRead(label) and type(label) == "string" then return label end]==], new = [==[  if Guard.CanRead(label) and label ~= nil then return label end]==] },
+  { id = "IB38", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN labelOf: the label is not vetted (DR-010)", old = [==[  if Guard.CanRead(label) and type(label) == "string" then return label end]==], new = [==[  if type(label) == "string" then return label end]==] },
+  { id = "IB39", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN rowOf: the default example is imported", old = [==[  if isExample(name, realm) then return false end]==], new = [==[]==] },
+  { id = "IB40", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN isExample: any realm (a real Example is dropped)", old = [==[  return realms ~= nil and realms[realm] == true]==], new = [==[  return realms ~= nil]==] },
+  { id = "IB41", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN EXAMPLE: the zhCN example is not recognised", old = [==[, ["变异骷髅"] = { ["灰烬使者"] = true } }]==], new = [==[ }]==] },
+  { id = "IB42", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN rowOf: a reason that is no number is accepted", old = [==[  if reason ~= nil and type(reason) ~= "number" then return nil end]==], new = [==[]==] },
+  { id = "IB43", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN rowOf: the reason is not vetted (DR-010)", old = [==[  if not realm or not description or not Guard.CanRead(reason) then return nil end]==], new = [==[  if not realm or not description then return nil end]==] },
+  { id = "IB44", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN surnameOf: 'Forever' kept as a surname (IMP-025)", old = [==[bare(realm) == "forever" or ]==], new = [==[]==] },
+  { id = "IB45", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN surnameOf: the player's own realm kept as a surname", old = [==[  if bare(realm) == "forever" or (own ~= nil and bare(realm) == bare(own)) then return "" end]==], new = [==[  if bare(realm) == "forever" then return "" end]==] },
+  { id = "IB46", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN rowOf: the realm dropped on Retail too", old = [==[  if surnames then realm = surnameOf(realm) end]==], new = [==[  realm = surnameOf(realm)]==] },
+  { id = "IB47", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN bare: case kept ('Forever' is not 'forever')", old = [==[  return fold((realm:gsub("[%s%-%.]", "")))]==], new = [==[  return (realm:gsub("[%s%-%.]", ""))]==] },
+  { id = "IB48", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: the client's form ignored (Forever never drops a realm)", old = [==[  local surnames = type(client) == "table" and client.surnames == true]==], new = [==[  local surnames = false]==] },
+  { id = "IB49", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a profile's listedPlayers)", old = [==[      local players = profile and tableOf(rawget(profile, "listedPlayers"))]==], new = [==[      local players = profile and tableOf(profile.listedPlayers)]==] },
+  { id = "IB50", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a row's description)", old = [==[textOf(rawget(entry, "description"))]==], new = [==[textOf(entry.description)]==] },
+  { id = "IB51", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN textOf: an absent realm or description makes the row invalid", old = [==[  if v == nil then return "" end]==], new = [==[  if v == nil then return false end]==] },
+  { id = "IB52", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN registered under another folder than the addon's", old = [==[folder = "PersonalPlayerNotes"]==], new = [==[folder = "Personal Player Notes"]==] },
+  { id = "IB53", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN registered for Retail only", old = [==[  clients = { forever = true, retail = true }, Read = read })]==], new = [==[  clients = { retail = true }, Read = read })]==] },
+  { id = "IB54", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: Personal Player Notes' source not loaded", old = "Core\\Importers\\PersonalPlayerNotes.lua\n", new = "" },
+  { id = "IB55", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: marks the addon's entry (a raw write, past any trap)", old = [==[  if not server or not reason or not notes then return nil end]==], new = [==[  if not server or not reason or not notes then return nil end
+  rawset(entry, "imported", true)]==] },
+  { id = "IB56", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: marks the addon's profile (a raw write, past any trap)", old = [==[        local reasons = tableOf(rawget(profile, "reasons"))]==], new = [==[        local reasons = tableOf(rawget(profile, "reasons"))
+        rawset(profile, "imported", true)]==] },
+  { id = "IB57", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: marks the addon's entry (a plain write: its __newindex runs)", old = [==[  if not server or not reason or not notes then return nil end]==], new = [==[  if not server or not reason or not notes then return nil end
+  entry.imported = true]==] },
+  { id = "IB58", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW tableOf: not vetted (a secret table is indexed: DR-010)", old = [==[  if Guard.CanRead(v) and type(v) == "table" then return v end]==], new = [==[  if type(v) == "table" then return v end]==] },
+  { id = "IB59", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN tableOf: not vetted (a secret table is indexed: DR-010)", old = [==[  if Guard.CanRead(v) and type(v) == "table" then return v end]==], new = [==[  if type(v) == "table" then return v end]==] },
+  -- TASK-042 (executor): the orchestrator decisions and a plain-index probe at every lookup.
+  { id = "IB60", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: the catch-all reason All is written into the comment", old = [==[  if CATCH_ALL[trim(reason)] then reason = "" end]==], new = [==[]==] },
+  { id = "IB61", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW CATCH_ALL: the Chinese catch-all is a reason", old = [==[, ["全部"] = true }]==], new = [==[ }]==] },
+  { id = "IB62", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW rowOf: the catch-all is checked untrimmed", old = [==[CATCH_ALL[trim(reason)]]==], new = [==[CATCH_ALL[reason]]==] },
+  { id = "IB63", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: the dropped example is counted invalid", old = [==[          elseif row == nil then]==], new = [==[          else]==] },
+  { id = "IB64", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "probe: rawget replaced by a plain index (blacklistedPlayers)", old = [==[tableOf(rawget(global, "blacklistedPlayers"))]==], new = [==[tableOf(global.blacklistedPlayers)]==] },
+  { id = "IB65", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "probe: rawget replaced by a plain index (an entry's name)", old = [==[  local name = rawget(entry, "name")]==], new = [==[  local name = entry.name]==] },
+  { id = "IB66", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "probe: rawget replaced by a plain index (an entry's server)", old = [==[textOf(rawget(entry, "server"))]==], new = [==[textOf(entry.server)]==] },
+  { id = "IB67", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "probe: rawget replaced by a plain index (an entry's reason)", old = [==[textOf(rawget(entry, "reason"))]==], new = [==[textOf(entry.reason)]==] },
+  { id = "IB68", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (profiles)", old = [==[tableOf(rawget(db, "profiles"))]==], new = [==[tableOf(db.profiles)]==] },
+  { id = "IB69", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a profile's reasons)", old = [==[tableOf(rawget(profile, "reasons"))]==], new = [==[tableOf(profile.reasons)]==] },
+  { id = "IB70", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a row's name)", old = [==[  local name = rawget(entry, "name")]==], new = [==[  local name = entry.name]==] },
+  { id = "IB71", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a row's realm)", old = [==[textOf(rawget(entry, "realm"))]==], new = [==[textOf(entry.realm)]==] },
+  { id = "IB72", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a row's reason)", old = [==[  local reason = rawget(entry, "reason")]==], new = [==[  local reason = entry.reason]==] },
+  { id = "IB73", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (the reason id in reasons)", old = [==[tableOf(rawget(reasons, id))]==], new = [==[tableOf(reasons[id])]==] },
+  { id = "IB74", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "probe: rawget replaced by a plain index (a reason's label)", old = [==[r and rawget(r, "reason")]==], new = [==[r and r.reason]==] },
+  { id = "IB75", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "TOC: Personal Player Notes before Blacklist Warden (the pinned order)", old = "Core\\Importers\\BlacklistWarden.lua\nCore\\Importers\\PersonalPlayerNotes.lua\n", new = "Core\\Importers\\PersonalPlayerNotes.lua\nCore\\Importers\\BlacklistWarden.lua\n" },
+  -- TASK-042 (executor): fresh probes that survived, pinned and promoted.
+  { id = "IB76", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN surnameOf: the player's realm unknown (nil) is compared: an error, the whole read lost", old = [==[(own ~= nil and bare(realm) == bare(own))]==], new = [==[(bare(realm) == bare(own))]==] },
+  { id = "IB77", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: a client that is no table is indexed (an error)", old = [==[  local surnames = type(client) == "table" and client.surnames == true]==], new = [==[  local surnames = client.surnames == true]==] },
+  { id = "IB78", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN bare: periods kept (Names drops them from a realm)", old = [==[  return fold((realm:gsub("[%s%-%.]", "")))]==], new = [==[  return fold((realm:gsub("[%s%-]", "")))]==] },
+  { id = "IB79", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = "BLW keysOf: keys that are neither numbers nor strings dropped, uncounted", old = [==[  for _, k in ipairs(others) do numbers[#numbers + 1] = k end]==], new = [==[]==] },
+  { id = "IB80", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN keysOf: keys that are neither numbers nor strings dropped, uncounted", old = [==[  for _, k in ipairs(others) do numbers[#numbers + 1] = k end]==], new = [==[]==] },
+  -- TASK-040/041/042 validation iteration 1: the test-quality review's surviving probes.
+  { id = "IB81", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = "PPN read: the surnames mode taken from the client's id, not from client.surnames (Forever without regional names)", old = [==[client.surnames == true]==], new = [==[client.id == "forever"]==] },
+  { id = "IB82", file = "PlayerCodex/Core/Import.lua", desc = "clientOf: surnames from the client's id, not Client.UsesSurnames() (Forever without regional names)", old = [==[surnames = Client.UsesSurnames() }]==], new = [==[surnames = Client.IS_FOREVER }]==] },
   -- TASK-035: the list core, MarkerSlot iconOnly, the hook rule and the ScrollBox / lfg fakes (LC),
   -- then the /who surface and its fake (WH).
   { id = "LC01", file = "PlayerCodex/Integrations/Lists/Lists.lua", desc = "Paused: the lock is ignored (SOC-003)", old = [==[  return Guard.IsChatLocked() or Store.Setting("listMarkers") ~= true]==], new = [==[  return Store.Setting("listMarkers") ~= true]==] },
@@ -8066,7 +8398,7 @@ end]==] },
   { id = "RA65", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[anchor: the first point is taken whatever its name (probe P12)]==], old = [==[    if Guard.CanRead(point) and point == want then]==], new = [==[    if Guard.CanRead(point) then]==] },
   { id = "RA66", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[listRoom: an unreadable class text width is taken as 0 (probe P13)]==], old = [==[  if not (left and right and text) then return nil end]==], new = [==[  text = text or 0
   if not (left and right) then return nil end]==] },
-  { id = "RA67", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[place: the line's shift is not recorded (probe P03)]==], old = [==[    r.shift, r.lineShift, r.lineMoved = shift, shift, true]==], new = [==[    r.shift, r.lineShift, r.lineMoved = shift, 0, true]==] },
+  { id = "RA67", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[place: the line's shift is not recorded (probe P03)]==], old = [==[    r.lineShift, r.lineMoved = shift, true]==], new = [==[    r.lineShift, r.lineMoved = 0, true]==] },
   { id = "RA68", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[place: unmarked, lineMoved stays set (probe P10)]==], old = [==[    r.lineMoved = false
   end
 end]==], new = [==[  end
@@ -8265,7 +8597,7 @@ end]==] },
   { id = "WN68", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash: news shows every version's news]==], old = [==[  ns.WhatsNew.Show(ns.News.Latest())]==], new = [==[  ns.WhatsNew.Show(ns.News.Since(nil))]==] },
   { id = "WN69", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash: news records introSeen too]==], old = [==[  ns.WhatsNew.Show(ns.News.Latest())]==], new = [==[  ns.WhatsNew.Show(ns.News.Latest(), true)]==] },
   { id = "WN70", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: /who is not a name (Latin letters in ru, ko, zh)]==], old = [==["/reload", "/who" }]==], new = [==["/reload" }]==] },
-  { id = "WN71", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: /charactercodex tour is not a name]==], old = [==[LC.NAMES = { "/charactercodex tour", "Thrall Doomhammer",]==], new = [==[LC.NAMES = { "Thrall Doomhammer",]==] },
+  { id = "WN71", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: /charactercodex tour is not a name]==], old = [==[LC.NAMES = { "Personal Player Notes", "/charactercodex tour", "Global Ignore List",]==], new = [==[LC.NAMES = { "Personal Player Notes", "Global Ignore List",]==] },
   { id = "WN72", file = "PlayerCodex/UI/Welcome.lua", desc = [==[Welcome.Card: the card's width not 360]==], old = [==[  card:SetWidth(WIDTH)]==], new = [==[  card:SetWidth(WIDTH + 40)]==] },
   { id = "WN73", file = "PlayerCodex/UI/Tour.lua", desc = [==[one note still counts as a new player (probe Q01)]==], old = [==[Store.Count() == 0]==], new = [==[Store.Count() <= 1]==] },
   { id = "WN74", file = "PlayerCodex/Core/Store.lua", desc = [==[Migrate drops a valid newsSeen (probe Q03)]==], old = [==[    if type(settings[name]) ~= kind then settings[name] = nil end]==], new = [==[    if type(settings[name]) == kind then settings[name] = nil end]==] },
@@ -8328,14 +8660,111 @@ end]==] },
   { id = "DN08", file = "README.md", desc = [==[README: the old claim that /who results show ratings in chat]==], old = [==[channels and online notices, and on Retail in a short /who answer the game prints in chat.]==], new = [==[channels, /who results and online notices.]==] },
   { id = "DN09", file = "docs/curseforge.md", desc = [==[curseforge.md: /who in chat claimed for both clients]==], old = [==[and on Retail in a short /who answer the game prints in chat]==], new = [==[and in a short /who answer the game prints in chat]==] },
   { id = "DN12", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the list taint item PL-08 is gone]==], old = [==[**PL-08**]==], new = [==[**PL-98**]==] },
-  { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "0.3.0", items = function()]==], new = [==[{ version = "0.4.0", items = function()]==] },
+  { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add its News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add its News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 0.3.0]==], new = [==[## Version: 0.2.1]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.0.0]==], new = [==[## Version: 0.2.1]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
   { id = "DN20", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: an item points to an open question the PRD does not have]==], old = [==[(OQ-019)]==], new = [==[(OQ-091)]==] },
   { id = "DN22", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the Group Finder taint log RC-06 runs on one client]==], old = [==[- [ ] **RC-06** [Both]]==], new = [==[- [ ] **RC-06** [Forever]]==] },
   { id = "DN23", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: Forever's Who window item tagged Retail]==], old = [==[- [ ] **PL-03** [Forever]]==], new = [==[- [ ] **PL-03** [Retail]]==] },
+  -- TASK-045 (small fixes before 1.0.0): PF01-PF33
+  { id = "PF01", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[place: the records taken after all three writes (a refused counter-anchor leaves Name shifted for good)]==], old = [==[    r.shift = shift
+    r.name:SetPoint("TOPLEFT", r.rel, r.relPoint, r.x + shift, r.y)
+    r.lineShift, r.lineMoved = shift, true
+    r.line:SetPoint("TOPLEFT", r.lineRel, "BOTTOMLEFT", r.ix - shift, r.iy)
+]==], new = [==[    r.name:SetPoint("TOPLEFT", r.rel, r.relPoint, r.x + shift, r.y)
+    r.line:SetPoint("TOPLEFT", r.lineRel, "BOTTOMLEFT", r.ix - shift, r.iy)
+    r.shift, r.lineShift, r.lineMoved = shift, shift, true
+]==] },
+  { id = "PF02", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[place: Name's shift recorded after the line's write]==], old = [==[    r.shift = shift
+    r.name:SetPoint("TOPLEFT", r.rel, r.relPoint, r.x + shift, r.y)
+    r.lineShift, r.lineMoved = shift, true
+    r.line:SetPoint("TOPLEFT", r.lineRel, "BOTTOMLEFT", r.ix - shift, r.iy)
+]==], new = [==[    r.name:SetPoint("TOPLEFT", r.rel, r.relPoint, r.x + shift, r.y)
+    r.lineShift, r.lineMoved = shift, true
+    r.line:SetPoint("TOPLEFT", r.lineRel, "BOTTOMLEFT", r.ix - shift, r.iy)
+    r.shift = shift
+]==] },
+  { id = "PF03", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = [==[read: CharacterNotesDB read plainly (an __index on _G runs)]==], old = [==[rawget(_G, "CharacterNotesDB")]==], new = [==[CharacterNotesDB]==] },
+  { id = "PF04", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = [==[storesOf: iWRDatabase read plainly]==], old = [==[rawget(_G, "iWRDatabase")]==], new = [==[iWRDatabase]==] },
+  { id = "PF05", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = [==[storesOf: iWRSettings read plainly]==], old = [==[rawget(_G, "iWRSettings")]==], new = [==[iWRSettings]==] },
+  { id = "PF06", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = [==[storesOf: iWRRulesetStores read plainly]==], old = [==[rawget(_G, "iWRRulesetStores")]==], new = [==[iWRRulesetStores]==] },
+  { id = "PF07", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = [==[read: GlobalIgnoreDB read plainly]==], old = [==[rawget(_G, "GlobalIgnoreDB")]==], new = [==[GlobalIgnoreDB]==] },
+  { id = "PF08", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = [==[read: BlacklistWardenDB read plainly]==], old = [==[rawget(_G, "BlacklistWardenDB")]==], new = [==[BlacklistWardenDB]==] },
+  { id = "PF09", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[read: PersonalPlayerNotesDB read plainly]==], old = [==[rawget(_G, "PersonalPlayerNotesDB")]==], new = [==[PersonalPlayerNotesDB]==] },
+  { id = "PF10", file = "spec/helpers/addon.lua", desc = [==[fake env: rawget(_G, name) reads the empty proxy, not the globals]==], old = [==[    if t == env then t = store end
+]==], new = [==[]==] },
+  { id = "PF11", file = "spec/helpers/bcglobals.lua", desc = [==[global rule: rawget(_G, "<constant>") flagged like any _G]==], old = [==[ and not (name == "_G" and rawgetConstant(fn, pc, a))]==], new = [==[]==] },
+  { id = "PF13", file = "spec/helpers/bcglobals.lua", desc = [==[global rule: rawget(_G, <computed key>) passes]==], old = [==[ or opname(key) ~= "KSTR" then return nil end]==], new = [==[ then return nil end]==] },
+  { id = "PF14", file = "spec/helpers/bcglobals.lua", desc = [==[global rule: any call of _G and a constant passes, not only rawget's]==], old = [==[if funck(fn, -rshift(prev, 16) - 1) ~= "rawget" or not]==], new = [==[if not]==] },
+  { id = "PF15", file = "spec/helpers/bcreads.lua", desc = [==[globalReads: rawget(_G, "K") listed as _G]==], old = [==[      if raw then name = ('rawget(_G, "%s")'):format(raw) end
+]==], new = [==[]==] },
+  { id = "PF16", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = [==[partsOf: Forever's "Name Second" not split (a realm after the name is lost)]==], old = [==[  if first then return first, second end
+]==], new = [==[]==] },
+  { id = "PF17", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = [==[partsOf: the second part is the last word, not all after the first]==], old = [==[name:match("^%s*(%S+)%s+(%S.*)$")]==], new = [==[name:match("^%s*(.-)%s+(%S+)$")]==] },
+  { id = "PF18", file = "PlayerCodex/Core/Import.lua", desc = [==[entryOf: the raw comment not cut before uncolor (a megabyte of pipe runs is worked through)]==], old = [==[uncolor(comment:sub(1, COMMENT_RAW))]==], new = [==[uncolor(comment)]==] },
+  { id = "PF19", file = "PlayerCodex/Core/Import.lua", desc = [==[COMMENT_RAW only 4 bytes a character (a coloured comment loses letters)]==], old = [==[local COMMENT_RAW = 8 * 4 * Store.MAX_COMMENT]==], new = [==[local COMMENT_RAW = 4 * Store.MAX_COMMENT]==] },
+  { id = "PF20", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[rowOf: a realm of any length goes to bare() and fold()]==], old = [==[  if #realm > Import.LONGEST_RAW then return nil end -- Plan would refuse it; never bare() it
+]==], new = [==[]==] },
+  { id = "PF21", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[rowOf: a realm of exactly LONGEST_RAW bytes refused]==], old = [==[  if #realm > Import.LONGEST_RAW then return nil end]==], new = [==[  if #realm >= Import.LONGEST_RAW then return nil end]==] },
+  { id = "PF22", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[rowOf: a description of any length goes to trim()]==], old = [==[  description = description:sub(1, Import.COMMENT_RAW) -- before trim(); Plan cuts the comment
+]==], new = [==[]==] },
+  { id = "PF23", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[bare: hyphens kept ("Azjol-Nerub" is no own realm; probe of the final review)]==], old = [==[realm:gsub("[%s%-%.]", "")]==], new = [==[realm:gsub("[%s%.]", "")]==] },
+  { id = "PF24", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[rowOf: the example checked after surnameOf (on the example's realm it imports; probe of the final review)]==], old = [==[  if isExample(name, realm) then return false end
+  if surnames then realm = surnameOf(realm) end
+]==], new = [==[  if surnames then realm = surnameOf(realm) end
+  if isExample(name, realm) then return false end
+]==] },
+  { id = "PF25", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = [==[authorship: an author of exactly 128 bytes is no name (probe of the final review)]==], old = [==[#author > LONGEST then return nil end]==], new = [==[#author >= LONGEST then return nil end]==] },
+  { id = "PF26", file = "PlayerCodex/Core/Importers/iWillRemember.lua", desc = [==[mine: a character name of exactly 128 bytes is not the player's (probe of the final review)]==], old = [==[#name <= LONGEST then]==], new = [==[#name < LONGEST then]==] },
+  { id = "PF27", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = [==[keysOf: numeric keys in next's order (probe of the final review)]==], old = [==[  table.sort(numbers)
+]==], new = [==[]==] },
+  { id = "PF28", file = "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", desc = [==[read: a client that is no table is indexed (probe of the final review)]==], old = [==[local forever = type(client) == "table" and client.id == "forever"]==], new = [==[local forever = client.id == "forever"]==] },
+  { id = "PF29", file = "PlayerCodex/Core/Importers/BlacklistWarden.lua", desc = [==[read: Blacklist Warden's saved table written (marked as seen)]==], old = [==[  local players = global and tableOf(rawget(global, "blacklistedPlayers"))
+]==], new = [==[  local players = global and tableOf(rawget(global, "blacklistedPlayers"))
+  if global then rawset(global, "seenByCodex", true) end
+]==] },
+  { id = "PF30", file = "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", desc = [==[read: Personal Player Notes' saved table written (marked as seen)]==], old = [==[  local profiles = db and tableOf(rawget(db, "profiles"))
+]==], new = [==[  local profiles = db and tableOf(rawget(db, "profiles"))
+  if db then rawset(db, "seenByCodex", true) end
+]==] },
+  { id = "PF32", file = "PlayerCodex/UI/MarkerSlot.lua", desc = [==[Set: word only, no letter and the ellipsis fit: the slot stays empty (no icon fallback)]==], old = [==[  local showIcon = Marker.ShowIcon() or not showWord
+]==], new = [==[  local showIcon = Marker.ShowIcon()
+]==] },
+  { id = "PF33", file = "PlayerCodex/UI/MarkerSlot.lua", desc = [==[fit: never cut to one letter (the icon takes over one letter early)]==], old = [==[  for n = #chars - 1, 1, -1 do]==], new = [==[  for n = #chars - 1, 2, -1 do]==] },
+  -- TASK-043: the 1.0.0 docs, News and release heading (DQ)
+  { id = "DQ01", file = "CHANGELOG.md", desc = [==[CHANGELOG: the 1.0.0 heading is neither a release's nor a beta's]==], old = [==[## 1.0.0, 2026-12-05]==], new = [==[## 1.0.0 (release), 2026-12-05]==] },
+  { id = "DQ02", file = "tools/check-release.sh", desc = [==[check-release: a release's '## <version>, <date>' heading is not found]==], old = [==[ || index($0, h ",") == 1 { on = 1 }]==], new = [==[ { on = 1 }]==] },
+  { id = "DQ03", file = "README.md", desc = [==[README: the install line still asks for the Beta release type]==], old = [==[install it for WoW Forever or Retail.
+]==], new = [==[install it for WoW Forever or Retail. The first releases are betas: set this addon's release type to Beta.
+]==] },
+  { id = "DQ04", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: must-check items block the beta]==], old = [==[- **Must-check items block the release.**]==], new = [==[- **Must-check items block the beta.**]==] },
+  { id = "DQ05", file = "CHANGELOG.md", desc = [==[CHANGELOG: 1.0.0's summary calls it a beta]==], old = [==[Player Codex 1.0.0, the first release:]==], new = [==[Player Codex 1.0.0, the last beta:]==] },
+  { id = "DQ06", file = "README.md", desc = [==[README: the release step does not name CF_RELEASE_TYPE]==], old = [==[as the release type set in the repository variable `CF_RELEASE_TYPE` (`release` since 1.0.0; `beta` for a pre-release).]==], new = [==[as a release.]==] },
+  { id = "DQ07", file = "README.md", desc = [==[README: the import line leaves out Blacklist Warden, in its list and its ratings]==], old = [==[Global Ignore List, Blacklist Warden or Personal Player Notes: choose the addon under "Import from" in the settings, then "Import", and check the preview before anything changes. The addon must be loaded (enabled in the AddOns list) during the import. How ratings map: Character Notes' −1, 0 and +1 become negative, neutral and positive, and so do iWillRemember's ratings below 0, 0 and above 0; Global Ignore List's kill-on-sight notes and ignored players with a note are negative, its other notes neutral; Blacklist Warden's players are negative;]==], new = [==[Global Ignore List or Personal Player Notes: choose the addon under "Import from" in the settings, then "Import", and check the preview before anything changes. The addon must be loaded (enabled in the AddOns list) during the import. How ratings map: Character Notes' −1, 0 and +1 become negative, neutral and positive, and so do iWillRemember's ratings below 0, 0 and above 0; Global Ignore List's kill-on-sight notes and ignored players with a note are negative, its other notes neutral;]==] },
+  { id = "DQ08", file = "docs/curseforge.md", desc = [==[curseforge.md: the import line leaves out iWillRemember]==], old = [==[from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview]==], new = [==[from Character Notes, Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview]==] },
+  { id = "DQ09", file = "CHANGELOG.md", desc = [==[CHANGELOG: the import item leaves out Personal Player Notes]==], old = [==[Global Ignore List, Blacklist Warden and Personal Player Notes. Choose one]==], new = [==[Global Ignore List and Blacklist Warden. Choose one]==] },
+  { id = "DQ10", file = "README.md", desc = [==[README: no line says the addon must be loaded during the import]==], old = [==[The addon must be loaded (enabled in the AddOns list) during the import. How ratings map]==], new = [==[The addon must be loaded (enabled in the AddOns list). How ratings map]==] },
+  { id = "DQ11", file = "docs/curseforge.md", desc = [==[curseforge.md: no line says the addon must be loaded during the import]==], old = [==[The addon must be loaded (enabled in the AddOns list) during the import.
+]==], new = [==[Enable it in the AddOns list first.
+]==] },
+  { id = "DQ12", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the news line translates Global Ignore List]==], old = [==[iWillRemember, Global Ignore List, Blacklist Warden und Personal Player Notes:]==], new = [==[iWillRemember, Globale Ignorierliste, Blacklist Warden und Personal Player Notes:]==] },
+  { id = "DQ13", file = "PlayerCodex/Core/News.lua", desc = [==[News: 1.0.0 without the import item]==], old = [==[      { title = L["Import from other addons"],
+        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] },
+]==], new = [==[]==] },
+  { id = "DQ14", file = "PlayerCodex/Core/News.lua", desc = [==[News: the import item titled with the dropdown's label]==], old = [==[{ title = L["Import from other addons"],]==], new = [==[{ title = L["Import from"],]==] },
+  { id = "DQ15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the iWillRemember import IM-05 tagged Both]==], old = [==[- [ ] **IM-05** [Forever]]==], new = [==[- [ ] **IM-05** [Both]]==] },
+  { id = "DQ16", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: iWillRemember's disabled Retail entry IM-11 tagged Forever]==], old = [==[- [ ] **IM-11** [Retail]]==], new = [==[- [ ] **IM-11** [Forever]]==] },
+  { id = "DQ17", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the restricted import IM-13 gone]==], old = [==[- [ ] **IM-13** [Both]]==], new = [==[- **IM-13** [Both]]==] },
+  { id = "DQ20", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: Blacklist Warden registers before Global Ignore List]==], old = [==[Core\Importers\GlobalIgnoreList.lua
+Core\Importers\BlacklistWarden.lua
+]==], new = [==[Core\Importers\BlacklistWarden.lua
+Core\Importers\GlobalIgnoreList.lua
+]==] },
+  { id = "DQ21", file = "docs/curseforge.md", desc = [==[curseforge.md: the steps do not name the dropdown's label]==], old = [==[choose Character Notes under "Import from" and click]==], new = [==[choose Character Notes in the dropdown and click]==] },
+  { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news line writes the shared Addons, not Accesorios]==], old = [==[Personal Player Notes: Opciones → Accesorios → Player Codex → Importar de.]==], new = [==[Personal Player Notes: Opciones → Addons → Player Codex → Importar de.]==] },
+  { id = "DQ23", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: iWillRemember is not a name]==], old = [==["Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex",]==], new = [==["Blacklist Warden", "/charactercodex", "Player Codex",]==] },
 }

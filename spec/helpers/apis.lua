@@ -326,6 +326,22 @@ function M.install(g, fake, client)
   --   (Menu.lua:903-952): false for a disabled element (CanSelect, :706-720); else the
   --   responder through securecall with (data, { context, buttonName }, menu); a nil or
   --   CloseAll response closes the menu (root.closed; Menu.lua:2325-2352).
+  -- TASK-040, radio menus for a DropdownButton (Gethe forever = live, byte-identical files):
+  --   d:CreateRadio(text, isSelected, setSelected, data) (MenuUtil.lua:224-230, MenuTemplates.lua:
+  --   384-395): a "button" element with radio = true, isSelected and responder = setSelected (both
+  --   through fake.requireWrapped), inserted and returned (Menu.lua:638-642); no default response,
+  --   so a pick closes the menu (Menu.lua:2325-2352). e:IsSelected() is isSelected(data), false
+  --   without one (Menu.lua:694-700); IsRadio, IsSelectionIgnored (false unless set) and CanSelect
+  --   (false while disabled, :706-720). The root keeps SetMinimumWidth / GetMinimumWidth (:324-335)
+  --   and AddMenuResponseCallback / AddMenuChangedCallback (shared by the whole menu, :160-175,
+  --   479-485); after a pick's responder each response callback runs as fn(menu, element), in the
+  --   order added (ExecuteMenuReponseCallbacks, :2289-2295). A closing pick runs root.onClosed
+  --   (the dropdown's onMenuClosedCallback, DropdownButton.lua:85-88).
+  -- fake.newMenuRoot() -> root: MenuUtil.CreateRootMenuDescription (MenuUtil.lua:133-137).
+  -- fake.openDropdown(dropdown) -> root | nil: a left press on a DropdownButton
+  --   (OnMouseDown_Intrinsic, SetMenuOpen(not IsMenuOpen()), OpenMenu: DropdownButton.lua:100-131):
+  --   an open menu closes (nil); a disabled one or one without a description opens nothing (nil);
+  --   else the generator (when set) regenerates it and the registered root opens.
   -------------------------------------------------------------------------
   local menuRegistry, menuCallbacks = newRegistry("ModifyMenuRegistry")
   fake.menuCallbacks = menuCallbacks
@@ -353,6 +369,13 @@ function M.install(g, fake, client)
       handed("description:CreateButton", callback)
       local e = newElement(root, "button", text, data)
       e.responder = callback
+      return self:Insert(e)
+    end
+    function d:CreateRadio(text, isSelected, setSelected, data)
+      handed("description:CreateRadio", isSelected)
+      handed("description:CreateRadio", setSelected)
+      local e = newElement(root, "button", text, data)
+      e.radio, e.isSelected, e.responder = true, isSelected, setSelected
       return self:Insert(e)
     end
     function d:CreateTitle(text) return self:Insert(newElement(root, "title", text)) end
@@ -398,6 +421,13 @@ function M.install(g, fake, client)
       if type(self.isEnabled) == "boolean" then return self.isEnabled end
       return self.isEnabled(self)
     end
+    function e:IsSelected()
+      if self.isSelected == nil then return false end
+      return self.isSelected(self:GetData())
+    end
+    function e:IsRadio() return self.radio == true end
+    function e:IsSelectionIgnored() return self.selectionIgnored == true end
+    function e:CanSelect() return self:IsEnabled() end
     function e:SetData(v) self.data = v end
     function e:GetData() return self.data end
     function e:SetResponder(fn)
@@ -429,7 +459,11 @@ function M.install(g, fake, client)
       assert(context, "MenuElementDescriptionProxyMixin:Pick() called without an input context.")
       if not self:IsEnabled() or self.responder == nil then return false end
       local response = securecall(self.responder, self.data, { context = context, buttonName = buttonName }, root)
-      if response == nil or response == 4 then root.closed = true end
+      if response == nil or response == 4 then
+        root.closed = true
+        if root.onClosed then root.onClosed() end
+      end
+      for _, fn in ipairs(copy(root.responseCallbacks or {})) do fn(root, self) end
       return true, response
     end
     return e
@@ -451,8 +485,28 @@ function M.install(g, fake, client)
   end
 
   local function newRoot()
-    local root = {}
+    local root = { responseCallbacks = {}, changedCallbacks = {} }
     describe(root, root)
+    function root:SetMinimumWidth(w) self.minimumWidth = w end
+    function root:GetMinimumWidth() return self.minimumWidth end
+    function root:AddMenuResponseCallback(fn) self.responseCallbacks[#self.responseCallbacks + 1] = fn end
+    function root:AddMenuChangedCallback(fn) self.changedCallbacks[#self.changedCallbacks + 1] = fn end
+    return root
+  end
+  fake.newMenuRoot = newRoot
+
+  function fake.openDropdown(dropdown)
+    if dropdown:IsMenuOpen() then
+      dropdown:CloseMenu()
+      return nil
+    end
+    if not dropdown:IsEnabled() then return nil end
+    dropdown:GenerateMenu()
+    local root = dropdown:GetMenuDescription()
+    if not root then return nil end
+    root.closed = nil
+    root.onClosed = function() dropdown.menu = nil end
+    dropdown.menu = root
     return root
   end
 

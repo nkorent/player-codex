@@ -9,10 +9,20 @@ ns.Locale.register("frFR", {
   ["%d %s %d@@a date: day, short month name and year"] = "%d %s %d",
   ["%d %s@@a date: day and short month name"] = "%d %s",
   ["%d days ago"] = { one = "il y a %d jour", other = "il y a %d jours" },
+  ["%d duplicates will be skipped."] = { one = "%d doublon sera ignoré.", other = "%d doublons seront ignorés." },
+  ["%d from other players will be skipped."] = {
+    one = "%d note d’un autre joueur sera ignorée.",
+    other = "%d notes d’autres joueurs seront ignorées.",
+  },
+  ["%d ignored players without a note will be skipped."] = {
+    one = "%d joueur ignoré sans note sera écarté.",
+    other = "%d joueurs ignorés sans note seront écartés.",
+  },
   ["%d notes"] = { one = "%d note", other = "%d notes" },
-  ["%d notes found in Character Notes"] = {
-    one = "%d note trouvée dans Character Notes",
-    other = "%d notes trouvées dans Character Notes",
+  ["%d notes found in %s"] = { one = "%d note trouvée dans %s", other = "%d notes trouvées dans %s" },
+  ["%d unreadable entries will be skipped."] = {
+    one = "%d entrée illisible sera ignorée.",
+    other = "%d entrées illisibles seront ignorées.",
   },
   ["%d weeks ago"] = { one = "il y a %d semaine", other = "il y a %d semaines" },
   ["%d will be imported."] = { one = "%d note sera importée.", other = "%d notes seront importées." },
@@ -27,6 +37,9 @@ ns.Locale.register("frFR", {
   ["%s %s: show the tour again"] = "%s %s\194\160: affiche de nouveau la visite",
   ["%s <name>: open your note on that character"] = "%s <nom>\194\160: ouvre votre note sur ce personnage",
   ["%s adapter off: %s is missing"] = "Adaptateur %s désactivé\194\160: %s est manquant",
+  ["%s isn't available on this version of the game."] = "%s n’est pas disponible sur cette version du jeu.",
+  ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
+    "%s n’est pas chargé. Activez-le dans la liste des add-ons, tapez /reload, puis importez.",
   ["%s: open your codex"] = "%s\194\160: ouvre votre codex",
   ["%s:@@a slash reply's prefix: the addon name, then a colon"] = "%s\194\160:",
   ["(no surname)"] = "(sans nom de famille)",
@@ -39,8 +52,6 @@ ns.Locale.register("frFR", {
   ["Aug@@short month name"] = "août",
   ["Bad@@rating word"] = "Mauvais",
   ["Cancel"] = "Annuler",
-  ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
-    "Character Notes n’est pas chargé. Activez-le dans la liste des add-ons, tapez /reload, puis importez.",
   ["Chat locked (cached): %s"] = "Discussion verrouillée (en cache)\194\160: %s",
   ["Chat ratings paused: %s. Back when it ends."] = "Évaluations de discussion en pause\194\160: %s. Retour dès la fin.",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
@@ -48,9 +59,8 @@ ns.Locale.register("frFR", {
   ["Client: %s (build %s, interface %s)"] = "Client\194\160: %s (build %s, interface %s)",
   ["Codex Note"] = "Note du codex",
   ["Commands:"] = "Commandes\194\160:",
-  ["Copy notes and ratings from Character Notes. Notes you already have in Player Codex are never overwritten."] =
-    "Copiez les notes et évaluations de Character Notes. Les notes déjà présentes dans Player Codex ne " ..
-      "sont jamais écrasées.",
+  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
+    "Copiez les notes et évaluations d’un autre add-on de notes. Les notes déjà présentes dans Player Codex ne sont jamais écrasées.",
   ["Dec@@short month name"] = "déc.",
   ["Delete"] = "Supprimer",
   ["Delete note"] = "Supprimer la note",
@@ -61,10 +71,7 @@ ns.Locale.register("frFR", {
   ["Done? Save."] = "Terminé\194\160? Enregistrez.",
   ["Edit Codex Note"] = "Modifier la note du codex",
   ["Feb@@short month name"] = "févr.",
-  ["Found %d notes in Character Notes."] = {
-    one = "%d note trouvée dans Character Notes.",
-    other = "%d notes trouvées dans Character Notes.",
-  },
+  ["Found %d notes in %s."] = { one = "%d note trouvée dans %s.", other = "%d notes trouvées dans %s." },
   ["Full name unavailable here. Player Codex needs the full first and last name."] =
     "Nom complet indisponible ici. Player Codex a besoin du prénom et du nom de famille.",
   ["Good / Neutral / Bad"] = "Bon / Neutre / Mauvais",
@@ -72,7 +79,9 @@ ns.Locale.register("frFR", {
   ["Hidden names"] = "Noms masqués",
   ["How ratings look"] = "Apparence des évaluations",
   ["Import"] = "Importer",
-  ["Import from Character Notes"] = "Importer depuis Character Notes",
+  ["Import from"] = "Importer depuis",
+  ["Import from %s"] = "Importer depuis %s",
+  ["Import from other addons"] = "Importer depuis d’autres add-ons",
   ["Imported %d notes."] = { one = "%d note importée.", other = "%d notes importées." },
   ["Jan@@short month name"] = "janv.",
   ["Jul@@short month name"] = "juil.",
@@ -94,6 +103,7 @@ ns.Locale.register("frFR", {
     "Indisponible pendant ce combat. Blizzard masque le nom du joueur jusqu’à la fin du combat.",
   ["Note"] = "Note",
   ["Notes:"] = "Remarques\194\160:",
+  ["Nothing new to import."] = "Rien de nouveau à importer.",
   ["Nothing new to import. All %d notes are already in your codex."] = {
     one = "Rien de nouveau à importer. %d note figure déjà dans votre codex.",
     other = "Rien de nouveau à importer. Les %d notes figurent déjà dans votre codex.",
@@ -133,10 +143,7 @@ ns.Locale.register("frFR", {
   ["Show the tour"] = "Afficher la visite",
   ["Show word"] = "Afficher le mot",
   ["Skip"] = "Passer",
-  ["Skipped %d: already in your codex, duplicates or unreadable."] = {
-    one = "%d ignorée\194\160: déjà dans votre codex, en double ou illisible.",
-    other = "%d ignorées\194\160: déjà dans votre codex, en double ou illisibles.",
-  },
+  ["Skipped %d."] = { one = "%d ignorée.", other = "%d ignorées." },
   ["Standing"] = "État",
   ["Start tour"] = "Commencer la visite",
   ["Status"] = "État",
@@ -144,6 +151,8 @@ ns.Locale.register("frFR", {
     "Est resté après le donjon pour m’aider à finir ma quête.",
   ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
     "Son évaluation s’affiche désormais à côté de son nom dans la discussion. Survolez le nom pour lire votre note. Toutes les notes\194\160: /charactercodex. Paramètres\194\160: Options → Add-ons → Player Codex.",
+  ["To import from other addons, they need to be active in the game during the import."] =
+    "Pour importer depuis d’autres add-ons, ils doivent être actifs dans le jeu pendant l’importation.",
   ["Took the caster ring as a rogue. Never group again."] =
     "A pris l’anneau de lanceur de sorts en jouant voleur. Plus jamais en groupe.",
   ["Turn on Show word to choose the words."] = "Activez «\194\160Afficher le mot\194\160» pour choisir les mots.",
@@ -160,6 +169,9 @@ ns.Locale.register("frFR", {
   ["Ratings during PvP"] = "Évaluations en JcJ",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "Pendant les combats en JcJ et tant que Blizzard restreint les add-ons, les évaluations dans la discussion et les listes sont suspendues puis reviennent. Vos notes restent, et Note du codex fonctionne toujours.",
+  -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
+  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] =
+    "iWillRemember, Global Ignore List, Blacklist Warden et Personal Player Notes\194\160: Options → Add-ons → Player Codex → Importer depuis.",
   ["Paused in battlegrounds and arenas. Back when you leave."] =
     "En pause dans les champs de bataille et les arènes. Retour dès la sortie.",
   ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =

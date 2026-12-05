@@ -61,4 +61,8 @@ function ns.Later()
   UISpecialFrames[#UISpecialFrames + 1] = "PlayerCodexOther"
 end
 local AddInitializedFrameCallbacks = 1 -- a longer name, not the hook (TASK-035)
+-- TASK-045: another addon's SavedVariables read raw, by a constant name, no metamethod
+local foreign = rawget(_G, "SomeAddonDB")
+local function readLater() return type(rawget(_G, "OtherAddonDB")) end
+local function tail() return rawget(_G, "TailAddonDB") end
 return addonName, MyFont, button

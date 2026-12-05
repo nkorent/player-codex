@@ -109,7 +109,7 @@ end)
 
 describe("global reads", function()
   it("lists every global a file reads, nested functions included, once each, sorted", function()
-    assert.same({ "Deeper", "LateRead", "Nested", "TopLevel", "print" },
+    assert.same({ "Deeper", "LateRead", "Nested", "TopLevel", "print", "rawget", 'rawget(_G, "SavedDB")' },
       rules.globalReads(FIXTURES .. "/reads.lua"))
   end)
 
@@ -271,12 +271,51 @@ describe("vet order", function()
     { "PlayerCodex/UI/NoteWindow.lua", "readableText", "v", "Guard.CanRead" },
     { "PlayerCodex/UI/NoteWindow.lua", "detail", "v", "Guard.CanRead", "local v = context[k]" },
     { "PlayerCodex/UI/Dialogs.lua", "shownName", "name", "Guard.CanRead" },
-    -- TASK-015: every key and value read from Character Notes' SavedVariables.
-    { "PlayerCodex/Core/Import.lua", "tableOf", "v", "Guard.CanRead" },
-    { "PlayerCodex/Core/Import.lua", "short", "s", "Guard.CanRead" },
-    { "PlayerCodex/Core/Import.lua", "textOf", "note", "Guard.CanRead" },
-    { "PlayerCodex/Core/Import.lua", "statusOf", "rating", "Guard.CanRead" },
-    { "PlayerCodex/Core/Import.lua", "collect", "k", "Guard.CanRead", "for k in next, t do" },
+    -- TASK-015 (moved by TASK-040 to the Character Notes source): every key and value read from
+    -- Character Notes' SavedVariables.
+    { "PlayerCodex/Core/Importers/CharacterNotes.lua", "tableOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/CharacterNotes.lua", "textOf", "note", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/CharacterNotes.lua", "statusOf", "rating", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/CharacterNotes.lua", "collect", "k", "Guard.CanRead", "for k in next, t do" },
+    -- TASK-040: what any source hands the planner, and the client's answer on a loaded addon.
+    { "PlayerCodex/Core/Import.lua", "part", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Import.lua", "entryOf", "status", 'Guard.CanRead', 'local status, comment = rawget(row, "status"), rawget(row, "comment")' },
+    { "PlayerCodex/Core/Import.lua", "entryOf", "comment", 'Guard.CanRead', 'local status, comment = rawget(row, "status"), rawget(row, "comment")' },
+    { "PlayerCodex/Core/Import.lua", "counted", "counts", "Guard.CanRead" },
+    { "PlayerCodex/Core/Import.lua", "counted", "n", "Guard.CanRead", "local n = " },
+    { "PlayerCodex/Core/Import.lua", "eachRow", "rows", "Guard.CanRead" },
+    { "PlayerCodex/Core/Import.lua", "eachRow", "row", "Guard.CanRead", "local row = rawget(rows, i)" },
+    { "PlayerCodex/Core/Import.lua", "loaded", "on", "Guard.CanRead", "local ok, on = pcall(" },
+    -- TASK-041: every key and value read from iWillRemember's and Global Ignore List's data.
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "tableOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "textOf", "note", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "statusOf", "rating", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "sortedKeys", "key", "Guard.CanRead", "for key, value in next, t do" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "add", "database", "tableOf" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "migrated", "to", "Guard.CanRead", "local to = migrations and rawget(migrations, key)" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "storesOf", "assigned", "Guard.CanRead", "local assigned = rawget(s, \"legacyAssignedTo\")" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "mine", "name", "Guard.CanRead", "for name, on in next, chars or {} do" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "mine", "on", "Guard.CanRead", "for name, on in next, chars or {} do" },
+    { "PlayerCodex/Core/Importers/iWillRemember.lua", "authorship", "author", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "tableOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "stringOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "each", "v", "Guard.CanRead", "local v = rawget(list, i)" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "noteRow", "v", "tableOf" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "noteRow", "kos", "Guard.CanRead", "local kos = entry and rawget(entry, \"kos\")" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "ignoredRow", "kind", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "ignoredRow", "v", "stringOf" },
+    { "PlayerCodex/Core/Importers/GlobalIgnoreList.lua", "ignoredRow", "note", "Guard.CanRead" },
+    -- TASK-042: every key and value read from Blacklist Warden's and Personal Player Notes' SavedVariables.
+    { "PlayerCodex/Core/Importers/BlacklistWarden.lua", "tableOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/BlacklistWarden.lua", "textOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/BlacklistWarden.lua", "keysOf", "k", "Guard.CanRead", "for k in next, t do" },
+    { "PlayerCodex/Core/Importers/BlacklistWarden.lua", "rowOf", "name", "Guard.CanRead", 'local name = rawget(entry, "name")' },
+    { "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", "tableOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", "textOf", "v", "Guard.CanRead" },
+    { "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", "keysOf", "k", "Guard.CanRead", "for k in next, t do" },
+    { "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", "labelOf", "label", "Guard.CanRead", 'local label = r and rawget(r, "reason")' },
+    { "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", "rowOf", "name", "Guard.CanRead", 'local name = rawget(entry, "name")' },
+    { "PlayerCodex/Core/Importers/PersonalPlayerNotes.lua", "rowOf", "reason", "Guard.CanRead", 'local reason = rawget(entry, "reason")' },
     -- TASK-012: the unit tooltip vets each value the game hands it.
     { "PlayerCodex/Integrations/Tooltip.lua", "onUnitTooltip", "unit", "Guard.CanRead", "local _, unit = tooltip:GetUnit()" },
     { "PlayerCodex/Integrations/Tooltip.lua", "onUnitTooltip", "isPlayer", "Guard.CanRead", "local isPlayer = UnitIsPlayer(unit)" },
@@ -452,8 +491,9 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.equals(24, n) -- TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
-    -- TASK-038: the tour button's click and the canvas's combat OnEvent
+    assert.equals(28, n) -- TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
+    -- TASK-038: the tour button's click and the canvas's combat OnEvent; TASK-040: askList at file load
+    -- and the three per-entry menu callbacks, built once per source
   end)
 
   -- DR-010: a box's text is the one client value the panel reads, and boxText vets it; so no
@@ -474,6 +514,14 @@ describe("vet order", function()
       first = "if Guard.IsChatLocked() or not source then return end" })))
   end)
 
+  -- TASK-040: a pick in the source dropdown checks the lock first (the menu opens while locked so
+  -- each reason stays readable; a pick then changes nothing).
+  it("the dropdown's pick evaluates the lock check before anything else (SAFE-009)", function()
+    assert.equals("", rules.format(rules.lockFirst(SETTINGS, {
+      opens = "onPick[i] = Guard.Safe(function(",
+      first = "if Guard.IsChatLocked() or not (entries[i] and entries[i].enabled == true) then return end" })))
+  end)
+
   -- The list window (TASK-013) runs while chat is restricted (SAFE-009 lists it): it reads the
   -- saved notes, Guard's state and its own widgets. Its two actions that reach outside it, the
   -- Options button (the settings panel is not on SAFE-009's list) and the import button (the
@@ -489,12 +537,13 @@ describe("vet order", function()
     end)
   end
   -- TASK-015: Import's entry points start with the lock check (SAFE-009: import is not on
-  -- the restricted-state list), and its only Guard.Safe wrappers are State and Start.
+  -- the restricted-state list), and its only Guard.Safe wrappers are List, State and Start
+  -- (TASK-040: List asks the lock before anything, so no source and no C_AddOns is read then).
   local IMPORT = "PlayerCodex/Core/Import.lua"
   local IMPORT_LOCK_FIRST = {
-    { fn = "Import.Available", first = "if Guard.IsChatLocked() then return false end" },
+    { fn = "list", first = "local locked = Guard.IsChatLocked()" },
     { fn = "state", first = "if Guard.IsChatLocked() then return false end" },
-    { fn = "start", first = "if not Import.Available() then return end" },
+    { fn = "start", first = "if Guard.IsChatLocked() then return end" },
     { fn = "Import.Apply", first = "if Guard.IsChatLocked() then return nil end" },
   }
   for _, spec in ipairs(IMPORT_LOCK_FIRST) do
@@ -503,13 +552,13 @@ describe("vet order", function()
     end)
   end
 
-  it("Import's only Guard.Safe wrappers are State and Start themselves (SAFE-009)", function()
+  it("Import's only Guard.Safe wrappers are List, State and Start themselves (SAFE-009)", function()
     local f = assert(io.open(IMPORT, "rb"))
     local code = rules.lex(f:read("*a"))
     f:close()
     local wrappers = {}
     for call in code:gmatch("Guard%.Safe%s*(%b())") do wrappers[#wrappers + 1] = (call:gsub("%s+", "")) end
-    assert.same({ "(state,false)", "(start)" }, wrappers)
+    assert.same({ "(list)", "(state,false)", "(start)" }, wrappers)
   end)
 end)
 

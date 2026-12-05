@@ -24,7 +24,8 @@ local LAST = "At least one of icon or word stays on."
 local OFF = "Turn on Show word to choose the words."
 local GENERIC = "Paused while Blizzard restricts addons."
 local IMPORT_PAUSED = "Paused while Blizzard restricts addons. Back when it ends."
-local ABOUT = "Copy notes and ratings from Character Notes. Notes you already have in Player Codex are never overwritten."
+local ABOUT = "Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."
+local HINT = "To import from other addons, they need to be active in the game during the import."
 
 local function bytes(r, g, b)
   return { math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5) }
@@ -109,8 +110,9 @@ describe("SettingsPanel", function()
     return bytes(c[1], c[2], c[3])
   end
   local function countText() return (select(3, statusLine())).text end
-  -- The line beneath the import button.
-  local function reason() return anchoredTo(importButton()) end
+  -- The reason line under the import row (TASK-040: block.Reason), and the block's heading.
+  local function reason() return block().Reason end
+  local function heading() return block().Heading end
   local function reasonColor()
     local c = reason().textColor
     return bytes(c[1], c[2], c[3])
@@ -130,15 +132,24 @@ describe("SettingsPanel", function()
     end
     return out
   end
-  -- An import source: State returns the three values (counting .asked), Start counts
-  -- .started.
-  local function newSource(enabled, line, tone)
-    local src = { asked = 0, started = 0 }
-    src.State = function()
+  -- An import source (TASK-040: { List, State, Start }): List gives one entry "s", enabled unless
+  -- listed is false (counting .listed); State returns the three values (counting .asked, the ids
+  -- asked in .ids), Start counts .started (its ids in .ids too).
+  local function newSource(enabled, line, tone, listed)
+    local src = { asked = 0, started = 0, listed = 0, ids = {} }
+    src.List = function()
+      src.listed = src.listed + 1
+      return { { id = "s", label = "Source", enabled = listed ~= false, why = listed == false and "why" or nil } }
+    end
+    src.State = function(id)
       src.asked = src.asked + 1
+      src.ids[#src.ids + 1] = id
       return enabled, line, tone
     end
-    src.Start = function() src.started = src.started + 1 end
+    src.Start = function(id)
+      src.started = src.started + 1
+      src.ids[#src.ids + 1] = id
+    end
     return src
   end
   -- w's i-th anchor is (point, rel, relPoint, x, y); rel compared by identity.
@@ -547,14 +558,14 @@ describe("SettingsPanel", function()
   end)
 
   describe("import block", function()
-    it("IM1 without a source: built hidden, the button (fit to its text, at least 210) disabled, the reason line wraps", function()
+    it("IM1 without a source: built hidden, the button \"Import\" (fit to its text, at least 84) disabled, the reason line wraps", function()
       load()
       show()
       local button = importButton()
       assert.equals("UIPanelButtonTemplate", button.template)
-      assert.equals("Import from Character Notes", button:GetText())
-      assert.equals(math.max(210, button:GetTextWidth() + 40), button:GetWidth())
-      assert.is_true(button:GetWidth() >= 210)
+      assert.equals("Import", button:GetText())
+      assert.equals(math.max(84, button:GetTextWidth() + 40), button:GetWidth())
+      assert.is_true(button:GetWidth() >= 84)
       assert.is_false(button:IsEnabled())
       assert.is_true(ns.Guard.IsWrapped(button:GetScript("OnClick")))
       local line = reason()
@@ -562,20 +573,24 @@ describe("SettingsPanel", function()
       assert.equals("GameFontHighlightSmall", line:GetFontObject())
       assert.equals(block():GetWidth(), line:GetWidth()) -- wraps across the block
       assert.is_false(block():IsShown())
-      assert.is_not_nil(fake.text("Import"))
+      assert.equals("Import from other addons", heading():GetText())
       local about = fake.text(ABOUT)
       assert.equals("GameFontHighlightSmall", about:GetFontObject())
       assert.is_true(about.wordWrap)
       assert.same(token("muted-warm"), bytes(about.textColor[1], about.textColor[2], about.textColor[3]))
     end)
 
-    it("IM2 takes one source with State and Start functions", function()
+    it("IM2 takes one source with List, State and Start functions", function()
       load()
       local SP = ns.SettingsPanel
       assert.is_false(SP.SetImportSource(nil))
       assert.is_false(SP.SetImportSource({ State = function() end }))
       assert.is_false(SP.SetImportSource({ Start = function() end }))
       assert.is_false(SP.SetImportSource({ State = 1, Start = function() end }))
+      assert.is_false(SP.SetImportSource({ State = function() end, Start = function() end }))
+      assert.is_false(SP.SetImportSource({ List = 1, State = function() end, Start = function() end }))
+      assert.is_false(SP.SetImportSource({ List = function() end, State = function() end }))
+      assert.is_false(SP.SetImportSource({ List = function() end, State = function() end, Start = 1 }))
       assert.is_true(SP.SetImportSource(newSource(true)))
       assert.is_false(SP.SetImportSource(newSource(true)))
     end)
@@ -591,6 +606,7 @@ describe("SettingsPanel", function()
       assert.same(token("status-positive-text"), reasonColor())
       fake.click(importButton())
       assert.equals(1, src.started)
+      assert.same({ "s", "s" }, src.ids) -- State and Start of the chosen entry
     end)
 
     it("IM4 a disabled state: the line in Warm Muted (any tone but positive), a click starts nothing", function()
@@ -605,14 +621,15 @@ describe("SettingsPanel", function()
       assert.equals(0, src.started)
     end)
 
-    it("IM5 locked: the source is not asked, the button off with the amber paused line", function()
+    it("IM5 locked: List is asked (it reads nothing then), State is not, the button off with the amber paused line", function()
       load()
       local src = newSource(true, "42 notes found in Character Notes", "positive")
       ns.SettingsPanel.SetImportSource(src)
       show()
-      local asked = src.asked
+      local asked, listed = src.asked, src.listed
       lock()
       assert.equals(asked, src.asked)
+      assert.equals(listed + 1, src.listed)
       assert.is_false(importButton():IsEnabled())
       assert.equals(IMPORT_PAUSED, reason().text)
       assert.same(token("status-neutral-text"), reasonColor())
@@ -649,6 +666,39 @@ describe("SettingsPanel", function()
       assert.is_false(importButton():IsEnabled())
       assert.equals("", reason().text)
       assert.equals("2 notes", countText())
+    end)
+
+    it("IM8b a failing List hides the block; the rest refreshes", function()
+      load({ n = 2 })
+      local src = newSource(true, "x", "positive")
+      ns.SettingsPanel.SetImportSource(src)
+      contained.assert_contained(show, { ns = ns, env = env, fail = { { src, "List" } } })
+      assert.is_false(block():IsShown())
+      assert.equals(0, src.asked)
+      assert.equals("2 notes", countText())
+    end)
+
+    it("IM8d an empty List hides the block, with no error (no source to name)", function()
+      load()
+      local src = newSource(true, "x", "positive")
+      src.List = function() return {} end
+      ns.SettingsPanel.SetImportSource(src)
+      show()
+      assert.is_false(block():IsShown())
+      assert.equals(0, src.asked)
+      assert.same({}, ns.Guard.Errors())
+    end)
+
+    it("IM8c no entry enabled: State never asked, the button off with the \"?\" sentence in Warm Muted", function()
+      load()
+      local src = newSource(true, "x", "positive", false)
+      ns.SettingsPanel.SetImportSource(src)
+      show()
+      assert.is_true(block():IsShown())
+      assert.equals(0, src.asked)
+      assert.is_false(importButton():IsEnabled())
+      assert.equals(HINT, reason().text)
+      assert.same(token("muted-warm"), reasonColor())
     end)
 
     it("IM9 a failing Start is contained", function()
@@ -784,6 +834,7 @@ describe("SettingsPanel", function()
   -- A source whose line can change: { line = ... }.
   local function liveSource(line)
     local src = { line = line }
+    src.List = function() return { { id = "s", label = "Source", enabled = true } } end
     src.State = function() return false, src.line, "negative" end
     src.Start = function() end
     return src
@@ -1468,7 +1519,7 @@ describe("SettingsPanel", function()
       local order = { fake.text("Player Codex"), chat(), tips(), lfg(), fake.named("PlayerCodexSettingsLists"),
         fake.text("How ratings look"), iconBox(),
         wordBox(), defaultRadio(), customRadio(), box("positive"), box("neutral"), box("negative"), fake.text("Status"),
-        fake.text("Import"), importButton() }
+        heading(), importButton() }
       for i = 2, #order do assert.is_true(top(order[i]) < top(order[i - 1]), "row " .. i) end
       assert.equals(top(column()) - 62, top(chat()))
     end)
@@ -1519,19 +1570,23 @@ describe("SettingsPanel", function()
       assert.equals("GameFontHighlightSmall", cnt:GetFontObject())
     end)
 
-    it("SP-layout the import block: heading at its top left, the description 4 under it, a 22-high button 10 under that, the reason 6 under the button", function()
+    it("SP-layout the import block: heading at its top left, the description 4 under it, the 25-high row 10 under that, the reason 6 under the row", function()
       load()
       ns.SettingsPanel.SetImportSource(newSource(false, "Character Notes isn't loaded.", "negative"))
       show()
-      local heading, about = fake.text("Import"), fake.text(ABOUT)
-      for _, w in ipairs({ heading, about, importButton(), reason() }) do
+      local head, about = heading(), fake.text(ABOUT)
+      local dropdown, label = fake.named("PlayerCodexSettingsImportSource"), block().Label
+      for _, w in ipairs({ head, about, label, dropdown, fake.named("PlayerCodexSettingsImportHelp"), importButton(), reason() }) do
         assert.is_true(rawequal(block(), w:GetParent()), "not a child of the import block")
       end
-      assertPoint(heading, 1, "TOPLEFT", block(), "TOPLEFT", 0, 0)
-      assertPoint(about, 1, "TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
-      assertPoint(importButton(), 1, "TOPLEFT", about, "BOTTOMLEFT", 0, -10)
-      assertPoint(reason(), 1, "TOPLEFT", importButton(), "BOTTOMLEFT", 0, -6)
+      assertPoint(head, 1, "TOPLEFT", block(), "TOPLEFT", 0, 0)
+      assertPoint(about, 1, "TOPLEFT", head, "BOTTOMLEFT", 0, -4)
+      local rowTop = bottom(about) - 10
+      assert.near(rowTop, top(dropdown), 1e-6)
+      assert.near((top(label) + bottom(label)) / 2, (top(dropdown) + bottom(dropdown)) / 2, 1e-6) -- centred on the row
+      assert.near((top(importButton()) + bottom(importButton())) / 2, (top(dropdown) + bottom(dropdown)) / 2, 1e-6)
       assert.equals(22, importButton():GetHeight())
+      assert.near(bottom(dropdown) - 6, top(reason()), 1e-6)
       for _, w in ipairs({ about, reason() }) do
         assert.equals(block():GetWidth(), w:GetWidth()) -- wraps across the block
         assert.equals("LEFT", w.justifyH)
@@ -1546,7 +1601,7 @@ describe("SettingsPanel", function()
       custom()
       local look = fake.text("How ratings look")
       assert.equals("GameFontHighlight", look:GetFontObject())
-      assert.equals(fake.text("Import"):GetFontObject(), look:GetFontObject())
+      assert.equals(heading():GetFontObject(), look:GetFontObject())
       for _, b in ipairs({ chat(), tips(), lfg(), iconBox(), wordBox() }) do
         assert.equals("GameFontNormal", b.Text:GetFontObject())
         assert.is_true(b.Text.textColor == nil or rgb(b.Text.textColor)[2] == GOLD[2] and rgb(b.Text.textColor)[1] == GOLD[1])
@@ -2160,7 +2215,7 @@ describe("SettingsPanel", function()
       ns.SettingsPanel.SetImportSource(newSource(true, "x", "positive"))
       show()
       local order = { fake.text("Player Codex"), chat(), tips(), lfg(), lists(), fake.text("How ratings look"),
-        fake.text("Status"), (select(3, statusLine())), tour(), fake.text("Import"), importButton() }
+        fake.text("Status"), (select(3, statusLine())), tour(), heading(), importButton() }
       for i = 2, #order do assert.is_true(top(order[i]) < top(order[i - 1]), "row " .. i) end
       assert.equals(16, inColumn(tour()))
       assert.equals(bottom((select(3, statusLine()))) - 16, top(tour()))

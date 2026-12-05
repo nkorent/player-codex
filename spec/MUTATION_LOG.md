@@ -67,6 +67,9 @@ or a failing baseline. Add a catalog entry for every new rule a spec relies on.
 | After TASK-037 | task/TASK-037 | not rerun as a family: no shared helper or fake edited (spec/helpers/communities.lua is new; scrollbox.lua and ui.lua untouched); GU29, GU30 and GU61-GU63 probe Lists.lua (GU61-GU63 after its room(row) -> room, size change, TASK-037 validation iteration 1) | 64 TASK-037 mutants (GU01-GU64; GU39-GU47 cover the surface's class for the core's own tooltip and the C_CreatureInfo fake, GU48-GU52 the executor's probes P06, P07, P08, P09, P12, pinned and promoted, GU53 the validation probe on the classID type vet, GU54-GU64 the mobile-app icon at 12) 64 / 64 killed, scoped, the whole GU family rerun together after the iteration-1 fixes; 15 fresh probes: 8 killed at once, 6 pinned and promoted, 1 equivalent |
 | After TASK-036 | task/TASK-036 | every shared entry on a fake this task edited rerun, scoped: the scrollbox and who fakes (LW76-LW83, LW89, LW90, F104, F105, LC41-LC45, LC70, LC86-LC88, WH24-WH27, WH35-WH39: 30; LW77, LW78, F104, LC43 and LC70 re-anchored on the per-template pools and `invoke`), text.lua (LY31-LY33, LY57, LY58, LY94, LY95, SC110: 8), all killed; LC31 (the core's lock probe) rerun in the RA scope, KILLED by RA-locked | 95 TASK-036 mutants (RA01-RA98; RA90 dropped as equivalent, RA96 and RA97 retired at the merge of main (the shared C_CreatureInfo fake: GU46, GU64); RA59-RA69 the executor's fresh probes, RA70-RA98 the change request: the expanded card's marker and the class colour) 95 / 95 killed, every one rerun on the final code and again after the merge of main, scoped (RA46 unscoped); 19 fresh probes: 8 pinned and promoted (RA59-RA66), 7 killed at once (3 promoted, RA67-RA69), 4 equivalent |
 | After TASK-039 | task/TASK-039 | not rerun (no addon, helper or fake change but the TOC version; the anchor check over the whole catalog finds only the 7 known stale docs entries) | 23 TASK-039 mutants (DN01-DN23; DN22, DN23 from the executor's probe P03, promoted) 23 / 23 killed, scoped to check_docs_spec and sanity_spec (154 green); 7 fresh probes: 6 killed, 1 equivalent (below) |
+| After TASK-040 | task/TASK-040 | the moved and re-anchored families rerun: CI04-CI18, CI22-CI26, CI43, CI84, CI89-CI96 (moved with their code to Core/Importers/CharacterNotes.lua, same `old`), CI20, CI30, CI31, CI36, CI37, CI44, CI48, CI54-CI56, CI69, CI70, CI78, CI80, CI85, CI86, CI88, CI97, CI98, SP07-SP10, SP13, SP18, SP34, SP40, SP41, SP104, SP107, SP108, SC50, SC128, LY21, LY54, LY62, LW40, LW41, LW57, LW93, LW133, TR35, TR51, DK81 re-anchored: 74 / 74 killed; 16 retired (CI01, CI02, CI19, CI21, CI27-CI29, CI34, CI35, CI38, CI51, CI57-CI59, CI104, SP37) | 87 TASK-040 mutants (IR01-IR87; IR87 the executor's probe P10, promoted) 87 / 87 killed (IR40 after a pin), scoped to the import, settings, list_window, store, dialogs, static, purity, ui harness, sanity, globals and check_docs specs, then layout and locale specs for what those left; IR40 and LY62 rerun unscoped (tools/mutate.sh): killed; 12 fresh probes: 7 killed, 1 pinned and promoted, 4 equivalent |
+| After TASK-041 | task/TASK-041 | layout_spec's `without` takes a folder; no catalog line touched (whole-catalog anchor check: the same 7 pre-existing BADPATCH as task/TASK-040: DK50, DK91, DK92, RD19-RD21, RD26) | 110 TASK-041 mutants (IW01-IW110; IW109 and IW110 the executor's probes PR02 and PR08, pinned and promoted) 110 / 110 killed, scoped to the importers, import, static, purity and sanity specs; 8 fresh probes: 5 killed, 2 pinned and promoted, 1 equivalent |
+| After TASK-042 | task/TASK-042 | not rerun as a family: no fake or helper edited; layout_spec's IR-widest finds Personal Player Notes by its SOURCES index; the TASK-040 CI/IR entries on Import and Character Notes rerun (82 + 46 KILLED but CI39, equivalent since TASK-040), IR95, IR96, IR98, IR99, LY21, LY54, LY62 KILLED | 80 TASK-042 mutants (IB01-IB80; IB76-IB80 the executor's probes Q07, Q08, Q10, Q15, Q16, promoted) 80 / 80 killed, scoped to the importers and import specs, before and after the merge of task/TASK-040 (with IW71, IW72: 82 / 82); 16 fresh probes: 5 killed, 5 pinned and promoted, 6 equivalent |
 
 The first after-run left S02 alive (the bytecode rule's local-copy tracking had no
 fixture that compiles to MOV); bad/global.lua gained `alias.Show = t` and the rerun
@@ -3964,7 +3967,7 @@ include the Delete popup's `button1` line (same bug, unique anchor).
 | CI36 | Plan: found not counted | KILLED (839 / 36 / 0) | import_spec: AC1; import_spec: RR1 +32 more |
 | CI37 | Plan: a note needs both text and a rating | KILLED (842 / 30 / 3) | import_spec: AC1; import_spec: AC2 +28 more |
 | CI38 | Plan: an entry with nothing readable is imported (IMP-012) | KILLED (861 / 14 / 0) | import_spec: MF1; import_spec: MF1 +12 more |
-| CI39 | Plan: an invalid entry hides a later valid one | KILLED (874 / 1 / 0) | import_spec: PL3 |
+| CI39 | Plan: an invalid entry hides a later valid one | KILLED (874 / 1 / 0) | import_spec: PL3 (RETIRED in the M9 validation fix pass: see below, replaced by CI105) |
 | CI40 | Plan: duplicates are not detected (IMP-008) | KILLED (865 / 10 / 0) | import_spec: NW1; import_spec: NW2 +7 more |
 | CI41 | Plan: asks the bound Store, not the store it is given | KILLED (874 / 1 / 0) | import_spec: NW2 |
 | CI42 | Plan: existing notes are planned (IMP-007) | KILLED (866 / 9 / 0) | import_spec: AC1; import_spec: RR1 +6 more |
@@ -7799,3 +7802,679 @@ killed on the rerun.
 - The client tags of the other new items, and whether each in-game item tests what its text says,
   are review facts; DO1 pins only the nine whose client is their point.
 - DK50, DK91, DK92, RD19, RD20, RD21 and RD26 stay stale, as before (their anchors name 0.2.0 text).
+## Mutants added by TASK-040
+
+Import registry, the Character Notes source, the settings import block, the empty list, the
+preview lines and the dropdown fakes. Every run patched one copy of the tree per mutant and ran
+the import, settings, list_window, store, dialogs, static, purity, ui harness, sanity, globals
+and check_docs specs (TAP), then the layout, locale_keys, locale_wiring and locale_check specs
+for a mutant those left alive ("scoped"); a scoped survivor was rerun with tools/mutate.sh on
+the whole suite. One tools/mutate.sh run at a time.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| IR01 | Core/Import.lua | Register: a second source with the same id is kept | KILLED | Import IR-register: the registry follows the TOC IR-register-3 a malformed or repeated source is refused: false, nothing kept, nothing recorded |
+| IR02 | Core/Import.lua | Register: a source without Read is kept | KILLED | Import IR-register: the registry follows the TOC IR-register-3 a malformed or repeated source is refused: false, nothing kept, nothing recorded |
+| IR03 | Core/Import.lua | Register: a source without a folder is kept | KILLED | Import IR-register: the registry follows the TOC IR-register-3 a malformed or repeated source is refused: false, nothing kept, nothing recorded |
+| IR04 | Core/Import.lua | SOURCES: newest first, not the TOC order | KILLED | Import IR-register: the registry follows the TOC IR-register-4 a valid source is appended as a copy: clients as booleans, later changes to the caller's table ig |
+| IR05 | Core/Import.lua | Register: every source counts as on both clients | KILLED | Import IR-register: the registry follows the TOC IR-register-4 a valid source is appended as a copy: clients as booleans, later changes to the caller's table ig |
+| IR06 | Core/Import.lua | uncolor: colour codes kept (IMP-025) | KILLED | Import IR-plan: one planner for every source IR-plan-4 colour codes are stripped from names, seconds and comments; an escaped pipe stays |
+| IR07 | Core/Import.lua | uncolor: an escaped pipe is stripped too | KILLED | Import IR-plan: one planner for every source IR-plan-4 colour codes are stripped from names, seconds and comments; an escaped pipe stays |
+| IR08 | Core/Import.lua | Plan: comments not cut to 1000 | KILLED | Import IR-plan: one planner for every source IR-plan-3 a comment is cut to 1000 characters in the plan, multi-byte ones counted as one |
+| IR09 | Core/Import.lua | cut: one character short | KILLED | Import plan rules PL8 a long note is cut to 1000 characters by the store |
+| IR10 | Core/Import.lua | cut: multi-byte text under 4n bytes is not cut | KILLED | Import IR-plan: one planner for every source IR-plan-3 a comment is cut to 1000 characters in the plan, multi-byte ones counted as one |
+| IR11 | Core/Import.lua | part: no length limit (a megabyte name reaches Names) | KILLED | Import malformed data (IMP-012) MF1 a 129-byte name: counted, never imported, no error |
+| IR12 | Core/Import.lua | part: not vetted (DR-010) | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-1 rows of the wrong shape, type or readability are each counted invalid |
+| IR13 | Core/Import.lua | part: a name that is no string is used | KILLED | Import malformed data (IMP-012) MF1 names that are no strings: counted, never imported, no error |
+| IR14 | Core/Import.lua | entryOf: a refused second reaches Names | KILLED | Import bounded cost (NFR-009) BG6 a megabyte name or bucket is refused before Names sees it |
+| IR15 | Core/Import.lua | entryOf: an unknown status is imported | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-1 rows of the wrong shape, type or readability are each counted invalid |
+| IR16 | Core/Import.lua | entryOf: a comment that is no string becomes empty | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-1 rows of the wrong shape, type or readability are each counted invalid |
+| IR17 | Core/Import.lua | Plan: a duplicate key is imported again (IMP-008) | KILLED | Import nothing is written before the player confirms (IMP-004) NW1 Plan reads the store and writes nothing |
+| IR18 | Core/Import.lua | Plan: an existing note is planned over (IMP-007) | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| IR19 | Core/Import.lua | Plan: found leaves out the shared count | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-2 a source's own counts: a readable whole number 0 to MAX_READS, anythi |
+| IR20 | Core/Import.lua | Plan: the source's shared count is dropped | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-2 a source's own counts: a readable whole number 0 to MAX_READS, anythi |
+| IR21 | Core/Import.lua | Plan: the source's ignored count is dropped | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-2 a source's own counts: a readable whole number 0 to MAX_READS, anythi |
+| IR22 | Core/Import.lua | counted: no upper bound | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-2 a source's own counts: a readable whole number 0 to MAX_READS, anythi |
+| IR23 | Core/Import.lua | counted: a negative count is kept | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-2 a source's own counts: a readable whole number 0 to MAX_READS, anythi |
+| IR24 | Core/Import.lua | counted: a fraction is kept | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-2 a source's own counts: a readable whole number 0 to MAX_READS, anythi |
+| IR25 | Core/Import.lua | eachRow: no read bound | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-3 bounded: a table that holds itself ends, 100,000 rows read MAX_READS, |
+| IR26 | Core/Import.lua | eachRow: rows read by a plain index (a metamethod runs) | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-3 bounded: a table that holds itself ends, 100,000 rows read MAX_READS, |
+| IR27 | Core/Import.lua | eachRow: an unreadable row ends the list | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-1 rows of the wrong shape, type or readability are each counted invalid |
+| IR28 | Core/Import.lua | Apply: writes while restricted (IMP-003) | KILLED | Import nothing is written before the player confirms (IMP-004) NW5 a restriction that starts while the preview is open: Import writes nothing |
+| IR29 | Core/Import.lua | Apply: every note saved as Character Notes' (IMP-027) | KILLED | Import IR-source: notes keep the id of the source they came from (IMP-027) IR-source-1 confirming saves with the source's id; Apply(plan, id) for each of the fo |
+| IR30 | Core/Import.lua | loaded: the answer is not vetted (DR-010) | KILLED | Import IR-list: which sources can import now (IMP-015, IMP-017) IR-list-3 the client's answer is vetted: only a readable true enables; a secret, 1, "true", an e |
+| IR31 | Core/Import.lua | loaded: any truthy answer counts | KILLED | Import IR-list: which sources can import now (IMP-015, IMP-017) IR-list-3 the client's answer is vetted: only a readable true enables; a secret, 1, "true", an e |
+| IR32 | Core/Import.lua | availability: the lock is not a reason | KILLED | Import while Blizzard restricts addons (SAFE-009) LK1 locked: nothing reads CharacterNotesDB, no Names, Store, Dialogs or plan call |
+| IR33 | Core/Import.lua | availability: the client is not checked (iWillRemember on Retail) | KILLED | Import IR-list: which sources can import now (IMP-015, IMP-017) IR-list-4 a client the source does not list: not available, whatever C_AddOns says, and C_AddOns |
+| IR34 | Core/Import.lua | availability: an addon that is not loaded is enabled | KILLED | Import button states (the Settings block) ST2 not loaded: disabled with the "?" sentence in Warm Muted (no source enabled); a click opens nothing |
+| IR35 | Core/Import.lua | list: the lock is never asked | KILLED | Import while Blizzard restricts addons (SAFE-009) LK1 locked: nothing reads CharacterNotesDB, no Names, Store, Dialogs or plan call |
+| IR36 | Core/Import.lua | read: a raising Read errors | KILLED | Import IR-hostile: what a source hands over is never trusted (Review Focus 4) IR-hostile-4 a Read that raises a string is no data: State false with 0 found, Sta |
+| IR37 | Core/Import.lua | state: enabled with nothing found | KILLED | Import button states (the Settings block) ST5 nothing found: disabled, '0 notes found in Character Notes' in Warm Muted |
+| IR38 | Core/Import.lua | state: the found line always green | KILLED | Import button states (the Settings block) ST5 nothing found: disabled, '0 notes found in Character Notes' in Warm Muted |
+| IR39 | Core/Import.lua | state: reads while restricted (SAFE-009) | KILLED | Import button states (the Settings block) ST6 State: false alone while locked; false and the not-loaded reason, no tone, when not loaded |
+| IR40 | Core/Import.lua | start: a disabled source is read and previewed | SURVIVED → KILLED (IR-list-2 extended) | Import IR-list-2 (Start of a disabled source shows nothing) |
+| IR41 | Core/Import.lua | start: previews with nothing new | KILLED | Import a second run RR1 imports nothing and says so with the found count |
+| IR42 | Core/Import.lua | foundOf: the source's counts left out (State disagrees with Plan) | KILLED | Import button states (the Settings block) ST1 loaded: enabled with the found count in Lifted Green; a click opens the preview |
+| IR43 | Core/Import.lua | clientOf: Forever taken for Retail | KILLED | Import IR-list: which sources can import now (IMP-015, IMP-017) IR-list-4 a client the source does not list: not available, whatever C_AddOns says, and C_AddOns |
+| IR44 | Core/Importers/CharacterNotes.lua | secondOf: a Forever bucket becomes a surname (IMP-009) | KILLED | Import nothing new, and the summary SU1 Forever: the summary counts imported and skipped, with Okay alone |
+| IR45 | Core/Importers/CharacterNotes.lua | hasRealm: a blank realm counts as written (IMP-013) | KILLED | Import realm-less names on Retail (IMP-013) RT2 a written realm is kept; a blank one (spaces, hyphens, periods) takes the bucket |
+| IR46 | Core/Importers/CharacterNotes.lua | read: an entry with nothing readable becomes a row (IMP-012) | KILLED | Import malformed data (IMP-012) MF1 texts that are no non-empty strings: counted, never imported, no error |
+| IR47 | Core/Importers/CharacterNotes.lua | read: an invalid entry is not counted | KILLED | Import malformed data (IMP-012) MF1 texts that are no non-empty strings: counted, never imported, no error |
+| IR48 | Core/Importers/CharacterNotes.lua | registered under another folder than the addon's | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| IR49 | Core/Importers/CharacterNotes.lua | read: the client's form is ignored | KILLED | Import nothing new, and the summary SU1 Forever: the summary counts imported and skipped, with Okay alone |
+| IR50 | Core/Importers/CharacterNotes.lua | probe: rawget replaced by a plain index (realm) | KILLED | Import bounded cost (NFR-009) BG4 no metamethod runs: every table's __index loops forever |
+| IR51 | Core/Importers/CharacterNotes.lua | probe: rawget replaced by a plain index (a ratings-only name) | KILLED | Import bounded cost (NFR-009) BG4 no metamethod runs: every table's __index loops forever |
+| IR52 | UI/Dialogs.lua | preview: a reason line for a 0 | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| IR53 | UI/Dialogs.lua | preview: the reason lines in white | KILLED | Import malformed data (IMP-012) MF2 a bucket mixing good and bad entries: the good ones import, the rest are skipped |
+| IR54 | UI/Dialogs.lua | preview: Character Notes named whatever the source | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-3 the first enabled entry is chosen; a pick changes the face, the reason and what Import starts |
+| IR55 | UI/Dialogs.lua | preview: the duplicates line shows the unreadable count | KILLED | Import the preview (DESIGN.md Settings and Import) PV1 a line per reason above 0, Import then Cancel, closes on Esc, shows while dead |
+| IR56 | UI/Dialogs.lua | preview: the existing line counts every skip | KILLED | Import malformed data (IMP-012) MF2 a bucket mixing good and bad entries: the good ones import, the rest are skipped |
+| IR57 | UI/SettingsPanel.lua | dropdown: a disabled entry has no reason | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-2 one radio per source in order, each its label; a disabled one is grey, its tooltip its own re |
+| IR58 | UI/SettingsPanel.lua | dropdown: every entry enabled | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-2 one radio per source in order, each its label; a disabled one is grey, its tooltip its own re |
+| IR59 | UI/SettingsPanel.lua | dropdown: the face is not grey when nothing is enabled | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-4 none enabled: the face is the first label in Disabled Grey, the menu still opens, Import disa |
+| IR60 | UI/SettingsPanel.lua | chosen: the player's pick is forgotten on refresh | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-3 the first enabled entry is chosen; a pick changes the face, the reason and what Import starts |
+| IR61 | UI/SettingsPanel.lua | pick: works while restricted (SAFE-009) | KILLED | vet order the dropdown's pick evaluates the lock check before anything else (SAFE-009) |
+| IR62 | UI/SettingsPanel.lua | import: nothing enabled gives no reason | KILLED | Import button states (the Settings block) ST2 not loaded: disabled with the "?" sentence in Warm Muted (no source enabled); a click opens nothing |
+| IR63 | UI/SettingsPanel.lua | the "?" 8 after the dropdown, not 6 | KILLED | Import IR-help: the "?" IR-help-1 a 16 x 16 button 6 after the dropdown: a gold GameFontNormal "?", no texture of ours, the stock highlight |
+| IR64 | UI/SettingsPanel.lua | Import: no 84 minimum | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-6 the Import button: UIPanelButtonTemplate "Import", FitToText at least 84, 12 after the "?", c |
+| IR65 | UI/SettingsPanel.lua | Import never moves under the dropdown | KILLED | overlong translations LS2 settings: a long label is cut at two lines, the import button grows and moves under the dropdown, the reason wraps |
+| IR66 | UI/SettingsPanel.lua | the reason overlaps an Import moved under the dropdown | KILLED | overlong translations LS2 settings: a long label is cut at two lines, the import button grows and moves under the dropdown, the reason wraps |
+| IR67 | UI/SettingsPanel.lua | the "?" has no tooltip | KILLED | Import IR-help: the "?" IR-help-2 hovering it shows the owner's sentence at ANCHOR_RIGHT, white, wrapping, within 268; in the client's locale |
+| IR68 | UI/SettingsPanel.lua | pick: the button and reason not repainted | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-3 the first enabled entry is chosen; a pick changes the face, the reason and what Import starts |
+| IR69 | UI/ListWindow.lua | empty list: the first entry, enabled or not | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-2 Character Notes not loaded: the first enabled later  |
+| IR70 | UI/ListWindow.lua | empty list: Start without the source id | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-1 a loaded Character Notes: "Import from Character Not |
+| IR71 | UI/ListWindow.lua | empty list: the hint with a button | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-3 none enabled: no button, the "?" sentence in Warm Mu |
+| IR72 | UI/ListWindow.lua | empty list: the button does not name the source | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-1 a loaded Character Notes: "Import from Character Not |
+| IR73 | Core/Store.lua | Store: iwillremember not a source id (DATA-008) | KILLED | Import IR-source: notes keep the id of the source they came from (IMP-027) IR-source-1 confirming saves with the source's id; Apply(plan, id) for each of the fo |
+| IR74 | PlayerCodex_Mainline.toc | TOC: the Character Notes source not loaded | KILLED | Import IR-register: the registry follows the TOC IR-register-1 the TOC lists Core\Importers\*.lua right after Core\Import.lua in the pinned order, and SOURCES r |
+| IR75 | Core/Import.lua | start: a popup with nothing found | KILLED | Import button states (the Settings block) ST7 a CharacterNotesDB that is a string while the addon is loaded: enabled, 0 found, nothing to import |
+| IR76 | UI/Dialogs.lua | nothing new: the codex-only sentence whatever the reasons | KILLED | Import nothing new, and the summary NO1 nothing importable for more reasons than the codex: "Nothing new to import." and the reason lines above 0, a single Okay |
+| IR77 | UI/Dialogs.lua | nothing new: the existing line left out of the reasons | KILLED | Import nothing new, and the summary NO1 nothing importable for more reasons than the codex: "Nothing new to import." and the reason lines above 0, a single Okay |
+| IR78 | UI/SettingsPanel.lua | the column ends above the dropdown's art when the reason is empty | KILLED | SettingsPanel SP-scroll one column in a scroll frame (SET-005/006/007) SP-scroll the scroll child is the column's width (horizontal range 0) and as tall as its  |
+| IR79 | UI/SettingsPanel.lua | the hidden block has no anchors (measured unplaced) | KILLED | SettingsPanel SW-disabled My own words with the word off (SET-011/015) SW-disabled turning Show word off keeps them shown and in place, disabled at once, the fo |
+| IR80 | UI/ListWindow.lua | empty list: locked shows the hint, not the paused line | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-5 locked: no button, the amber paused line, the source |
+| IR81 | UI/Dialogs.lua | nothing new: returns nothing, not whether the popup showed (reasons) | KILLED | Import IR-preview: the confirmation names the addon and every skip reason (IMP-004, IMP-010, IMP-026) IR-preview-5 nothing new: the codex-only sentence when eve |
+| IR82 | spec/helpers/apis.lua | fake: a disabled dropdown opens (DropdownButton.lua:108-111) | KILLED | dropdown fakes (TASK-040) DD-fake-open openDropdown opens the registered menu; nil while disabled or without a menu, nothing generated without a generator |
+| IR83 | spec/helpers/ui.lua | fake: the dropdown text stays white while disabled (MenuTemplates.lua:990-998) | KILLED | dropdown fakes (TASK-040) DD-fake-colour its text is white while enabled and Disabled Grey while not (WowStyle1DropdownMixin:OnButtonStateChanged) |
+| IR84 | spec/helpers/apis.lua | fake: no response callback after a pick (Menu.lua:2373) | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-3 the first enabled entry is chosen; a pick changes the face, the reason and what Import starts |
+| IR85 | UI/SettingsPanel.lua | the menu not registered: the face never shows the choice | KILLED | Import IR-dropdown: Import from [addon] (?) [Import] IR-dropdown-2 one radio per source in order, each its label; a disabled one is grey, its tooltip its own re |
+| IR86 | UI/SettingsPanel.lua | Start of nothing: the chosen id not handed over | KILLED | Import button states (the Settings block) ST1 loaded: enabled with the found count in Lifted Green; a click opens the preview |
+| CI04 | Core/Importers/CharacterNotes.lua | collect: no read limit | KILLED | Import bounded cost (NFR-009) BG2 reading stops at MAX_READS keys, the bucket key included |
+| CI05 | Core/Importers/CharacterNotes.lua | collect: a read is not counted | KILLED | Import bounded cost (NFR-009) BG2 reading stops at MAX_READS keys, the bucket key included |
+| CI06 | Core/Importers/CharacterNotes.lua | collect: a key is not vetted (DR-010) | KILLED | Import malformed data (IMP-012) MF3 secret keys and values are vetted first: an unreadable key is no entry, unreadable values are invalid |
+| CI07 | Core/Importers/CharacterNotes.lua | collect: a rated name with a note counts twice (no union) | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI08 | Core/Importers/CharacterNotes.lua | collect: a key that is no string is not an entry | KILLED | Import malformed data (IMP-012) MF1 names that are no strings: counted, never imported, no error |
+| CI09 | Core/Importers/CharacterNotes.lua | ordered: not sorted (first-wins follows the table's order) | KILLED | Import plan rules PL1 notes and ratings meet per name; -1/0/1 map to negative/neutral/positive (IMP-006) |
+| CI10 | Core/Importers/CharacterNotes.lua | ordered: the keys that are no strings are dropped | KILLED | Import malformed data (IMP-012) MF1 names that are no strings: counted, never imported, no error |
+| CI11 | Core/Importers/CharacterNotes.lua | walk: reads the wrong section | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI12 | Core/Importers/CharacterNotes.lua | walk: ratings without a note are not entries | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI13 | Core/Importers/CharacterNotes.lua | walk: note and rating swapped | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI14 | Core/Importers/CharacterNotes.lua | walk: indexes a bucket (runs its __index) | KILLED | Import bounded cost (NFR-009) BG4 no metamethod runs: every table's __index loops forever |
+| CI15 | Core/Importers/CharacterNotes.lua | walk: indexes the Character Notes table (runs its __index) | KILLED | Import bounded cost (NFR-009) BG4 no metamethod runs: every table's __index loops forever |
+| CI16 | Core/Importers/CharacterNotes.lua | walk: indexes the notes for a rating-only name (runs its __index) | KILLED | Import bounded cost (NFR-009) BG4 no metamethod runs: every table's __index loops forever |
+| CI17 | Core/Importers/CharacterNotes.lua | collect: indexes the notes to skip (runs its __index) | KILLED | Import bounded cost (NFR-009) BG4 no metamethod runs: every table's __index loops forever |
+| CI18 | Core/Importers/CharacterNotes.lua | tableOf: not vetted (DR-010) | KILLED | vet order tableOf vets v with Guard.CanRead before any other use |
+| CI22 | Core/Importers/CharacterNotes.lua | textOf: an empty note is text | KILLED | Import malformed data (IMP-012) MF1 texts that are no non-empty strings: counted, never imported, no error |
+| CI23 | Core/Importers/CharacterNotes.lua | textOf: not vetted (DR-010) | KILLED | vet order textOf vets note with Guard.CanRead before any other use |
+| CI24 | Core/Importers/CharacterNotes.lua | statusOf: not vetted (DR-010) | KILLED | Import malformed data (IMP-012) MF3 secret keys and values are vetted first: an unreadable key is no entry, unreadable values are invalid |
+| CI25 | Core/Importers/CharacterNotes.lua | ratings: -1 and 1 swapped (IMP-006) | KILLED | Import the 42/3 scenario AC2 stores each import with its name, status, comment, time and source |
+| CI26 | Core/Importers/CharacterNotes.lua | ratings: 0 is no rating | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI43 | Core/Importers/CharacterNotes.lua | Plan: a note without a rating is positive (IMP-006) | KILLED | Import the 42/3 scenario AC2 stores each import with its name, status, comment, time and source |
+| CI84 | Core/Importers/CharacterNotes.lua | ordered: the keys that are no strings come first (a stray bucket wins on Forever) | KILLED | Import plan rules PL11 Forever: string buckets come before the rest, so a ruleset's note wins over an odd bucket's |
+| CI89 | Core/Importers/CharacterNotes.lua | walk: a ratings table's reads are not charged to the budget (the next bucket restarts with the notes-only remainder) | KILLED | Import bounded cost (NFR-009) BG9 a ratings table's keys are charged: the next bucket gets only what is left |
+| CI90 | Core/Importers/CharacterNotes.lua | walk: a notes table's reads are not charged to the budget | KILLED | Import bounded cost (NFR-009) BG8 the limit is shared by all buckets: two buckets of 80 notes read 98 (2 bucket keys, 80, then 18) |
+| CI91 | Core/Importers/CharacterNotes.lua | walk: every bucket's notes start with the full budget | KILLED | Import bounded cost (NFR-009) BG2 reading stops at MAX_READS keys, the bucket key included |
+| CI92 | Core/Importers/CharacterNotes.lua | collect: only a readable key is charged, so a flood of unreadable keys is free | KILLED | Import bounded cost (NFR-009) BG14 an unreadable key is a read too: a flood of them leaves nothing for the next table |
+| CI93 | Core/Importers/CharacterNotes.lua | collect: a ratings key its notes table has is not charged | KILLED | Import bounded cost (NFR-009) BG10 a ratings key the notes table has is still a read |
+| CI94 | Core/Importers/CharacterNotes.lua | collect: a name whose note is false is no longer skipped as the notes' own (counted twice) | KILLED | Import ratings as Character Notes saves them (IMP-006) SH2 a note of false with a rating: one entry, the rating's status, an empty comment |
+| CI95 | Core/Importers/CharacterNotes.lua | walk: a bucket without a notes table loses its ratings (IMP-006) | KILLED | Import ratings as Character Notes saves them (IMP-006) SH1 a bucket with ratings and no notes table imports each rating with an empty comment |
+| CI96 | Core/Importers/CharacterNotes.lua | Plan: a note that is no usable text (empty, false, a number) hides its rating (IMP-006) | KILLED | Import ratings as Character Notes saves them (IMP-006) SH2 an empty note with a rating: one entry, the rating's status, an empty comment |
+| SP07 | UI/SettingsPanel.lua | askSource: a failing State enables the button | KILLED | Import containment (DR-005) CT3 a failing State is contained; the button stays disabled with no line |
+| SP08 | UI/SettingsPanel.lua | refreshImport: the block never shows | KILLED | Import button states (the Settings block) ST1 loaded: enabled with the found count in Lifted Green; a click opens the preview |
+| SP09 | UI/SettingsPanel.lua | refreshImport: shown without a source (raises later) | KILLED | suite after_each |
+| SP10 | UI/SettingsPanel.lua | refreshImport: the lock is ignored (source asked, button live: SAFE-009) | KILLED | Import button states (the Settings block) ST3 flips to the amber paused reason on a restriction (source not asked), and back when it ends |
+| SP13 | UI/SettingsPanel.lua | refreshImport: locked still asks the source | KILLED | Import button states (the Settings block) ST3 flips to the amber paused reason on a restriction (source not asked), and back when it ends |
+| SP18 | UI/SettingsPanel.lua | refreshImport: the positive tone in the fill hue | KILLED | Import button states (the Settings block) ST1 loaded: enabled with the found count in Lifted Green; a click opens the preview |
+| SP34 | UI/SettingsPanel.lua | startImport: never starts | KILLED | Import button states (the Settings block) ST1 loaded: enabled with the found count in Lifted Green; a click opens the preview |
+| SP40 | UI/SettingsPanel.lua | reason line under the description, not the button | KILLED | SettingsPanel SP-scroll one column in a scroll frame (SET-005/006/007) SP-scroll the scroll child is the column's width (horizontal range 0) and as tall as its  |
+| SP41 | UI/SettingsPanel.lua | the block is shown before a source exists | KILLED | SettingsPanel import block IM1 without a source: built hidden, the button "Import" (fit to its text, at least 84) disabled, the reason line wraps |
+| SP104 | UI/SettingsPanel.lua | layout: the import button 40 high, not 22 | KILLED | overlong translations LS2 settings: a long label is cut at two lines, the import button grows and moves under the dropdown, the reason wraps |
+| SP107 | UI/SettingsPanel.lua | layout: the import button 100 under the description, not 10 | KILLED | SettingsPanel SP-scroll one column in a scroll frame (SET-005/006/007) SP-scroll a column taller than 601 shows the bar and the wheel scrolls it; it hides when  |
+| SP108 | UI/SettingsPanel.lua | layout: the reason line 60 under the button, not 6 | KILLED | SettingsPanel SP-scroll one column in a scroll frame (SET-005/006/007) SP-scroll the scroll child is the column's width (horizontal range 0) and as tall as its  |
+| LY21 | UI/SettingsPanel.lua | settings: the import button keeps 210 whatever its text | KILLED | layouts in long (+40%, deDE fonts) LS settings IR-widest the import row with five sources, Character Notes loaded and not: inside the column, nothing overlaps,  |
+| SC50 | UI/SettingsPanel.lua | relayout: the reason line is not counted | KILLED | SettingsPanel SP-scroll one column in a scroll frame (SET-005/006/007) SP-scroll the scroll child is the column's width (horizontal range 0) and as tall as its  |
+| SC128 | UI/SettingsPanel.lua | relayout: the import block's height over-counts in every non-English locale (the heading gap) | KILLED | overlong translations LS2 settings: a long label is cut at two lines, the import button grows and moves under the dropdown, the reason wraps |
+| LW40 | UI/ListWindow.lua | import: the source is asked while locked | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-5 locked: no button, the amber paused line, the source |
+| LW41 | UI/ListWindow.lua | import: shown though the source says no | KILLED | Import IR-empty: the empty list window imports from the first enabled source (IMP-028, LIST-011) IR-empty-4 the first enabled source with nothing found hides th |
+| LW57 | UI/ListWindow.lua | import click: no lock check | KILLED | ListWindow IM the import hook (TASK-015, TASK-040) IM4 while locked: no button, the amber paused line, the source never listed, asked or started |
+| LW93 | UI/ListWindow.lua | import line not type-checked | KILLED | ListWindow IM the import hook (TASK-015, TASK-040) IM3b an importable source without a line shows the button over an empty line |
+| LW133 | UI/ListWindow.lua | placement: area.Line:SetPoint('TOP', area.Button, 'BOTTOM', 0, -4) dropped | KILLED | ListWindow LB building (lazy; one hook at load) LB7 places the empty state over its inset: three icons, the heading, the instruction and the import area |
+| LY54 | UI/ListWindow.lua | list: the import area keeps 26 whatever its line | KILLED | ListWindow LB building (lazy; one hook at load) LB7 places the empty state over its inset: three icons, the heading, the instruction and the import area |
+| LY62 | spec/helpers/layout.lua | layout.inside: a text lower than its lines passes | KILLED (whole suite) | layout harness (tools/mutate.sh unscoped) |
+| TR35 | spec/helpers/locale_check.lua | NAMES: Blizzard counts as English | KILLED | Locale keys in the addon NM1 keep every name (D3) inside the texts that hold it, in every translation |
+| TR51 | Locales/deDE.lua | deDE: the Character Notes name translated in the import label | KILLED | Locale files of the addon have exactly the source keys, matching placeholders and plural forms, valid escapes, no exclamation mark and no English left |
+| DK81 | docs/curseforge.md | curseforge.md: the import button has another label | KILLED | the beta's docs state the checkboxes' defaults as the page shows them, and the path to the page (DO13) |
+| CI20 | Core/Import.lua | short: a 128-byte name is refused | KILLED | Import plan rules PL10 a 128-byte realm-less name imports |
+| CI30 | Core/Importers/CharacterNotes.lua | keyOf: the bucket's realm even after a written one | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI31 | Core/Import.lua | keyOf: a bucket that is no realm falls back to the player's realm | KILLED | Import malformed data (IMP-012) MF1 a realm-less name under a bucket that is no realm: counted, never imported, no error |
+| CI36 | Core/Import.lua | Plan: found not counted | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI37 | Core/Importers/CharacterNotes.lua | Plan: a note needs both text and a rating | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI44 | Core/Import.lua | Plan: a rating alone has no comment string | KILLED | Import IR-plan: one planner for every source IR-plan-5 an entry keeps exactly key, name, status, comment and surnameless; no comment is "" |
+| CI48 | Core/Import.lua | Apply: stored as the codex's own (DATA-008) | KILLED | Import the 42/3 scenario AC2 stores each import with its name, status, comment, time and source |
+| CI54 | Core/Import.lua | state: no reload hint when not loaded | KILLED | Import button states (the Settings block) ST6 State: false alone while locked; false and the not-loaded reason, no tone, when not loaded |
+| CI55 | Core/Import.lua | start: no lock or loaded check (SAFE-009) | KILLED | Import while Blizzard restricts addons (SAFE-009) LK1 locked: nothing reads CharacterNotesDB, no Names, Store, Dialogs or plan call |
+| CI56 | Core/Import.lua | start: plans in the realm form on Forever | KILLED | Import nothing new, and the summary SU1 Forever: the summary counts imported and skipped, with Okay alone |
+| CI88 | Core/Import.lua | start: the Forever form on any Forever client, not Names' form | KILLED | Import plan rules PL13 Forever without regional names plans in Names' realm form: the bucket is the realm |
+| CI69 | UI/Dialogs.lua | preview: the skipped line in white | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI70 | UI/Dialogs.lua | preview: the skipped line shows the count to import | KILLED | Import the 42/3 scenario AC1 previews found 42, 39 to import, 3 skipped, and leaves the 3 originals unchanged |
+| CI78 | Locales/Locale.lua | English: '1 notes found in Character Notes' | KILLED | Import button states (the Settings block) ST4 counts on each display, never cached; one note reads in the singular |
+| CI80 | Locales/Locale.lua | English: 'Found 1 notes in Character Notes.' | KILLED | Import the preview (DESIGN.md Settings and Import) PV4 one note reads in the singular |
+| CI85 | Core/Import.lua | Apply: counts a save the store refused | KILLED | Import plan rules PL12 Apply counts only the saves the store accepts |
+| CI86 | Core/Importers/CharacterNotes.lua | keyOf: a written realm of periods counts as a realm (the player's, not the bucket's) | KILLED | Import realm-less names on Retail (IMP-013) RT2 a written realm is kept; a blank one (spaces, hyphens, periods) takes the bucket |
+| CI97 | UI/Dialogs.lua | ConfirmImport: returns nothing, not whether the popup showed | KILLED | Import IR-preview: the confirmation names the addon and every skip reason (IMP-004, IMP-010, IMP-026) IR-preview-1 the addon in the first line, then imported, e |
+| CI98 | UI/Dialogs.lua | ImportNothing: returns nothing, not whether the popup showed | KILLED | Import a second run RR1 imports nothing and says so with the found count |
+| IR87 | UI/SettingsPanel.lua | an empty List shows the block (registerMenu reads entries[1]: an error) | KILLED (probe P10 promoted) | SettingsPanel import block IM8d an empty List hides the block |
+| IR88 | Core/Import.lua | probe: rawget replaced by a plain index (a row's status) | KILLED | Import IR-hostile IR-hostile-3 (a trapped row with a name and a second but no status) |
+| IR89 | Core/Import.lua | probe: rawget replaced by a plain index (a row's comment) | KILLED | Import IR-hostile IR-hostile-3 (a trapped row with a status but no comment) |
+| IR90 | Core/Importers/CharacterNotes.lua | probe: rawget replaced by a plain index (a note-only name beside a ratings table) | KILLED | Import IR-hostile-5, IR-hostile-5b and BG4 (the name Solo) |
+| IR91 | Core/Import.lua | uncolor: the quadratic gsub patterns again (a run of pipes freezes the client) | KILLED | Import IR-hostile-6 (30,000 pipes in a comment: 64 s against the 1 s bound) |
+| IR92 | Core/Import.lua | part: no limit before the colour codes are stripped | KILLED | Import IR-hostile-6 (a 1,055-byte name of codes) |
+| IR93 | Core/Import.lua | uncolor: an odd run keeps its first pipe | KILLED | Import IR-plan-4 and IR-hostile-6 |
+| IR94 | Core/Import.lua | uncolor: any byte after a run counts as \|r | KILLED | Import IR-plan-4 and IR-hostile-6 |
+| IR95 | UI/SettingsPanel.lua | the "?" 6 after the dropdown's frame, not its art (overlaps the art by 2) | KILLED | Import IR-help-1; layout IR-widest in every profile (art, "?" and label apart) |
+| IR96 | UI/SettingsPanel.lua | layoutImport: the row's width leaves out the dropdown's art | KILLED (after IR-help-3 was added; it SURVIVED scoped to the import, layout and settings specs first) | Import IR-help-3 (Import under the dropdown when it would pass the column only by the art's 8) |
+| IR97 | UI/SettingsPanel.lua | tip: the "?" tooltip is one wrapping line again (no 268 cap in code) | KILLED | Import IR-help-2 |
+| IR98 | UI/SettingsPanel.lua | wrapped: a word wider than a line is not broken | KILLED | Import IR-help-2 (zhCN has no spaces) and layout IR-widest in the CJK profile |
+| IR99 | UI/SettingsPanel.lua | wrapped: the cap is 300 | KILLED | Import IR-help-2 and layout IR-widest |
+| IR100 | UI/SettingsPanel.lua | wrapped: the words are joined without a space | KILLED | Import IR-help-2 |
+| IR101 | UI/SettingsPanel.lua | tip: the later lines of the "?" tooltip are not white | KILLED | Import IR-help-2 |
+
+Retired (the code is gone or now an IR mutant), each with its replacement:
+- CI01, CI02, CI104 (`Import.Available`) → IR32-IR34 (`List`'s lock, client and loaded rules).
+- CI19 (`short` without a limit) → IR11; CI21 (`short` not vetted) → IR12.
+- CI27, CI28, CI35 (the Forever form chosen in `Plan`) → IR44, IR49: Names decides the form, the
+  reader only withholds a bucket as surname.
+- CI29 (a blank realm counts as written) is IR45's patch exactly → IR45.
+- CI34 (`Count` twice) → IR42 (State's found leaves out the counts) and PL9 (State agrees with Plan).
+- CI38 (an entry with nothing readable imported) → IR46; CI51 (state without its lock line) is
+  IR39's patch → IR39; CI57 (previews with nothing new) → IR41.
+- CI58 (ImportNothing given the count to import): ImportNothing takes the plan now → IR75, IR76.
+- CI59 (the preview skips only the existing notes) is the fixed behaviour now (D7) → IR56.
+- SP37 (`IMPORT_WIDTH` 84) has no line left → IR64 and LY21 (the 84 minimum).
+
+Moved, same `old`, `file` now Core/Importers/CharacterNotes.lua: CI04-CI18, CI22-CI26, CI43, CI84,
+CI89-CI96. Re-anchored, same bug on the new text: CI20, CI30, CI31, CI36, CI37, CI44 (the empty
+comment now made in `Plan`), CI48, CI54-CI56, CI69, CI70, CI78, CI80, CI85, CI86, CI88, CI97, CI98,
+SP07-SP10, SP13, SP18, SP34, SP40, SP41, SP104 (the moved button counted 2 high), SP107, SP108,
+SC50, SC128, LY21, LY54, LY62 (layout.inside skips the template's own 10-high dropdown text only),
+LW40, LW41, LW57, LW93, LW133, TR35, TR51 (the import label losing its `%s`), DK81 (`click **Import**`).
+All KILLED.
+
+- Probe of the task: "`rawget` replaced by a plain index" is IR50 (the realm table) and IR51 (a
+  ratings-only name's note) in the Character Notes source, and IR26 for the planner's rows: all
+  KILLED by IR-hostile-5 / -5b / -3 (a metamethod that raises or never returns).
+- IR40 (Start reads a disabled source) SURVIVED first: the settings button is disabled then, so
+  no spec started one. IR-list-2 now calls Start on a not-loaded Character Notes and on a source
+  the client does not list: no popup. KILLED.
+- Fresh probes (scratch catalog): P01 (labels as ids), P02 (Character Notes' counts dropped), P03
+  (state without its unknown-id guard: an error, caught), P05 (`|r` kept), P09 (C_AddOns not
+  type-checked), P11 (a non-string name reaches hasRealm), P12 (a 256-byte limit): KILLED. P10 (an
+  empty List shows the block) SURVIVED, pinned by IM8d and promoted as IR87. Equivalent, not
+  catalogued: P04 (skipLine without its number check: every plan comes from Import.Plan, whose
+  counts are numbers), P06 (`if why` for `if type(why) == "string"`: why is a string or nil),
+  P07 (the per-entry wrappers rebuilt each refresh: the same behaviour, more garbage). P08 (the
+  empty list's `b:Enable()`) was redundant since the button is hidden, never disabled, and is
+  removed from the code.
+- Pre-existing stale anchors on main (not this task's): DK50, DK91, DK92, RD19, RD20, RD21, RD26.
+
+### TASK-040 validation iteration 1
+
+- Found by the reviewers: the colour stripper was quadratic in a run of pipes (security-reviewer
+  iter 1 #1), and the plain-index probe survived at a row's status and comment and at Character
+  Notes' ratings read (test-quality-reviewer iter 1 #1, #2). Fixed with IR-hostile-6, the trapped
+  rows in IR-hostile-3 and a note-only name (Solo) in IR-hostile-5/-5b and BG4. IR88-IR90 are the
+  probes at those three sites; IR91 restores the quadratic patterns, IR92 the missing bound.
+- The "?" is now 6 after the dropdown's art (14 after its frame): IR95, IR96. The 268 tooltip cap
+  is enforced in code by wrapping the "?" tooltip: IR97-IR101.
+- Re-anchored, same bug on the new text: IR06 (the `|c` code check), IR07 (the even-run rule), IR13
+  (`part`'s type check, now with its raw bound), IR78 (`ART_BELOW`). IR06, IR07, IR13, IR63, IR78,
+  SC21, SC50 rerun: KILLED. Scoped runs: the import spec alone for the Core mutants; the import,
+  layout, settings, static, globals and purity specs for the settings ones.
+- Equivalent, not catalogued: `wide(joined) <= width` for `< width` in the tooltip wrap. Exactly
+  268 needs 7.7 n + 14 m = 268 in the fake's glyph widths (a Latin letter 7.7, a CJK character 14
+  at size 14), which has no integer solution, so no spec can tell them apart.
+
+## Mutants added by TASK-041
+
+iWillRemember and Global Ignore List as import sources, and their SavedVariables fakes
+(`spec/helpers/importers/`). IW01-IW102 come from the TASK-041 plan's prototype catalog; the
+executor re-anchored IW25, IW26, IW86 and IW92 on `sortedKeys`, which now keeps the values `next`
+gave (no key is read twice, so the plan's two equivalent "`rawget(db, key)` -> index" sites are
+gone), and IW87-IW89 and IW97 on the legacy check (`not assigned`, below). New: IW103 (the
+`ignoreList` read site the plan's probe list left out), IW104 (the kept values), IW105-IW108
+(the fake's legacy copy, SharingScope.lua:72-78, 104-110), IW109 and IW110 (probes PR02 and PR08,
+pinned and promoted). Runs: `tools/mutate.sh --catalog` scoped with `MUTATE_SPECS="spec/addon/importers_spec.lua
+spec/addon/import_spec.lua spec/static_spec.lua spec/addon/purity_spec.lua spec/sanity_spec.lua"`
+(baseline 516 green): IW01-IW108 108 / 108 killed, then IW87-IW89, IW97, IW109, IW110 rerun on
+the final code 6 / 6 killed. "Killed by" is the first failing test of a TAP pass per mutant on
+importers_spec (then static, sanity, import, purity, globals when it left one alive).
+
+Reconciled with TASK-040 as built (3263d64): colour stripping (a linear scan) and the comment cut
+stay in `Plan`, so the readers hand raw strings on; `Plan` refuses a raw name part over 1,024
+bytes, which IWR-hostile-9 and GIL-hostile-8 rely on for megabyte keys and names. TASK-040's
+layout_spec "no import source" case listed the files it drops; with more sources the dropped
+Import left our files to raise at load, so `without` now takes a folder ("Core/Importers/").
+The rawget probes cover every read site of both readers: each `-hostile` metamethod trap holds a
+table that lacks the field a plain index would ask for (IW18, IW31, IW32, IW77, IW94-IW102 for
+iWillRemember; IW51, IW56, IW57, IW66, IW67, IW78-IW81, IW103 for Global Ignore List).
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| IW01 | Core/Importers/iWillRemember.lua | tableOf: not vetted (DR-010) | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW02 | Core/Importers/iWillRemember.lua | textOf: a secret note is handed on | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW03 | Core/Importers/iWillRemember.lua | textOf: a note that is no string is handed on | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW04 | Core/Importers/iWillRemember.lua | statusOf: the rating is not vetted | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW05 | Core/Importers/iWillRemember.lua | statusOf: a rating that is no number is compared | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW06 | Core/Importers/iWillRemember.lua | statusOf: NaN is neutral | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW07 | Core/Importers/iWillRemember.lua | statusOf: infinity is a rating | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW08 | Core/Importers/iWillRemember.lua | statusOf: 0 is negative | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW09 | Core/Importers/iWillRemember.lua | statusOf: -1 is neutral | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW10 | Core/Importers/iWillRemember.lua | statusOf: 0 is positive | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW11 | Core/Importers/iWillRemember.lua | statusOf: 1 is neutral | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW12 | Core/Importers/iWillRemember.lua | mine: a character's name is not vetted | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW13 | Core/Importers/iWillRemember.lua | mine: an unreadable flag counts as true | KILLED | importers_spec: IWR-shared IWR-shared-4 without MyCharacters, or with it false, every authored note is anothe |
+| IW14 | Core/Importers/iWillRemember.lua | mine: a character set false still counts | KILLED | importers_spec: IWR-shared IWR-shared-4 without MyCharacters, or with it false, every authored note is anothe |
+| IW15 | Core/Importers/iWillRemember.lua | mine: no read bound | KILLED | importers_spec: IWR-hostile IWR-hostile-3b MyCharacters' keys are charged first: a flood of them leaves no re |
+| IW16 | Core/Importers/iWillRemember.lua | mine: its reads are not charged | KILLED | importers_spec: IWR-buckets IWR-buckets-7 bucket keys and each characters table are charged once: MAX_READS 7 |
+| IW17 | Core/Importers/iWillRemember.lua | mine: characters kept as written, not keyed | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW18 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (MyCharacters) | KILLED | importers_spec: IWR-hostile IWR-hostile-6 metamethods that raise never run, and iWillRemember's data stay as  |
+| IW19 | Core/Importers/iWillRemember.lua | authorship: the author is not vetted | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW20 | Core/Importers/iWillRemember.lua | authorship: no author counts as another player | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW21 | Core/Importers/iWillRemember.lua | authorship: an overlong author is a name | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW22 | Core/Importers/iWillRemember.lua | authorship: colour codes kept (every own note looks shared) | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW23 | Core/Importers/iWillRemember.lua | authorship: a blank author counts as another player | KILLED | importers_spec: IWR-shared IWR-shared-2 an alt's note is the player's own; no author is too; a personal flag  |
+| IW24 | Core/Importers/iWillRemember.lua | authorship: every author is the player's own (IMP-023) | KILLED | importers_spec: IWR-shared IWR-shared-1 12 notes, 2 by another author: 10 rows, shared 2, and the preview say |
+| IW25 | Core/Importers/iWillRemember.lua | read: no read bound | KILLED | importers_spec: IWR-buckets IWR-buckets-7 bucket keys and each characters table are charged once: MAX_READS 7 |
+| IW26 | Core/Importers/iWillRemember.lua | read: database keys are not charged | KILLED | importers_spec: IWR-buckets IWR-buckets-7 bucket keys and each characters table are charged once: MAX_READS 7 |
+| IW27 | Core/Importers/iWillRemember.lua | read: a key is not vetted | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW28 | Core/Importers/iWillRemember.lua | read: a key that is no string is kept | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW29 | Core/Importers/iWillRemember.lua | read: a bad key is not counted | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW30 | Core/Importers/iWillRemember.lua | read: next's order, not byte order (the first occurrence varies) | KILLED | importers_spec: IWR-buckets IWR-buckets-1 every ruleset's notes are imported, the active one's first, each ta |
+| IW31 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (the author) | KILLED | importers_spec: IWR-hostile IWR-hostile-6 metamethods that raise never run, and iWillRemember's data stay as  |
+| IW32 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (the note) | KILLED | importers_spec: IWR-hostile IWR-hostile-6 metamethods that raise never run, and iWillRemember's data stay as  |
+| IW33 | Core/Importers/iWillRemember.lua | read: a shared note counted invalid | KILLED | importers_spec: IWR-shared IWR-shared-1 12 notes, 2 by another author: 10 rows, shared 2, and the preview say |
+| IW34 | Core/Importers/iWillRemember.lua | read: a shared note imported (IMP-023) | KILLED | importers_spec: IWR-shared IWR-shared-1 12 notes, 2 by another author: 10 rows, shared 2, and the preview say |
+| IW35 | Core/Importers/iWillRemember.lua | read: the -Forever suffix kept (IMP-025) | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW36 | Core/Importers/iWillRemember.lua | read: -Forever dropped anywhere in the key | KILLED | importers_spec: IWR-names IWR-names-4 only a trailing -Forever is dropped |
+| IW37 | Core/Importers/iWillRemember.lua | read at load, not at the press (IMP-018) | KILLED | importers_spec: IWR-buckets IWR-buckets-2 read at the press: the ruleset active then is the one whose notes w |
+| IW38 | Core/Importers/iWillRemember.lua | registered for Retail too | KILLED | importers_spec: IWR-register IWR-register-1 registers iwillremember second, Forever only, under its folder an |
+| IW39 | Core/Importers/iWillRemember.lua | registered under another folder than the addon's | KILLED | importers_spec: IWR-register IWR-register-1 registers iwillremember second, Forever only, under its folder an |
+| IW40 | Core/Importers/GlobalIgnoreList.lua | tableOf: not vetted (DR-010) | KILLED | importers_spec: GIL-hostile GIL-hostile-2 GlobalIgnoreDB or its lists of the wrong type: nothing read, no err |
+| IW41 | Core/Importers/GlobalIgnoreList.lua | stringOf: a secret is handed on | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW42 | Core/Importers/GlobalIgnoreList.lua | stringOf: a value that is no string is handed on | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW43 | Core/Importers/GlobalIgnoreList.lua | nameOf: the server kept on Forever (IMP-025) | KILLED | importers_spec: GIL-map GIL-map-1 a kos note negative, another note neutral, an ignored player with a note ne |
+| IW44 | Core/Importers/GlobalIgnoreList.lua | nameOf: the realm dropped on Retail too | KILLED | importers_spec: GIL-names GIL-names-2 Retail: Name-Realm in any case or spacing keys alike; a realm-less name |
+| IW45 | Core/Importers/GlobalIgnoreList.lua | read: Forever taken from surnames (Forever without regional names keeps the server) | KILLED | importers_spec: GIL-names GIL-names-3 Forever without regional names: the server is still dropped, the player |
+| IW46 | Core/Importers/GlobalIgnoreList.lua | each: an entry is compared before it is vetted | KILLED | vet order each vets v with Guard.CanRead before any other use |
+| IW47 | Core/Importers/GlobalIgnoreList.lua | each: an unreadable entry ends the list | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW48 | Core/Importers/GlobalIgnoreList.lua | each: no read bound | KILLED | importers_spec: GIL-hostile GIL-hostile-4 100,000 ignored players: MAX_READS entries in all, the notes first, |
+| IW49 | Core/Importers/GlobalIgnoreList.lua | each: one read too many charged at the end of a list | KILLED | importers_spec: GIL-hostile GIL-hostile-4 100,000 ignored players: MAX_READS entries in all, the notes first, |
+| IW50 | Core/Importers/GlobalIgnoreList.lua | each: a list that used every read leaves them all | KILLED | importers_spec: GIL-hostile GIL-hostile-4 100,000 ignored players: MAX_READS entries in all, the notes first, |
+| IW51 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (a list's end) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW52 | Core/Importers/GlobalIgnoreList.lua | noteRow: kos not vetted | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW53 | Core/Importers/GlobalIgnoreList.lua | noteRow: kos ignored (every note neutral) | KILLED | importers_spec: GIL-map GIL-map-1 a kos note negative, another note neutral, an ignored player with a note ne |
+| IW54 | Core/Importers/GlobalIgnoreList.lua | noteRow: only kos == true is kill on sight | KILLED | importers_spec: GIL-map GIL-map-5 kos as Global Ignore List reads it: any value but nil and false |
+| IW55 | Core/Importers/GlobalIgnoreList.lua | noteRow: a bad note not counted | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW56 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (kos) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW57 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (a note's text) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW58 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: the type not vetted | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW59 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: a missing type is no player | KILLED | importers_spec: GIL-ignored GIL-ignored-2 a non-player ignore entry is no row and no count; a missing type is |
+| IW60 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: npc and server entries are players | KILLED | importers_spec: GIL-map GIL-map-1 a kos note negative, another note neutral, an ignored player with a note ne |
+| IW61 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: the note not vetted | KILLED | importers_spec: GIL-hostile GIL-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW62 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: an ignored player without a note imported (IMP-024) | KILLED | importers_spec: GIL-map GIL-map-1 a kos note negative, another note neutral, an ignored player with a note ne |
+| IW63 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: a blank note counts as a note | KILLED | importers_spec: GIL-ignored GIL-ignored-1 an ignored player without a note is counted ignored, not a row |
+| IW64 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: without a note counted invalid, not ignored | KILLED | importers_spec: GIL-map GIL-map-1 a kos note negative, another note neutral, an ignored player with a note ne |
+| IW65 | Core/Importers/GlobalIgnoreList.lua | ignoredRow: an ignored player with a note is neutral (IMP-020) | KILLED | importers_spec: GIL-map GIL-map-1 a kos note negative, another note neutral, an ignored player with a note ne |
+| IW66 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (the parallel notes) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW67 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (the parallel types) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW68 | Core/Importers/GlobalIgnoreList.lua | read: the ignore list gets every read, not what the notes left | KILLED | importers_spec: GIL-hostile GIL-hostile-4 100,000 ignored players: MAX_READS entries in all, the notes first, |
+| IW69 | Core/Importers/GlobalIgnoreList.lua | read at load, not at the press (the addon replaces its table) | KILLED | importers_spec: GIL-map GIL-map-6 the table read is the one GlobalIgnoreDB holds at the press (the addon may  |
+| IW70 | Core/Importers/GlobalIgnoreList.lua | registered for Forever only | KILLED | importers_spec: GIL-register GIL-register-1 registers globalignorelist third, both clients, under its folder  |
+| IW71 | PlayerCodex_Mainline.toc | TOC: iWillRemember not loaded | KILLED | importers_spec: IWR-register IWR-register-1 registers iwillremember second, Forever only, under its folder an |
+| IW72 | PlayerCodex_Mainline.toc | TOC: Global Ignore List before iWillRemember | KILLED | importers_spec: IWR-register IWR-register-1 registers iwillremember second, Forever only, under its folder an |
+| IW73 | spec/helpers/importers/iwillremember.lua | fake: the author saved without its class colour | KILLED | importers_spec: IWR-fake IWR-fake-1 the key, the author and an entry are iWillRemember's shapes |
+| IW74 | spec/helpers/importers/iwillremember.lua | fake: activate leaves MyCharacters as it was | KILLED | importers_spec: IWR-fake IWR-fake-2 pending, then activate: the pending notes move into the bucket, the globa |
+| IW75 | spec/helpers/importers/globalignorelist.lua | fake: ignore leaves the type unset | KILLED | importers_spec: GIL-fake GIL-fake-1 ignore appends one index to the seven lists; note sorts by the lower-case |
+| IW76 | spec/helpers/importers/globalignorelist.lua | fake: playerNotes not sorted | KILLED | importers_spec: GIL-fake GIL-fake-1 ignore appends one index to the seven lists; note sorts by the lower-case |
+| IW77 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (the rating) | KILLED | importers_spec: IWR-hostile IWR-hostile-6 metamethods that raise never run, and iWillRemember's data stay as  |
+| IW78 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (a note's name) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW79 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (playerNotes) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW80 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (notes) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW81 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (typeList) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW82 | Core/Importers/iWillRemember.lua | storesOf: the live table not read first (the active ruleset loses; pending notes lost) | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW83 | Core/Importers/iWillRemember.lua | storesOf: the other rulesets' buckets not read | KILLED | importers_spec: IWR-buckets IWR-buckets-1 every ruleset's notes are imported, the active one's first, each ta |
+| IW84 | Core/Importers/iWillRemember.lua | add: the live bucket read twice | KILLED | importers_spec: IWR-buckets IWR-buckets-1 every ruleset's notes are imported, the active one's first, each ta |
+| IW85 | Core/Importers/iWillRemember.lua | migrated: an unreadable migration counts as none | KILLED | importers_spec: IWR-hostile IWR-hostile-7 iWRRulesetStores wrong at every level: the readable stores read, no |
+| IW86 | Core/Importers/iWillRemember.lua | storesOf: a migrated store is read | KILLED | importers_spec: IWR-buckets IWR-buckets-5 a store copied into its successor (scopeMigrations) is not read |
+| IW87 | Core/Importers/iWillRemember.lua | storesOf: the legacy copy read after a ruleset adopted it | KILLED | importers_spec: IWR-buckets IWR-buckets-4 the legacy copy is read only while no ruleset has adopted it (legac |
+| IW88 | Core/Importers/iWillRemember.lua | storesOf: the legacy copy never read | KILLED | importers_spec: IWR-buckets IWR-buckets-4 the legacy copy is read only while no ruleset has adopted it (legac |
+| IW89 | Core/Importers/iWillRemember.lua | storesOf: legacyAssignedTo compared before it is vetted | KILLED | importers_spec: IWR-hostile IWR-hostile-7 iWRRulesetStores wrong at every level: the readable stores read, no |
+| IW90 | Core/Importers/iWillRemember.lua | mine: only the live store's characters | KILLED | importers_spec: IWR-buckets IWR-buckets-6 an alt recorded in another ruleset's MyCharacters is the player's o |
+| IW91 | Core/Importers/iWillRemember.lua | add: a store without a readable database table is kept | KILLED | importers_spec: IWR-hostile IWR-hostile-2 iWRDatabase, iWRSettings or iWRRulesetStores of the wrong type: not |
+| IW92 | Core/Importers/iWillRemember.lua | storesOf: bucket keys not charged | KILLED | importers_spec: IWR-buckets IWR-buckets-7 bucket keys and each characters table are charged once: MAX_READS 7 |
+| IW93 | Core/Importers/iWillRemember.lua | read: unreadable or non-string note keys not counted | KILLED | importers_spec: IWR-hostile IWR-hostile-1 wrong types at every level: no error, each bad entry counted invali |
+| IW94 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (buckets) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW95 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (scopeMigrations) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW96 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (legacyAssignedTo) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW97 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (legacy) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW98 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (a bucket's database) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW99 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (a bucket's settings) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW100 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (the legacy database) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW101 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (the legacy settings) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW102 | Core/Importers/iWillRemember.lua | probe: rawget replaced by a plain index (a migration) | KILLED | importers_spec: IWR-hostile IWR-hostile-8 the stores' metamethods that raise never run, and the stores stay a |
+| IW103 | Core/Importers/GlobalIgnoreList.lua | probe: rawget replaced by a plain index (ignoreList) | KILLED | importers_spec: GIL-hostile GIL-hostile-7 metamethods that raise never run, and Global Ignore List's data sta |
+| IW104 | Core/Importers/iWillRemember.lua | sortedKeys: the values next gave are not kept (every entry and bucket lost) | KILLED | importers_spec: IWR-map IWR-map-1 ratings -10, -1, 0, 1 and 10 give negative, negative, neutral, positive and |
+| IW105 | spec/helpers/importers/iwillremember.lua | fake: activate does not keep the old saves as legacy | KILLED | importers_spec: IWR-fake IWR-fake-3 the first activation keeps the old saves as legacy and gives them to its  |
+| IW106 | spec/helpers/importers/iwillremember.lua | fake: a new bucket does not adopt the legacy store | KILLED | importers_spec: IWR-fake IWR-fake-3 the first activation keeps the old saves as legacy and gives them to its  |
+| IW107 | spec/helpers/importers/iwillremember.lua | fake: legacy keeps the saved table itself, not a copy | KILLED | importers_spec: IWR-fake IWR-fake-3 the first activation keeps the old saves as legacy and gives them to its  |
+| IW108 | spec/helpers/importers/iwillremember.lua | fake: pending does not keep the old saves as legacy | KILLED | importers_spec: IWR-fake IWR-fake-2 pending, then activate: the pending notes move into the bucket, the globa |
+| IW109 | Core/Importers/iWillRemember.lua | mine: a character's name of any length goes to Names (no name is over 128 bytes) | KILLED | importers_spec: IWR-hostile (huge strings) IWR-hostile-9 megabyte keys, notes, authors and character names, p |
+| IW110 | Core/Importers/iWillRemember.lua | storesOf: a false legacyAssignedTo counts as adopted (the addon still adopts the legacy then) | KILLED | importers_spec: IWR-buckets IWR-buckets-4 the legacy copy is read only while no ruleset has adopted it (legac |
+
+Fresh probes beyond the catalog (scratch catalog, TAP on the same specs):
+- PR01 `LONGEST` 1024 in iWillRemember: KILLED (IWR-hostile-1, the 129-byte author).
+- PR02 `#name <= LONGEST` dropped in `mine`: SURVIVED (cost only); pinned by IWR-hostile-9 (Names never keys a name over 128 bytes) and promoted as IW109.
+- PR03 Global Ignore List `nameOf` `^[^%-]*` -> `^[^%-]+`: SURVIVED, equivalent: a name starting with a hyphen gives "" or nil, and `Plan` counts both invalid.
+- PR04 a player note's text handed on unvetted: KILLED (GIL-hostile-1, the secret note).
+- PR05 only `+infinity` refused: KILLED (IWR-hostile-1, BadA).
+- PR06 `each` one entry short: KILLED (GIL-hostile-4).
+- PR07 `sortedKeys` stops at `left < 0`: KILLED (IWR-buckets-7, IWR-hostile-3).
+- PR08 `not assigned` -> `assigned == nil`: SURVIVED, and showed a real gap: iWillRemember tests `not legacyAssignedTo` (SharingScope.lua:104), so a false value still means the legacy is unadopted. The code now reads it while `legacyAssignedTo` is readably falsy; IWR-buckets-4 pins it; promoted as IW110.
+
+Equivalents (not catalogued): `next, t` -> `pairs(t)` (Lua 5.1 and WoW ignore `__pairs`); PR03 above.
+
+## Mutants added by TASK-042
+
+Blacklist Warden and Personal Player Notes as import sources (Core/Importers/BlacklistWarden.lua,
+Core/Importers/PersonalPlayerNotes.lua), their TOC lines and the orchestrator decisions of
+2026-12-04 (Blacklist Warden's catch-all reason "All" is no reason; Personal Player Notes'
+example row is dropped without a count). tools/mutate.sh scoped to spec/addon/importers_spec.lua
+and spec/addon/import_spec.lua: 80 / 80 KILLED before the merge of task/TASK-040 (TASK-041 in),
+and again after it (with IW71 and IW72, the TOC entries the merge touched: 82 / 82). The "Killed
+by" column is the first failing test of a TAP pass on the same two specs.
+
+| Mutant | File | Bug | After | Killed by |
+|---|---|---|---|---|
+| IB01 | Core/Importers/BlacklistWarden.lua | BLW keysOf: no read bound (IMP-029) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-4 100,000 entries: MAX_READS of them within the budget |
+| IB02 | Core/Importers/BlacklistWarden.lua | BLW keysOf: one key past the bound | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-5 the limit counts every key, read at each call: 100 entries read 100, 1 |
+| IB03 | Core/Importers/BlacklistWarden.lua | BLW keysOf: an unreadable key is not counted invalid | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB04 | Core/Importers/BlacklistWarden.lua | BLW keysOf: keys in next order (the duplicate kept depends on the table) | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB05 | Core/Importers/BlacklistWarden.lua | BLW read: the bound fixed at load, not read per call | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-5 the limit counts every key, read at each call: 100 entries read 100, 1 |
+| IB06 | Core/Importers/BlacklistWarden.lua | BLW rowOf: the name is not vetted (DR-010) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB07 | Core/Importers/BlacklistWarden.lua | BLW rowOf: a name that is no string becomes a row | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB08 | Core/Importers/BlacklistWarden.lua | BLW rowOf: a reason or notes of the wrong type is used | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB09 | Core/Importers/BlacklistWarden.lua | BLW rowOf: rows neutral, not negative (IMP-021) | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB10 | Core/Importers/BlacklistWarden.lua | BLW joined: the parts joined by a space, not ': ' | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB11 | Core/Importers/BlacklistWarden.lua | BLW joined: the reason alone keeps a trailing ': ' | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB12 | Core/Importers/BlacklistWarden.lua | BLW joined: the notes alone get a leading ': ' | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB13 | Core/Importers/BlacklistWarden.lua | BLW joined: blank parts are not trimmed | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-2 the parts are trimmed: blank parts count as empty; "All" in either locale is no reason |
+| IB14 | Core/Importers/BlacklistWarden.lua | BLW textOf: an absent reason or notes makes the entry invalid | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB15 | Core/Importers/BlacklistWarden.lua | probe: rawget replaced by a plain index (an entry's notes) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB16 | Core/Importers/BlacklistWarden.lua | probe: rawget replaced by a plain index (global) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB17 | Core/Importers/BlacklistWarden.lua | BLW read: an invalid entry is not counted | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB18 | Core/Importers/BlacklistWarden.lua | BLW registered under another folder than the addon's | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB19 | Core/Importers/BlacklistWarden.lua | BLW registered for Retail only | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB20 | PlayerCodex_Mainline.toc | TOC: Blacklist Warden's source not loaded | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB21 | Core/Importers/PersonalPlayerNotes.lua | PPN keysOf: no read bound (IMP-029) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-4 100,000 players: MAX_READS keys read (the profile's own included) with |
+| IB22 | Core/Importers/PersonalPlayerNotes.lua | PPN keysOf: indexes in next order | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-2 the built-in reason 1 gives no label, nor does a reason that is missing or has no |
+| IB23 | Core/Importers/PersonalPlayerNotes.lua | PPN keysOf: profiles in next order (the duplicate kept depends on the table) | KILLED | importers_spec: PPN-profiles: every profile, each character once, in a fixed order (IMP-008, IMP-022) PPN-profiles-1 players across three profiles are all read: profiles in byte order, p |
+| IB24 | Core/Importers/PersonalPlayerNotes.lua | PPN keysOf: an unreadable key is not counted invalid | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB25 | Core/Importers/PersonalPlayerNotes.lua | PPN read: only the first profile is read | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB26 | Core/Importers/PersonalPlayerNotes.lua | PPN read: each profile gets the whole bound | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-4 100,000 players: MAX_READS keys read (the profile's own included) with |
+| IB27 | Core/Importers/PersonalPlayerNotes.lua | PPN read: the bound fixed at load, not read per call | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-5 the limit is shared by every profile, read at each call: two profiles  |
+| IB28 | Core/Importers/PersonalPlayerNotes.lua | PPN read: unreadable player keys are not counted | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB29 | Core/Importers/PersonalPlayerNotes.lua | PPN read: an invalid entry is not counted | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB30 | Core/Importers/PersonalPlayerNotes.lua | PPN rowOf: rows positive, not neutral (IMP-022) | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB31 | Core/Importers/PersonalPlayerNotes.lua | PPN joined: the parts joined by a space, not ': ' | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB32 | Core/Importers/PersonalPlayerNotes.lua | PPN joined: the label alone keeps a trailing ': ' | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB33 | Core/Importers/PersonalPlayerNotes.lua | PPN joined: the description alone gets a leading ': ' | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB34 | Core/Importers/PersonalPlayerNotes.lua | PPN joined: blank parts are not trimmed | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-2 the built-in reason 1 gives no label, nor does a reason that is missing or has no |
+| IB35 | Core/Importers/PersonalPlayerNotes.lua | PPN labelOf: the built-in reason 1 is shown as a label ('None: ...') | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB36 | Core/Importers/PersonalPlayerNotes.lua | PPN read: the profile's reasons never reach the row (no label) | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB37 | Core/Importers/PersonalPlayerNotes.lua | PPN labelOf: a label that is no string is used | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-2 the built-in reason 1 gives no label, nor does a reason that is missing or has no |
+| IB38 | Core/Importers/PersonalPlayerNotes.lua | PPN labelOf: the label is not vetted (DR-010) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB39 | Core/Importers/PersonalPlayerNotes.lua | PPN rowOf: the default example is imported | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB40 | Core/Importers/PersonalPlayerNotes.lua | PPN isExample: any realm (a real Example is dropped) | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-3 the default example is dropped without a count, in either locale, even edited; a  |
+| IB41 | Core/Importers/PersonalPlayerNotes.lua | PPN EXAMPLE: the zhCN example is not recognised | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-3 the default example is dropped without a count, in either locale, even edited; a  |
+| IB42 | Core/Importers/PersonalPlayerNotes.lua | PPN rowOf: a reason that is no number is accepted | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB43 | Core/Importers/PersonalPlayerNotes.lua | PPN rowOf: the reason is not vetted (DR-010) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB44 | Core/Importers/PersonalPlayerNotes.lua | PPN surnameOf: 'Forever' kept as a surname (IMP-025) | KILLED | importers_spec: PPN-names: name with its realm or surname, keyed as the client keys it (IMP-025) PPN-names-2 Forever: a realm in the surname's place (Forever, or the player's own realm)  |
+| IB45 | Core/Importers/PersonalPlayerNotes.lua | PPN surnameOf: the player's own realm kept as a surname | KILLED | importers_spec: PPN-names: name with its realm or surname, keyed as the client keys it (IMP-025) PPN-names-2 Forever: a realm in the surname's place (Forever, or the player's own realm)  |
+| IB46 | Core/Importers/PersonalPlayerNotes.lua | PPN rowOf: the realm dropped on Retail too | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB47 | Core/Importers/PersonalPlayerNotes.lua | PPN bare: case kept ('Forever' is not 'forever') | KILLED | importers_spec: PPN-names: name with its realm or surname, keyed as the client keys it (IMP-025) PPN-names-2 Forever: a realm in the surname's place (Forever, or the player's own realm)  |
+| IB48 | Core/Importers/PersonalPlayerNotes.lua | PPN read: the client's form ignored (Forever never drops a realm) | KILLED | importers_spec: PPN-names: name with its realm or surname, keyed as the client keys it (IMP-025) PPN-names-2 Forever: a realm in the surname's place (Forever, or the player's own realm)  |
+| IB49 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a profile's listedPlayers) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB50 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a row's description) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB51 | Core/Importers/PersonalPlayerNotes.lua | PPN textOf: an absent realm or description makes the row invalid | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-2 the built-in reason 1 gives no label, nor does a reason that is missing or has no |
+| IB52 | Core/Importers/PersonalPlayerNotes.lua | PPN registered under another folder than the addon's | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB53 | Core/Importers/PersonalPlayerNotes.lua | PPN registered for Retail only | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB54 | PlayerCodex_Mainline.toc | TOC: Personal Player Notes' source not loaded | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB55 | Core/Importers/BlacklistWarden.lua | BLW rowOf: marks the addon's entry (a raw write, past any trap) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-8 the saved table is deep-equal before and after Read and Import, and it |
+| IB56 | Core/Importers/PersonalPlayerNotes.lua | PPN read: marks the addon's profile (a raw write, past any trap) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-8 the saved table is deep-equal before and after Read and Import, and it |
+| IB57 | Core/Importers/BlacklistWarden.lua | BLW rowOf: marks the addon's entry (a plain write: its __newindex runs) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-8 the saved table is deep-equal before and after Read and Import, and it |
+| IB58 | Core/Importers/BlacklistWarden.lua | BLW tableOf: not vetted (a secret table is indexed: DR-010) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB59 | Core/Importers/PersonalPlayerNotes.lua | PPN tableOf: not vetted (a secret table is indexed: DR-010) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-2 secret values at every level are vetted and skip what holds them |
+| IB60 | Core/Importers/BlacklistWarden.lua | BLW rowOf: the catch-all reason All is written into the comment | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-1 each entry is a negative row: both parts, the reason alone, the notes alone, none; the catch |
+| IB61 | Core/Importers/BlacklistWarden.lua | BLW CATCH_ALL: the Chinese catch-all is a reason | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-2 the parts are trimmed: blank parts count as empty; "All" in either locale is no reason |
+| IB62 | Core/Importers/BlacklistWarden.lua | BLW rowOf: the catch-all is checked untrimmed | KILLED | importers_spec: BLW-map: every player negative, the comment reason: notes (IMP-021) BLW-map-2 the parts are trimmed: blank parts count as empty; "All" in either locale is no reason |
+| IB63 | Core/Importers/PersonalPlayerNotes.lua | PPN read: the dropped example is counted invalid | KILLED | importers_spec: PPN-map: every listed player neutral, the comment label: description (IMP-022) PPN-map-1 each player is a neutral row: label and description, the label alone, the descrip |
+| IB64 | Core/Importers/BlacklistWarden.lua | probe: rawget replaced by a plain index (blacklistedPlayers) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB65 | Core/Importers/BlacklistWarden.lua | probe: rawget replaced by a plain index (an entry's name) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB66 | Core/Importers/BlacklistWarden.lua | probe: rawget replaced by a plain index (an entry's server) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB67 | Core/Importers/BlacklistWarden.lua | probe: rawget replaced by a plain index (an entry's reason) | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB68 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (profiles) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB69 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a profile's reasons) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB70 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a row's name) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB71 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a row's realm) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB72 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a row's reason) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB73 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (the reason id in reasons) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB74 | Core/Importers/PersonalPlayerNotes.lua | probe: rawget replaced by a plain index (a reason's label) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-7 metamethods that raise: none runs at any field the reader looks up, th |
+| IB75 | PlayerCodex_Mainline.toc | TOC: Personal Player Notes before Blacklist Warden (the pinned order) | KILLED | importers_spec: IR-list: the two sources in the registry IR-list-B1 registers Blacklist Warden and Personal Player Notes, in that order, last |
+| IB76 | Core/Importers/PersonalPlayerNotes.lua | PPN surnameOf: the player's realm unknown (nil) is compared: an error, the whole read lost | KILLED | importers_spec: PPN-names: name with its realm or surname, keyed as the client keys it (IMP-025) PPN-names-2b Forever before the player's realm is known: "Forever" is still no surname, a |
+| IB77 | Core/Importers/PersonalPlayerNotes.lua | PPN read: a client that is no table is indexed (an error) | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB78 | Core/Importers/PersonalPlayerNotes.lua | PPN bare: periods kept (Names drops them from a realm) | KILLED | importers_spec: PPN-names: name with its realm or surname, keyed as the client keys it (IMP-025) PPN-names-2 Forever: a realm in the surname's place (Forever, or the player's own realm)  |
+| IB79 | Core/Importers/BlacklistWarden.lua | BLW keysOf: keys that are neither numbers nor strings dropped, uncounted | KILLED | importers_spec: BLW-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) BLW-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+| IB80 | Core/Importers/PersonalPlayerNotes.lua | PPN keysOf: keys that are neither numbers nor strings dropped, uncounted | KILLED | importers_spec: PPN-hostile: malformed data is bounded, counted and never an error (IMP-012, IMP-029) PPN-hostile-1 wrong types at every level: no rows, or each bad entry counted invalid |
+- Reconciled with TASK-040 as built: the plan's code applied as written (Read hands raw strings,
+  Plan strips colour codes, rejects a raw name part over 1,024 bytes and cuts comments). IB29 is
+  re-anchored on the read loop's new `elseif row == nil` (the example's `false` is no count); IB39
+  on `return false`. IR-register-1 pins the importers as an in-order subsequence of the pinned
+  list (plan D12), so the TOC lines merge in any order; IB75 (BLW and PPN swapped) proves it still
+  pins the order. layout_spec's IR-widest finds Personal Player Notes by its SOURCES index (the
+  real sources now hold the ids the test registered).
+- Probe of the task, "`rawget` replaced by a plain index", at EVERY lookup of a known field:
+  Blacklist Warden `global` (IB16), `blacklistedPlayers` (IB64), an entry's `name`, `server`,
+  `reason`, `notes` (IB65, IB66, IB67, IB15); Personal Player Notes `profiles` (IB68), a
+  profile's `listedPlayers` (IB49) and `reasons` (IB69), a row's `name`, `realm`, `reason`,
+  `description` (IB70, IB71, IB72, IB50), the reason id in `reasons` (IB73) and a reason's label
+  (IB74). Each KILLED by BLW-hostile-7 / PPN-hostile-7 in both variants (a raising and a never
+  returning `__index`): their trapped data hold a table lacking each of those fields (the
+  prototype's data lacked six of them, so a plain index there would have run no metamethod).
+- Read bound: IB01, IB02, IB05 (BLW) and IB21, IB26, IB27 (PPN), KILLED by the -hostile-4/-5 cases.
+- IB55-IB57 prove the unchanged-source checks are not hollow: a raw write past every trap is seen
+  only by the deep-equal comparison (BLW-hostile-8, PPN-hostile-8), a plain write by the trap.
+- Fresh probes (scratch catalog, Q01-Q16): Q09, Q11-Q14 KILLED as they were. Q07 (the player's
+  realm unknown on Forever: `bare(nil)` raised and lost the whole read), Q08 (a client that is no
+  table), Q10 (periods kept in a realm), Q15 and Q16 (keys neither number nor string dropped)
+  SURVIVED, were pinned (PPN-names-2b, PPN-hostile-1's client sweep, PPN-names-2's Fenris
+  "Argent.Dawn", the `[true]` keys in BLW-hostile-1 and PPN-hostile-1) and promoted as IB76-IB80.
+- Equivalent, not catalogued: `rawget(players, k)`, `rawget(profiles, p)` and `rawget(players, i)`
+  -> a plain index (Q01-Q03: each key comes from `next` over that table, so it is present and no
+  `__index` runs); `next, t` -> `pairs(t)` (Q04: Lua 5.1 and WoW's `pairs` honour no `__pairs`);
+  `realms[realm] == true` -> `~= nil` (Q05: EXAMPLE's values are `true` only); labelOf without
+  its `id == nil` test (Q06: `rawget(reasons, nil)` is nil, no error).
+- Regression of TASK-040's catalog on the files this task's specs share: the CI and IR entries on Core/Import.lua and Core/Importers/CharacterNotes.lua (CI03-CI103, IR01-IR51, IR74, IR75, IR88-IR94): 46 before the merge (import, importers, settings, list_window, store, dialogs, static, purity, sanity and globals specs) and the other 82 after it (the same minus purity, sanity and globals), all KILLED but CI39; IR95, IR96, IR98, IR99, LY21, LY54 (layout and import specs) KILLED; LY62 SURVIVED scoped and was KILLED on the whole suite, as in TASK-040.
+- CI39 (TASK-015's "Plan: an invalid entry hides a later valid one") SURVIVES on the whole suite: its new line `if key then seen[key] = true end` sits in Plan's `if key == nil then` branch since TASK-040, so it never runs. It is equivalent on task/TASK-040 as merged (Import.lua is unchanged by this task); not this task's to retire, reported to the orchestrator. PL3 still pins the behaviour.
+
+## M9 validation iteration 1, Area B fix pass (task/TASK-040, importers TASK-041/042)
+
+Findings: test-quality-reviewer-B-iter1-1, -2, -3 (surviving probes) and the orchestrator's CI39
+must-fix, plus two owner decisions on the Import block (2026-12-05). Scoped runs, `MUTATE_SPECS`
+importers_spec, import_spec, static, purity, sanity (and layout_spec, settings_spec for the IR rows).
+
+- test-quality-reviewer-B-iter1-1: IW111 (`type(name) == "string"` dropped in iWillRemember `mine`:
+  `#42` / `#true` raise inside Read) now KILLED by IWR-hostile-10 (MyCharacters keyed 42, -1.5, true, {}).
+  No reader bug: the guard was right, the test was missing.
+- test-quality-reviewer-B-iter1-2: IW112 (`settings = tableOf(settings)` -> `settings`, so `rawget(42, ...)`
+  raises) KILLED by IWR-hostile-11 (iWRSettings and a bucket's settings = 42, "x", true, beside a readable
+  database), -12 and -13 (the same with an unreadable value, vetted). No reader bug.
+- test-quality-reviewer-B-iter1-3: IB81 (PPN `client.surnames == true` -> `client.id == "forever"`) and IB82
+  (Import's `clientOf`: `Client.UsesSurnames()` -> `Client.IS_FOREVER`) KILLED by PPN-names-2c and
+  BLW-names-6, which run Forever without regional names through Source.Start (the spec's `load` got a
+  `regional` option, as TASK-041's, and `client()` now builds `surnames = ns.Client.UsesSurnames()` as
+  Import does). No reader bug (Blacklist Warden reads nothing from the client; Plan and Names carry the mode).
+- CI39: the branch is not dead (it counts every invalid entry); the mutant was. Its added line
+  `if key then seen[key] = true end` sat where `key == nil`, so it never ran: equivalent since TASK-040
+  moved the validity checks into entryOf (an invalid entry has no key to hide a later one with).
+  RETIRED, replaced by CI105 (eachRow: an invalid `false` row ends the walk and hides every later valid
+  one), which SURVIVED at first and was KILLED after `false` joined IR-hostile-1's bad rows and PL3b was
+  written ("an invalid row of any kind never hides a later valid one"). No production code removed.
+- Security minor (unbounded raw comment / realm / description bytes before stripping): skipped. A bound
+  consistent with Plan's 1,024-byte `part()` rule would reject comments that are legitimately longer (a
+  comment is cut at 1,000 characters, up to 4,000 bytes, IWR-hostile-4), and the realm and description
+  need a bound each in two readers.
+- Owner decisions: tooltip of the "?" is Blizzard's title-plus-body idiom (title the heading, the
+  sentence as one wrapping white line; our own 268 wrapping, `measure` font string and `wrapTip` removed)
+  and every gap of the import row measured from the dropdown's art (label 16 before the frame, "?" 6
+  after the art, Import 12 after the "?"; wrapped, Import at the art's left edge, 8 under the art's bottom,
+  which also stops it overlapping the art's 9 under the frame by 1). Retired IR97-IR101 (the code they
+  patched is gone), re-anchored IR63 and IR66, new IR102-IR111.
+- Results: IW01-IW112 112 / 112 KILLED, IB01-IB82 82 / 82 KILLED, CI105 KILLED, and on the SettingsPanel
+  import entries (IR57-IR68, IR78, IR79, IR85-IR87, IR95, IR96, IR102-IR111) 29 / 29 KILLED. Whole suite 5938 green.
+
+| id | what | result |
+|---|---|---|
+| IW111 | mine: a MyCharacters key that is no string is measured | KILLED (importers_spec: IWR-hostile-10) |
+| IW112 | add: a store's settings of the wrong type are kept and indexed | KILLED (IWR-hostile-11, -12, -13) |
+| IB81 | PPN read: surnames mode from client.id, not client.surnames | KILLED (PPN-names-2c) |
+| IB82 | clientOf: surnames from the client's id | KILLED (PPN-names-2c, BLW-names-6) |
+| CI105 | eachRow: an invalid (false) row ends the list | KILLED (import_spec: PL3b, IR-hostile-1) |
+| IR102 | the label touches the dropdown's art (8, not 16) | KILLED |
+| IR103 | Import 14 after the "?" | KILLED |
+| IR104 | wrapped Import at the frame edge, not the art's | KILLED |
+| IR105 | wrapped Import 8 under the frame, overlapping the art | KILLED |
+| IR106 | the row's width leaves out the label's 16 | KILLED |
+| IR107 | the "?" tooltip has no title line | KILLED |
+| IR108 | the body does not wrap | KILLED |
+| IR109 | the body is gold, not white | KILLED |
+| IR110 | the "?" has no tooltip title | KILLED |
+| IR111 | the sentence first, the heading under it | KILLED |
+
+## Mutants added by TASK-045 (small fixes before 1.0.0)
+
+The final review's small findings (specs/minor_todos.md, run "Final review (M8/M9)"), each with a spec
+seen red first. Runs: `tools/killers.py`-style per-mutant runs on the whole suite for PF01-PF09 and
+PF16-PF31 (the first failing test named); a scoped `tools/mutate.sh` run (importers, import, globals,
+purity, static, sanity, layout, marker_slot, recent_allies, ui harness) for PF10-PF15, PF32, PF33.
+
+| ID | What it breaks | Result | Killed by |
+|---|---|---|---|
+| PF01 | place: the records taken after all three writes | KILLED | RA-throw list |
+| PF02 | place: Name's shift recorded after the line's write | KILLED | RA-throw list |
+| PF03 | CharacterNotesDB read plainly (an `__index` on `_G` runs) | KILLED | PF-meta characternotes |
+| PF04 | iWRDatabase read plainly | KILLED | PF-meta iwillremember |
+| PF05 | iWRSettings read plainly | KILLED | PF-meta iwillremember |
+| PF06 | iWRRulesetStores read plainly | KILLED | PF-meta iwillremember |
+| PF07 | GlobalIgnoreDB read plainly | KILLED | PF-meta globalignorelist |
+| PF08 | BlacklistWardenDB read plainly | KILLED | PF-meta blacklistwarden |
+| PF09 | PersonalPlayerNotesDB read plainly | KILLED | PF-meta personalplayernotes |
+| PF10 | fake env: `rawget(_G, name)` reads the empty proxy | KILLED (2651 / 194 / 43, scoped) | the importer specs |
+| PF11 | global rule: `rawget(_G, "<constant>")` flagged like any `_G` | KILLED (scoped) | static_spec good.lua |
+| PF12 | global rule: `rawget(_G, ...)` with any number of arguments passes | RETIRED, equivalent | a CALL right after the KSTR of `_G`'s argument always has exactly two arguments (a third argument puts its own instruction between them), so the count test cannot fail where the rest of `rawgetConstant` passes; kept as a guard |
+| PF13 | global rule: `rawget(_G, <computed key>)` passes | KILLED (scoped) | static_spec bad/global.lua |
+| PF14 | global rule: any call of `_G` and a constant passes | KILLED (315 / 1 / 0, scoped) | static_spec bad/global.lua, after `type(_G, "SomeAddonDB")` joined the fixture (it SURVIVED first) |
+| PF15 | globalReads: `rawget(_G, "K")` listed as `_G` | KILLED (scoped) | static_spec reads.lua |
+| PF16 | GIL partsOf: Forever's "Name Second" not split | KILLED | PF-gil-1 |
+| PF17 | GIL partsOf: the second part is the last word | KILLED | PF-gil-1 |
+| PF18 | entryOf: the raw comment not cut before uncolor | KILLED | PF-bound-1 |
+| PF19 | COMMENT_RAW only 4 bytes a character | KILLED | PF-bound-2 |
+| PF20 | PPN rowOf: a realm of any length goes to bare() and fold() | KILLED | PF-bound-4 |
+| PF21 | PPN rowOf: a realm of exactly LONGEST_RAW bytes refused | KILLED | PF-bound-4 |
+| PF22 | PPN rowOf: a description of any length goes to trim() | KILLED | PF-bound-5 |
+| PF23 | PPN bare: hyphens kept | KILLED | PF-edge-1 |
+| PF24 | PPN rowOf: the example checked after surnameOf | KILLED | PF-edge-2 |
+| PF25 | iWR authorship: an author of exactly 128 bytes is no name | KILLED | PF-edge-3 |
+| PF26 | iWR mine: a character name of exactly 128 bytes is not the player's | KILLED | PF-edge-4 |
+| PF27 | BLW keysOf: numeric keys in next's order | KILLED | PF-edge-5 |
+| PF28 | GIL read: a client that is no table is indexed | KILLED | PF-edge-6 |
+| PF29 | BLW read: its saved table written | KILLED | BLW-hostile |
+| PF30 | PPN read: its saved table written | KILLED | PPN-hostile |
+| PF31 | stripped: each pipe a run of its own | RETIRED, equivalent | the same output; only the cost differs, and every string reaching `stripped` is now bounded first (a name part by LONGEST_RAW, a comment by COMMENT_RAW), so no spec can tell the two apart within its budget |
+| PF32 | MarkerSlot Set: word only, no room: no icon fallback | KILLED (2776 / 112 / 0, scoped) | RA-fit, layout (the fallback now asserted without a branch) |
+| PF33 | MarkerSlot fit: never cut to one letter | KILLED (2848 / 40 / 0, scoped) | RA-fit, layout |
+
+Re-anchored and retired entries of earlier tasks:
+- RA67 (RecentAllies `place`), IW37, IW43, IW44, IW53, IW54, IW57, IW65, IW69, IW82 (GlobalIgnoreList's
+  and iWillRemember's lines the fixes touched), IR08, IR16 (Import.lua's comment line), DK50, DK91, DK92,
+  RD21 (version-free anchors in the docs): rerun below.
+- RD19 and RD20 RETIRED: duplicates of DK92 and DK91 once those are version-free. RD26 RETIRED,
+  equivalent: CHANGELOG.md holds three release sections, so its "first section" anchor matched twice.
+
+Scoped survivors of the M9 merge rerun on the whole suite (main 128472c): LY34, LY36-LY38, LY49, LY60,
+LY61, LY92, LY93, GR110, GR112, GR113, RP90, RP117-RP119, RA108 KILLED. SP52 and LY48 SURVIVED there and
+are KILLED now (420 / 1 / 0 each, scoped to ui_spec and settings_spec):
+- SP52 (SetImportSource takes a source without Start): since TASK-040 added List, every Start-less case of
+  IM2 also lacked List, so the List check refused it first. IM2 gained a source with List and State but no
+  Start, and one whose Start is 1.
+- LY48 (ui.load registers opts.strings after every file): no addon file reads a string at load any more,
+  so LA5 and LO2 stopped telling the orders apart. ui_spec gained a load of Locale.lua and deDE.lua with
+  pseudo strings: the translation file, loaded after them, wins; a key it lacks keeps the pseudo string.
+## Mutants added by TASK-043 (docs, News and the official 1.0.0)
+
+The 1.0.0 docs (DQ): CHANGELOG's release heading and check-release.sh, README, `docs/curseforge.md`,
+the in-game checklist, PRD §4's IMP trace, the 1.0.0 News entry and its locale keys. New checks
+(DO1 items, DO9 release heading, DO13 label, DO24 IMP, DO31 no beta, DO32 import sources, SRC-order),
+each seen red on the 0.3.0 docs first. Scoped runs: check_docs, check_release, release_workflow and
+sanity for the docs; news, whats_new, slash, importers, locale_keys, locale_wiring, locale_check,
+check_docs and sanity for the News and locale entries.
+
+| ID | What it breaks | Result |
+|---|---|---|
+| DQ01 | CHANGELOG: the 1.0.0 heading is neither a release's nor a beta's | KILLED (215 / 1 / 0, scoped) |
+| DQ02 | check-release: a release's '## <version>, <date>' heading is not found | KILLED (213 / 3 / 0, scoped) |
+| DQ03 | README: the install line still asks for the Beta release type | KILLED (215 / 1 / 0, scoped) |
+| DQ04 | checklist: must-check items block the beta | KILLED (215 / 1 / 0, scoped) |
+| DQ05 | CHANGELOG: 1.0.0's summary calls it a beta | KILLED (215 / 1 / 0, scoped) |
+| DQ06 | README: the release step does not name CF_RELEASE_TYPE | KILLED (215 / 1 / 0, scoped) |
+| DQ07 | README: the import line leaves out Blacklist Warden, in its list and its ratings | KILLED (215 / 1 / 0, scoped) |
+| DQ08 | curseforge.md: the import line leaves out iWillRemember | KILLED (215 / 1 / 0, scoped) |
+| DQ09 | CHANGELOG: the import item leaves out Personal Player Notes | KILLED (215 / 1 / 0, scoped) |
+| DQ10 | README: no line says the addon must be loaded during the import | KILLED (215 / 1 / 0, scoped) |
+| DQ11 | curseforge.md: no line says the addon must be loaded during the import | KILLED (215 / 1 / 0, scoped) |
+| DQ12 | deDE: the news line translates Global Ignore List | KILLED (636 / 2 / 0, scoped) |
+| DQ13 | News: 1.0.0 without the import item | KILLED (608 / 30 / 0, scoped) |
+| DQ14 | News: the import item titled with the dropdown's label | KILLED (627 / 11 / 0, scoped) |
+| DQ15 | checklist: the iWillRemember import IM-05 tagged Both | KILLED (215 / 1 / 0, scoped) |
+| DQ16 | checklist: iWillRemember's disabled Retail entry IM-11 tagged Forever | KILLED (215 / 1 / 0, scoped) |
+| DQ17 | checklist: the restricted import IM-13 gone | KILLED (214 / 2 / 0, scoped) |
+| DQ18 | PRD: PRD-IMP-REQ-003 has no In-game trace row | KILLED (215 / 1 / 0, scoped) |
+| DQ19 | PRD: IMP-AC5 has no In-game trace row | KILLED (215 / 1 / 0, scoped) |
+| DQ20 | TOC: Blacklist Warden registers before Global Ignore List | KILLED (635 / 3 / 0, scoped) |
+| DQ21 | curseforge.md: the steps do not name the dropdown's label | KILLED (215 / 1 / 0, scoped) |
+| DQ22 | esMX: the news line writes the shared Addons, not Accesorios | KILLED (637 / 1 / 0, scoped) |
+| DQ23 | LC.NAMES: iWillRemember is not a name | KILLED (635 / 3 / 0, scoped) |
+| DQ24 | PRD: IMP-AC3 is no criterion of the IMP block (back under its M9 label) | KILLED (215 / 1 / 0, scoped) |
+
+- DQ07 and DQ21 SURVIVED the first run. DQ07 took Blacklist Warden out of the list only, while the
+  ratings sentence of the same line still named it, so DO32 rightly passed: the mutant now drops it
+  from the whole line. DQ21 survived because DO13 found the dropdown's label in the closing sentence:
+  DO13 now reads step 2. Both KILLED on the rerun (mA2).
+- Re-anchored on the 1.0.0 docs (their `old` named 0.3.0 or beta text): RC15, RC16, RD25, DN16 KILLED
+  (check_docs scope); TR35, WN71, DN13 KILLED (locale and news scope).
+- Fresh probes (not catalogued): P04 (curseforge.md checked against 0.3.0), P05 (deDE's path step left
+  in English), P06 (koKR transliterates Blacklist Warden), P07 (WhatsNew 90 more between items: a card
+  taller than the screen) KILLED. P01 (README's import bullet without the loaded hint, while the
+  Settings section keeps it), P02 (CHANGELOG Good to know without the loaded line, while New keeps it),
+  P03 (checklist step 3 naming only the beta heading) and P08 (README saying Character Notes' CSV
+  limit of every addon) SURVIVED: they change one of two places a fact is said, or prose no check
+  reads; review facts, as TASK-039's.

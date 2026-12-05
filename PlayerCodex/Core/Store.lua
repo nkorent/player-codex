@@ -7,7 +7,8 @@ local _, ns = ...
 -- specs/architecture/04-components/store.md.
 --   { version = 1, client = "forever" | "retail",
 --     notes = { [key] = { name, status, comment, class, race, level, guild, created,
---                         updated, source = "codex" | "characternotes" } },
+--                         updated, source = "codex" | "characternotes" | "iwillremember" |
+--                         "globalignorelist" | "blacklistwarden" | "personalplayernotes" } },
 --     settings = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
 --                  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
 --                  markerWords = { positive = "", neutral = "", negative = "" },
@@ -62,7 +63,8 @@ Store.STEPS = {}
 Store.MAX_COMMENT = 1000
 
 local STATUSES = { positive = true, neutral = true, negative = true }
-local SOURCES = { codex = true, characternotes = true }
+local SOURCES = { codex = true, characternotes = true, iwillremember = true, globalignorelist = true,
+  blacklistwarden = true, personalplayernotes = true }
 local CLIENTS = { forever = true, retail = true }
 local DEFAULTS = {
   chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,

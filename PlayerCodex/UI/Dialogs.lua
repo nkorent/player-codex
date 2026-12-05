@@ -13,14 +13,17 @@ local _, ns = ...
 --                runs on Cancel / Keep editing, on Esc, or when the client refuses the
 --                popup or replaces it with a newer one of the same kind
 --     shown      true when the client shows the popup (StaticPopup_Show gave a dialog)
---   Dialogs.ConfirmImport(found, count, skipped, onConfirm) -> shown
---       "Found %d notes in Character Notes." / "%d will be imported." (Lifted Green) /
---       "%d you already have will be skipped." (Warm Muted)   Import / Cancel
---   Dialogs.ImportNothing(found) -> shown
---       "Nothing new to import. All %d notes are already in your codex."   Okay
+--   Dialogs.ConfirmImport(addon, plan, onConfirm) -> shown  (TASK-040: IMP-004, IMP-026)
+--       "Found %d notes in %s." (plan.found, the addon's name as given) / "%d will be imported."
+--       (Lifted Green) / "%d you already have will be skipped." (Warm Muted, always), then one
+--       Warm Muted line per further reason above 0: duplicates, unreadable entries, other
+--       players, ignored players without a note   Import / Cancel
+--   Dialogs.ImportNothing(plan) -> shown
+--       every skipped note one the codex has: "Nothing new to import. All %d notes are already
+--       in your codex."; else "Nothing new to import." and a Warm Muted line per reason above 0
+--       (the codex's notes included)   Okay
 --   Dialogs.ImportDone(imported, skipped) -> shown
---       "Imported %d notes." / "Skipped %d: already in your codex, duplicates or
---       unreadable."   Okay
+--       "Imported %d notes." / "Skipped %d."   Okay
 --     each line a plural key (Locale.plural), its meaning readable without colour
 -- Every confirmation: the confirm action is button1 and Cancel / Keep editing is button2;
 -- the import report has only Okay (button1). Every popup: hideOnEscape; whileDead
@@ -102,20 +105,43 @@ local function colored(text, r, g, b)
   return ("|cff%02x%02x%02x%s|r"):format(floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5), text)
 end
 
-function Dialogs.ConfirmImport(found, count, skipped, onConfirm)
+-- One Warm Muted line for a skip reason, only when its count is above 0 (IMP-026).
+local function skipLine(n, text)
+  if type(n) ~= "number" or n <= 0 then return "" end
   local muted = Format.Colors.WarmMuted
-  return show("PLAYERCODEX_IMPORT", Locale.plural(found, "Found %d notes in Character Notes.") .. "\n"
-    .. colored(Locale.plural(count, "%d will be imported."), Icons.TextColor("positive")) .. "\n"
-    .. colored(Locale.plural(skipped, "%d you already have will be skipped."), muted.r, muted.g, muted.b),
-    onConfirm)
+  return "\n" .. colored(text, muted.r, muted.g, muted.b)
 end
 
-function Dialogs.ImportNothing(found)
-  return show("PLAYERCODEX_IMPORT_RESULT",
-    Locale.plural(found, "Nothing new to import. All %d notes are already in your codex."))
+-- The Warm Muted lines of the reasons after the codex's own notes, each only above 0.
+local function reasons(plan)
+  return skipLine(plan.skippedDuplicates, Locale.plural(plan.skippedDuplicates, "%d duplicates will be skipped."))
+    .. skipLine(plan.skippedInvalid, Locale.plural(plan.skippedInvalid, "%d unreadable entries will be skipped."))
+    .. skipLine(plan.skippedShared, Locale.plural(plan.skippedShared, "%d from other players will be skipped."))
+    .. skipLine(plan.skippedIgnored, Locale.plural(plan.skippedIgnored, "%d ignored players without a note will be skipped."))
+end
+
+local function existingLine(plan)
+  return Locale.plural(plan.skippedExisting, "%d you already have will be skipped.")
+end
+
+function Dialogs.ConfirmImport(addon, plan, onConfirm)
+  local muted = Format.Colors.WarmMuted
+  local count = #plan.toImport
+  return show("PLAYERCODEX_IMPORT", Locale.plural(plan.found, "Found %d notes in %s.", Locale.number(plan.found), addon)
+    .. "\n" .. colored(Locale.plural(count, "%d will be imported."), Icons.TextColor("positive"))
+    .. "\n" .. colored(existingLine(plan), muted.r, muted.g, muted.b) .. reasons(plan), onConfirm)
+end
+
+function Dialogs.ImportNothing(plan)
+  if plan.skippedExisting == plan.found then
+    return show("PLAYERCODEX_IMPORT_RESULT",
+      Locale.plural(plan.found, "Nothing new to import. All %d notes are already in your codex."))
+  end
+  return show("PLAYERCODEX_IMPORT_RESULT", L["Nothing new to import."]
+    .. skipLine(plan.skippedExisting, existingLine(plan)) .. reasons(plan))
 end
 
 function Dialogs.ImportDone(imported, skipped)
   return show("PLAYERCODEX_IMPORT_RESULT", Locale.plural(imported, "Imported %d notes.") .. "\n"
-    .. Locale.plural(skipped, "Skipped %d: already in your codex, duplicates or unreadable."))
+    .. Locale.plural(skipped, "Skipped %d."))
 end

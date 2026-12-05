@@ -268,14 +268,17 @@ end
 
 -- marked: the slot where Name started, Name moved right by it and GAP, the line counter-anchored.
 -- Unmarked: each write put back where it still holds ours; under the chat lock, from the record, reading nothing.
+-- The record takes each write just before it is made, so a SetPoint the client refuses (Guard.Safe
+-- swallows it) leaves a record of what may be on the frame: intact() and lineIntact() then tell.
 local function place(row, slot, marked, width)
   local r = records[row]
   if marked then
     local shift = width + GAP
     slot.tex:SetPoint("LEFT", r.name, "LEFT", -shift, 0)
+    r.shift = shift
     r.name:SetPoint("TOPLEFT", r.rel, r.relPoint, r.x + shift, r.y)
+    r.lineShift, r.lineMoved = shift, true
     r.line:SetPoint("TOPLEFT", r.lineRel, "BOTTOMLEFT", r.ix - shift, r.iy)
-    r.shift, r.lineShift, r.lineMoved = shift, shift, true
     return
   end
   if r == nil then return end

@@ -62,11 +62,14 @@ local function many(n)
   return out
 end
 
--- The TOC without one file.
-local function without(file)
+-- The TOC without the files given.
+-- ui.FILES without the given files; a name ending in "/" drops every file in that folder.
+local function without(...)
+  local drop = {}
+  for _, f in ipairs({ ... }) do drop[f] = true end
   local out = {}
   for _, f in ipairs(ui.FILES) do
-    if f ~= file then out[#out + 1] = f end
+    if not drop[f] and not drop[f:match("^(.*/)") or ""] then out[#out + 1] = f end
   end
   return out
 end
@@ -215,19 +218,23 @@ for _, P in ipairs(layout.profiles()) do
       it("LD2 the import popups carry every localized line, no fixed height", function()
         boot()
         local Locale = ns.Locale
-        ns.Dialogs.ConfirmImport(42, 39, 3, function() end)
+        local plan = { found = 42, toImport = {}, skippedExisting = 3, skippedDuplicates = 0, skippedInvalid = 0,
+          skippedShared = 0, skippedIgnored = 0 }
+        for i = 1, 39 do plan.toImport[i] = {} end
+        ns.Dialogs.ConfirmImport("Character Notes", plan, function() end)
         local p = last()
         local shown = lines(p.text)
-        assert.same({ Locale.plural(42, "Found %d notes in Character Notes."), Locale.plural(39, "%d will be imported."),
-          Locale.plural(3, "%d you already have will be skipped.") }, { shown[1], plain(shown[2]), plain(shown[3]) })
+        assert.same({ Locale.plural(42, "Found %d notes in %s.", Locale.number(42), "Character Notes"),
+          Locale.plural(39, "%d will be imported."), Locale.plural(3, "%d you already have will be skipped.") },
+          { shown[1], plain(shown[2]), plain(shown[3]) })
         assert.same({ L("Import"), L("Cancel") }, { p.button1, p.button2 })
-        ns.Dialogs.ImportNothing(42)
+        plan.toImport, plan.skippedExisting = {}, 42
+        ns.Dialogs.ImportNothing(plan)
         assert.same({ Locale.plural(42, "Nothing new to import. All %d notes are already in your codex.") },
           lines(last().text))
         ns.Dialogs.ImportDone(39, 3)
         p = last()
-        assert.same({ Locale.plural(39, "Imported %d notes."),
-          Locale.plural(3, "Skipped %d: already in your codex, duplicates or unreadable.") }, lines(p.text))
+        assert.same({ Locale.plural(39, "Imported %d notes."), Locale.plural(3, "Skipped %d.") }, lines(p.text))
         assert.equals(L("Okay"), p.button1)
         assert.is_nil(p.button2)
         assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT.height)
@@ -320,6 +327,7 @@ for _, P in ipairs(layout.profiles()) do
       local function openList(opts)
         opts = opts or {}
         boot({ db = db(opts.notes or {}), globals = { CharacterNotesDB = opts.cn } })
+        fake.addons.CharacterNotes = opts.cn ~= nil -- TASK-040: the source is enabled while its addon is loaded
         if opts.lock then opts.lock() end
         ns.ListWindow.Open()
         local f = env.PlayerCodexListWindow
@@ -352,18 +360,25 @@ for _, P in ipairs(layout.profiles()) do
       it("LL3 the empty state's import area holds its line: loaded, not loaded and locked", function()
         local f = openList({ cn = characterNotes(42) })
         assert.is_true(f.Import:IsVisible())
-        assert.equals(ns.Locale.plural(42, "%d notes found in Character Notes"), f.Import.Line:GetText())
-        fits(f)
-
-        f = openList({})
-        assert.is_false(f.Import:IsVisible())
-        fits(f)
-
+        assert.equals(ns.Locale.plural(42, "%d notes found in %s", ns.Locale.number(42), "Character Notes"),
+          f.Import.Line:GetText())
+        assert.equals(ns.Locale.format("Import from %s", "Character Notes"), f.Import.Button:GetText())
         assert.is_true(within(fake, f.Import.Button, f.Import))
+        fits(f)
+
+        -- TASK-040: none loaded, the "?" sentence and no button (IMP-028)
+        f = openList({})
+        assert.is_true(f.Import:IsVisible())
+        assert.is_false(f.Import.Button:IsVisible())
+        assert.equals(L("To import from other addons, they need to be active in the game during the import."),
+          f.Import.Line:GetText())
+        assert.is_true(within(fake, f.Import.Line, f.Import))
+        fits(f)
 
         f = openList({ cn = characterNotes(42), lock = lockNamed })
         assert.is_true(f.Import:IsVisible())
-        assert.is_true(within(fake, f.Import.Button, f.Import))
+        assert.is_false(f.Import.Button:IsVisible())
+        assert.is_true(within(fake, f.Import.Line, f.Import))
         assert.equals(L("Paused while Blizzard restricts addons. Back when it ends."), f.Import.Line:GetText())
         fits(f)
         assert.same({}, layout.apart(fake, { f.Import.Line, f.Count, f.Options }))
@@ -501,13 +516,14 @@ for _, P in ipairs(layout.profiles()) do
     describe("LS settings", function()
       local function openSettings(opts)
         boot({ db = db(), files = opts.files, globals = { CharacterNotesDB = opts.cn } })
+        fake.addons.CharacterNotes = opts.cn ~= nil -- TASK-040: the source is enabled while its addon is loaded
         if opts.lock then opts.lock() end
         fake.settings.open()
         fake.settings.select(fake.settings.added[1])
         return fake.settings.current.frame
       end
       local SOURCES = {
-        { "no import source", { files = without("Core/Import.lua") } },
+        { "no import source", { files = without("Core/Import.lua", "Core/Importers/") } },
         { "Character Notes loaded", { cn = characterNotes(42) } },
         { "Character Notes not loaded", {} },
       }
@@ -566,7 +582,7 @@ for _, P in ipairs(layout.profiles()) do
         local parts = {}
         for _, w in ipairs(shown) do
           if (w.kind == "FontString" and (w.text or "") ~= "") or w.kind == "CheckButton" or w.kind == "EditBox"
-            or w.kind == "Button" or (w.kind == "Texture" and w.parent == column and w.texture) then
+            or w.kind == "Button" or w.kind == "DropdownButton" or (w.kind == "Texture" and w.parent == column and w.texture) then
             parts[#parts + 1] = w
           end
         end
@@ -653,6 +669,105 @@ for _, P in ipairs(layout.profiles()) do
         end
         assert.equals(8, #labels) -- four toggles, Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
+      end)
+
+      -- IR-widest (TASK-040; DESIGN.md Import Block, LOC-006): the import row with Character Notes
+      -- loaded (42 notes) and the four later importers as test sources, the longest label "Personal
+      -- Player Notes" among them, in this profile's strings: label, dropdown 16 after it (180 wide,
+      -- its art 8 clear of the label), the "?" 6 after the dropdown's art (8 past its frame) and
+      -- Import 12 after the "?" (or 8 under the art, at the art's left edge),
+      -- Import FitToText at least 84, all apart and inside the column; the description and the
+      -- reason (the found line, and the "?" sentence with none loaded) wrap inside it; a disabled
+      -- entry's reason fits a tooltip; the preview with all five reasons and the longest name.
+      local LATER = { { "iwillremember", "iWillRemember", "iWillRemember", { forever = true } },
+        { "globalignorelist", "GlobalIgnoreList", "Global Ignore List" },
+        { "blacklistwarden", "BlacklistWarden", "Blacklist Warden" },
+        { "personalplayernotes", "PersonalPlayerNotes", "Personal Player Notes" } }
+      local function importRow(loaded)
+        local f = openSettings({ cn = characterNotes(42) })
+        for _, l in ipairs(LATER) do -- a source the TOC already has keeps its own entry (TASK-041/042)
+          ns.Import.Register({ id = l[1], folder = l[2], label = l[3], clients = l[4] or { forever = true, retail = true },
+            Read = function() return { { name = "Thrall", second = "Doomhammer", status = "negative" } }, {} end })
+        end
+        fake.addons.CharacterNotes = loaded
+        fake.settings.close()
+        fake.settings.open()
+        fake.settings.select(fake.settings.added[1])
+        return f
+      end
+      local function rowFits(f)
+        local column = env.PlayerCodexSettingsScroll:GetScrollChild()
+        columnFits(f, column)
+        local b = env.PlayerCodexSettingsImport
+        local block, dropdown, help = b:GetParent(), env.PlayerCodexSettingsImportSource, env.PlayerCodexSettingsImportHelp
+        -- every gap is measured from the dropdown's art, which reaches 8 past each side of its
+        -- frame and 9 under it: the label is 16 before the frame, 8 clear of the art; the "?"
+        -- 6 after the art; Import 12 after the "?", or 8 under the art at the art's left edge
+        local art = dropdown.Background
+        assert.near(right(fake, block.Label) + 16, left(fake, dropdown), EPS)
+        assert.near(right(fake, block.Label) + 8, left(fake, art), EPS)
+        assert.equals(180, dropdown:GetWidth())
+        assert.near(right(fake, dropdown) + 8, right(fake, art), EPS)
+        assert.near(right(fake, art) + 6, left(fake, help), EPS)
+        assert.same({}, layout.apart(fake, { block.Label, art, help }))
+        if math.abs(right(fake, help) + 12 - left(fake, b)) > EPS then
+          assert.near(bottom(fake, art) - 8, top(fake, b), EPS)
+          assert.near(left(fake, art), left(fake, b), EPS)
+          assert.same({}, layout.apart(fake, { art, b }))
+        end
+        assert.is_true(right(fake, art) <= right(fake, block) + EPS, "the art inside the block")
+        assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9)
+        assert.is_true(right(fake, b) <= left(fake, column) + 651 - 16 + EPS)
+        assert.same({}, layout.apart(fake, { block.Label, dropdown, help, b, block.Reason, block.About }))
+        assert.same({}, layout.inside(fake, block))
+        assert.is_false(fake.textLayout(block.Label).truncated)
+        return block
+      end
+
+      it("IR-widest the import row with five sources, Character Notes loaded and not: inside the column, nothing overlaps, the reasons fit", function()
+        local f = importRow(true)
+        local block = rowFits(f)
+        assert.equals(ns.Locale.plural(42, "%d notes found in %s", ns.Locale.number(42), "Character Notes"), block.Reason:GetText())
+        f = importRow(false)
+        block = rowFits(f)
+        assert.equals(ns.L["To import from other addons, they need to be active in the game during the import."],
+          block.Reason:GetText())
+        local root = fake.openDropdown(env.PlayerCodexSettingsImportSource)
+        for _, e in ipairs(root.elements) do
+          fake.hoverMenu(e)
+          if not e:IsEnabled() then tooltipFits() end
+        end
+        local ppn
+        for i, s in ipairs(ns.Import.SOURCES) do if s.id == "personalplayernotes" then ppn = i end end
+        fake.hoverMenu(root.elements[ppn])
+        assert.equals(ns.Locale.format("%s isn't loaded. Enable it in the AddOns list, type /reload, then import.",
+          "Personal Player Notes"), fake.tooltip.lines[1][1])
+        fake.hover(env.PlayerCodexSettingsImportHelp)
+        tooltipFits(268)
+        fake.hover(nil)
+      end)
+
+      it("IR-widest the preview with five reasons and the longest name: no fixed height, every line wraps at 290, the buttons fit 340", function()
+        boot({ db = db() })
+        local plan = { found = 1400, toImport = {}, skippedExisting = 200, skippedDuplicates = 300, skippedInvalid = 400,
+          skippedShared = 250, skippedIgnored = 150 }
+        for i = 1, 100 do plan.toImport[i] = {} end
+        ns.Dialogs.ConfirmImport("Personal Player Notes", plan, function() end)
+        local popups = fake.shownPopups()
+        local p = popups[#popups]
+        assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT.height) -- the client grows it (GameDialog.lua:690-692)
+        local shown = lines(p.text)
+        assert.equals(7, #shown)
+        local size, rows = text.size("GameFontHighlight", fake.locale), 0
+        for _, line in ipairs(shown) do
+          assert.is_true(text.unbreakable(plain(line), size) <= 290 + EPS, plain(line)) -- nothing clipped
+          rows = rows + #text.lines(plain(line), size, 290)
+        end
+        assert.is_true(rows > 3)
+        assert.is_truthy(shown[1]:find("Personal Player Notes", 1, true))
+        local width = 0
+        for _, label in ipairs({ p.button1, p.button2 }) do width = width + math.max(120, text.width(label, size) + 20) end
+        assert.is_true(width + 10 <= 340)
       end)
 
       -- OB-settings-layout (TASK-038; SET-018, DESIGN.md Settings Column): "Show the tour" at
@@ -801,13 +916,15 @@ for _, P in ipairs(layout.profiles()) do
       -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
       -- in the 320-unit column of its 360-unit frame, apart, above the buttons, which fit their
       -- texts: with the release's own news, and with three releases listed (the tallest card).
+      -- TASK-043: 1.0.0's five items; the release's own card also stays on the screen.
+      local ITEMS = 5 -- 1.0.0's news
       for _, extra in ipairs({ 0, 2 }) do
         it("WN-widest the What's new card with " .. (extra + 1) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
           d.settings.introSeen = true
           boot({ db = d, login = false })
           for i = 1, extra do
-            local v = "0." .. (3 + i) .. ".0"
+            local v = "1." .. i .. ".0"
             ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
           end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
@@ -828,13 +945,18 @@ for _, P in ipairs(layout.profiles()) do
               n = n + 1
             end
           end
-          assert.equals(2 + 8 * (extra + 1), n) -- the heading, the version and each item's two lines
+          assert.equals(2 + 2 * ITEMS * (extra + 1), n) -- the heading, the version and each item's two lines
           assert.same({}, layout.apart(fake, parts))
           for _, b in ipairs({ c.OkayButton, c.TourButton }) do
             local l, bb, r, t = fake.rect(b)
             assert.is_true(l >= cl and r <= cr and bb >= cb and t <= ct, b:GetText() .. " outside the card")
           end
           buttonsFit({ c.OkayButton, c.TourButton })
+          if extra == 0 then -- the release's own news: the whole card on the screen
+            local sl, sb, sr, st = fake.rect(env.UIParent)
+            assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS,
+              ("the card %.1f high leaves the %.1f-high screen"):format(ct - cb, st - sb))
+          end
         end)
       end
     end)
@@ -911,14 +1033,16 @@ describe("overlong translations", function()
     fits(env.PlayerCodexNoteWindow)
   end)
 
-  it("LS2 settings: a long label is cut at two lines, the import button grows, the reason wraps", function()
+  -- TASK-040: an overlong "Import" grows the button to its text and moves it under the dropdown,
+  -- 8 under its art at the art's left edge; the "?" sentence (no source loaded) wraps under it.
+  it("LS2 settings: a long label is cut at two lines, the import button grows and moves under the dropdown, the reason wraps", function()
     local twelve = ("Zeige die Statussymbole "):rep(8)
     local overrides = {
       ["Show ratings in chat"] = twelve,
       ["Paused while Blizzard restricts addons."] = ("Pausiert solange Blizzard "):rep(3),
-      ["Import from Character Notes"] = "Importieren aus Character Notes jetzt sofort",
-      ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
-        ("Character Notes ist nicht geladen. "):rep(10),
+      ["Import"] = ("Importieren "):rep(4),
+      ["To import from other addons, they need to be active in the game during the import."] =
+        ("Andere Addons muessen beim Import aktiv sein. "):rep(9), -- the wrapped Import is 1 lower since it clears the art
     }
     for _, generic in ipairs({ false, true }) do
       load(overrides, { db = db() })
@@ -927,10 +1051,16 @@ describe("overlong translations", function()
       fake.settings.select(fake.settings.added[1])
       local f = fake.settings.current.frame
       assert.same({ 2, true }, shape(fake.text(twelve)))
-      local button = env.PlayerCodexSettingsImport
-      assert.is_true(button:GetWidth() > 210)
+      local button, dropdown = env.PlayerCodexSettingsImport, env.PlayerCodexSettingsImportSource
       assert.near(button:GetTextWidth() + 40, button:GetWidth(), 1e-9)
+      assert.is_true(right(fake, env.PlayerCodexSettingsImportHelp) + 12 + button:GetWidth() > left(fake, f) + 651 - 16)
+      assert.near(bottom(fake, dropdown.Background) - 8, top(fake, button), EPS) -- 8 under the art
+      assert.near(left(fake, dropdown.Background), left(fake, button), EPS) -- at the art's left edge
+      local block = button:GetParent()
+      assert.is_true(top(fake, block.Reason) <= bottom(fake, button) - 6 + EPS)
+      if not generic then assert.is_true(fake.textLayout(block.Reason).lines > 1) end -- the "?" sentence wraps
       fits(f)
+      assert.same({}, layout.apart(fake, { block.Label, dropdown, env.PlayerCodexSettingsImportHelp, button, block.Reason }))
     end
   end)
 
@@ -978,9 +1108,11 @@ describe("English sizes", function()
   it("LL3 the empty list stays 296 high and the strip 20, with an import source, locked or not", function()
     local ns, env, fake = ui.load({ db = db(), globals = { CharacterNotesDB = characterNotes(42),
       time = function() return NOW end } })
+    fake.addons.CharacterNotes = true
     ns.ListWindow.Open()
     local f = env.PlayerCodexListWindow
     assert.is_true(f.Import:IsVisible())
+    assert.is_true(f.Import.Button:IsVisible())
     assert.equals(296, f:GetHeight())
     fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
     fake.flush()
@@ -990,24 +1122,26 @@ describe("English sizes", function()
     assert.same({}, layout.apart(fake, f))
   end)
 
-  -- DESIGN.md Buttons: the import button is 200 to 210, wider only for its text. The model
-  -- draws the English label 178.2 wide (27 x 0.55 x 12), so FitToText's 40 of padding makes
-  -- 218.2 here; the real Friz Quadrata width decides in game (TASK-021 checklist).
-  it("LS4 a short import label keeps DESIGN's 210", function()
+  -- DESIGN.md Buttons (TASK-040): the settings "Import" button is FitToText, at least 84, 12 after
+  -- the "?" on the dropdown's row. The model draws "Import" 39.6 wide (6 x 0.55 x 12), so the
+  -- minimum holds in English; the real Friz Quadrata width decides in game (checklist).
+  it("LS4 a short import label keeps DESIGN's 84", function()
     local strings = copy(layout.profiles()[1].strings)
-    strings["Import from Character Notes"] = "Import"
+    strings["Import"] = "Imp"
     local _, env, fake = layout.load({ name = "short", locale = "deDE", strings = strings }, { db = db() })
     fake.settings.open()
     fake.settings.select(fake.settings.added[1])
-    assert.equals(210, env.PlayerCodexSettingsImport:GetWidth())
+    assert.equals(84, env.PlayerCodexSettingsImport:GetWidth())
   end)
 
-  it("LS2 the import button fits the English label, at least 210", function()
+  it("LS2 the import button fits the English label, at least 84, on the row 12 after the \"?\"", function()
     local _, env, fake = ui.load({ db = db() })
     fake.settings.open()
     fake.settings.select(fake.settings.added[1])
     local b = env.PlayerCodexSettingsImport
-    assert.equals(math.max(210, b:GetTextWidth() + 40), b:GetWidth())
+    assert.equals(math.max(84, b:GetTextWidth() + 40), b:GetWidth())
+    assert.equals(84, b:GetWidth())
+    assert.near(right(fake, env.PlayerCodexSettingsImportHelp) + 12, left(fake, b), EPS)
     assert.same({}, layout.inside(fake, fake.settings.current.frame))
   end)
 end)
@@ -1574,58 +1708,78 @@ for _, P in ipairs(layout.profiles()) do
     local SURFACES = { { "forever", false, 0.4 * 150 }, { "retail", false, 0.4 * 150 }, { "retail", "card", 0.4 * 0.5 * 313 },
       { "retail", "expanded", 0.4 * 313 } }
 
+    -- TASK-045: where the word-only slot gives way to the icon on the tightest row (12 CJK letters
+    -- with the zhCN and zhTW fonts: one letter and "…" never fit the room; text.lua's measures):
+    -- every list and the expanded card. The compact card's tightest room always fits one letter and
+    -- "…", so there the word is cut. The cases are fixed per profile, asserted without a branch.
+    local GIVES_WAY = { ["CJK (zhCN fonts)"] = true, zhCN = true, zhTW = true }
+    -- The rows of a surface: the tightest a slot still draws in, one with room to spare, one between.
+    local function rooms(s)
+      local tight, wide, mid = nil, nil, nil
+      for _, id in ipairs(GROWN) do
+        local f = freeRoom(s[1], "Thrallica", id, s[2])
+        -- the narrowest room a slot still draws in: the free room less the gap the chain moves
+        -- by (Lists.GAP) at least the icon (16); one class letter narrower leaves none
+        if f >= 16 + 4 and (not tight or f < tight[2]) then tight = { id, f } end
+        if f >= 34 and f <= 54 and not mid then mid = { id, f } end
+      end
+      for _, id in ipairs({ 1, 2 }) do
+        local f = freeRoom(s[1], "Thra", id, s[2])
+        if f > 80 then wide = { id, f } end
+      end
+      return tight, wide, mid
+    end
+    -- Our slot on the first row (card) drawn for name and class id.
+    local function slotAt(s, name, id)
+      local regions, l, r, tex, txt = ours(draw(s[1], name, id, s[2]), s[2])
+      return { regions = regions, l = l, r = r, tex = tex, txt = txt }
+    end
+    -- owner, 2026-12-05: with the icon on the 12 CJK letters never fit beside it (their budget is
+    -- under 120), so the icon shows alone, at its size, and the room stays with the name; with the
+    -- icon off the word is cut at whole letters, or gives way to the icon when not one letter fits
+    local function iconAlone(slot, what)
+      assert.is_true(slot.tex:IsShown(), what)
+      assert.is_false(slot.txt:IsShown(), what)
+      assert.is_true(math.abs((slot.r - slot.l) - 16) < EPS, what)
+    end
+    -- The word alone: whole, or its first letters and "…" (cut at whole letters).
+    local function wordShown(slot, what)
+      assert.is_false(slot.tex:IsShown(), what)
+      assert.is_true(slot.txt:IsShown(), what)
+      local t = slot.txt:GetText()
+      assert.is_true(t == WIDEST or (t:sub(-3) == "\226\128\166" and #t > 3 and WIDEST:sub(1, #t - 3) == t:sub(1, -4)),
+        what .. ": " .. t)
+    end
+
     for _, mode in ipairs({ style.MODES[2], style.MODES[3] }) do
       for _, s in ipairs(SURFACES) do
         local label = s[1] .. (s[2] == "expanded" and " expanded card" or s[2] and " card" or " list")
-        it("RA-fit " .. label .. ", " .. mode[1] .. ": a tight row's slot is never empty; within 40% and the free room", function()
+        local wordOnly = not mode[2]
+        local givesWay = wordOnly and GIVES_WAY[P.name] == true and s[2] ~= "card"
+        local tightCheck = (givesWay or not wordOnly) and iconAlone or wordShown
+        local roomCheck = wordOnly and wordShown or iconAlone
+        local how = not wordOnly and "the icon alone" or givesWay and "the word gives way to the 16x16 icon"
+          or "the word, cut at whole letters"
+        it("RA-fit " .. label .. ", " .. mode[1] .. ": a tight row's slot is never empty (" .. how
+          .. "); within 40% and the free room", function()
           boot(s[1], mode, { "Thrallica", "Thra" })
-          local tight, wide, mid = nil, nil, nil
-          for _, id in ipairs(GROWN) do
-            local f = freeRoom(s[1], "Thrallica", id, s[2])
-            -- the narrowest room a slot still draws in: the free room less the gap the chain moves
-            -- by (Lists.GAP) at least the icon (16); one class letter narrower leaves none
-            if f >= 16 + 4 and (not tight or f < tight[2]) then tight = { id, f } end
-            if f >= 34 and f <= 54 and not mid then mid = { id, f } end
-          end
-          for _, id in ipairs({ 1, 2 }) do
-            local f = freeRoom(s[1], "Thra", id, s[2])
-            if f > 80 then wide = { id, f } end
-          end
+          local tight, wide, mid = rooms(s)
           assert.is_truthy(tight, "a class leaving 16 and the gap")
           assert.is_true(tight[2] < 16 + 4 + 0.55 * 16 * 1.4 + EPS, "within one letter of the narrowest")
           assert.is_truthy(wide, "a row with room to spare")
-          local row = draw(s[1], "Thrallica", tight[1], s[2])
-          local regions, l, r, tex, txt = ours(row, s[2])
-          assert.is_true(#regions >= 1)
-          assert.is_true(r - l <= tight[2] - 4 + EPS)
-          if not txt:IsShown() then
-            assert.is_true(tex:IsShown())
-            assert.same({ 16, 16 }, { tex:GetSize() })
-          end
-          -- owner, 2026-12-05: with the icon on the 12 CJK letters never fit beside it (their budget is
-          -- under 120), so the icon shows alone, at its size, and the room stays with the name; with the
-          -- icon off the word is cut at whole letters or gives way to the icon
-          local function iconAlone(tx, tt, a, b, what)
-            if mode[2] then
-              assert.is_true(tx:IsShown(), what)
-              assert.is_false(tt:IsShown(), what)
-              assert.is_true(math.abs((b - a) - 16) < EPS, what)
-            elseif tt:IsShown() and tt:GetText() ~= WIDEST then
-              assert.equals("\226\128\166", tt:GetText():sub(-3), what)
-            end
-          end
-          iconAlone(tex, txt, l, r, "tight")
-          row = draw(s[1], "Thra", wide[1], s[2])
-          regions, l, r, tex, txt = ours(row, s[2])
-          assert.is_true(#regions >= 1)
-          assert.is_true(r - l <= s[3] + EPS)
-          iconAlone(tex, txt, l, r, "wide")
-          if mid then
-            row = draw(s[1], "Thrallica", mid[1], s[2])
-            regions, l, r, tex, txt = ours(row, s[2])
-            assert.is_true(r - l <= mid[2] - 4 + EPS)
-            iconAlone(tex, txt, l, r, "mid")
-          end
+          assert.is_truthy(mid, "a class leaving 34 to 54")
+          local slot = slotAt(s, "Thrallica", tight[1])
+          assert.is_true(#slot.regions >= 1)
+          assert.is_true(slot.r - slot.l <= tight[2] - 4 + EPS)
+          assert.same({ 16, 16 }, { slot.tex:GetSize() })
+          tightCheck(slot, "tight")
+          slot = slotAt(s, "Thra", wide[1])
+          assert.is_true(#slot.regions >= 1)
+          assert.is_true(slot.r - slot.l <= s[3] + EPS)
+          roomCheck(slot, "wide")
+          slot = slotAt(s, "Thrallica", mid[1])
+          assert.is_true(slot.r - slot.l <= mid[2] - 4 + EPS)
+          roomCheck(slot, "mid")
         end)
       end
 

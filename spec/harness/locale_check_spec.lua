@@ -629,7 +629,6 @@ describe("locale check: names kept as written", function()
       "Gebt den Namen ein, zum Beispiel /kodex Thrall Doomhammer." },
     { "/reload", "Enable it in the AddOns list, type /reload, then import.",
       "Aktiviert es, gebt /neuladen ein, dann importiert." },
-    { "Character Notes", "Import from Character Notes", "Aus Charakternotizen importieren" },
     { "Chattynator", "Chattynator is loaded without its hyperlink frame", "Chatty ist ohne Link-Rahmen geladen" },
     { "Thrall Doomhammer", "for example /charactercodex Thrall Doomhammer.", "etwa /charactercodex Thrall." },
     { "Blizzard", "Paused while Blizzard restricts addons.", "Pausiert, solange Schnee Addons einschraenkt." },
@@ -651,9 +650,9 @@ describe("locale check: names kept as written", function()
   end)
 
   it("does not read one name out of another", function()
-    assert.same({}, lost("deDE", "Character Notes and Player Codex", "Player Codex und Character Notes"))
+    assert.same({}, lost("deDE", "Chattynator and Player Codex", "Player Codex und Chattynator"))
     assert.same({ "a name not kept as written: Player Codex" },
-      lost("deDE", "Character Notes and Player Codex", "Character Notes und Kodex"))
+      lost("deDE", "Chattynator and Player Codex", "Chattynator und Kodex"))
   end)
 
   it("takes Blizzard in Korean and Chinese as the client writes it, and nowhere else", function()
@@ -671,8 +670,22 @@ describe("locale check: names kept as written", function()
   it("lists the one documented exception and nothing else", function()
     assert.same({ koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" } },
       LC.NATIVE)
-    assert.same({ "/charactercodex tour", "Thrall Doomhammer", "Character Notes", "/charactercodex", "Player Codex",
-      "Chattynator", "Blizzard", "/reload", "/who" }, LC.NAMES)
+    assert.same({ "Personal Player Notes", "/charactercodex tour", "Global Ignore List", "Thrall Doomhammer",
+      "Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex", "Chattynator", "Blizzard", "/reload", "/who" },
+      LC.NAMES)
+  end)
+
+  -- TASK-043: 1.0.0's news names four import sources; an addon's name is never translated.
+  it("flags an import source's name translated or dropped, and passes all four kept", function()
+    local en = "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Import from."
+    local kept = "iWillRemember, Global Ignore List, Blacklist Warden und Personal Player Notes: Importieren aus."
+    assert.same({}, LC.nameProblems("deDE", en, kept))
+    assert.same({}, LC.englishLeft("deDE", en, kept))
+    assert.same({ "a name not kept as written: Global Ignore List" },
+      LC.nameProblems("frFR", en, "iWillRemember, Liste d’ignorés, Blacklist Warden et Personal Player Notes\194\160: Importer depuis."))
+    assert.same({ "a name not kept as written: Personal Player Notes", "a name not kept as written: Blacklist Warden" },
+      LC.nameProblems("ruRU", en, "iWillRemember, Global Ignore List: Импорт из."))
+    assert.same({}, LC.englishLeft("zhCN", en, "iWillRemember、Global Ignore List、Blacklist Warden和Personal Player Notes：导入来源。"))
   end)
 
   -- TASK-044: a typed command's word is part of the name, so a translated word is flagged.

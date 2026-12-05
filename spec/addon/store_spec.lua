@@ -517,6 +517,22 @@ describe("Store", function()
       assert.equals("codex", Store.Get("b").source)
     end)
 
+    -- TASK-040 (IR-source, DATA-008): the four importers' ids, added at once.
+    for _, id in ipairs({ "iwillremember", "globalignorelist", "blacklistwarden", "personalplayernotes" }) do
+      it("IR-source keeps the source " .. id .. " on a new note, and Migrate keeps it", function()
+        local db = { version = 1, client = "forever", notes = {
+          kept = { name = "Kept", status = "neutral", comment = "", created = 1, updated = 1, source = id },
+          odd = { name = "Odd", status = "neutral", comment = "", created = 1, updated = 1, source = "foo" } } }
+        load(db)
+        assert.equals(id, Store.Get("kept").source)
+        assert.equals("codex", Store.Get("odd").source)
+        Store.Save("a", { source = id })
+        assert.equals(id, Store.Get("a").source)
+        Store.Save("b", { source = "foo" })
+        assert.equals("codex", Store.Get("b").source)
+      end)
+    end
+
     it("ignores created, updated and fields it does not know", function()
       Store.Save("k", { created = 1, updated = 2, foo = "bar", version = 9 })
       assert.same(bare(), Store.Get("k"))

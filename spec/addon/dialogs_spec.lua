@@ -124,9 +124,16 @@ describe("Dialogs", function()
 
   -- The import popups (TASK-015): the preview asks, the two reports tell. `shown` is true when
   -- the client shows the popup, false when it refuses.
+  -- TASK-040: a plan of three found, two to import, one the codex has.
+  local function plan(n)
+    local p = { found = 3, toImport = {}, skippedExisting = 3 - n, skippedDuplicates = 0, skippedInvalid = 0,
+      skippedShared = 0, skippedIgnored = 0 }
+    for i = 1, n do p.toImport[i] = { key = "k" .. i } end
+    return p
+  end
   local IMPORT_POPUPS = {
-    { "ConfirmImport", function() return D.ConfirmImport(3, 2, 1, function() end) end },
-    { "ImportNothing", function() return D.ImportNothing(3) end },
+    { "ConfirmImport", function() return D.ConfirmImport("Character Notes", plan(2), function() end) end },
+    { "ImportNothing", function() return D.ImportNothing(plan(0)) end },
     { "ImportDone", function() return D.ImportDone(2, 1) end },
   }
   for _, popup in ipairs(IMPORT_POPUPS) do
@@ -141,11 +148,11 @@ describe("Dialogs", function()
   it("DG12b defines the import popups once, on their first use", function()
     assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT)
     assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT)
-    D.ImportNothing(1)
+    D.ImportNothing(plan(0))
     local confirm, result = fake.popupDialogs.PLAYERCODEX_IMPORT, fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT
     assert.is_table(confirm)
     assert.is_table(result)
-    D.ConfirmImport(1, 1, 0, function() end)
+    D.ConfirmImport("Character Notes", plan(1), function() end)
     D.ImportDone(1, 0)
     assert.equals(confirm, fake.popupDialogs.PLAYERCODEX_IMPORT)
     assert.equals(result, fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT)

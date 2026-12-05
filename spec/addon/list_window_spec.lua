@@ -259,7 +259,8 @@ describe("ListWindow", function()
 
     it("LB7 places the empty state over its inset: three icons, the heading, the instruction and the import area", function()
       boot({ notes = {} })
-      ns.ListWindow.SetImportSource({ State = function() return true, "x" end, Start = function() end })
+      ns.ListWindow.SetImportSource({ List = function() return { { id = "s", label = "Source", enabled = true } } end,
+        State = function() return true, "x" end, Start = function() end })
       open()
       local e, inset = frame().Empty, frame().Inset
       assert.is_true(rawequal(e.allPoints, inset))
@@ -1289,24 +1290,35 @@ describe("ListWindow", function()
   end)
 
   ---------------------------------------------------------------------------
-  describe("IM the import hook (TASK-015)", function()
-    local function newSource(enabled, line)
-      local src = { asked = 0, started = 0 }
-      function src.State()
+  describe("IM the import hook (TASK-015, TASK-040)", function()
+    -- A source with one entry (enabled unless listed is false) whose State says enabled, line.
+    local function newSource(enabled, line, listed)
+      local src = { asked = 0, started = 0, listed = 0, ids = {} }
+      function src.List()
+        src.listed = src.listed + 1
+        return { { id = "x", label = "Character Notes", enabled = listed ~= false } }
+      end
+      function src.State(id)
         src.asked = src.asked + 1
+        src.ids[#src.ids + 1] = id
         return enabled, line
       end
-      function src.Start() src.started = src.started + 1 end
+      function src.Start(id)
+        src.started = src.started + 1
+        src.ids[#src.ids + 1] = id
+      end
       return src
     end
     before_each(function() boot({ notes = {} }) end)
 
-    it("IM1 takes one table with State and Start, once", function()
+    it("IM1 takes one table with List, State and Start, once", function()
       local LW = ns.ListWindow
       assert.is_false(LW.SetImportSource(nil))
       assert.is_false(LW.SetImportSource("x"))
       assert.is_false(LW.SetImportSource({ State = function() end }))
       assert.is_false(LW.SetImportSource({ Start = function() end }))
+      assert.is_false(LW.SetImportSource({ State = function() end, Start = function() end }))
+      assert.is_false(LW.SetImportSource({ List = function() end, Start = function() end }))
       local first = newSource(true, "first")
       assert.is_true(LW.SetImportSource(first))
       assert.is_false(LW.SetImportSource(newSource(true, "second")))
@@ -1328,6 +1340,7 @@ describe("ListWindow", function()
       assert.same(token("muted-warm"), textColor(area.Line))
       fake.click(area.Button)
       assert.equals(1, src.started)
+      assert.same({ "x", "x" }, src.ids) -- State and Start of List's first enabled entry
     end)
 
     it("IM3 a source that says no hides the area", function()
@@ -1347,29 +1360,50 @@ describe("ListWindow", function()
       assert.equals("", importArea().Line:GetText())
     end)
 
-    it("IM4 while locked: the button disabled with the amber paused line, the source never asked or started", function()
+    it("IM3c no entry enabled: no button, the \"?\" sentence in Warm Muted, State never asked", function()
+      local src = newSource(true, "x", false)
+      ns.ListWindow.SetImportSource(src)
+      open()
+      local area = importArea()
+      assert.is_true(fake.visible(area))
+      assert.is_false(fake.visible(area.Button))
+      assert.equals("To import from other addons, they need to be active in the game during the import.", area.Line:GetText())
+      assert.same(token("muted-warm"), textColor(area.Line))
+      assert.equals(0, src.asked)
+    end)
+
+    it("IM4 while locked: no button, the amber paused line, the source never listed, asked or started", function()
       local src = newSource(true, "x")
       ns.ListWindow.SetImportSource(src)
       lock()
       open()
       local area = importArea()
       assert.is_true(fake.visible(area))
-      assert.is_false(area.Button:IsEnabled())
+      assert.is_false(fake.visible(area.Button))
       assert.equals(PAUSED, area.Line:GetText())
       assert.same(token("status-neutral-text"), textColor(area.Line))
-      assert.equals(0, src.asked)
+      assert.same({ 0, 0 }, { src.listed, src.asked })
       unlock()
+      assert.is_true(fake.visible(area.Button))
       assert.is_true(area.Button:IsEnabled())
       fake.fire("ADDON_RESTRICTION_STATE_CHANGED", T.PvPMatch, State.Activating) -- provisional
       fake.click(area.Button)
       assert.equals(0, src.started)
     end)
 
-    it("IM5 a failing source is contained and shows no area", function()
+    it("IM5 a failing State is contained and shows no area", function()
       local src = newSource(true, "x")
       ns.ListWindow.SetImportSource(src)
       contained.assert_contained(open, { ns = ns, env = env, fail = { { src, "State" } } })
       assert.is_false(fake.visible(importArea()))
+    end)
+
+    it("IM5b a failing List is contained: no button, the \"?\" sentence", function()
+      local src = newSource(true, "x")
+      ns.ListWindow.SetImportSource(src)
+      contained.assert_contained(open, { ns = ns, env = env, fail = { { src, "List" } } })
+      assert.is_false(fake.visible(importArea().Button))
+      assert.equals(0, src.asked)
     end)
   end)
 

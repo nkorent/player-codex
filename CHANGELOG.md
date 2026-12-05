@@ -1,13 +1,20 @@
 # Changelog
 
-## 0.3.0 (beta), 2026-12-05
+## 1.0.0, 2026-12-05
 
-A short tour, notes from the Group Finder's right-click menus, and ratings in the game's player lists. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+Player Codex 1.0.0, the first release: a short tour, notes from the Group Finder's right-click menus, ratings in the game's player lists, and imports from four more notes addons. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
 
-**Upgrading from 0.2.1:** nothing to do. Your notes and settings carry over, and the new "Show ratings in player lists" starts on. At your first login a What's new card lists what 0.3.0 adds, once; its "Show the tour" button takes you through the tour if you want it. If you have no notes yet, you get the welcome card and the tour instead.
+**Upgrading from 0.2.1:** nothing to do. Your notes and settings carry over, and the new "Show ratings in player lists" starts on. At your first login a What's new card lists what 1.0.0 adds, once; its "Show the tour" button takes you through the tour if you want it. If you have no notes yet, you get the welcome card and the tour instead.
 
 ### New
 
+- **Import from other addons.** Besides Character Notes, the import now reads iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes. Choose one under "Import from", then "Import": you see what will be imported and skipped before anything changes.
+  - iWillRemember (WoW Forever only): every ruleset's notes; a rating below 0 is negative, 0 neutral, above 0 positive, and the note is the comment. Notes another player shared into iWillRemember are skipped.
+  - Global Ignore List: a player note marked kill on sight is negative, any other player note neutral, with its note as the comment; an ignored player with a note is negative. Ignored players without a note are skipped.
+  - Blacklist Warden: every listed player is negative, with “reason: notes” as the comment; its catch-all reason “All” counts as no reason.
+  - Personal Player Notes: every listed player of every profile is neutral, with “label: description” as the comment, each character once. The addon's own example entry is left out.
+  - The question mark next to the dropdown says what each import needs: "To import from other addons, they need to be active in the game during the import."
+  - Colour codes are taken out of names and comments, and a comment is cut to 1000 characters. Notes you already have in Player Codex are never overwritten, whichever addon they came from.
 - **A short tour.**
   - The first time you log in with no notes, a welcome card shows two example notes, with "Start tour" and "Skip".
   - The tour has six steps, each a callout on the game's own interface: right-click a player and choose Codex Note, pick a rating, write your note, save, then where your ratings show. It moves on as you do each step. Closing the note window before you save takes you back to the first step.
@@ -30,7 +37,14 @@ A short tour, notes from the Group Finder's right-click menus, and ratings in th
 
 ### Changed
 
-What 0.2.1 did, and what 0.3.0 does instead.
+What 0.2.1 did, and what 1.0.0 does instead.
+
+- **The import block.**
+  - Before: the settings page had one button, “Import from Character Notes”, with the hint to enable Character Notes when it was not loaded. The empty codex offered the same button.
+  - Now: the block is "Import from other addons": "Import from", a dropdown of the five supported addons in which only the loaded ones are enabled, a question mark with the hint, and "Import". A disabled entry's tooltip gives its reason, such as "Blacklist Warden isn't loaded. Enable it in the AddOns list, type /reload, then import.", or "iWillRemember isn't available on this version of the game." on Retail. The empty codex offers the import from the first loaded addon in that order, such as "Import from Global Ignore List".
+- **The import preview and summary.**
+  - Before: the preview counted everything not imported as “you already have”, duplicates and unreadable entries included, and the summary read “Skipped 3: already in your codex, duplicates or unreadable.”.
+  - Now: the preview shows how many you already have, such as "3 you already have will be skipped.", then one line per other reason, each only when it has any: duplicates ("2 duplicates will be skipped."), unreadable entries, notes from other players and ignored players without a note. The summary reads, for example, "Imported 39 notes." and "Skipped 3.". When nothing is new, "Nothing new to import." lists the same reasons.
 
 - **The word boxes hide until you choose "My own words".**
   - Before: the settings page always showed the three word boxes. With "Good / Neutral / Bad" chosen they were there but disabled, with a tooltip asking you to choose My own words.
@@ -51,6 +65,8 @@ What 0.2.1 did, and what 0.3.0 does instead.
 - In the guild list's compact view there is no room for a marker, nor on a roster row without a class icon; hovering the member still shows your note. In Recent Allies, a long name with a long class can leave no room either.
 - The tour's first step points at your target frame, else your chat window. With addons that hide both, it sits in the middle of the screen.
 - An account that already has notes gets the What's new card instead of the welcome card; its "Show the tour" button starts the tour.
+- The addon you import from must be loaded (enabled in the AddOns list) during the import: Player Codex reads its saved notes when you press "Import". iWillRemember swaps in its notes a few seconds after login; import after that.
+- Notes shared into iWillRemember by other players, and ignored players without a note in Global Ignore List, are skipped and counted in the preview: they are not your own notes on a player.
 
 ### Known issues
 

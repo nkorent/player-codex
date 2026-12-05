@@ -107,6 +107,17 @@ describe("the release workflow", function()
       assert.equals("https://wow.curseforge.com/api/projects/1837735/upload-file", last[#last])
     end)
 
+    -- TASK-043: 1.0.0, the first release, goes up with the variable CF_RELEASE_TYPE=release and a
+    -- "## <version>, <date>" heading (DR-013 amended)
+    it("uploads a release, with a release's CHANGELOG heading, when CF_RELEASE_TYPE is release", function()
+      shell.write(root .. "/CHANGELOG.md", "# Changelog\n\n## 0.1.0, 2026-11-30\n\nThe release.\n\n### Known issues\n\n- None.\n")
+      local r = run("push", { vars = { CF_GAME_VERSION = "1.60.1,12.1.5,12.1.7", CF_RELEASE_TYPE = "release" } })
+      assert.is_true(r.ok, step(r, "Upload to CurseForge").out)
+      local meta = assert(r.seen.form.metadata, "no upload")
+      assert.equals("release", cf.json(meta, ".releaseType"))
+      assert.equals("The release.\n\n### Known issues\n\n- None.", cf.json(meta, ".changelog"))
+    end)
+
     it("sends the tag's CHANGELOG section as the changelog", function()
       local r = run("push")
       assert.is_true(r.ok)

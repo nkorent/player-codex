@@ -7,10 +7,17 @@
 -- CreateFrame, the ElvUI and Prat adapters read only their addon's global, and
 -- SettingsPanel reads only CreateFrame, Settings, C_Timer, GameTooltip and IsShiftKeyDown, ListWindow only the frame,
 -- ScrollBox, tooltip, timer and settings globals it builds and acts with, Import reads
--- only CharacterNotesDB, the Forever Group Finder menu only its hook targets, hooksecurefunc,
+-- only C_AddOns (TASK-040: the registry asks which addons are loaded) and the Character Notes
+-- source only CharacterNotesDB, the Forever Group Finder menu only its hook targets, hooksecurefunc,
 -- LFGBrowseFrame and GetAppropriateTopLevelParent, and the 10 translation files read no global at all.
+-- TASK-041: the iWillRemember source reads only iWRDatabase, iWRRulesetStores and iWRSettings,
+-- the Global Ignore List source only GlobalIgnoreDB.
 -- TASK-038: Welcome reads only its frame globals, Tour its frame, timer, template, combat and anchor
 -- globals; Slash and SettingsPanel read InCombatLockdown (the tour's refusal).
+-- TASK-042: each importer reads only its addon's SavedVariables (BlacklistWardenDB,
+-- PersonalPlayerNotesDB).
+-- TASK-045: every importer reads another addon's SavedVariables only by rawget(_G, "<name>") (DR-017:
+-- rawget and next only; no __index another addon put on _G runs), which rules.globalReads lists as such.
 local addon = require("spec.helpers.addon")
 local rules = require("spec.helpers.static_rules")
 local shell = require("spec.helpers.shell")
@@ -186,8 +193,22 @@ describe("purity", function()
     assert.same({ "CreateFrame", "PixelUtil" }, clientReads("PlayerCodex/UI/Hairline.lua"))
   end)
 
-  it("Import reads exactly CharacterNotesDB, besides Lua's own", function()
-    assert.same({ "CharacterNotesDB" }, clientReads("PlayerCodex/Core/Import.lua"))
+  it("Import reads exactly C_AddOns, besides Lua's own", function()
+    assert.same({ "C_AddOns" }, clientReads("PlayerCodex/Core/Import.lua"))
+  end)
+
+  -- TASK-040: the first import source reads only its addon's SavedVariables.
+  it("the Character Notes source reads exactly CharacterNotesDB, by rawget(_G, ...), besides Lua's own", function()
+    assert.same({ 'rawget(_G, "CharacterNotesDB")' }, clientReads("PlayerCodex/Core/Importers/CharacterNotes.lua"))
+  end)
+
+  -- TASK-042: each source reads its addon's SavedVariables and nothing else of the client.
+  it("the Blacklist Warden source reads exactly BlacklistWardenDB, by rawget(_G, ...), besides Lua's own", function()
+    assert.same({ 'rawget(_G, "BlacklistWardenDB")' }, clientReads("PlayerCodex/Core/Importers/BlacklistWarden.lua"))
+  end)
+
+  it("the Personal Player Notes source reads exactly PersonalPlayerNotesDB, by rawget(_G, ...), besides Lua's own", function()
+    assert.same({ 'rawget(_G, "PersonalPlayerNotesDB")' }, clientReads("PlayerCodex/Core/Importers/PersonalPlayerNotes.lua"))
   end)
 
   it("Dialogs reads exactly the StaticPopup globals, besides Lua's own", function()
@@ -267,5 +288,31 @@ describe("purity", function()
     assert.is_true(files["PlayerCodex/Core/Client.lua"])
     assert.is_true(files["PlayerCodex/Core/Store.lua"])
     assert.is_true(files["PlayerCodex/Core/Init.lua"])
+  end)
+
+  -- TASK-041: each source reads only its addon's SavedVariables.
+  it("the iWillRemember source reads exactly iWRDatabase, iWRRulesetStores and iWRSettings, by rawget(_G, ...), besides Lua's own", function()
+    assert.same({ 'rawget(_G, "iWRDatabase")', 'rawget(_G, "iWRRulesetStores")', 'rawget(_G, "iWRSettings")' },
+      clientReads("PlayerCodex/Core/Importers/iWillRemember.lua"))
+  end)
+
+  it("the Global Ignore List source reads exactly GlobalIgnoreDB, by rawget(_G, ...), besides Lua's own", function()
+    assert.same({ 'rawget(_G, "GlobalIgnoreDB")' }, clientReads("PlayerCodex/Core/Importers/GlobalIgnoreList.lua"))
+  end)
+
+  -- TASK-045: no importer, present or later, reads a global plainly but Lua's own.
+  it("every file under Core/Importers reads only Lua's own globals and rawget(_G, \"<name>\")", function()
+    local code, listing = shell.run("ls PlayerCodex/Core/Importers/*.lua")
+    assert.equals(0, code)
+    local n = 0
+    for path in listing:gmatch("[^\n]+") do
+      n = n + 1
+      local reads = clientReads(path)
+      assert.is_true(#reads > 0, path)
+      for _, name in ipairs(reads) do
+        assert.is_truthy(name:match('^rawget%(_G, "[%w_]+"%)$'), path .. ": " .. name)
+      end
+    end
+    assert.equals(5, n)
   end)
 end)

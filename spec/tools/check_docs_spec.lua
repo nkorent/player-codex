@@ -1,5 +1,5 @@
 -- tools/check-docs.lua on inline fixtures (the checklist format, the cross-references, the
--- PRD trace and the text checks), then the beta's real docs against the build (TASK-021): the
+-- PRD trace and the text checks), then the release's real docs against the build (TASK-021): the
 -- commands the addon's own help prints, the settings page's labels and defaults, the TOC's
 -- interface list, the shipped locales, the chat adapters, the quoted UI strings, the frame
 -- names, the note limit, the licence, the project id, links that resolve, and a CHANGELOG
@@ -496,8 +496,8 @@ describe("tools/check-docs.lua", function()
   end)
 end)
 
-describe("the beta's docs", function()
-  -- What the beta's gate needs in the checklist: the battleground run, the debug report and its
+describe("the release's docs", function()
+  -- What the release's gate needs in the checklist: the battleground run, the debug report and its
   -- forced failure, the Retail smoke test; Glass's hover limit is a nice-to-check.
   local REQUIRED = {
     must = { "BG-01", "BG-02", "BG-03", "BG-04", "BG-05", "BG-06", "BG-07", "BG-08", "BG-09", "BG-10", "BG-11",
@@ -515,7 +515,9 @@ describe("the beta's docs", function()
       "TU-01", "TU-02", "TU-03", "TU-04", "TU-05", "TU-06", "TU-07", "TU-08", "TU-09", "TU-10", "TU-11",
       "WN-01", "WN-02", "WN-03", "WN-04", "WN-05", "WN-06",
       "PL-01", "PL-02", "PL-03", "PL-04", "PL-05", "PL-06", "PL-07", "PL-08", "PL-09", "PL-10",
-      "ST-16", "ST-17" },
+      "ST-16", "ST-17",
+      -- 1.0.0 (TASK-043): a real import per new source, the dropdown, its look and its lock
+      "IM-05", "IM-06", "IM-07", "IM-08", "IM-09", "IM-10", "IM-11", "IM-12", "IM-13" },
     nice = { "GL-02" },
   }
   -- The Group Finder groups each test one client's own UI.
@@ -523,9 +525,13 @@ describe("the beta's docs", function()
   -- 0.3.0 items whose client is their point: the taint logs run on both clients (OQ-015, OQ-017),
   -- each menu and list surface on the client that has it
   local CLIENT_OF_ITEM = { ["RC-06"] = "Both", ["PL-08"] = "Both", ["RC-01"] = "Forever", ["RC-02"] = "Forever",
-    ["RC-03"] = "Retail", ["RC-04"] = "Retail", ["PL-02"] = "Retail", ["PL-03"] = "Forever", ["PL-04"] = "Retail" }
+    ["RC-03"] = "Retail", ["RC-04"] = "Retail", ["PL-02"] = "Retail", ["PL-03"] = "Forever", ["PL-04"] = "Retail",
+    -- 1.0.0: iWillRemember runs on Forever only, and stays disabled on Retail; Personal Player
+    -- Notes' own-realm note is a Forever case; the other sources run on both clients
+    ["IM-05"] = "Forever", ["IM-06"] = "Both", ["IM-07"] = "Both", ["IM-08"] = "Both", ["IM-09"] = "Forever",
+    ["IM-11"] = "Retail" }
 
-  it("hold a checklist the tool passes, with the items the beta depends on (DO1)", function()
+  it("hold a checklist the tool passes, with the items the release depends on (DO1)", function()
     local items, problems = D.checklist(read(D.CHECKLIST))
     assert.same({}, problems)
     local tier = {}
@@ -645,6 +651,10 @@ describe("the beta's docs", function()
     -- CurseForge's import steps: the page's own button
     local steps = section(read("docs/curseforge.md"), "Switching from Character Notes")
     assert.equals(fake.named("PlayerCodexSettingsImport"):GetText(), steps:match("click %*%*(.-)%*%*"))
+    -- TASK-043: and the dropdown's label, as the block shows it
+    local label = fake.named("PlayerCodexSettingsImportSource"):GetParent().Label:GetText()
+    local choose = steps:match("\n2%. ([^\n]*)") -- the step that picks the addon
+    assert.truthy(choose and choose:find('under "' .. label .. '"', 1, true), "step 2 does not name the dropdown's label")
   end)
 
   it("claim exactly the game versions of the TOC's interface list, and no other version (DO5)", function()
@@ -933,10 +943,10 @@ describe("the beta's docs", function()
     assert.truthy(read("docs/curseforge.md"):find("Checked against the " .. version .. " build", 1, true))
   end)
 
-  it("trace every rating-marker, Group Finder, onboarding and player-list requirement in the PRD's In-game trace table (DO24)", function()
+  it("trace every rating-marker, Group Finder, onboarding, player-list and import requirement in the PRD's In-game trace table (DO24)", function()
     local prd = "spec" .. "s/product_specs.md" -- named in two pieces, as in DO15
     if not exists(prd) then return pending("the public mirror has no PRD") end
-    local AREAS = { MARK = 25, LFG = 38, ONB = 36, SOC = 18 } -- the requirements each area has at least
+    local AREAS = { MARK = 25, LFG = 38, ONB = 36, SOC = 18, IMP = 29 } -- the requirements each area has at least
     local text, traced, seen = read(prd), {}, {}
     for _, row in ipairs((D.trace(text))) do traced[row.ref] = true end
     for id in pairs(D.requirements(text)) do
@@ -1077,6 +1087,46 @@ describe("the beta's docs", function()
       "the checklist's release steps do not name the News entry")
   end)
 
+  -- TASK-043: 1.0.0 is a release, not a beta. The TOC version's CHANGELOG heading says which.
+  local function releaseHeading()
+    local version = toc.parse(TOC).meta.Version
+    return read("CHANGELOG.md"):match("\n## (" .. version:gsub("%p", "%%%0") .. "[^\n]*)")
+  end
+
+  it("call a release a release: no beta outside code where the CHANGELOG heading is a release (DO31)", function()
+    local heading = releaseHeading()
+    assert.truthy(heading, "no CHANGELOG section for the TOC version")
+    if heading:find("(beta)", 1, true) then return end -- a beta's docs may say so
+    local changelog = read("CHANGELOG.md")
+    local top = changelog:match("\n(## .-)\n## ") or changelog
+    for _, doc in ipairs({ { "README.md", read("README.md") }, { "docs/curseforge.md", read("docs/curseforge.md") },
+      { D.CHECKLIST, read(D.CHECKLIST) }, { "CHANGELOG.md's top section", top } }) do
+      local n = 0
+      for line in (D.withoutCode(doc[2]) .. "\n"):gmatch("([^\n]*)\n") do
+        n = n + 1
+        assert.is_nil(line:lower():find("beta", 1, true), doc[1] .. " line " .. n .. ": " .. line)
+      end
+    end
+    -- the README's release step names the variable that sets the upload's release type
+    local releases = lineAt(read("README.md"), "^%- Releases:")
+    assert.truthy(releases and releases:find("`CF_RELEASE_TYPE`", 1, true), "the release steps do not name CF_RELEASE_TYPE")
+  end)
+
+  it("name every addon the import dropdown lists, and that it must be loaded during the import (DO32)", function()
+    local ns = ui.load()
+    local labels = {}
+    for i, s in ipairs(ns.Import.SOURCES) do labels[i] = s.label end
+    assert.is_true(#labels >= 5, "sources: " .. #labels)
+    for _, path in ipairs(PUBLIC) do
+      local text = read(path)
+      assert.is_true(describes(text, "mport", labels), path .. ": no import line names " .. table.concat(labels, ", "))
+    end
+    for _, path in ipairs(DOCS) do
+      assert.is_true(describes(read(path), "loaded", { "AddOns list", "during the import" }),
+        path .. ": no line says the addon must be loaded, enabled in the AddOns list, during the import")
+    end
+  end)
+
   it("link only to files that exist (DO8)", function()
     local total = 0
     for _, path in ipairs(ALL) do
@@ -1099,7 +1149,9 @@ describe("the beta's docs", function()
     assert.equals(version, changelog:match("\n## (%d+%.%d+%.%d+)"), "the top section is not the TOC's version")
     local heading = changelog:match("\n(## " .. version:gsub("%p", "%%%0") .. "[^\n]*)")
     assert.truthy(heading, "no ## " .. version)
-    assert.truthy(heading:match("^## %d+%.%d+%.%d+ %(beta%), %d%d%d%d%-%d%d%-%d%d$"), heading)
+    -- a beta's "## 0.2.1 (beta), <date>" or, from 1.0.0 (TASK-043), a release's "## 1.0.0, <date>"
+    assert.truthy(heading:match("^## %d+%.%d+%.%d+ %(beta%), %d%d%d%d%-%d%d%-%d%d$")
+      or heading:match("^## %d+%.%d+%.%d+, %d%d%d%d%-%d%d%-%d%d$"), heading)
     assert.is_true(D.validDate(heading:match("%d%d%d%d%-%d%d%-%d%d$")), heading)
     local code, out = shell.run(q(shell.ROOT .. "/tools/check-release.sh") .. " v" .. version .. " 2>/dev/null")
     assert.equals(0, code, out)

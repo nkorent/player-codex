@@ -33,6 +33,20 @@ local ALLOW = {
   -- GroupFinder Retail (TASK-028): the adapter's name, which Compat prints as it is in the
   -- Adapters line and the "adapter off" note, like the Forever adapter's "GroupFinder".
   { file = "Integrations/GroupFinder/Retail.lua", value = "GroupFinder Retail", why = "an adapter name in the Adapters list" },
+  -- Importers (TASK-040): an addon's name, the label its source registers, shown as written in
+  -- every locale (PRD-IMP-REQ-017).
+  { file = "Core/Importers/CharacterNotes.lua", value = "Character Notes",
+    why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
+  -- Importers (TASK-041): the same, for iWillRemember and Global Ignore List.
+  { file = "Core/Importers/iWillRemember.lua", value = "iWillRemember",
+    why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
+  { file = "Core/Importers/GlobalIgnoreList.lua", value = "Global Ignore List",
+    why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
+  -- TASK-042: the same for Blacklist Warden and Personal Player Notes.
+  { file = "Core/Importers/BlacklistWarden.lua", value = "Blacklist Warden",
+    why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
+  { file = "Core/Importers/PersonalPlayerNotes.lua", value = "Personal Player Notes",
+    why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
   -- Locale core
   { file = "Locales/Locale.lua", set = ENGLISH_FORMS,
     why = "the English forms of plural keys (Locale.ENGLISH_PLURALS), checked below" },
@@ -61,6 +75,7 @@ local ES = {
 local KEEP = {
   deDE = {
     adapter = "the German word (Adapter)", addons = "ADDONS deDE \"Addons\"",
+    addon = "ADDONS deDE \"Addons\" (the singular in \"Notiz-Addon\", TASK-040)",
     build = "the German developer word, debug report only", chat = "CHAT deDE \"Chat\"",
     client = "the German developer word, debug report only", debug = "BINDING_HEADER_DEBUG deDE \"Debug\"",
     dungeon = "GUILD_CHALLENGE_TYPE5 deDE \"Dungeon auf Mythisch+\"",
@@ -80,7 +95,7 @@ local KEEP = {
     portrait = "HELPFRAME_REPORT_PLAYER_TEXT1 frFR \"portrait du personnage\"",
     combat = "COMBAT frFR \"Combat\" (TASK-038's combat reason)",
     restrictions = "the French word (restrictions), debug report only",
-    version = "VERSION frFR \"Version\" (TASK-044's What's new card)",
+    version = "VERSION frFR \"Version\" (TASK-044's What's new card); ADDONS_OUT_OF_DATE frFR \"une nouvelle version du jeu\" (TASK-040's not-available reason)",
   },
   esES = ES,
   esMX = ES,
@@ -315,7 +330,8 @@ describe("Locale keys in the addon", function()
           end
         end
       end
-      assert.is_true(held >= 15, client .. ": " .. held .. " names")
+      -- 13 measured on TASK-040 (the Character Notes keys left, and with them that name)
+      assert.is_true(held >= 13, client .. ": " .. held .. " names")
     end
   end)
 

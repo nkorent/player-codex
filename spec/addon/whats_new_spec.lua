@@ -8,16 +8,17 @@ local contained = require("spec.helpers.contained")
 local secret = require("spec.helpers.secret")
 local ui = require("spec.helpers.ui")
 
--- The 0.3.0 news (enUS) as the design writes them; expected texts are never read from News.
-local TITLES = { "Group Finder", "Player lists", "A short tour", "Ratings during PvP" }
+-- The 1.0.0 news (enUS) as the design writes them; expected texts are never read from News.
+local TITLES = { "Group Finder", "Player lists", "A short tour", "Ratings during PvP", "Import from other addons" }
 local TEXTS = {
   "Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note.",
   "Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note.",
   "New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options.",
   "In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works.",
+  "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from.",
 }
 local STEP6 = "It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."
-local CURRENT = "0.3.0"
+local CURRENT = "1.0.0"
 local KEY = "thrall doomhammer"
 local NOTE = { name = "Thrall Doomhammer", status = "positive", comment = "Healed us.", created = 1, updated = 1,
   source = "codex" }
@@ -90,12 +91,12 @@ describe("What's new", function()
     end)
 
     it("WN-auto an upgrader from 0.2.x (no tour seen, notes, no newsSeen): the What's new card with every version's news, no welcome card", function()
-      bootWith(store(true, nil), { "0.4.0" })
+      bootWith(store(true, nil), { "1.1.0" })
       enterWorld()
       assert.is_nil(welcome())
       assert.is_true(shown(card()))
       local titles = drawn()
-      assert.same({ "Title 0.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES[4] }, titles)
+      assert.same({ "Title 1.1.0", TITLES[1], TITLES[2], TITLES[3], TITLES[4], TITLES[5] }, titles)
     end)
 
     it("WN-auto an upgrader's Okay records both introSeen and newsSeen; the next login shows nothing", function()
@@ -120,12 +121,12 @@ describe("What's new", function()
     end)
 
     it("WN-auto the tour seen, newsSeen older than the current version: only the news after it", function()
-      bootWith(store(true, true, "0.3.0"), { "0.4.0", "0.5.0" })
+      bootWith(store(true, true, "1.0.0"), { "1.1.0", "1.2.0" })
       enterWorld()
-      assert.same({ "Title 0.5.0", "Title 0.4.0" }, (drawn()))
-      assert.equals("0.5.0", ns.News.Current())
+      assert.same({ "Title 1.2.0", "Title 1.1.0" }, (drawn()))
+      assert.equals("1.2.0", ns.News.Current())
       fake.click(card().OkayButton)
-      assert.equals("0.5.0", newsSeen())
+      assert.equals("1.2.0", newsSeen())
     end)
 
     it("WN-auto a new player whose newsSeen is already set (Okay on the news command): still the welcome card, no What's new card", function()
@@ -144,14 +145,14 @@ describe("What's new", function()
       assert.is_nil(card())
     end)
 
-    it("WN-auto an upgrader who never saw the tour but saw 0.3.0's news: only the newer news; Okay records introSeen and the new version", function()
-      bootWith(store(true, false, "0.3.0"), { "0.4.0" })
+    it("WN-auto an upgrader who never saw the tour but saw 1.0.0's news: only the newer news; Okay records introSeen and the new version", function()
+      bootWith(store(true, false, "1.0.0"), { "1.1.0" })
       enterWorld()
       assert.is_nil(welcome())
-      assert.same({ "Title 0.4.0" }, (drawn()))
+      assert.same({ "Title 1.1.0" }, (drawn()))
       fake.click(card().OkayButton)
       assert.is_true(introSeen())
-      assert.equals("0.4.0", newsSeen())
+      assert.equals("1.1.0", newsSeen())
     end)
 
     it("WN-auto an account with notes that never saw the tour and saw the current news: nothing", function()
@@ -401,7 +402,7 @@ describe("What's new", function()
       local c = card()
       assert.equals("What's new in Player Codex", c.Heading:GetText())
       assert.equals("GameFontNormalLarge", c.Heading:GetFontObject())
-      assert.equals("Version 0.3.0", c.Version:GetText())
+      assert.equals("Version 1.0.0", c.Version:GetText())
       assert.equals("GameFontDisableSmall", c.Version:GetFontObject())
       local titles, texts = drawn()
       assert.same(TITLES, titles)
@@ -459,18 +460,18 @@ describe("What's new", function()
     end)
 
     it("WN-card the card grows with its news: one item less, a shorter card, the spare lines hidden", function()
-      bootWith(store(true, true, "0.3.0"), { "0.4.0" })
+      bootWith(store(true, true, "1.0.0"), { "1.1.0" })
       enterWorld()
       local one = card():GetHeight()
-      assert.same({ "Title 0.4.0" }, (drawn()))
+      assert.same({ "Title 1.1.0" }, (drawn()))
       env.SlashCmdList.PLAYERCODEX("news")
-      assert.same({ "Title 0.4.0" }, (drawn()))
+      assert.same({ "Title 1.1.0" }, (drawn()))
       fake.click(card().OkayButton)
       ns.WhatsNew.Show(ns.News.Since(nil))
-      assert.same({ "Title 0.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES[4] }, (drawn()))
+      assert.same({ "Title 1.1.0", TITLES[1], TITLES[2], TITLES[3], TITLES[4], TITLES[5] }, (drawn()))
       assert.is_true(card():GetHeight() > one)
       ns.WhatsNew.Show(ns.News.Latest())
-      assert.same({ "Title 0.4.0" }, (drawn()))
+      assert.same({ "Title 1.1.0" }, (drawn()))
       assert.near(one, card():GetHeight(), 1e-6)
     end)
 
@@ -645,28 +646,28 @@ describe("What's new", function()
     end)
   end)
 
-  -- Every record writes the version the list ends with, not a fixed one: with 0.4.0 listed,
-  -- each route records 0.4.0.
+  -- Every record writes the version the list ends with, not a fixed one: with 1.1.0 listed,
+  -- each route records 1.1.0.
   describe("WN-tour each record is the current version", function()
     local function newer(db)
-      bootWith(db, { "0.4.0" })
+      bootWith(db, { "1.1.0" })
       enterWorld()
     end
     it("WN-tour the welcome card's Skip records the current version", function()
       newer(store(false, false))
       fake.click(welcome().SkipButton)
-      assert.equals("0.4.0", newsSeen())
+      assert.equals("1.1.0", newsSeen())
     end)
     it("WN-tour the callout's Skip records the current version", function()
       newer(store(false, false))
       fake.click(welcome().StartButton)
       fake.click(callout().SkipButton)
-      assert.equals("0.4.0", newsSeen())
+      assert.equals("1.1.0", newsSeen())
     end)
     it("WN-tour Show the tour records the current version", function()
       newer(store(true, true))
       fake.click(card().TourButton)
-      assert.equals("0.4.0", newsSeen())
+      assert.equals("1.1.0", newsSeen())
     end)
   end)
 

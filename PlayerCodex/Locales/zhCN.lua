@@ -8,8 +8,12 @@ ns.Locale.register("zhCN", {
   ["%d %s %d@@a date: day, short month name and year"] = "%3$d年%2$s%1$d日",
   ["%d %s@@a date: day and short month name"] = "%2$s%1$d日",
   ["%d days ago"] = { other = "%d天前" },
+  ["%d duplicates will be skipped."] = { other = "将跳过%d条重复项。" },
+  ["%d from other players will be skipped."] = { other = "将跳过%d条来自其他玩家的备注。" },
+  ["%d ignored players without a note will be skipped."] = { other = "将跳过%d名没有备注的已屏蔽玩家。" },
   ["%d notes"] = { other = "%d条备注" },
-  ["%d notes found in Character Notes"] = { other = "在Character Notes中找到%d条备注" },
+  ["%d notes found in %s"] = { other = "在%2$s中找到%1$d条备注" },
+  ["%d unreadable entries will be skipped."] = { other = "将跳过%d条无法读取的条目。" },
   ["%d weeks ago"] = { other = "%d周前" },
   ["%d will be imported."] = { other = "将导入%d条备注。" },
   ["%d you already have will be skipped."] = { other = "将跳过%d条你已有的备注。" },
@@ -19,6 +23,8 @@ ns.Locale.register("zhCN", {
   ["%s %s: show the tour again"] = "%s %s：再次显示导览",
   ["%s <name>: open your note on that character"] = "%s <名字>：打开你对该角色的备注",
   ["%s adapter off: %s is missing"] = "%s适配器已关闭：缺少%s",
+  ["%s isn't available on this version of the game."] = "%s不适用于此游戏版本。",
+  ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "%s未加载。请在插件列表中启用它，输入 /reload，然后导入。",
   ["%s: open your codex"] = "%s：打开你的手册",
   ["%s:@@a slash reply's prefix: the addon name, then a colon"] = "%s：",
   ["(no surname)"] = "（无姓氏）",
@@ -31,8 +37,6 @@ ns.Locale.register("zhCN", {
   ["Aug@@short month name"] = "8月",
   ["Bad@@rating word"] = "较差",
   ["Cancel"] = "取消",
-  ["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
-    "Character Notes未加载。请在插件列表中启用它，输入 /reload，然后导入。",
   ["Chat locked (cached): %s"] = "聊天锁定（缓存）：%s",
   ["Chat ratings paused: %s. Back when it ends."] = "聊天评价已暂停：%s。结束后恢复。",
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
@@ -40,8 +44,8 @@ ns.Locale.register("zhCN", {
   ["Client: %s (build %s, interface %s)"] = "客户端：%s（版本号 %s，界面 %s）",
   ["Codex Note"] = "手册备注",
   ["Commands:"] = "命令：",
-  ["Copy notes and ratings from Character Notes. Notes you already have in Player Codex are never overwritten."] =
-    "从Character Notes复制备注和评级。Player Codex中已有的备注绝不会被覆盖。",
+  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
+    "从其他备注插件复制备注和评级。Player Codex中已有的备注绝不会被覆盖。",
   ["Dec@@short month name"] = "12月",
   ["Delete"] = "删除",
   ["Delete note"] = "删除备注",
@@ -52,7 +56,7 @@ ns.Locale.register("zhCN", {
   ["Done? Save."] = "完成了？保存。",
   ["Edit Codex Note"] = "编辑手册备注",
   ["Feb@@short month name"] = "2月",
-  ["Found %d notes in Character Notes."] = { other = "在Character Notes中找到%d条备注。" },
+  ["Found %d notes in %s."] = { other = "在%2$s中找到%1$d条备注。" },
   ["Full name unavailable here. Player Codex needs the full first and last name."] =
     "此处无法获取完整姓名。Player Codex需要完整的名字和姓氏。",
   ["Good / Neutral / Bad"] = "优秀 / 中立 / 较差",
@@ -60,7 +64,9 @@ ns.Locale.register("zhCN", {
   ["Hidden names"] = "隐藏的名字",
   ["How ratings look"] = "评价的显示方式",
   ["Import"] = "导入",
-  ["Import from Character Notes"] = "从Character Notes导入",
+  ["Import from"] = "导入来源",
+  ["Import from %s"] = "从%s导入",
+  ["Import from other addons"] = "从其他插件导入",
   ["Imported %d notes."] = { other = "已导入%d条备注。" },
   ["Jan@@short month name"] = "1月",
   ["Jul@@short month name"] = "7月",
@@ -82,6 +88,7 @@ ns.Locale.register("zhCN", {
     "本场比赛中不可用。比赛结束前，暴雪会隐藏该玩家的名字。",
   ["Note"] = "备注",
   ["Notes:"] = "说明：",
+  ["Nothing new to import."] = "没有可导入的新内容。",
   ["Nothing new to import. All %d notes are already in your codex."] = {
     other = "没有可导入的新内容。全部%d条备注都已在你的手册中。",
   },
@@ -117,13 +124,15 @@ ns.Locale.register("zhCN", {
   ["Show the tour"] = "显示导览",
   ["Show word"] = "显示文字",
   ["Skip"] = "跳过",
-  ["Skipped %d: already in your codex, duplicates or unreadable."] = { other = "已跳过%d条：已在你的手册中、重复或无法读取。" },
+  ["Skipped %d."] = { other = "已跳过%d条。" },
   ["Standing"] = "关系",
   ["Start tour"] = "开始导览",
   ["Status"] = "状态",
   ["Stayed after the dungeon to help finish my quest."] = "地下城结束后留下来帮我完成了任务。",
   ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
     "现在聊天中他的名字旁会显示评价。鼠标悬停在名字上即可阅读你的备注。所有备注：/charactercodex。设置：选项 → 插件 → Player Codex。",
+  ["To import from other addons, they need to be active in the game during the import."] =
+    "要从其他插件导入，导入时这些插件必须在游戏中处于启用状态。",
   ["Took the caster ring as a rogue. Never group again."] =
     "身为潜行者却拿走了法系戒指。再也不组了。",
   ["Turn on Show word to choose the words."] = "开启“显示文字”后可选择文字。",
@@ -140,6 +149,9 @@ ns.Locale.register("zhCN", {
   ["Ratings during PvP"] = "PvP中的评价",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "在PvP比赛中以及暴雪限制插件期间，聊天和列表中的评价会暂停，结束后恢复。你的备注不会丢失，手册备注依然可用。",
+  -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
+  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] =
+    "iWillRemember、Global Ignore List、Blacklist Warden和Personal Player Notes：选项 → 插件 → Player Codex → 导入来源。",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "在战场和竞技场中暂停。离开后恢复。",
   ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
     "初次使用Player Codex，或想重温一下？输入/charactercodex tour，或在选项中点击显示导览。",

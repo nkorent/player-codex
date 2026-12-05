@@ -25,7 +25,7 @@ Right-click any player and choose **Codex Note**. Pick their standing (positive,
 - **Your whole codex.** `/charactercodex` lists every note, newest first, with search and standing filters.
 - **A short tour.** The first time you log in with no notes, a welcome card shows two example notes and offers a tour of six steps. Each step points at the real interface while you note a player once: right-click, choose Codex Note, pick a rating, write, save. It shows once; start it again with "Show the tour" in the settings or `/charactercodex tour`.
 - **What's new.** After an update, a card tells you once what the new version adds, if you already have notes; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena, or while Blizzard restricts addons: it waits.
-- **Import from Character Notes.** Your notes and ratings come over after a preview. Notes you already wrote in Player Codex are never overwritten.
+- **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes: choose the addon under "Import from" in the settings, then "Import", and check the preview before anything changes. The addon must be loaded (enabled in the AddOns list) during the import. How ratings map: Character Notes' −1, 0 and +1 become negative, neutral and positive, and so do iWillRemember's ratings below 0, 0 and above 0; Global Ignore List's kill-on-sight notes and ignored players with a note are negative, its other notes neutral; Blacklist Warden's players are negative; Personal Player Notes' are neutral. Notes you already wrote in Player Codex are never overwritten; notes other players shared into iWillRemember, and ignored players without a note, are skipped.
 - **Safe in PvP.** While Blizzard hides chat from addons (PvP matches, dungeons, raids, boss encounters), Player Codex pauses in chat, tooltips, the Group Finder and the player lists, and resumes on its own. You can still note a teammate from their portrait in the middle of a battleground.
 - **Looks like the game.** Blizzard's own windows, buttons and tooltips, so it matches Forever and Retail alike.
 - **Color-blind friendly.** A rating is never color alone: each standing's icon has its own shape, and the word names it.
@@ -34,7 +34,7 @@ Right-click any player and choose **Codex Note**. Pick their standing (positive,
 
 ## Install
 
-- **CurseForge app:** search for Player Codex and install it for WoW Forever or Retail. The first releases are betas: set this addon's release type to Beta.
+- **CurseForge app:** search for Player Codex and install it for WoW Forever or Retail.
 - **By hand:** download the zip from CurseForge and unpack it into `Interface/AddOns/` of your `_forever_` or `_retail_` folder, so that `Interface/AddOns/PlayerCodex/PlayerCodex_Mainline.toc` exists. Restart the game or type `/reload`.
 
 ## Commands
@@ -57,7 +57,7 @@ Options, AddOns, Player Codex:
 - **Show ratings in player lists**: on by default.
 - **Show icon**: on by default.
 - **Show word**: off by default. With the word on, choose "Good / Neutral / Bad" or "My own words", up to 12 letters each; the three word boxes show only while "My own words" is chosen. At least one of icon or word stays on.
-- **Import from Character Notes**: enable Character Notes in the AddOns list, type `/reload`, then import. You see how many notes will be imported and skipped before anything changes.
+- **Import**: choose the addon under "Import from" (the other addon must be enabled in the AddOns list during the import), then import. You see how many notes will be imported and skipped, and why, before anything changes.
 
 The page is one column; it scrolls inside the Options window when it does not fit. It also shows whether Player Codex is active or paused, how many notes you have, and the "Show the tour" button, which starts the tour again.
 
@@ -82,7 +82,7 @@ Other chat addons are not supported.
 - On Retail, hovering an applicant's role icons shows Blizzard's tooltip only; hover the applicant's name for your note.
 - The standing buttons are picked with the mouse; they take no keyboard focus.
 - With Chattynator's level or class-colour name options on, a noted name may lose its level or colour.
-- Import reads Character Notes while it is loaded in the same session; its CSV export is not supported.
+- Import reads another addon's notes only while that addon is loaded in the same session; Character Notes' CSV export is not supported.
 - WoW Forever and Retail keep separate notes: each client saves its own.
 
 ## Bug reports
@@ -104,7 +104,7 @@ The addon needs nothing but the game. To work on it you need LuaJIT, LuaRocks fo
 | Copy into your game folders | `tools/deploy.sh PlayerCodex` |
 
 - [DESIGN.md](DESIGN.md) is the visual system; [spec/MUTATION_LOG.md](spec/MUTATION_LOG.md) records the mutation results; [docs/testing/in-game-checklist.md](docs/testing/in-game-checklist.md) is what is tested by hand in game.
-- Releases: put the version in the TOC's `## Version:` (`spec/helpers/toc.lua` and `spec/sanity_spec.lua` pin it too); when the release adds a feature players should know about, add its News entry to `PlayerCodex/Core/News.lua` (the version, its items, and their locale keys in all 11 locales) for the What's new card; add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md); then push the tag `v<version>`. The release workflow checks, tests, builds and uploads the beta to CurseForge.
+- Releases: put the version in the TOC's `## Version:` (`spec/helpers/toc.lua` and `spec/sanity_spec.lua` pin it too); when the release adds a feature players should know about, add its News entry to `PlayerCodex/Core/News.lua` (the version, its items, and their locale keys in all 11 locales) for the What's new card; add a `## <version>, <date>` section first in [CHANGELOG.md](CHANGELOG.md) (`## <version> (beta), <date>` for a pre-release); then push the tag `v<version>`. The release workflow checks, tests, builds and uploads the zip to CurseForge as the release type set in the repository variable `CF_RELEASE_TYPE` (`release` since 1.0.0; `beta` for a pre-release).
 
 ## License
 

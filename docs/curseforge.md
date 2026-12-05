@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 0.3.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 1.0.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 
 ## Summary (short description field)
 
@@ -53,7 +53,14 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 - **What's new.** After an update, players who already have notes see once what the new version adds; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
 - **Settings in one scrolling column.** Options → AddOns → Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
-- **Import from Character Notes.** Your existing notes and ratings come over after a preview. Notes you already wrote in Player Codex are never overwritten.
+- **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview that shows what will be imported and skipped. The addon must be loaded (enabled in the AddOns list) during the import.
+  - **Character Notes:** ratings −1, 0 and +1 become negative, neutral and positive.
+  - **iWillRemember:** a rating below 0 is negative, 0 neutral, above 0 positive; notes other players shared into it are skipped.
+  - **Global Ignore List:** kill-on-sight notes and ignored players with a note are negative, other notes neutral; ignored players without a note are skipped.
+  - **Blacklist Warden:** every listed player is negative, with the reason and notes as the comment.
+  - **Personal Player Notes:** every listed player is neutral, with the label and description as the comment.
+
+  Notes you already wrote in Player Codex are never overwritten.
 - **PvP-safe by design.** During PvP matches, dungeons, raids and boss encounters, Blizzard hides chat from all addons. Player Codex pauses quietly in chat, tooltips, the Group Finder and the player lists, and resumes on its own afterwards. You can still note a teammate from their portrait in the middle of a battleground.
 - **Looks like it belongs.** It uses Blizzard's own windows, buttons and tooltips, so it matches the game's look in both Forever and Retail.
 - **Color-blind friendly.** A rating is never color alone: each standing's icon has its own shape, and the word names it.
@@ -74,8 +81,10 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 ### Switching from Character Notes
 
 1. Enable both **Character Notes** and **Player Codex** and log in.
-2. Open **Options → AddOns → Player Codex** and click **Import from Character Notes**.
+2. Open **Options → AddOns → Player Codex**, choose Character Notes under "Import from" and click **Import**.
 3. Check the preview and confirm. You can then disable Character Notes.
+
+The same steps import from iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes: choose it under "Import from" instead.
 
 ### Known limitations
 
@@ -85,6 +94,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 - Group Finder rows and the player lists show a changed setting or note on the game's next refresh of the list.
 - Retail's Premade Groups may not name a group's members; such a search result reflects its leader only, and its right-click menu may name nobody before you sign up. Hovering an applicant's role icons shows no note; hover the name.
 - The guild list's compact view has no room for a marker; hovering the member still shows your note.
+- The import reads another addon's notes only while that addon is loaded; Character Notes' CSV export is not supported.
 - WoW Forever and Retail keep separate notes.
 
 ### Bugs and translations

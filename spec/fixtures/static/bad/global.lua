@@ -19,6 +19,13 @@ function ns.Leak()
   local t = _G["X"] -- flagged
   local send = _G["Send" .. "ChatMessage"] -- flagged
   rawset(_G, "Y", 1) -- flagged
+  local some = rawget(_G, t) -- flagged
+  local more = rawget(_G, "SomeAddonDB", t) -- flagged
+  local raw = rawget
+  local other = raw(_G, "SomeAddonDB") -- flagged
+  local name = "SomeAddonDB"
+  local mine = select(2, _G, "SomeAddonDB") -- flagged
+  local typed = type(_G, "SomeAddonDB") -- flagged
   rawset(SlashCmdList, "Z", t) -- flagged
   getfenv(1).W = send -- flagged
   local frame = ChatFrame1

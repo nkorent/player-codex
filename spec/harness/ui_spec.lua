@@ -74,6 +74,28 @@ describe("addon.env", function()
     assert.equals(env, env._G)
   end)
 
+  -- TASK-045: in game _G is the globals table itself, so rawget(_G, name) reads a global the client
+  -- set (SavedVariables) with no metamethod (OneWoW_Bags BaganatorImport.lua:380 reads another
+  -- addon's SavedVariables so). The env is a logging proxy over its store: its rawget reads the
+  -- store for the env and is Lua's own for every other table.
+  it("rawget(_G, name) reads a global the client set, never through a metamethod; Lua's rawget elsewhere", function()
+    local env = addon.env({ Plain = 1 })
+    addon.assign(env, "SomeAddonDB", { 1 })
+    local calls = 0
+    setmetatable(getmetatable(env).__index, { __index = function() calls = calls + 1; return {} end })
+    local chunk = assert(loadstring('return rawget(_G, "SomeAddonDB"), rawget(_G, "Plain"), rawget(_G, "Absent"), '
+      .. 'rawget(setmetatable({}, { __index = function() return 1 end }), "x"), rawget({ y = 2 }, "y")'))
+    setfenv(chunk, env)
+    local db, plain, absent, viaMeta, own = chunk()
+    assert.same({ 1 }, db)
+    assert.equals(1, plain)
+    assert.is_nil(absent)
+    assert.is_nil(viaMeta)
+    assert.equals(2, own)
+    assert.equals(0, calls)
+    assert.is_false(pcall(env.rawget, nil, "x"))
+  end)
+
   -- WoW's date() formats local time; the fake uses UTC so specs are deterministic.
   it("formats date() from the fake clock like the client's strftime", function()
     local env = addon.env()
@@ -541,6 +563,13 @@ describe("ui.load options", function()
     assert.same({ saved = 1 }, env.PlayerCodexDB)
     _, env = ui.load({ dir = addonDir(source), files = { "Core/A.lua" }, strict_safe = false, db = false })
     assert.is_false(env.PlayerCodexDB)
+  end)
+
+  it("registers opts.strings right after Locales/Locale.lua, so a translation file loaded later overrides them (as the client loads a locale's file)", function()
+    local ns = ui.load({ files = { "Locales/Locale.lua", "Locales/deDE.lua" }, locale = "deDE",
+      strings = { ["Codex Note"] = "PSEUDO", ["Zzz only pseudo"] = "PSEUDO ONLY" }, strict_safe = false, login = false })
+    assert.equals("Kodex-Notiz", ns.L["Codex Note"]) -- deDE.lua, loaded after the strings, wins
+    assert.equals("PSEUDO ONLY", ns.L["Zzz only pseudo"]) -- a key deDE.lua lacks keeps the pseudo string
   end)
 
   it("does not log the SavedVariables as the addon's write", function()
@@ -2948,5 +2977,151 @@ describe("onboarding fakes (TASK-038)", function()
 
   it("OB-fake-strata ui.STRATA is UI.xsd's FRAMESTRATA order", function()
     assert.same({ "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }, ui.STRATA)
+  end)
+end)
+
+-- TASK-040: the DropdownButton intrinsic, WowStyle1DropdownTemplate and radio menus, as
+-- Blizzard_Menu builds them (Gethe forever = live, byte-identical: DropdownButton.xml:3-16,
+-- DropdownButton.lua, Mainline/MenuTemplates.xml:3-39, MenuTemplates.lua, Menu.lua, MenuUtil.lua).
+describe("dropdown fakes (TASK-040)", function()
+  local design = require("spec.helpers.design")
+  local env, fake
+  before_each(function() _, env, fake = ui.load({ strict_safe = false, files = {} }) end)
+  local function bytes(c) return { math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5) } end
+  local function grey() return { design.bytes(design.color("disabled-grey")) } end
+  local function dropdown()
+    return env.CreateFrame("DropdownButton", nil, env.UIParent, "WowStyle1DropdownTemplate")
+  end
+  -- A root with two radios, the second disabled; chosen is the selected radio's data.
+  local function radios(d, chosen)
+    local root = d:CreateDefaultRootMenuDescription()
+    local picked = {}
+    local function isSelected(data) return data == chosen[1] end
+    local function onPick(...) picked[#picked + 1] = pack(...) end
+    local a = root:CreateRadio("Alpha", isSelected, onPick, 1)
+    local b = root:CreateRadio("Beta", isSelected, onPick, 2)
+    b:SetEnabled(false)
+    return root, a, b, picked
+  end
+
+  it("DD-fake-template WowStyle1DropdownTemplate: a DropdownButton 120 x 25; Background, Arrow and Text (GameFontHighlight, one line) where the XML puts them", function()
+    local d = dropdown()
+    assert.equals("DropdownButton", d:GetObjectType())
+    assert.equals("DropdownButton", d.intrinsic)
+    assert.same({ 120, 25 }, { d:GetSize() })
+    assert.equals("BACKGROUND", (d.Background:GetDrawLayer()))
+    assert.same({ "TOPLEFT", d, "TOPLEFT", -8, 7 }, { d.Background:GetPoint(1) })
+    assert.same({ "BOTTOMRIGHT", d, "BOTTOMRIGHT", 8, -9 }, { d.Background:GetPoint(2) })
+    assert.equals("OVERLAY", (d.Arrow:GetDrawLayer()))
+    assert.same({ "RIGHT", d, "RIGHT", 1, -3 }, { d.Arrow:GetPoint(1) })
+    assert.equals("GameFontHighlight", d.Text:GetFontObject())
+    assert.is_false(d.Text:CanWordWrap())
+    assert.same({ "TOPLEFT", d, "TOPLEFT", 8, -8 }, { d.Text:GetPoint(1) })
+    assert.same({ "TOPRIGHT", d.Arrow, "LEFT", 0, 0 }, { d.Text:GetPoint(2) })
+    assert.equals(10, d.Text:GetHeight())
+    assert.has_error(function() env.CreateFrame("Frame", nil, env.UIParent, "WowStyle1DropdownTemplate") end)
+  end)
+
+  it("DD-fake-colour its text is white while enabled and Disabled Grey while not (WowStyle1DropdownMixin:OnButtonStateChanged)", function()
+    local d = dropdown()
+    assert.same({ 255, 255, 255 }, bytes({ d.Text:GetTextColor() }))
+    d:SetEnabled(false)
+    assert.same(grey(), bytes({ d.Text:GetTextColor() }))
+    d:Enable()
+    assert.same({ 255, 255, 255 }, bytes({ d.Text:GetTextColor() }))
+    d:Disable()
+    assert.same(grey(), bytes({ d.Text:GetTextColor() }))
+  end)
+
+  it("DD-fake-default with no selection the face is the default text; RegisterMenu shows the selected radio's text", function()
+    local d = dropdown()
+    d:SetDefaultText("Pick one")
+    assert.equals("Pick one", d.Text:GetText())
+    local chosen = {}
+    local root = radios(d, chosen)
+    d:RegisterMenu(root)
+    assert.equals("Pick one", d.Text:GetText())
+    assert.is_true(rawequal(root, d:GetMenuDescription()))
+    assert.equals(120, root:GetMinimumWidth())
+    chosen[1] = 1
+    d:RegisterMenu(radios(d, chosen))
+    assert.equals("Alpha", d.Text:GetText())
+    assert.equals("Alpha", d:GetText())
+  end)
+
+  it("DD-fake-open openDropdown opens the registered menu; nil while disabled or without a menu, nothing generated without a generator", function()
+    local d = dropdown()
+    assert.is_nil(fake.openDropdown(d))
+    local root = radios(d, {})
+    d:RegisterMenu(root)
+    d:Disable()
+    assert.is_nil(fake.openDropdown(d))
+    assert.is_false(d:IsMenuOpen())
+    d:Enable()
+    assert.is_true(rawequal(root, fake.openDropdown(d)))
+    assert.is_true(d:IsMenuOpen())
+    assert.is_nil(fake.openDropdown(d)) -- a second press closes it (SetMenuOpen(not IsMenuOpen()))
+    assert.is_false(d:IsMenuOpen())
+  end)
+
+  it("DD-fake-disabled a disabled radio draws in Disabled Grey, shows its SetTooltip on GameTooltip at ANCHOR_RIGHT, and takes no pick", function()
+    local d = dropdown()
+    local root, _, b, picked = radios(d, {})
+    b:SetTooltip(function(tooltip) tooltip:SetText("Why not", 1, 1, 1, 1, true) end)
+    d:RegisterMenu(root)
+    fake.openDropdown(d)
+    local frame = fake.renderMenu(b)
+    assert.equals("Beta", frame.fontString:GetText())
+    assert.same(grey(), bytes({ frame.fontString:GetTextColor() }))
+    fake.hoverMenu(b, frame)
+    assert.is_true(rawequal(frame, fake.tooltip.owner))
+    assert.equals("ANCHOR_RIGHT", fake.tooltip.anchor)
+    assert.equals("Why not", fake.tooltip.lines[1][1])
+    assert.is_false(fake.clickMenu(b))
+    assert.same({}, picked)
+    assert.is_false(b:CanSelect())
+  end)
+
+  it("DD-fake-pick picking a radio calls its responder (data, input, menu), closes the menu (no default response), then the response callbacks update the face", function()
+    local d = dropdown()
+    local chosen = {}
+    local root, a, _, picked = radios(d, chosen)
+    d:SetDefaultText("None")
+    d:RegisterMenu(root)
+    fake.openDropdown(d)
+    local order = {}
+    root:AddMenuResponseCallback(function(menu, e) order[#order + 1] = { menu, e } end)
+    a:SetResponder(function(data, input, menu)
+      picked[#picked + 1] = pack(data, input, menu)
+      chosen[1] = data
+    end)
+    assert.is_true(fake.clickMenu(a))
+    assert.same({ n = 3, 1, { context = 2, buttonName = "LeftButton" }, root }, picked[1])
+    assert.is_true(root.closed)
+    assert.is_false(d:IsMenuOpen())
+    assert.equals("Alpha", d.Text:GetText())
+    assert.is_true(rawequal(a, order[1][2]))
+  end)
+
+  it("DD-fake-radio CreateRadio returns the inserted radio: a button, IsRadio, IsSelected asks isSelected(data), no selection ignored", function()
+    local d = dropdown()
+    local root = d:CreateDefaultRootMenuDescription()
+    local asked
+    local r = root:CreateRadio("Gamma", function(data) asked = data return true end, function() end, 7)
+    assert.is_true(rawequal(r, root.elements[1]))
+    assert.same({ "button", "Gamma", 7 }, { r.kind, r.text, r:GetData() })
+    assert.is_true(r:IsRadio())
+    assert.is_true(r:IsSelected())
+    assert.equals(7, asked)
+    assert.is_false(r:IsSelectionIgnored())
+    assert.is_true(r:CanSelect())
+  end)
+
+  it("DD-fake-strict CreateRadio, SetTooltip and the generator refuse an unwrapped function under strict_safe", function()
+    _, env, fake = ui.load({ files = {} })
+    local d = env.CreateFrame("DropdownButton", nil, env.UIParent, "WowStyle1DropdownTemplate")
+    local root = d:CreateDefaultRootMenuDescription()
+    assert.has_error(function() root:CreateRadio("x", function() end, function() end, 1) end)
+    assert.has_error(function() d:SetupMenu(function() end) end)
   end)
 end)

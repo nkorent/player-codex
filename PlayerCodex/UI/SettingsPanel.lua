@@ -28,14 +28,33 @@ local _, ns = ...
 --     is disabled with its reason in its tooltip, the template drawing its label in
 --     GameFontDisable (ONB-REQ-025); the canvas frame refreshes on PLAYER_REGEN_DISABLED and
 --     _ENABLED (a frame later, when InCombatLockdown() reads the new state);
---   the import block (hidden until TASK-015 sets a source).
+--   the import block (TASK-040, DESIGN.md Import Block; hidden until Import hands over its source,
+--     or while its List fails): the heading "Import from other addons" (GameFontHighlight), the
+--     description (Warm Muted, wrapping), then one row: the gold label "Import from", the client's
+--     WowStyle1DropdownTemplate dropdown PlayerCodexSettingsImportSource (180 wide, 16 after the
+--     label: its art, 8 past each side, is 8 clear of it), the "?" PlayerCodexSettingsImportHelp
+--     (16 x 16, 6 after the art: a gold GameFontNormal "?", the stock highlight, its tooltip the
+--     heading as the title and the owner's sentence as one wrapping body line) and the button
+--     PlayerCodexSettingsImport "Import" (FitToText, at least 84, 12 after the "?"; under the
+--     dropdown's art, 8 below it, at its left edge, when the row would pass the column); the reason line 6 under the row, wrapping.
+--     The dropdown lists source.List()'s entries in its order as radios, each its label; a disabled
+--     one is grey (the menu's own colour) with its why as the tooltip. It is never disabled itself
+--     (a disabled DropdownButton never opens: DropdownButton.lua:108-111), so every reason stays
+--     readable. The chosen entry is the player's last pick while it is enabled, else the first
+--     enabled one, else none; with none the face is the first label in Disabled Grey (a colour
+--     code: the template repaints its text white). The menu is registered, not generated (no
+--     generator is handed over: a Guard.Safe wrapper takes no parameters), anew on each refresh;
+--     its callbacks are parameterless wrappers made once per entry index, reading only the last
+--     list and the choice. The reason line: the amber paused line while locked; with none chosen,
+--     the "?" sentence in Warm Muted under a disabled Import; else State(chosen)'s line, green when
+--     its tone is "positive", else Warm Muted.
 -- Rows start LABEL_X (DESIGN label-x) in from the column's left, a nested row one more
 -- LABEL_X in. Check rows touch (the template's 32-unit art leaves their boxes 12 apart), the
 -- other rows are ROW_GAP apart. Every text that can wrap has a width, so its height is known
 -- at once (GetStringHeight) and the column's height is the sum of its rows. relayout() places
 -- the status line under the boxes while they show, else under "My own words" (their rows close
--- up), then the tour button, then the import block, and sets the scroll child's height: on each refresh and at once
--- after a marker choice.
+-- up), then the tour button, then the import block (its row and reason: layoutImport), and sets
+-- the scroll child's height: on each refresh and at once after a marker choice or a source pick.
 -- A toggle, check box or radio writes the store (Store.SetSetting, applied at once: chat and
 -- tooltips read it per line, the list and note windows follow Store.OnChange), then shows what
 -- the store holds (through Marker). A word box saves each change (Store cleans it) but never
@@ -53,12 +72,12 @@ local _, ns = ...
 --   SettingsPanel.CategoryID()  the registered category's ID (for Settings.OpenToCategory,
 --                   TASK-013's Options button), or nil before PLAYER_LOGIN or when the
 --                   registration failed
---   SettingsPanel.SetImportSource(source) -> ok  TASK-015's hook. source.State() ->
---                   enabled, line, tone ("positive" or anything else: Warm Muted) is asked
---                   on each refresh while unlocked; source.Start() runs on the button's
---                   click while unlocked. While locked the button is disabled with the
---                   amber paused line and neither is called. false, and nothing kept, for
---                   a source that is not a table with both functions, or when one is set
+--   SettingsPanel.SetImportSource(source) -> ok  Import's hook (TASK-040: { List, State,
+--                   Start }). source.List() is asked on each refresh, also while locked (it
+--                   reads nothing then); source.State(chosen) -> enabled, line, tone on each
+--                   refresh while unlocked with an entry chosen; source.Start(chosen) runs on
+--                   the button's click while unlocked. false, and nothing kept, for a source
+--                   that is not a table with the three functions, or when one is set
 local SettingsPanel = {}
 ns.SettingsPanel = SettingsPanel
 
@@ -79,8 +98,14 @@ local PREVIEW_X = 346 -- the previews' left edge, 16 past a 284-wide check box l
 local LABEL_GAP = 12 -- between the widest status label and the word boxes
 local BOX_WIDTH = 180 -- twelve wide ChatFontNormal letters (14 each) and the caret
 local ICON_GAP, WORD_GAP = 4, 8 -- between the previewed icons (DESIGN filters) and words
-local MIN_BUTTON = 84 -- DESIGN.md Buttons: FitToText, at least 84 ("Show the tour")
-local IMPORT_WIDTH = 210 -- DESIGN.md Buttons: import 200 to 210, or wider for its text (LOC-006)
+local MIN_BUTTON = 84 -- DESIGN.md Buttons: FitToText, at least 84 ("Show the tour", "Import")
+local DROPDOWN_W, DROPDOWN_H = 180, 25 -- DESIGN Import Block; WowStyle1DropdownTemplate is 120 x 25
+local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 6, 12 -- label > dropdown > "?" > Import (DESIGN)
+local UNDER_GAP, BUTTON_H = 8, 22 -- Import under the dropdown's art when the row would pass the block
+local ART_SIDE, ART_BELOW = 8, 9 -- the template's Background reaches 8 past each side of its frame and 9 under it
+-- (MenuTemplates.xml:3-12); every gap of the row is measured from the art: the label's 16 to the frame
+-- leaves 8 clear, the "?" and the row's width from its right edge, Import under it from its bottom, at its left
+local GREY_TEXT = "|cff7f7f7f" -- DESIGN disabled-grey (GREY): the dropdown's face when no entry is enabled
 local STATUSES = { "positive", "neutral", "negative" } -- the boxes' order, and Tab's
 local GOLD = { Util.rgb("ffd100") } -- DESIGN gold, GameFontNormal's own colour
 local GREY = { Util.rgb("7f7f7f") } -- DESIGN disabled-grey (DISABLED_FONT_COLOR)
@@ -91,6 +116,9 @@ local scroll, child, statusTop, boxesRoom
 local chat, tips, lfg, lists, showIcon, showWord, wordsDefault, wordsCustom
 local boxes, hints, labels = {}, {}, {}
 local statusName, state, count, block, heading, about, button, reason, tour
+local importLabel, dropdown, help
+local entries, chosen, picked -- the last List(); the chosen id; the player's last pick
+local isPicked, onPick, onWhy = {}, {}, {} -- per entry index, Guard.Safe each, made once
 
 local function warmMuted()
   local c = Format.Colors.WarmMuted
@@ -112,12 +140,20 @@ end
 ---------------------------------------------------------------------------
 -- Disabled reasons
 ---------------------------------------------------------------------------
--- A control's reason in its tooltip (white, wrapping) while the cursor is on it; none while
--- the control is enabled.
+
+-- A control's reason in its tooltip (white) while the cursor is on it; none while the control is
+-- enabled. A control with a tipTitle gets Blizzard's title-plus-body idiom: the title as the
+-- first line in the header font, white (GameTooltip_SetTitle, SharedTooltipTemplates.lua:128-131,
+-- is ClearLines and a white AddLine), the reason under it as one wrapping white line.
 local function tip(control)
   if control.reason then
     GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
-    GameTooltip:SetText(control.reason, 1, 1, 1, 1, true)
+    if control.tipTitle then
+      GameTooltip:SetText(control.tipTitle, 1, 1, 1, 1, false)
+      GameTooltip:AddLine(control.reason, 1, 1, 1, true)
+    else
+      GameTooltip:SetText(control.reason, 1, 1, 1, 1, true)
+    end
     GameTooltip:Show()
   elseif GameTooltip:IsOwned(control) then
     GameTooltip:Hide()
@@ -248,25 +284,44 @@ local function paintTour()
   setReason(tour, why)
 end
 
-local askSource = Guard.Safe(function() return source.State() end, false)
+local askList = Guard.Safe(function() return source.List() end)
+local askSource = Guard.Safe(function() return source.State(chosen) end, false)
 
-local function refreshImport()
-  if not source then return end
-  block:Show()
+-- The Import button and the reason line (IMP-001/003/015): locked, nothing chosen, or the
+-- chosen source's state.
+local function paintImport()
   if Guard.IsChatLocked() then
     button:Disable()
     reason:SetText(L["Paused while Blizzard restricts addons. Back when it ends."])
     reason:SetTextColor(Icons.TextColor("neutral"))
-    return
-  end
-  local enabled, line, tone = askSource()
-  button:SetEnabled(enabled == true)
-  reason:SetText(type(line) == "string" and line or "")
-  if tone == "positive" then
-    reason:SetTextColor(Icons.TextColor("positive"))
-  else
+  elseif chosen == nil then
+    button:Disable()
+    reason:SetText(L["To import from other addons, they need to be active in the game during the import."])
     reason:SetTextColor(warmMuted())
+  else
+    local enabled, line, tone = askSource()
+    button:SetEnabled(enabled == true)
+    reason:SetText(type(line) == "string" and line or "")
+    if tone == "positive" then reason:SetTextColor(Icons.TextColor("positive")) else reason:SetTextColor(warmMuted()) end
   end
+end
+
+-- The import row and the reason under it, in a block width wide; returns the block's height:
+-- down to the reason's last line, or to the dropdown's art while the reason is shorter.
+local function layoutImport(width)
+  local rowTop = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10
+  importLabel:SetPoint("LEFT", block, "TOPLEFT", 0, -(rowTop + DROPDOWN_H / 2))
+  local row = importLabel:GetStringWidth() + SOURCE_GAP + DROPDOWN_W + ART_SIDE + HELP_GAP + HELP_SIZE
+  local below = rowTop + DROPDOWN_H
+  button:ClearAllPoints()
+  if row + IMPORT_GAP + button:GetWidth() <= width then
+    button:SetPoint("LEFT", help, "RIGHT", IMPORT_GAP, 0)
+  else
+    button:SetPoint("TOPLEFT", dropdown, "BOTTOMLEFT", -ART_SIDE, -(ART_BELOW + UNDER_GAP))
+    below = below + ART_BELOW + UNDER_GAP + BUTTON_H
+  end
+  reason:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -(below + 6))
+  return math.max(below + 6 + reason:GetStringHeight(), rowTop + DROPDOWN_H + ART_BELOW)
 end
 
 -- The status line SECTION_GAP under the boxes while they show, else under "My own words" (the
@@ -283,12 +338,64 @@ local function relayout()
   bottom = bottom - SECTION_GAP - tour:GetHeight()
   block:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)
   if block:IsShown() then
-    local h = heading:GetStringHeight() + 4 + about:GetStringHeight() + 10 + button:GetHeight() + 6
-      + reason:GetStringHeight()
+    local h = layoutImport(COLUMN - 2 * LABEL_X)
     block:SetHeight(h)
     bottom = bottom - SECTION_GAP - h
   end
   child:SetHeight(-bottom)
+end
+
+-- Entry i's menu callbacks, made once. The game calls them (IsSelected(data): Menu.lua:694-700;
+-- the responder (data, input, menu): :885-893; the tooltip (tooltip, description): MenuUtil.lua:
+-- 98-106, 299-304); none reads what it is handed. A pick needs no new menu: the template shows
+-- the picked radio itself (OnMenuResponse -> SignalUpdate) and the radio closes the menu.
+local function buildEntry(i)
+  isPicked[i] = Guard.Safe(function() return entries[i] ~= nil and entries[i].id == chosen end)
+  onPick[i] = Guard.Safe(function()
+    if Guard.IsChatLocked() or not (entries[i] and entries[i].enabled == true) then return end
+    picked, chosen = entries[i].id, entries[i].id
+    paintImport()
+    relayout()
+  end)
+  onWhy[i] = Guard.Safe(function()
+    local why = entries[i] and entries[i].why
+    if type(why) == "string" then GameTooltip:SetText(why, 1, 1, 1, 1, true) end
+  end)
+end
+
+-- One radio per source in List order (DropdownButton.lua:178-204, 266-273); a disabled one
+-- carries its reason; the face shows the chosen radio, else the first label in grey.
+local function registerMenu()
+  local root = dropdown:CreateDefaultRootMenuDescription()
+  for i, e in ipairs(entries) do
+    local radio = root:CreateRadio(e.label, isPicked[i], onPick[i], i)
+    radio:SetEnabled(e.enabled == true)
+    if e.enabled ~= true then radio:SetTooltip(onWhy[i]) end
+  end
+  dropdown:SetDefaultText(GREY_TEXT .. entries[1].label .. "|r")
+  dropdown:RegisterMenu(root)
+end
+
+local function refreshImport()
+  if not source then return end
+  local list = askList()
+  if type(list) ~= "table" or list[1] == nil then
+    block:Hide()
+    return
+  end
+  block:Show()
+  for i = #isPicked + 1, #list do buildEntry(i) end
+  entries, chosen = list, nil
+  local first
+  for _, e in ipairs(list) do
+    if e.enabled == true then
+      first = first or e.id
+      if e.id == picked then chosen = e.id end
+    end
+  end
+  chosen = chosen or first
+  registerMenu()
+  paintImport()
 end
 
 local function refresh()
@@ -348,7 +455,7 @@ end)
 
 local startImport = Guard.Safe(function()
   if Guard.IsChatLocked() or not source then return end
-  source.Start()
+  source.Start(chosen)
 end)
 
 ---------------------------------------------------------------------------
@@ -479,28 +586,43 @@ local function buildImport()
   block:SetWidth(width)
   heading = fontString(block, "GameFontHighlight")
   heading:SetPoint("TOPLEFT")
-  heading:SetText(L["Import"])
+  heading:SetText(L["Import from other addons"])
   about = fontString(block, "GameFontHighlightSmall")
   about:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
   about:SetWidth(width)
   about:SetJustifyH("LEFT")
   about:SetWordWrap(true)
   about:SetTextColor(warmMuted())
-  about:SetText(L["Copy notes and ratings from Character Notes. Notes you already have in Player Codex are never overwritten."])
+  about:SetText(L["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."])
+  importLabel = fontString(block, "GameFontNormal")
+  importLabel:SetWordWrap(false)
+  importLabel:SetText(L["Import from"])
+  dropdown = CreateFrame("DropdownButton", "PlayerCodexSettingsImportSource", block, "WowStyle1DropdownTemplate")
+  dropdown:SetSize(DROPDOWN_W, DROPDOWN_H)
+  dropdown:SetPoint("LEFT", importLabel, "RIGHT", SOURCE_GAP, 0)
+  help = explained(CreateFrame("Button", "PlayerCodexSettingsImportHelp", block))
+  help:SetSize(HELP_SIZE, HELP_SIZE)
+  help:SetPoint("LEFT", dropdown, "RIGHT", ART_SIDE + HELP_GAP, 0) -- HELP_GAP after the dropdown's art
+  local mark = fontString(help, "GameFontNormal")
+  mark:SetPoint("CENTER")
+  mark:SetText("?")
+  help:SetFontString(mark)
+  help:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+  help.reason = L["To import from other addons, they need to be active in the game during the import."]
+  help.tipTitle = L["Import from other addons"]
   button = CreateFrame("Button", "PlayerCodexSettingsImport", block, "UIPanelButtonTemplate")
-  button:SetSize(IMPORT_WIDTH, 22)
-  button:SetPoint("TOPLEFT", about, "BOTTOMLEFT", 0, -10)
-  button:SetText(L["Import from Character Notes"])
+  button:SetText(L["Import"])
   button:FitToText()
-  button:SetWidth(math.max(IMPORT_WIDTH, button:GetWidth()))
+  button:SetWidth(math.max(MIN_BUTTON, button:GetWidth()))
   button:Disable()
   button:SetScript("OnClick", startImport)
-  -- The reason or found count beneath the button (TASK-015 fills it; long translations wrap).
+  -- The reason or found count under the row (long translations wrap); layoutImport places it.
   reason = fontString(block, "GameFontHighlightSmall")
-  reason:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -6)
   reason:SetWidth(width)
   reason:SetJustifyH("LEFT")
   reason:SetWordWrap(true)
+  block.Heading, block.About, block.Label, block.Reason = heading, about, importLabel, reason
+  layoutImport(width) -- every region placed, also while the block waits for a source
   block:Hide()
 end
 
@@ -595,7 +717,8 @@ function SettingsPanel.CategoryID()
 end
 
 function SettingsPanel.SetImportSource(src)
-  if source ~= nil or type(src) ~= "table" or type(src.State) ~= "function" or type(src.Start) ~= "function" then
+  if source ~= nil or type(src) ~= "table" or type(src.List) ~= "function" or type(src.State) ~= "function"
+    or type(src.Start) ~= "function" then
     return false
   end
   source = src

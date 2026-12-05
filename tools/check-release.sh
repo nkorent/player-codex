@@ -3,8 +3,9 @@
 #   - the TOC has an "## Interface:" line listing whole numbers ("120105, 120107, 16001");
 #   - with a tag: the tag is "v" followed by the TOC's "## Version:";
 #   - CHANGELOG.md has a "## <version>" section with text. Its heading is "## 0.1.0" or
-#     starts with "## 0.1.0 " ("## 0.1.0 (beta), 2026-11-30"); "## 0.1.0.1" is another
-#     version. The section ends at the next "## " heading ("### " subsections stay in).
+#     starts with "## 0.1.0 " (a beta: "## 0.1.0 (beta), 2026-11-30") or "## 0.1.0," (a
+#     release: "## 1.0.0, 2026-12-05"); "## 0.1.0.1" is another version. The section ends
+#     at the next "## " heading ("### " subsections stay in).
 # On success it prints that section, without its heading and the blank lines around it,
 # to stdout: the workflow sends it to CurseForge as the changelog. Every message goes to
 # stderr. Without a tag it checks the TOC's own version (the workflow's "build only" run).
@@ -56,6 +57,6 @@ section="$(awk -v h="## $version" '
   on && /^## / { exit }
   on && /^[ \t]*$/ { if (text) blank++; next }
   on { while (blank > 0) { print ""; blank-- } print; text = 1; next }
-  $0 == h || index($0, h " ") == 1 { on = 1 }' "$CHANGELOG")"
+  $0 == h || index($0, h " ") == 1 || index($0, h ",") == 1 { on = 1 }' "$CHANGELOG")"
 [ -n "$section" ] || fail "$CHANGELOG has no \"## $version\" section with text"
 printf '%s\n' "$section"

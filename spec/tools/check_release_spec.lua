@@ -85,6 +85,13 @@ describe("tools/check-release.sh", function()
       assert.equals(SECTION_010, out)
     end)
 
+    -- TASK-043: a release's heading has no "(beta)": "## 1.0.0, 2026-12-05" (08-infrastructure.md)
+    it("finds a release's '## <version>, <date>' heading", function()
+      local code, out, err = check("v0.1.0", { changelog = sub("## 0.1.0 (beta), 2026-11-30", "## 0.1.0, 2026-11-30") })
+      assert.equals(0, code, err)
+      assert.equals(SECTION_010, out)
+    end)
+
     it("reads the first ## Version: line, trimmed, and accepts any spacing in the interface list", function()
       local code, _, err = check("v0.1.0", { toc = function(s)
         return (s:gsub("## Version: 0.1.0", "## Version:   0.1.0   \n## Version: 9.9.9")
@@ -163,7 +170,8 @@ describe("tools/check-release.sh", function()
       assert.matches('has no "## 0.1.0" section with text', err, 1, true)
     end)
 
-    for _, heading in ipairs({ "## 0.1.0.1", "## 0.1.00 (beta)", "## 0.1.0-rc1", "### 0.1.0", "##0.1.0" }) do
+    for _, heading in ipairs({ "## 0.1.0.1", "## 0.1.00 (beta)", "## 0.1.0-rc1", "### 0.1.0", "##0.1.0", "## 0.1.0.1, 2026-11-30",
+      "## 0.1.00, 2026-11-30" }) do
       it("does not take '" .. heading .. "' for the 0.1.0 section", function()
         local code, _, err = check("v0.1.0", { changelog = sub("## 0.1.0 (beta), 2026-11-30", heading) })
         assert.equals(1, code, err)

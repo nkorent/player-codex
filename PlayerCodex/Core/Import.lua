@@ -1,36 +1,53 @@
 local _, ns = ...
 
--- Import (PRD IMP-001..013, LIST-011): Character Notes' notes and ratings into the codex,
--- previewed first, never over a note the codex has. Character Notes' AceDB SavedVariables:
--- CharacterNotesDB.realm[<bucket>] = { notes = { [name] = text }, ratings = { [name] = n } },
--- <bucket> = GetRealmName(), or on Forever the ruleset ("PvE", "Hardcore", ...); nothing else
--- (profiles, global, the oldNotes / oldRatings backups) is read.
---   Import.MAX_READS  keys read per call at most (buckets and names), so a huge or hostile
---                     table costs bounded time
---   Import.Available() -> bool  not while Blizzard restricts addons (asked first, SAFE-009),
---                     and CharacterNotesDB is a table; asked each time, never cached
---   Import.Count(cnDB) -> found  the entries Plan looks at
---   Import.Plan(cnDB, store, client) -> plan  pure: reads cnDB and store.Get only
---     client.surnames  true: the Forever form (Names keys "first surname"; a bucket is no realm)
---     plan = { found, toImport = { { key, name, status, comment, surnameless } },
---              skippedExisting, skippedDuplicates, skippedInvalid }, found their sum
---     One entry per name in a bucket's notes or ratings, buckets then names in byte order:
---     invalid (no key, or neither non-empty text nor a rating -1/0/1), then duplicate (an
---     earlier valid entry's key, IMP-008), then existing (IMP-007). -1/0/1 map to
---     negative/neutral/positive, no rating to neutral, no text to "" (IMP-006). Retail: a
---     realm-less name takes its bucket's realm (IMP-013); Forever: a surname-less name keeps
---     its own key, surnameless = true (IMP-009)
---   Import.Apply(plan) -> imported | nil  Store.Save (source characternotes) of each entry the
---                     codex still lacks; nil, writing nothing, while restricted (IMP-003)
---   Import.Source     { State, Start } (Guard.Safe each) for SettingsPanel and
---                     ListWindow.SetImportSource, handed over at PLAYER_LOGIN
---     State() -> enabled, line, tone  restricted: false; not loaded: false, the reload
---                     hint; else found > 0, "N notes found in Character Notes", "positive"
---                     when found > 0
---     Start()         Dialogs.ConfirmImport, or Dialogs.ImportNothing when nothing is new;
---                     on confirm Apply, then Dialogs.ImportDone
--- Every key and value read from Character Notes passes Guard.CanRead first, through rawget
--- and next only: no metamethod runs.
+-- Import (DR-017; PRD IMP-001..029, LIST-011): a registry of sources, each one notes addon's
+-- reader in Core/Importers/<Addon>.lua (TOC after this file), and the planner they share.
+-- Previewed first, never over a note the codex has (IMP-007), saved with the source's id.
+--   Import.MAX_READS  keys or rows one read looks at, at most (sources read it per call)
+--   Import.LONGEST_RAW, Import.COMMENT_RAW  the bytes of a raw name part (1024) and of a raw
+--       comment (32 x Store.MAX_COMMENT) Plan looks at: a source bounds a text by them before
+--       any per-byte work of its own
+--   Import.Register(source) -> ok  at file load. source = { id, folder, label,
+--       clients = { forever = bool, retail = bool }, Read = function(client) -> rows, counts }.
+--       false, nothing kept, unless id, folder and label are non-empty strings, clients is a
+--       table, Read a function and id not registered yet
+--   Import.SOURCES    the registered sources in registration (TOC) order: a copy of each
+--       { id, folder, label, clients, Read }
+--   Read(client) contract (every source): client = { id = "forever" | "retail", surnames };
+--       rows = { { name =, second =, status =, comment = } }: second the surname or realm
+--       (nil: the player's own on Retail), status "positive" | "neutral" | "negative",
+--       comment text or nil. counts = { shared =, ignored =, invalid = }: entries the source
+--       skipped itself. Read vets every key and value (Guard.CanRead, then a type check), reads
+--       with rawget and next only (its addon's SavedVariables by rawget(_G, "<name>"), so no
+--       __index another addon put on _G runs), stops at MAX_READS, never errors and never writes
+--   Import.Plan(rows, counts, store, client) -> plan  pure: reads rows, counts and store.Get
+--       only. plan = { found, toImport = { { key, name, status, comment, surnameless } },
+--       skippedExisting, skippedDuplicates, skippedInvalid, skippedShared, skippedIgnored },
+--       found their sum. rows[1], rows[2], ... to the first nil, MAX_READS at most: a row that
+--       is no readable table, a name that is no readable string (colour codes out) of at most
+--       128 bytes, a second that is neither nil nor such a string, an unknown status or a
+--       comment that is neither nil nor a string is invalid, and so is a row Names keys
+--       nothing (Names.FromParts: Retail adds the player's realm to a realm-less name);
+--       then duplicate (an earlier row's key, IMP-008), then existing (store.Get, IMP-007).
+--       A comment is cut to COMMENT_RAW bytes, loses its colour codes and is cut to
+--       Store.MAX_COMMENT characters. A count
+--       is a readable whole number from 0 to MAX_READS, else 0. client is the table Read got
+--   Import.Apply(plan, sourceId) -> imported | nil  Store.Save(key, { name, status, comment,
+--       source = sourceId }) of each entry the codex still lacks; nil, writing nothing, while
+--       restricted (IMP-003)
+--   Import.Source = { List, State, Start }, Guard.Safe each, for SettingsPanel and
+--       ListWindow.SetImportSource (handed over at PLAYER_LOGIN)
+--     List() -> { { id, label, enabled, why } } in SOURCES order: enabled while not
+--       restricted, the client is listed and C_AddOns.IsAddOnLoaded(folder) is readably true;
+--       why, for a disabled entry, the first reason of: restricted (nothing else is asked),
+--       client not listed, not loaded
+--     State(id) -> enabled, line, tone  restricted: false; unknown id: false; disabled: false,
+--       why; else the source read now: found > 0, "%d notes found in %s", "positive" when
+--       found > 0
+--     Start(id)  restricted, unknown or disabled: nothing. Else the source read now
+--       (IMP-018) and planned: nothing found, nothing shown; nothing new, Dialogs.ImportNothing
+--       (plan); else Dialogs.ConfirmImport(label, plan, onConfirm), onConfirm Apply(plan, id),
+--       then Dialogs.ImportDone(imported, found - imported)
 local Import = {}
 ns.Import = Import
 
@@ -38,111 +55,155 @@ local Guard, Names, Store, Client = ns.Guard, ns.Names, ns.Store, ns.Client
 local L, Locale = ns.L, ns.Locale
 
 Import.MAX_READS = 20000
+Import.SOURCES = {}
 local LONGEST = 128 -- bytes: longer than any name or realm the client makes
+local LONGEST_RAW = 8 * LONGEST -- bytes: a longer name part is unreadable before its colour codes are looked at
+-- bytes of a raw comment kept before its colour codes are looked at: 8 x the 4 bytes of each of its
+-- Store.MAX_COMMENT characters, room for a colour code around every one of them
+local COMMENT_RAW = 8 * 4 * Store.MAX_COMMENT
+Import.LONGEST_RAW, Import.COMMENT_RAW = LONGEST_RAW, COMMENT_RAW
+local STATUSES = { positive = true, neutral = true, negative = true }
+local COUNTS = { "invalid", "shared", "ignored" }
+local byId = {}
 
--- Character Notes' ratings (Core.lua RatingOptions, NotesDB:SetRating).
-local STATUSES = { [-1] = "negative", [0] = "neutral", [1] = "positive" }
-
-local function tableOf(v)
-  if Guard.CanRead(v) and type(v) == "table" then return v end
-  return nil
+---------------------------------------------------------------------------
+-- The registry
+---------------------------------------------------------------------------
+local function named(v)
+  return type(v) == "string" and v ~= ""
 end
 
--- A readable string of at most LONGEST bytes, or nil.
-local function short(s)
-  if Guard.CanRead(s) and type(s) == "string" and #s <= LONGEST then return s end
-  return nil
-end
-
--- Readable, non-empty note text, or nil.
-local function textOf(note)
-  if Guard.CanRead(note) and type(note) == "string" and note ~= "" then return note end
-  return nil
-end
-
-local function statusOf(rating)
-  if not Guard.CanRead(rating) then return nil end
-  return STATUSES[rating]
-end
-
--- Adds t's readable keys that skip lacks to strings (string keys) or others, reading at
--- most left keys; returns what is left.
-local function collect(t, skip, strings, others, left)
-  if not t then return left end
-  for k in next, t do
-    if left <= 0 then return 0 end
-    left = left - 1
-    if Guard.CanRead(k) and not (skip and rawget(skip, k) ~= nil) then
-      if type(k) == "string" then strings[#strings + 1] = k else others[#others + 1] = k end
-    end
+function Import.Register(source)
+  if type(source) ~= "table" or not named(source.id) or not named(source.folder) or not named(source.label)
+    or type(source.clients) ~= "table" or type(source.Read) ~= "function" or byId[source.id] ~= nil then
+    return false
   end
-  return left
+  local s = { id = source.id, folder = source.folder, label = source.label, Read = source.Read,
+    clients = { forever = source.clients.forever == true, retail = source.clients.retail == true } }
+  byId[s.id] = s
+  Import.SOURCES[#Import.SOURCES + 1] = s
+  return true
 end
 
-local function ordered(strings, others)
-  table.sort(strings)
-  for _, k in ipairs(others) do strings[#strings + 1] = k end
-  return strings
-end
-
--- visit(bucket, name, note, rating) for each entry of cnDB.realm, in byte order.
-local function walk(cnDB, visit)
-  local realms = tableOf(cnDB) and tableOf(rawget(cnDB, "realm"))
-  if not realms then return end
-  local buckets, others = {}, {}
-  local left = collect(realms, nil, buckets, others, Import.MAX_READS)
-  for _, bucket in ipairs(ordered(buckets, others)) do
-    local b = tableOf(rawget(realms, bucket))
-    if b then
-      local notes, ratings = tableOf(rawget(b, "notes")), tableOf(rawget(b, "ratings"))
-      local names, odd = {}, {}
-      left = collect(notes, nil, names, odd, left)
-      left = collect(ratings, notes, names, odd, left)
-      for _, name in ipairs(ordered(names, odd)) do
-        visit(bucket, name, notes and rawget(notes, name), ratings and rawget(ratings, name))
+---------------------------------------------------------------------------
+-- The planner
+---------------------------------------------------------------------------
+-- Colour codes out (|cAARRGGBB and |r); an escaped pipe (||) is text and stays. One pass per
+-- code, each over the maximal runs of pipes in turn: a run before a code of that kind loses
+-- its first pipe and the code when its length is odd, and stays whole when it is even. Every
+-- byte is looked at once, so a hostile run of pipes costs its length, not its square.
+local function stripped(s, isCode)
+  local out, n, from = {}, 0, 1
+  while true do
+    local a, b = s:find("|+", from)
+    if not a then break end
+    local after = isCode(s, b + 1) -- the code's length after the run, or nil
+    if after then
+      n = n + 1
+      out[n] = s:sub(from, a - 1)
+      if (b - a + 1) % 2 == 0 then -- even: the pipes are escaped text, the code stays
+        n = n + 1
+        out[n] = s:sub(a, b + after)
+      else
+        n = n + 1
+        out[n] = s:sub(a + 1, b)
       end
+      from = b + after + 1
+    else
+      n = n + 1
+      out[n] = s:sub(from, b)
+      from = b + 1
     end
   end
+  out[n + 1] = s:sub(from)
+  return table.concat(out)
+end
+local function colourLength(s, at) -- "cAARRGGBB" at at: 9
+  if s:find("^c%x%x%x%x%x%x%x%x", at) then return 9 end
+end
+local function resetLength(s, at) -- "r" at at: 1
+  if s:byte(at) == 114 then return 1 end
+end
+local function uncolor(s)
+  if not s:find("|", 1, true) then return s end -- nearly every name and comment
+  return stripped(stripped(s, colourLength), resetLength)
 end
 
--- The key, the name as shown and whether it has its second part; nil without a key.
-local function keyOf(bucket, name, surnames)
-  name = short(name)
-  if name == nil then return nil end
-  if surnames then
-    local key, has = Names.Key(name)
-    return key, Names.Display(name), has
+-- s cut to at most n UTF-8 characters, as Store cuts a comment (4n bytes first).
+local function cut(s, n)
+  if #s <= n then return s end -- no more characters than bytes
+  if #s > 4 * n then s = s:sub(1, 4 * n) end
+  local count = 0
+  for i = 1, #s do
+    local b = s:byte(i)
+    if b < 128 or b > 191 then
+      count = count + 1
+      if count > n then return s:sub(1, i - 1) end
+    end
   end
-  local realm = name:match("^[^%-]*%-(.*)$")
-  local second
-  if realm == nil or not realm:find("[^%s%-%.]") then
-    second = short(bucket)
-    if second == nil then return nil end
+  return s
+end
+
+-- A name part: nil stays nil; a readable string of at most LONGEST_RAW bytes that is at most
+-- LONGEST bytes with its colour codes out; anything else false.
+local function part(v)
+  if not Guard.CanRead(v) then return false end
+  if v == nil then return nil end
+  if type(v) ~= "string" or #v > LONGEST_RAW then return false end
+  v = uncolor(v)
+  if #v > LONGEST then return false end
+  return v
+end
+
+-- A row's key, name as shown, whether it has its second part, status and comment; nil for
+-- an invalid row (row is readable).
+local function entryOf(row)
+  if type(row) ~= "table" then return nil end
+  local name, second = part(rawget(row, "name")), part(rawget(row, "second"))
+  if not name or second == false then return nil end
+  local status, comment = rawget(row, "status"), rawget(row, "comment")
+  if not Guard.CanRead(status) or STATUSES[status] == nil or not Guard.CanRead(comment) then return nil end
+  if comment == nil then
+    comment = ""
+  elseif type(comment) == "string" then
+    comment = cut(uncolor(comment:sub(1, COMMENT_RAW)), Store.MAX_COMMENT)
+  else
+    return nil
   end
   local key, has = Names.FromParts(name, second)
-  return key, Names.Display(name, second), has
+  if key == nil then return nil end
+  return key, Names.Display(name, second), has, status, comment
 end
 
-function Import.Available()
-  if Guard.IsChatLocked() then return false end
-  return type(CharacterNotesDB) == "table"
+-- A source's own count: a readable whole number from 0 to MAX_READS, else 0.
+local function counted(counts, field)
+  local n = Guard.CanRead(counts) and type(counts) == "table" and rawget(counts, field)
+  if Guard.CanRead(n) and type(n) == "number" and n % 1 == 0 and n >= 0 and n <= Import.MAX_READS then
+    return n
+  end
+  return 0
 end
 
-function Import.Count(cnDB)
-  local found = 0
-  walk(cnDB, function() found = found + 1 end)
-  return found
+-- fn(row) for rows[1], rows[2], ... to the first nil, MAX_READS at most (rawget only: no
+-- metamethod runs, and a table that holds itself ends); row may be unreadable.
+local function eachRow(rows, fn)
+  if not Guard.CanRead(rows) or type(rows) ~= "table" then return end
+  for i = 1, Import.MAX_READS do
+    local row = rawget(rows, i)
+    if Guard.CanRead(row) and row == nil then return end
+    fn(row)
+  end
 end
 
-function Import.Plan(cnDB, store, client)
-  local plan = { found = 0, toImport = {}, skippedExisting = 0, skippedDuplicates = 0, skippedInvalid = 0 }
-  local surnames = client.surnames == true
+function Import.Plan(rows, counts, store, client)
+  local plan = { found = 0, toImport = {}, skippedExisting = 0, skippedDuplicates = 0,
+    skippedInvalid = counted(counts, "invalid"), skippedShared = counted(counts, "shared"),
+    skippedIgnored = counted(counts, "ignored") }
   local seen = {}
-  walk(cnDB, function(bucket, name, note, rating)
-    plan.found = plan.found + 1
-    local key, shown, has = keyOf(bucket, name, surnames)
-    local comment, status = textOf(note), statusOf(rating)
-    if key == nil or (comment == nil and status == nil) then
+  eachRow(rows, function(row)
+    local key, shown, has, status, comment
+    if Guard.CanRead(row) then key, shown, has, status, comment = entryOf(row) end
+    if key == nil then
       plan.skippedInvalid = plan.skippedInvalid + 1
     elseif seen[key] then
       plan.skippedDuplicates = plan.skippedDuplicates + 1
@@ -151,20 +212,22 @@ function Import.Plan(cnDB, store, client)
       if store.Get(key) ~= nil then
         plan.skippedExisting = plan.skippedExisting + 1
       else
-        plan.toImport[#plan.toImport + 1] = { key = key, name = shown, status = status or "neutral",
-          comment = comment or "", surnameless = not has }
+        plan.toImport[#plan.toImport + 1] = { key = key, name = shown, status = status, comment = comment,
+          surnameless = not has }
       end
     end
   end)
+  plan.found = #plan.toImport + plan.skippedExisting + plan.skippedDuplicates + plan.skippedInvalid
+    + plan.skippedShared + plan.skippedIgnored
   return plan
 end
 
-function Import.Apply(plan)
+function Import.Apply(plan, sourceId)
   if Guard.IsChatLocked() then return nil end
   local imported = 0
   for _, e in ipairs(plan.toImport) do
     if Store.Get(e.key) == nil
-      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = "characternotes" }) then
+      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = sourceId }) then
       imported = imported + 1
     end
   end
@@ -174,30 +237,83 @@ end
 ---------------------------------------------------------------------------
 -- The hook (SettingsPanel and ListWindow.SetImportSource)
 ---------------------------------------------------------------------------
-local function state()
-  if Guard.IsChatLocked() then return false end
-  if not Import.Available() then
-    return false, L["Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."]
-  end
-  local found = Import.Count(CharacterNotesDB)
-  return found > 0, Locale.plural(found, "%d notes found in Character Notes"), found > 0 and "positive" or nil
+local function clientOf()
+  return { id = Client.IS_FOREVER and "forever" or "retail", surnames = Client.UsesSurnames() }
 end
 
-local function start()
-  if not Import.Available() then return end
-  local plan = Import.Plan(CharacterNotesDB, Store, { surnames = Client.UsesSurnames() })
-  local count = #plan.toImport
-  if count == 0 then
-    ns.Dialogs.ImportNothing(plan.found)
+-- C_AddOns.IsAddOnLoaded(folder) is readably true (pcall: a missing or failing API is false).
+local function loaded(folder)
+  local api = C_AddOns
+  if type(api) ~= "table" or type(api.IsAddOnLoaded) ~= "function" then return false end
+  local ok, on = pcall(api.IsAddOnLoaded, folder)
+  return ok and Guard.CanRead(on) and on == true
+end
+
+-- Whether s can be imported now, and the one reason when not (IMP-015).
+local function availability(s, locked)
+  if locked then return false, L["Paused while Blizzard restricts addons. Back when it ends."] end
+  if s.clients[clientOf().id] ~= true then
+    return false, Locale.format("%s isn't available on this version of the game.", s.label)
+  end
+  if not loaded(s.folder) then
+    return false, Locale.format("%s isn't loaded. Enable it in the AddOns list, type /reload, then import.", s.label)
+  end
+  return true
+end
+
+-- The source's rows and counts now; none when its Read raises (nothing errors, nothing imports).
+local function read(s, client)
+  local ok, rows, counts = pcall(s.Read, client)
+  if not ok then return nil, nil end
+  return rows, counts
+end
+
+local function foundOf(rows, counts)
+  local found = 0
+  for _, field in ipairs(COUNTS) do found = found + counted(counts, field) end
+  eachRow(rows, function() found = found + 1 end)
+  return found
+end
+
+local function list()
+  local locked = Guard.IsChatLocked()
+  local out = {}
+  for i, s in ipairs(Import.SOURCES) do
+    local enabled, why = availability(s, locked)
+    out[i] = { id = s.id, label = s.label, enabled = enabled, why = why }
+  end
+  return out
+end
+
+local function state(id)
+  if Guard.IsChatLocked() then return false end
+  local s = byId[id]
+  if s == nil then return false end
+  local enabled, why = availability(s, false)
+  if not enabled then return false, why end
+  local found = foundOf(read(s, clientOf()))
+  return found > 0, Locale.plural(found, "%d notes found in %s", Locale.number(found), s.label),
+    found > 0 and "positive" or nil
+end
+
+local function start(id)
+  if Guard.IsChatLocked() then return end
+  local s = byId[id]
+  if s == nil or not availability(s, false) then return end
+  local client = clientOf()
+  local rows, counts = read(s, client)
+  local plan = Import.Plan(rows, counts, Store, client)
+  if #plan.toImport == 0 then
+    if plan.found > 0 then ns.Dialogs.ImportNothing(plan) end
     return
   end
-  ns.Dialogs.ConfirmImport(plan.found, count, plan.found - count, function()
-    local imported = Import.Apply(plan)
+  ns.Dialogs.ConfirmImport(s.label, plan, function()
+    local imported = Import.Apply(plan, s.id)
     if imported then ns.Dialogs.ImportDone(imported, plan.found - imported) end
   end)
 end
 
-Import.Source = { State = Guard.Safe(state, false), Start = Guard.Safe(start) }
+Import.Source = { List = Guard.Safe(list), State = Guard.Safe(state, false), Start = Guard.Safe(start) }
 
 ns.Init.Register("Import", function()
   if ns.SettingsPanel then ns.SettingsPanel.SetImportSource(Import.Source) end

@@ -5,8 +5,14 @@ local _, ns = ...
 -- it only hands Slash its opener.
 --   ListWindow.Open()   shows (and raises) the list and renders it at once
 --   ListWindow.Close()  hides it (the close button and Esc do this)
---   ListWindow.SetImportSource(source) -> ok  TASK-015's hook for the empty state: a table with
---       State() -> enabled, line and Start(), once; anything else or a second source: false
+--   ListWindow.SetImportSource(source) -> ok  Import's hook for the empty state (TASK-040): a
+--       table with List(), State(id) -> enabled, line and Start(id), once; anything else or a
+--       second source: false. The empty state imports from List's first enabled entry: the
+--       button "Import from %s" (its label; FitToText, at least 200) and State's line under it in
+--       Warm Muted, the area hidden while that source finds nothing; with no entry enabled, no
+--       button and the line "To import from other addons, they need to be active in the game
+--       during the import." (IMP-028); while locked, no button and the amber paused line, the
+--       source never asked
 -- Every note, newest edit first, filtered by the search text (name or comment, Util.fold, plain
 -- find) and the status toggles; a ScrollBox over an IndexRangeDataProvider gives frames to the
 -- visible rows only (NFR-009). While Guard.IsChatLocked(): the amber strip, Options disabled
@@ -41,7 +47,7 @@ local ROW, BAR = 38, 14 -- row height (DESIGN row-height); the scroll bar's gutt
 local PREVIEW = 60 -- characters in a row's one-line preview (Format.Truncate)
 local PREVIEW_TOP = 21 -- the preview's top edge under the row's (DESIGN.md: preview at y21)
 local MIN_BUTTON = 84 -- FitToText, at least this wide (DESIGN.md Buttons, LOC-006)
-local IMPORT_BUTTON = 200 -- the empty state's import button (DESIGN.md: 200 to 210)
+local IMPORT_BUTTON = 200 -- the empty state's import button: FitToText, at least 200 (DESIGN.md Buttons)
 local IDLE = 0.55 -- an off toggle's vertex (Checked-Plate)
 local ICON_X, TEXT_X = 10, 34 -- a row's icon column, and where its name line and preview start after it
 local WORD_GAP = 4 -- between a row's rating word and its name
@@ -255,24 +261,54 @@ local function stripText()
   return L["Paused while Blizzard restricts addons. Back when it ends."]
 end
 
-local askSource = Guard.Safe(function() return source.State() end, false)
+local firstId -- the source the empty state imports from
+local askList = Guard.Safe(function() return source.List() end)
+local askSource = Guard.Safe(function() return source.State(firstId) end, false)
+
+-- The first enabled entry of the source's List, or nil.
+local function firstEnabled()
+  local list = askList()
+  if type(list) ~= "table" then return nil end
+  for _, e in ipairs(list) do
+    if e.enabled == true then return e end
+  end
+  return nil
+end
 
 local function refreshImport(paused)
   local area = frame.Import
+  firstId = nil
   if not source then area:Hide(); return end
-  if paused then
+  local first = not paused and firstEnabled() or nil
+  local b, line = area.Button, area.Line
+  line:ClearAllPoints()
+  if first == nil then
+    -- no button: the amber paused line, or the "?" sentence when no source can import (IMP-028)
+    b:Hide()
+    line:SetPoint("TOP", area, "TOP")
+    if paused then
+      line:SetText(L["Paused while Blizzard restricts addons. Back when it ends."])
+      line:SetTextColor(Icons.TextColor("neutral"))
+    else
+      line:SetText(L["To import from other addons, they need to be active in the game during the import."])
+      line:SetTextColor(color(Format.Colors.WarmMuted))
+    end
     area:Show()
-    area.Button:Disable()
-    area.Line:SetText(L["Paused while Blizzard restricts addons. Back when it ends."])
-    area.Line:SetTextColor(Icons.TextColor("neutral"))
-  else
-    local enabled, line = askSource()
-    area:SetShown(enabled == true)
-    area.Button:SetEnabled(enabled == true)
-    area.Line:SetText(type(line) == "string" and line or "")
-    area.Line:SetTextColor(color(Format.Colors.WarmMuted))
+    area:SetHeight(line:GetStringHeight())
+    return
   end
-  area:SetHeight(22 + 4 + area.Line:GetStringHeight()) -- the button, 4, then the line's wrapped lines
+  firstId = first.id
+  local enabled, found = askSource()
+  if enabled ~= true then area:Hide(); return end
+  b:SetText(Locale.format("Import from %s", first.label))
+  b:FitToText()
+  b:SetWidth(math.max(IMPORT_BUTTON, b:GetWidth()))
+  b:Show()
+  line:SetPoint("TOP", b, "BOTTOM", 0, -4)
+  line:SetText(type(found) == "string" and found or "")
+  line:SetTextColor(color(Format.Colors.WarmMuted))
+  area:Show()
+  area:SetHeight(22 + 4 + line:GetStringHeight()) -- the button, 4, then the line's wrapped lines
 end
 
 -- The empty state's height under the inset's top: icons, heading, instruction, the import area
@@ -375,11 +411,12 @@ local onOptionsEnter = Guard.Safe(function(b)
 end)
 local startImport = Guard.Safe(function()
   if Guard.IsChatLocked() or not source then return end
-  source.Start()
+  source.Start(firstId)
 end)
 
 function ListWindow.SetImportSource(s)
-  if source or type(s) ~= "table" or type(s.State) ~= "function" or type(s.Start) ~= "function" then
+  if source or type(s) ~= "table" or type(s.List) ~= "function" or type(s.State) ~= "function"
+    or type(s.Start) ~= "function" then
     return false
   end
   source = s
@@ -447,11 +484,11 @@ local function buildEmpty()
   local area = CreateFrame("Frame", nil, empty)
   area:SetPoint("TOP", empty.Text, "BOTTOM", 0, -12)
   area:SetSize(WIDTH - 2 * EDGE - 28, 26) -- the button may be wider than the copy; refreshImport sets the height
-  area.Button = button(area, L["Import from Character Notes"], IMPORT_BUTTON)
+  area.Button = button(area, "", IMPORT_BUTTON) -- its label names the source on each refresh
   area.Button:SetPoint("TOP")
   area.Button:SetScript("OnClick", startImport)
   area.Line = area:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-  area.Line:SetPoint("TOP", area.Button, "BOTTOM", 0, -4)
+  area.Line:SetPoint("TOP", area.Button, "BOTTOM", 0, -4) -- refreshImport re-anchors it
   area.Line:SetWidth(AREA_LINE)
   area.Line:SetMaxLines(3)
   area:Hide()

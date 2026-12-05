@@ -796,10 +796,13 @@ ui.API = {
   EditBox = apiSet(SCRIPT_REGION, FRAME, FONT_INSTANCE, EDIT_BOX),
   ScrollFrame = apiSet(SCRIPT_REGION, FRAME, SCROLL_FRAME),
   GameTooltip = apiSet(SCRIPT_REGION, FRAME, GAME_TOOLTIP),
+  -- TASK-040: an intrinsic Button (Blizzard_Menu/DropdownButton.xml:3-16, Forever = live)
+  DropdownButton = apiSet(SCRIPT_REGION, FRAME, BUTTON),
 }
 -- CreateFrame accepts these (not Texture or FontString), in any case ("FRAME").
 local FRAME_TYPES = {}
-for _, kind in ipairs({ "Frame", "EventFrame", "Button", "CheckButton", "EditBox", "ScrollFrame", "GameTooltip" }) do
+for _, kind in ipairs({ "Frame", "EventFrame", "Button", "CheckButton", "EditBox", "ScrollFrame", "GameTooltip",
+  "DropdownButton" }) do
   FRAME_TYPES[kind:lower()] = kind
 end
 
@@ -831,6 +834,7 @@ ui.SCRIPTS = {
   EditBox = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, EDIT_BOX_SCRIPTS),
   ScrollFrame = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, SCROLL_FRAME_SCRIPTS),
   GameTooltip = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, GAME_TOOLTIP_SCRIPTS),
+  DropdownButton = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, BUTTON_SCRIPTS),
 }
 
 -- A method of the kind's set that the fake does not implement: records the call.
@@ -1263,6 +1267,120 @@ ui.TEMPLATES.TooltipBackdropTemplate = function(w, fake)
   function w:SetBackdropColor(r, g, b, a) self.NineSlice.centerColor = { r, g, b, a } end
   function w:SetBackdropBorderColor(r, g, b, a) self.NineSlice.borderColor = { r, g, b, a } end
 end
+-- TASK-040: the DropdownButton intrinsic and WowStyle1DropdownTemplate (Gethe forever = live,
+-- byte-identical Blizzard_Menu files).
+-- DropdownButtonMixin (DropdownButton.lua; the intrinsic's own methods, so CreateFrame of a
+-- DropdownButton gets them): RegisterMenu(root) keeps the description, adds a response callback
+-- (-> SignalUpdate) and a changed callback, sets the root's minimum width to its own when none is
+-- set, then OnMenuAssigned -> SignalUpdate (:178-204); SetupMenu(generator) (:237-249, the
+-- generator through fake.requireWrapped) generates at once while shown; GenerateMenu (:255-264)
+-- does nothing without a generator, else a new default root, Menu.PopulateDescription(generator,
+-- self, root) and RegisterMenu; CreateDefaultRootMenuDescription (:266-269: fake.newMenuRoot);
+-- GetMenuDescription (:220-222); IsMenuOpen (:275-277); CloseMenu (:133-141, then SignalUpdate);
+-- SignalUpdate (:279-288) -> UpdateToMenuSelections(root, the selected elements, MenuUtil.GetSelections).
+local function dropdownIntrinsic(w, fake)
+  w.intrinsic = "DropdownButton"
+  function w:GetMenuDescription() return self.menuDescription end
+  function w:IsMenuOpen() return self.menu ~= nil end
+  function w:CreateDefaultRootMenuDescription() return fake.newMenuRoot() end
+  function w:UpdateToMenuSelections() end
+  function w:SignalUpdate()
+    local root, selections = self:GetMenuDescription(), {}
+    if root then
+      for _, e in root:EnumerateElementDescriptions() do
+        if e:IsSelected() then selections[#selections + 1] = e end
+      end
+    end
+    self:UpdateToMenuSelections(root, selections)
+  end
+  function w:RegisterMenu(root)
+    assert(type(root) == "table")
+    self.menuDescription = root
+    root:AddMenuResponseCallback(function() self:SignalUpdate() end)
+    root:AddMenuChangedCallback(function() self:SignalUpdate() end)
+    if (root:GetMinimumWidth() or 0) == 0 then root:SetMinimumWidth(self:GetWidth()) end
+    if self.menu then self.menu = root end
+    self:SignalUpdate()
+  end
+  function w:SetupMenu(generator)
+    assert(type(generator) == "function", "DropdownButtonMixin:SetupMenu(generator): argument is not a function.")
+    fake.requireWrapped("DropdownButton:SetupMenu", generator)
+    self.menuGenerator = generator
+    if self:IsShown() then self:GenerateMenu() end
+  end
+  function w:GenerateMenu()
+    if not self.menuGenerator then return end
+    local root = self:CreateDefaultRootMenuDescription()
+    fake.globals.Menu.PopulateDescription(self.menuGenerator, self, root)
+    self:RegisterMenu(root)
+  end
+  function w:CloseMenu()
+    if self.menu then self.menu.closed = true end
+    self.menu = nil
+    self:SignalUpdate()
+  end
+end
+
+-- Mainline/MenuTemplates.xml:3-39 (WowStyle1DropdownTemplate, a DropdownButton, 120 x 25):
+-- .Background (BACKGROUND, atlas common-dropdown-textholder, TOPLEFT -8, 7 / BOTTOMRIGHT 8, -9);
+-- .Arrow (OVERLAY, atlas common-dropdown-a-button at its atlas size, RIGHT 1, -3: the fake gives it
+-- 22 x 22, an assumption, the atlas size is C side); .Text (OVERLAY, GameFontHighlight, no word
+-- wrap, justifyH LEFT, height 10, TOPRIGHT to the Arrow's LEFT and TOPLEFT 8, -8). The two anchors
+-- both set the text's top; the client draws it from TOPLEFT's (8, -8: the text centred on the
+-- art, as in game), and fake.rect takes an edge from the first anchor that sets it, so the fake
+-- sets TOPLEFT first. The 10-high box is shorter than a GameFontHighlight line: Blizzard's own
+-- sizing, which layout.inside leaves to the in-game checklist.
+-- WowStyle1DropdownMixin = ButtonStateBehaviorMixin + DropdownSelectionTextMixin (MenuTemplates.lua:
+-- 982-998): OnButtonStateChanged paints .Text HIGHLIGHT_FONT_COLOR while enabled, else
+-- DISABLED_FONT_COLOR (DESIGN.md disabled-grey); ButtonStateBehavior calls it from OnLoad,
+-- OnEnable and OnDisable (Blizzard_SharedXMLBase/ButtonStateBehavior.lua), which the fake models
+-- as the template's own SetEnabled / Enable / Disable. DropdownSelectionTextMixin (:718-848):
+-- SetText / GetText / UpdateText (.Text shows text or defaultText), SetDefaultText / GetDefaultText,
+-- OverrideText (fixed text for good, :804-811), UpdateToMenuSelections: the selected, not ignored
+-- elements' texts joined with LIST_DELIMITER (", "), else the default text (:813-848).
+ui.TEMPLATES.WowStyle1DropdownTemplate = function(w)
+  assert(w.kind == "DropdownButton", "WowStyle1DropdownTemplate is a DropdownButton (ValidateIsDropdownButtonIntrinsic)")
+  w:SetSize(120, 25)
+  w.Background = w:CreateTexture(nil, "BACKGROUND")
+  w.Background:SetPoint("TOPLEFT", -8, 7)
+  w.Background:SetPoint("BOTTOMRIGHT", 8, -9)
+  w.Arrow = w:CreateTexture(nil, "OVERLAY")
+  w.Arrow:SetSize(22, 22)
+  w.Arrow:SetPoint("RIGHT", w, "RIGHT", 1, -3)
+  w.Text = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  w.Text:SetWordWrap(false)
+  w.Text:SetJustifyH("LEFT")
+  w.Text:SetHeight(10)
+  w.Text:SetPoint("TOPLEFT", 8, -8)
+  w.Text:SetPoint("TOPRIGHT", w.Arrow, "LEFT")
+  local setEnabled, enable, disable = w.SetEnabled, w.Enable, w.Disable
+  function w:OnButtonStateChanged()
+    if self:IsEnabled() then self.Text:SetTextColor(1, 1, 1) else self.Text:SetTextColor(127 / 255, 127 / 255, 127 / 255) end
+  end
+  function w:SetEnabled(v) setEnabled(self, v); self:OnButtonStateChanged() end
+  function w:Enable() enable(self); self:OnButtonStateChanged() end
+  function w:Disable() disable(self); self:OnButtonStateChanged() end
+  function w:GetText() return self.text end
+  function w:SetText(text) self.text = text; self:UpdateText() end
+  function w:UpdateText() self.Text:SetText(self.text or self.defaultText) end
+  function w:GetDefaultText() return self.defaultText end
+  function w:SetDefaultText(text) self.defaultText = text; self:UpdateText() end
+  function w:OverrideText(text)
+    if not text then return end
+    self.disableSelectionText = true
+    self:SetText(text)
+  end
+  function w:UpdateToMenuSelections(_, selections)
+    if self.disableSelectionText then return end
+    local texts = {}
+    for _, e in ipairs(selections or {}) do
+      if not e:IsSelectionIgnored() then texts[#texts + 1] = e.text end
+    end
+    self:SetText(#texts > 0 and table.concat(texts, ", ") or self.defaultText)
+  end
+  w:OnButtonStateChanged()
+end
+
 -- TASK-038: UI.xsd:18-30 (FRAMESTRATA), the order frames are drawn in: the lowest first.
 ui.STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
 
@@ -1299,6 +1417,7 @@ local function newClient(client)
     fake.widgets[#fake.widgets + 1] = w
     adopt(parent, w)
     if name and env then env[name] = w end
+    if kind == "DropdownButton" then dropdownIntrinsic(w, fake) end
     if template then applyTemplates(w, template) end
     return w
   end

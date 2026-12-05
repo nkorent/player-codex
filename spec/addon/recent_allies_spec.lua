@@ -7,6 +7,7 @@ local allies = require("spec.helpers.recent_allies")
 local secret = require("spec.helpers.secret")
 local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
+local guard_ring = require("spec.helpers.guard_ring")
 
 local EPS = 1e-6
 
@@ -1429,4 +1430,63 @@ describe("the Recent Allies surfaces", function()
       end)
     end
   end)
+
+  -- TASK-045 (final review M8/M9): a SetPoint the client refuses after Name moved (Guard.Safe
+  -- swallows it) leaves a record that says what was written, so the unmark puts back exactly.
+  describe("RA-throw (a counter-anchor the client refuses mid-place)", function()
+    -- line:SetPoint raises once, on our counter-anchor only (x below Blizzard's 0); nothing written.
+    local function refuseOnce(line)
+      local real, armed = line.SetPoint, true
+      line.SetPoint = function(self, point, rel, relPoint, x, y)
+        if armed and type(x) == "number" and x < 0 then
+          armed = false
+          error("SetPoint refused", 2)
+        end
+        return real(self, point, rel, relPoint, x, y)
+      end
+    end
+    local function acknowledged()
+      local errors = ns.Guard.Errors()
+      for _, e in ipairs(errors) do guard_ring.acknowledge(e) end
+      return #errors
+    end
+
+    for _, card in ipairs({ false, true }) do
+      local label = card and "card" or "list"
+      local function draw(ally)
+        if card then showCards({ R.ally(ally) }) else show({ R.ally(ally) }) end
+        return card and R.cards()[1] or R.rows()[1]
+      end
+      local function lineOf(row) return card and row.MostRecentInteraction or row.CharacterData.MostRecentInteraction end
+
+      it("RA-throw " .. label .. ": the line refused after Name moved, then unmarked: Name and the line at Blizzard's anchors", function()
+        boot("retail")
+        local row = draw(OTHER.retail)
+        local name0, line0 = nameAt(row, card), lineAt(row, card)
+        refuseOnce(lineOf(row))
+        draw(NOTED.retail)
+        assert.equals(1, acknowledged())
+        draw(OTHER.retail)
+        assert.same(name0, nameAt(row, card))
+        assert.same(line0, lineAt(row, card))
+      end)
+
+      it("RA-throw " .. label .. ": after the refused line, the next mark leaves one shift and its unmark Blizzard's anchors", function()
+        boot("retail")
+        local row = draw(OTHER.retail)
+        local name0, line0 = nameAt(row, card), lineAt(row, card)
+        refuseOnce(lineOf(row))
+        draw(NOTED.retail)
+        assert.equals(1, acknowledged())
+        draw(NOTED.retail)
+        local p = nameAt(row, card)[1]
+        assert.is_true(math.abs(p[4] - (name0[1][4] + 20)) < EPS, label)
+        assert.is_true(math.abs(lineAt(row, card)[4] - (line0[4] - 20)) < EPS, label)
+        draw(OTHER.retail)
+        assert.same(name0, nameAt(row, card))
+        assert.same(line0, lineAt(row, card))
+      end)
+    end
+  end)
+
 end)

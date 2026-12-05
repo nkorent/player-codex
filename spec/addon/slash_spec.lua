@@ -668,10 +668,10 @@ describe("Slash news (WN-slash)", function()
   for _, client in ipairs({ "forever", "retail" }) do
     it("WN-slash news in any case shows the card with the current version's news and prints nothing on " .. client, function()
       for _, typed in ipairs({ "news", "NEWS", "News", "  nEwS  " }) do
-        load(client, nil, { introSeen = true, newsSeen = "0.3.0" })
+        load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        assert.same({ "Group Finder", "Player lists", "A short tour", "Ratings during PvP" }, titles())
+        assert.same({ "Group Finder", "Player lists", "A short tour", "Ratings during PvP", "Import from other addons" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end
@@ -680,11 +680,11 @@ describe("Slash news (WN-slash)", function()
 
   it("WN-slash only the current version's news, though older news was never seen", function()
     load("forever", nil, { introSeen = true })
-    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "0.4.0", items = function()
-      return { { title = "Title 0.4.0", text = "Text 0.4.0" } }
+    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.1.0", items = function()
+      return { { title = "Title 1.1.0", text = "Text 1.1.0" } }
     end }
     run(CMD .. " news")
-    assert.same({ "Title 0.4.0" }, titles())
+    assert.same({ "Title 1.1.0" }, titles())
   end)
 
   it("WN-slash on Retail News-ArgentDawn opens that character's note and shows no card; Forever News Doomhammer too", function()
