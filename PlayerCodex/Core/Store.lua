@@ -15,7 +15,9 @@ local _, ns = ...
 --                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent } }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
---                            version v - 1 store to v in place (none yet: 1 is the first)
+--                            version v - 1 store to v in place. Step 2 (1.0.1, TASK-046,
+--                            PRD-ONB-REQ-037) sets introSeen back to false once: 1.0.0
+--                            recorded the tour as seen when the What's new card closed
 --   Store.MAX_COMMENT        1000 characters (UTF-8), as the note window counts them
 --   Store.Migrate(db, client) -> db, mismatch  in place (a new table for a non-table):
 --                            each step from the stored version up (a version that is no
@@ -58,8 +60,11 @@ ns.Store = Store
 
 local Guard, Format = ns.Guard, ns.Format
 
-Store.VERSION = 1
+Store.VERSION = 2
 Store.STEPS = {}
+Store.STEPS[2] = function(store)
+  if type(store.settings) == "table" then store.settings.introSeen = false end
+end
 Store.MAX_COMMENT = 1000
 
 local STATUSES = { positive = true, neutral = true, negative = true }

@@ -8416,7 +8416,8 @@ purity, static, sanity, layout, marker_slot, recent_allies, ui harness) for PF10
 Re-anchored and retired entries of earlier tasks:
 - RA67 (RecentAllies `place`), IW37, IW43, IW44, IW53, IW54, IW57, IW65, IW69, IW82 (GlobalIgnoreList's
   and iWillRemember's lines the fixes touched), IR08, IR16 (Import.lua's comment line), DK50, DK91, DK92,
-  RD21 (version-free anchors in the docs): rerun below.
+  RD21 (version-free anchors in the docs): 16 / 16 KILLED (scoped: recent_allies, importers, import,
+  check_docs, layout, static, purity, globals, sanity).
 - RD19 and RD20 RETIRED: duplicates of DK92 and DK91 once those are version-free. RD26 RETIRED,
   equivalent: CHANGELOG.md holds three release sections, so its "first section" anchor matched twice.
 
@@ -8478,3 +8479,35 @@ check_docs and sanity for the News and locale entries.
   P03 (checklist step 3 naming only the beta heading) and P08 (README saying Character Notes' CSV
   limit of every addon) SURVIVED: they change one of two places a fact is said, or prose no check
   reads; review facts, as TASK-039's.
+
+## Mutants added by TASK-046 (1.0.1: the tour for everyone who has not taken it)
+
+Store schema 2 (step 2 sets introSeen back to false once), the auto-show's new choice (the welcome
+card notes or not; a new player's news recorded when it shows), `Tour.Stop(true)` making the
+auto-show due again a frame later, Welcome's OnHide through `Tour.Stop(true)`, WhatsNew without
+its intro mode. Scoped runs: whats_new, onboarding, store, init, slash, static, purity, globals,
+sanity (and check_docs for the docs entries).
+
+| ID | What it breaks | Result |
+|---|---|---|
+| TS01 | schema version stays 1 (step 2 never runs) | KILLED (1040 / 44 / 0, scoped) |
+| TS02 | step 2 keeps introSeen | KILLED (1081 / 3 / 0, scoped) |
+| TS03 | step 2 indexes settings that are no table | KILLED (706 / 41 / 632, scoped) |
+| TS04 | the welcome card again only without notes | KILLED (1072 / 6 / 6, scoped) |
+| TS05 | a new player's news not recorded when the welcome card shows | KILLED (1077 / 7 / 0, scoped) |
+| TS06 | every account's news recorded when the welcome card shows | KILLED (1075 / 8 / 1, scoped) |
+| TS07 | Tour.Stop(true) does not make the auto-show due again | KILLED (1076 / 6 / 2, scoped) |
+| TS08 | Tour.Stop(true) due again but not tried | KILLED (1077 / 5 / 2, scoped) |
+| TS09 | Tour.Stop(true) records the news as seen again | KILLED (1076 / 7 / 1, scoped) |
+| TS10 | the welcome card's Skip records introSeen but ends no tour | KILLED (1079 / 3 / 2, scoped) |
+| TS11 | the What's new card's close records the tour as seen again | KILLED (1082 / 2 / 0, scoped) |
+| TS12 | a new player's news recorded as a fixed version | KILLED (1154 / 3 / 0, scoped), after WN-auto gained "a new player's news counts as seen up to the newest release listed" |
+
+Re-anchored on the 1.0.1 code and docs, all KILLED (same scope): DK50 (the top section's Known
+issues, now anchored on its last Good-to-know line: two sections share the first issue), OB16
+(Welcome's OnHide lock check below `Tour.Stop(true)`), OB46, OB47 and WN29 (the auto-show's
+`introSeen` test), WN22, WN85, WN86, DN07, DN10 (ONB-033's new trace row), DN16 (TOC 1.0.1 -> 1.0.0).
+
+Retired, their code gone in 1.0.1: WN18 and WN78 (Welcome no longer records newsSeen), WN19 and WN79
+(Tour.Stop no longer records newsSeen; TS09 is the inverse), WN20 (the welcome card whatever the
+notes is now the rule; TS04 is the inverse), WN21, WN40, WN41, WN63, WN77 (WhatsNew's intro mode).

@@ -5952,11 +5952,15 @@ end]==] },
   { id = "DK47", file = "docs/curseforge.md", desc = "curseforge.md: the wrong language count", old = [==[- **11 languages.**]==], new = [==[- **12 languages.**]==] },
   { id = "DK48", file = "docs/testing/in-game-checklist.md", desc = "checklist: two items with one id", old = [==[- [ ] **BG-02** [Forever]]==], new = [==[- [ ] **BG-01** [Forever]]==] },
   { id = "DK49", file = "CHANGELOG.md", desc = "CHANGELOG: the heading lacks the beta marker and the date", old = [==[## 0.1.0 (beta), 2026-11-29]==], new = [==[## 0.1.0]==] },
-  { id = "DK50", file = "CHANGELOG.md", desc = "CHANGELOG: no known issues (the top section's, by its first line)", old = [==[### Known issues
+  { id = "DK50", file = "CHANGELOG.md", desc = "CHANGELOG: no known issues (the top section's, by its first line)", old = [==[or while Blizzard restricts addons: it waits.
 
-- Retail's Premade Groups may not name]==], new = [==[### Notes
+### Known issues
 
-- Retail's Premade Groups may not name]==] },
+- Retail]==], new = [==[or while Blizzard restricts addons: it waits.
+
+### Notes
+
+- Retail]==] },
   -- TASK-021: probes promoted after CK18-CK21 (DK51-DK62).
   { id = "DK51", file = "tools/check-docs.lua", desc = "tierOf: a tier name anywhere in the heading opens the tier", old = [==[    if heading:sub(1, #t[1]) == t[1] then return t[2] end]==], new = [==[    if heading:find(t[1], 1, true) then return t[2] end]==] },
   { id = "DK52", file = "tools/check-docs.lua", desc = "checklist: an item whose text is only spaces is accepted", old = [==[%[(%a+)%] (%S.*)$")]==], new = [==[%[(%a+)%] (.*)$")]==] },
@@ -7390,9 +7394,9 @@ end]==] },
   { id = "OB16", file = "PlayerCodex/UI/Welcome.lua", desc = "card: OnHide reads and writes before the lock check (SAFE-009)", old = [==[  if Guard.IsChatLocked() then return end
   if quiet or frame:IsShown() then return end
   wanted = false
-  Store.SetSetting("introSeen", true)]==], new = [==[  if quiet or frame:IsShown() then return end
+  ns.Tour.Stop(true)]==], new = [==[  if quiet or frame:IsShown() then return end
   wanted = false
-  Store.SetSetting("introSeen", true)
+  ns.Tour.Stop(true)
   if Guard.IsChatLocked() then return end]==] },
   { id = "OB17", file = "PlayerCodex/UI/Welcome.lua", desc = "card: not restored when the restriction ends", old = [==[  if wanted and ns.Tour.CanShowCard() then show() end]==], new = [==[]==] },
   { id = "OB18", file = "PlayerCodex/UI/Welcome.lua", desc = "card: a restriction does not hide it", old = [==[  if Guard.IsChatLocked() then
@@ -7447,8 +7451,10 @@ end]==] },
   if waiting then]==] },
   { id = "OB45", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: before the world was entered", old = [==[  if not (cardDue and entered) then return end]==], new = [==[  if not cardDue then return end]==] },
   { id = "OB46", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: due again after showing", old = [==[  cardDue = false
-  local fresh = Store.Setting("introSeen") == false]==], new = [==[  local fresh = Store.Setting("introSeen") == false]==] },
-  { id = "OB47", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: introSeen not asked", old = [==[  if fresh and Store.Count() == 0 then return Welcome.Show() end]==], new = [==[  if Store.Count() == 0 then return Welcome.Show() end]==] },
+  if Store.Setting("introSeen") == false then]==], new = [==[  if Store.Setting("introSeen") == false then]==] },
+  { id = "OB47", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: introSeen not asked", old = [==[  if Store.Setting("introSeen") == false then
+]==], new = [==[  if Store.Count() == 0 then
+]==] },
   { id = "OB48", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: a locked world entry is forgotten", old = [==[  if Guard.IsChatLocked() then
     entered = true
     return
@@ -8471,13 +8477,7 @@ end]==] },
   { id = "WN15", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: SetSetting stores an unreadable newsSeen]==], old = [==[  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] end]==], new = [==[  if OPTIONAL[name] then return type(v) == OPTIONAL[name] end]==] },
   { id = "WN16", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: SetSetting stores a newsSeen of any type]==], old = [==[  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] end]==], new = [==[  if OPTIONAL[name] then return canRead(v) end]==] },
   { id = "WN17", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: Setting does not read newsSeen]==], old = [==[  if not db or (DEFAULTS[name] == nil and OPTIONAL[name] == nil) then return nil end]==], new = [==[  if not db or DEFAULTS[name] == nil then return nil end]==] },
-  { id = "WN18", file = "PlayerCodex/UI/Welcome.lua", desc = [==[Welcome: Skip/close/Escape do not record newsSeen]==], old = [==[  Store.SetSetting("newsSeen", ns.News.Current())
-]==], new = [==[]==] },
-  { id = "WN19", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Stop(true) does not record newsSeen]==], old = [==[    Store.SetSetting("newsSeen", News.Current())
-]==], new = [==[]==] },
-  { id = "WN20", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: the welcome card whatever the notes (an upgrader gets the tour, not the news)]==], old = [==[  if fresh and Store.Count() == 0 then return Welcome.Show() end]==], new = [==[  if fresh then return Welcome.Show() end]==] },
-  { id = "WN21", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: the upgrader's card does not record introSeen]==], old = [==[  if #news > 0 then WhatsNew.Show(news, fresh) end]==], new = [==[  if #news > 0 then WhatsNew.Show(news) end]==] },
-  { id = "WN22", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an empty card when there is no news]==], old = [==[  if #news > 0 then WhatsNew.Show(news, fresh) end]==], new = [==[  WhatsNew.Show(news, fresh)]==] },
+  { id = "WN22", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an empty card when there is no news]==], old = [==[  if #news > 0 then WhatsNew.Show(news) end]==], new = [==[  WhatsNew.Show(news)]==] },
   { id = "WN23", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: newsSeen not read (every news every login)]==], old = [==[  local news = News.Since(Store.Setting("newsSeen"))]==], new = [==[  local news = News.Since(nil)]==] },
   { id = "WN25", file = "PlayerCodex/UI/Tour.lua", desc = [==[resume: the What's new card a restriction hid in combat never returns]==], old = [==[  WhatsNew.Restore()
 ]==], new = [==[]==] },
@@ -8486,7 +8486,9 @@ end]==] },
   { id = "WN27", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Start leaves the What's new card up]==], old = [==[  WhatsNew.Hide()
 ]==], new = [==[]==] },
   { id = "WN28", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 6 keeps the old text]==], old = [==[  return L["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."]]==], new = [==[  return L["Pick how you rate them."]]==] },
-  { id = "WN29", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: welcome for a seen tour with no notes (introSeen not asked)]==], old = [==[  local fresh = Store.Setting("introSeen") == false]==], new = [==[  local fresh = true]==] },
+  { id = "WN29", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: welcome for a seen tour with no notes (introSeen not asked)]==], old = [==[  if Store.Setting("introSeen") == false then
+]==], new = [==[  if true then
+]==] },
   { id = "WN30", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew onHide: the lock check below the first read]==], old = [==[  if Guard.IsChatLocked() then return end
   if quiet or frame:IsShown() then return end
   wanted = false
@@ -8550,9 +8552,6 @@ end]==] },
   record()
 ]==], new = [==[  wanted = false
 ]==] },
-  { id = "WN40", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: introSeen never recorded for an upgrader]==], old = [==[  if intro then Store.SetSetting("introSeen", true) end
-]==], new = [==[]==] },
-  { id = "WN41", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: introSeen always recorded]==], old = [==[  if intro then Store.SetSetting("introSeen", true) end]==], new = [==[  Store.SetSetting("introSeen", true)]==] },
   { id = "WN42", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: a restriction's hide records the news as seen]==], old = [==[  if quiet or frame:IsShown() then return end]==], new = [==[  if frame:IsShown() then return end]==] },
   { id = "WN43", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the UI hidden around it (Alt+Z) records the news as seen]==], old = [==[  if quiet or frame:IsShown() then return end]==], new = [==[  if quiet then return end]==] },
   { id = "WN44", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew.Show leaves the welcome card up]==], old = [==[  Welcome.Hide()
@@ -8587,7 +8586,6 @@ end]==] },
   { id = "WN61", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the close button does nothing]==], old = [==[  frame = Welcome.Card(NAME, onHide, onOkay)]==], new = [==[  frame = Welcome.Card(NAME, onHide, nil)]==] },
   { id = "WN62", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: no Guard.OnChange subscriber]==], old = [==[  Guard.OnChange(onGuardChange)
 ]==], new = [==[]==] },
-  { id = "WN63", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew.Show: the auto-show's intro mode ignored]==], old = [==[  news, intro, wanted = list, upgrade == true, true]==], new = [==[  news, intro, wanted = list, false, true]==] },
   { id = "WN64", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the version line in Highlight]==], old = [==[  version = Welcome.Text(frame, "GameFontDisableSmall",]==], new = [==[  version = Welcome.Text(frame, "GameFontHighlight",]==] },
   { id = "WN65", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash: news is not a word]==], old = [==[  if Util.fold(text) == NEWS then return showNews() end
 ]==], new = [==[]==] },
@@ -8603,9 +8601,6 @@ end]==] },
   { id = "WN74", file = "PlayerCodex/Core/Store.lua", desc = [==[Migrate drops a valid newsSeen (probe Q03)]==], old = [==[    if type(settings[name]) ~= kind then settings[name] = nil end]==], new = [==[    if type(settings[name]) == kind then settings[name] = nil end]==] },
   { id = "WN75", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the guide line shows the title (probe Q04)]==], old = [==[    fs.Text:SetText(entry.text)]==], new = [==[    fs.Text:SetText(entry.title)]==] },
   { id = "WN76", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[the word is new (probe Q05)]==], old = [==[local NEWS = "news"]==], new = [==[local NEWS = "new"]==] },
-  { id = "WN77", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[a nil upgrade counts as intro (probe Q07)]==], old = [==[upgrade == true]==], new = [==[upgrade ~= false]==] },
-  { id = "WN78", file = "PlayerCodex/UI/Welcome.lua", desc = [==[Welcome records a fixed version (probe Q08)]==], old = [==[  Store.SetSetting("newsSeen", ns.News.Current())]==], new = [==[  Store.SetSetting("newsSeen", "0.3.0")]==] },
-  { id = "WN79", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Stop records a fixed version (probe Q09)]==], old = [==[    Store.SetSetting("newsSeen", News.Current())]==], new = [==[    Store.SetSetting("newsSeen", "0.3.0")]==] },
   { id = "WN80", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[Show the tour records a fixed version (probe Q10)]==], old = [==[  Store.SetSetting("newsSeen", News.Current())
   ns.Tour.Start()]==], new = [==[  Store.SetSetting("newsSeen", "0.3.0")
   ns.Tour.Start()]==] },
@@ -8615,8 +8610,10 @@ end]==] },
   if not frame:IsShown() then show() end]==] },
   { id = "WN83", file = "PlayerCodex/Core/Store.lua", desc = [==[SetSetting refuses an empty newsSeen (probe Q13)]==], old = [==[  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] end]==], new = [==[  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] and v ~= "" end]==] },
   { id = "WN84", file = "PlayerCodex/Core/News.lua", desc = [==[News: empty version numbers parsed ('0..0' raises in Compare) (review probe R1)]==], old = [==[v:match("^(%d+)%.(%d+)%.(%d+)$")]==], new = [==[v:match("^(%d*)%.(%d*)%.(%d*)$")]==] },
-  { id = "WN85", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: a new player whose newsSeen is set loses the welcome card (review probe R2)]==], old = [==[  if fresh and Store.Count() == 0 then return Welcome.Show() end]==], new = [==[  if fresh and Store.Count() == 0 and Store.Setting("newsSeen") == nil then return Welcome.Show() end]==] },
-  { id = "WN86", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an upgrader who saw some news never sees newer news (review probe R4)]==], old = [==[  if #news > 0 then WhatsNew.Show(news, fresh) end]==], new = [==[  if #news > 0 and not (fresh and Store.Setting("newsSeen") ~= nil) then WhatsNew.Show(news, fresh) end]==] },
+  { id = "WN85", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: a new player whose newsSeen is set loses the welcome card (review probe R2)]==], old = [==[  if Store.Setting("introSeen") == false then
+]==], new = [==[  if Store.Setting("introSeen") == false and Store.Setting("newsSeen") == nil then
+]==] },
+  { id = "WN86", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an upgrader who saw some news never sees newer news (review probe R4)]==], old = [==[  if #news > 0 then WhatsNew.Show(news) end]==], new = [==[  if #news > 0 and Store.Setting("newsSeen") == nil then WhatsNew.Show(news) end]==] },
   { id = "WN87", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item gap counted into the bottom padding (review probe R3)]==], old = [==[  y = y + ITEM_GAP - LAYOUT.BLOCK_GAP]==], new = [==[  y = y - LAYOUT.BLOCK_GAP]==] },
   { id = "WN88", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew.Show draws in combat, a battleground or an arena]==], old = [==[  if not ns.Tour.CanShowCard() then return end -- never in combat, a battleground or an arena
 ]==], new = [==[]==] },
@@ -8656,14 +8653,14 @@ end]==] },
   { id = "DN04", file = "README.md", desc = [==[README: the Retail applicant's right-click entry is not named]==], old = [==[on Retail, right-click a Premade Groups search result or an applicant to your own listing.]==], new = [==[on Retail, right-click a Premade Groups search result.]==] },
   { id = "DN05", file = "docs/curseforge.md", desc = [==[curseforge.md: the Forever browse list's right-click entry is not named]==], old = [==[  - **WoW Forever:** right-click a listing in the LFG browse list.]==], new = [==[  - **WoW Forever:** right-click a listing.]==] },
   { id = "DN06", file = "README.md", desc = [==[README: the tour's restart names the button but not the command]==], old = [==[start it again with "Show the tour" in the settings or `/charactercodex tour`.]==], new = [==[start it again with "Show the tour" in the settings.]==] },
-  { id = "DN07", file = "docs/curseforge.md", desc = [==[curseforge.md: the What's new card without its command]==], old = [==[see once what the new version adds; `/charactercodex news` shows it again.]==], new = [==[see once what the new version adds.]==] },
+  { id = "DN07", file = "docs/curseforge.md", desc = [==[curseforge.md: the What's new card without its command]==], old = [==[after the tour when the tour shows too; `/charactercodex news` shows it again.]==], new = [==[after the tour when the tour shows too.]==] },
   { id = "DN08", file = "README.md", desc = [==[README: the old claim that /who results show ratings in chat]==], old = [==[channels and online notices, and on Retail in a short /who answer the game prints in chat.]==], new = [==[channels, /who results and online notices.]==] },
   { id = "DN09", file = "docs/curseforge.md", desc = [==[curseforge.md: /who in chat claimed for both clients]==], old = [==[and on Retail in a short /who answer the game prints in chat]==], new = [==[and in a short /who answer the game prints in chat]==] },
   { id = "DN12", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the list taint item PL-08 is gone]==], old = [==[**PL-08**]==], new = [==[**PL-98**]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add its News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add its News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.0.0]==], new = [==[## Version: 0.2.1]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.0.1]==], new = [==[## Version: 1.0.0]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8767,4 +8764,28 @@ Core\Importers\GlobalIgnoreList.lua
   { id = "DQ21", file = "docs/curseforge.md", desc = [==[curseforge.md: the steps do not name the dropdown's label]==], old = [==[choose Character Notes under "Import from" and click]==], new = [==[choose Character Notes in the dropdown and click]==] },
   { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news line writes the shared Addons, not Accesorios]==], old = [==[Personal Player Notes: Opciones → Accesorios → Player Codex → Importar de.]==], new = [==[Personal Player Notes: Opciones → Addons → Player Codex → Importar de.]==] },
   { id = "DQ23", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: iWillRemember is not a name]==], old = [==["Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex",]==], new = [==["Blacklist Warden", "/charactercodex", "Player Codex",]==] },
+  -- TASK-046 (1.0.1): the tour for everyone who has not taken it (TS)
+  { id = "TS01", file = "PlayerCodex/Core/Store.lua", desc = [==[schema version stays 1 (step 2 never runs)]==], old = [==[Store.VERSION = 2]==], new = [==[Store.VERSION = 1]==] },
+  { id = "TS02", file = "PlayerCodex/Core/Store.lua", desc = [==[step 2 keeps introSeen (1.0.0's Okay still counts as the tour)]==], old = [==[then store.settings.introSeen = false end]==], new = [==[then store.settings.introSeen = store.settings.introSeen end]==] },
+  { id = "TS03", file = "PlayerCodex/Core/Store.lua", desc = [==[step 2 indexes settings that are no table]==], old = [==[  if type(store.settings) == "table" then store.settings.introSeen = false end]==], new = [==[  if true then store.settings.introSeen = false end]==] },
+  { id = "TS04", file = "PlayerCodex/UI/Tour.lua", desc = [==[the welcome card again only without notes (1.0.0's choice)]==], old = [==[  if Store.Setting("introSeen") == false then
+]==], new = [==[  if Store.Setting("introSeen") == false and Store.Count() == 0 then
+]==] },
+  { id = "TS05", file = "PlayerCodex/UI/Tour.lua", desc = [==[a new player's news not recorded when the welcome card shows]==], old = [==[    if Store.Count() == 0 then Store.SetSetting("newsSeen", News.Current()) end
+]==], new = [==[]==] },
+  { id = "TS06", file = "PlayerCodex/UI/Tour.lua", desc = [==[every account's news recorded when the welcome card shows (an upgrader loses it)]==], old = [==[    if Store.Count() == 0 then Store.SetSetting("newsSeen", News.Current()) end]==], new = [==[    Store.SetSetting("newsSeen", News.Current())]==] },
+  { id = "TS07", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Stop(true) does not make the auto-show due again (no news after the tour)]==], old = [==[    cardDue = true -- the news the tour did not show, one frame later (resume: its guards)
+]==], new = [==[]==] },
+  { id = "TS08", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Stop(true) due again but not tried (the news waits for the next world entry)]==], old = [==[    C_Timer.After(0, resume)
+  end]==], new = [==[  end]==] },
+  { id = "TS09", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Stop(true) records the news as seen again (1.0.0's rule)]==], old = [==[    Store.SetSetting("introSeen", true)
+    cardDue = true]==], new = [==[    Store.SetSetting("introSeen", true)
+    Store.SetSetting("newsSeen", News.Current())
+    cardDue = true]==] },
+  { id = "TS10", file = "PlayerCodex/UI/Welcome.lua", desc = [==[the welcome card's Skip records introSeen but ends no tour (no news after it)]==], old = [==[  ns.Tour.Stop(true)]==], new = [==[  Store.SetSetting("introSeen", true)]==] },
+  { id = "TS11", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the What's new card's close records the tour as seen again]==], old = [==[local function record()
+  Store.SetSetting("newsSeen", News.Current())]==], new = [==[local function record()
+  Store.SetSetting("introSeen", true)
+  Store.SetSetting("newsSeen", News.Current())]==] },
+  { id = "TS12", file = "PlayerCodex/UI/Tour.lua", desc = [==[a new player's news recorded as a fixed version, not the newest]==], old = [==[then Store.SetSetting("newsSeen", News.Current()) end]==], new = [==[then Store.SetSetting("newsSeen", "1.0.0") end]==] },
 }

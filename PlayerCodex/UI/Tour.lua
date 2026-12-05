@@ -4,18 +4,19 @@ local _, ns = ...
 -- card's auto-show and the combat wait (specs/architecture/04-components/onboarding.md).
 --   Tour.Start()     step 1, whatever introSeen says; hides the card; in combat the step waits
 --                    (Step() is 1, no callout) and shows when combat ends. Nothing while locked
---   Tour.Stop(seen)  ends the tour; seen == true records introSeen (Okay, Skip, close button)
---                    and newsSeen as the current version (TASK-044: no news popup for what the
---                    tour just taught)
+--   Tour.Stop(seen)  ends the tour; seen == true (Okay, Skip, a close button, the welcome card's
+--                    Skip, close button or Escape) records introSeen and makes the auto-show due
+--                    again, tried one frame later with its guards: an account with news it has
+--                    not seen gets the What's new card after the tour (1.0.1, TASK-046)
 --   Tour.Step() -> 1..6 | nil
 -- Auto-show (Init "Onboarding"): due from login, tried one frame after PLAYER_ENTERING_WORLD or
 -- PLAYER_REGEN_ENABLED and on each unlock, once the world was entered (plan D2). Never in
 -- combat, and never in a battleground or an arena (IsInInstance "pvp" or "arena", on top of the
 -- PvPMatch restriction); it then stays due for the next try. Once, with no tour running, it
--- shows (TASK-044, PRD-ONB-REQ-029): the welcome card to an account that has not seen the tour
--- and has no notes (a new player); else the What's new card with the news after newsSeen
--- (News.Since), when there is any, recording introSeen on close too when the tour was never
--- seen (an upgrader from 0.2.x); else nothing.
+-- shows (PRD-ONB-REQ-029, as amended in 1.0.1 by TASK-046): the welcome card to an account that
+-- has not seen the tour, notes or not, recording newsSeen as the current version first when it
+-- has no notes (a new player: the tour teaches what the news would, PRD-ONB-REQ-033); else the
+-- What's new card with the news after newsSeen (News.Since), when there is any; else nothing.
 -- The tour never blocks play: from PLAYER_REGEN_DISABLED the card's and the callout's own bodies
 -- take no mouse (their buttons still work), and again from PLAYER_REGEN_ENABLED; a frame shown
 -- reads the combat state itself.
@@ -234,10 +235,12 @@ local function showDue()
   if not (cardDue and entered) then return end
   if inPvP() then return end -- stays due
   cardDue = false
-  local fresh = Store.Setting("introSeen") == false
-  if fresh and Store.Count() == 0 then return Welcome.Show() end
+  if Store.Setting("introSeen") == false then
+    if Store.Count() == 0 then Store.SetSetting("newsSeen", News.Current()) end
+    return Welcome.Show()
+  end
   local news = News.Since(Store.Setting("newsSeen"))
-  if #news > 0 then WhatsNew.Show(news, fresh) end
+  if #news > 0 then WhatsNew.Show(news) end
 end
 
 ---------------------------------------------------------------------------
@@ -391,7 +394,8 @@ function Tour.Stop(seen)
   hideCallout()
   if seen == true then
     Store.SetSetting("introSeen", true)
-    Store.SetSetting("newsSeen", News.Current())
+    cardDue = true -- the news the tour did not show, one frame later (resume: its guards)
+    C_Timer.After(0, resume)
   end
 end
 

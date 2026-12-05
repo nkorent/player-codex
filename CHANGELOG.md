@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.0.1, 2026-12-05
+
+The tour for everyone who has not taken it yet. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.0.0 or 0.2.1:** nothing to do. Your notes and settings carry over. At your first login the welcome card offers the tour once, even if you already have notes; "Skip" closes it for good. If there is news you have not seen, the What's new card follows the tour.
+
+### Changed
+
+What 1.0.0 did, and what 1.0.1 does instead.
+
+- **The tour after an update.**
+  - Before: only a player with no notes got the welcome card and the tour. A player who already had notes got the What's new card instead, and its "Okay" counted the tour as taken, so the tour never showed unless they pressed "Show the tour".
+  - Now: everyone who has not taken or skipped the tour gets the welcome card, notes or not. Updating to 1.0.1 shows it once to every account, because 1.0.0 counted the What's new card's "Okay" as the tour; if you took the tour in 1.0.0, it offers it once more.
+- **The What's new card comes after the tour.**
+  - Before: a player with notes got the What's new card at login, instead of the tour.
+  - Now: when the welcome card shows, the What's new card waits. It shows a moment after you finish or skip the tour, if there is news you have not seen; a new player with no notes gets no news card, since the tour covers it.
+
+### Good to know
+
+- "Show the tour" in the settings (Options, AddOns, Player Codex) and `/charactercodex tour` start the tour again any time, as before.
+- Neither card opens in combat, in a battleground or an arena, or while Blizzard restricts addons: it waits.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
 ## 1.0.0, 2026-12-05
 
 Player Codex 1.0.0, the first release: a short tour, notes from the Group Finder's right-click menus, ratings in the game's player lists, and imports from four more notes addons. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

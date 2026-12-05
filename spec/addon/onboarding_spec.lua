@@ -127,7 +127,7 @@ describe("Onboarding", function()
     end)
 
     it("OB-auto with introSeen true: never", function()
-      boot({ db = { version = 1, client = "forever", notes = {}, settings = { introSeen = true } } })
+      boot({ db = { version = 2, client = "forever", notes = {}, settings = { introSeen = true } } })
       enterWorld()
       unlock()
       fake.leaveCombat()
@@ -202,7 +202,7 @@ describe("Onboarding", function()
     end)
 
     it("OB-auto entering combat never opens the card (seen, or after Skip)", function()
-      boot({ db = { version = 1, client = "forever", notes = {}, settings = { introSeen = true } } })
+      boot({ db = { version = 2, client = "forever", notes = {}, settings = { introSeen = true } } })
       enterWorld()
       fake.enterCombat()
       fake.leaveCombat()
@@ -541,7 +541,7 @@ describe("Onboarding", function()
       end)
 
       it("OB-flow a first Open of a stored note sends exactly open (no type for its SetText, no close for the build's hide)", function()
-        boot({ db = { version = 1, client = "forever", settings = { introSeen = true },
+        boot({ db = { version = 2, client = "forever", settings = { introSeen = true },
           notes = { [KEY] = { name = "Thrall Doomhammer", status = "negative", comment = "Ninja", created = 1, updated = 1,
             source = "codex" } } } })
         listen()

@@ -669,6 +669,11 @@ describe("the release's docs", function()
     local version = toc.parse(TOC).meta.Version
     local own, released = { [version] = true }, {}
     for _, v in ipairs(versions) do own[v] = true end
+    -- the What's new card shows its news' version (News.Current: the last entry), which a patch
+    -- release without news leaves behind the TOC's (1.0.1 shows 1.0.0's news, TASK-046)
+    local news
+    for v in read("PlayerCodex/Core/News.lua"):gmatch('version = "(%d+%.%d+%.%d+)"') do news = v end
+    if news then own[news] = true end
     for v in read("CHANGELOG.md"):gmatch("\n## (%d+%.%d+%.%d+)") do released[v] = older(v, version) end
     for _, path in ipairs(ALL) do
       local n = 0

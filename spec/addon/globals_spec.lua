@@ -589,7 +589,7 @@ describe("global hygiene", function()
 
   -- TASK-044: the What's new card names only its own frame.
   it("creates only the What's new card while it shows and closes", function()
-    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {}, settings = { introSeen = true } } })
+    local ns, env, fake = ui.load({ db = { version = 2, client = "forever", notes = {}, settings = { introSeen = true } } })
     fake.fire("PLAYER_ENTERING_WORLD")
     fake.flush()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)

@@ -10,7 +10,7 @@ What no automated test can prove. Install Player Codex from CurseForge, then wor
 
 ## Before you start
 
-1. Install the release: in the CurseForge app install Player Codex, or unpack `PlayerCodex-1.0.0.zip` into `Interface/AddOns/` of `_forever_` and of `_retail_`.
+1. Install the release: in the CurseForge app install Player Codex, or unpack `PlayerCodex-1.0.1.zip` into `Interface/AddOns/` of `_forever_` and of `_retail_`.
 2. In game, type `/console scriptErrors 1` (Lua errors show in a window) and `/console taintLog 1` (the client writes `Logs/taint.log` in its folder, flushed on `/reload` or logout). Turn the log off at the end with `/console taintLog 0`.
 3. Note three players you will meet again, one with each standing: positive, neutral and negative.
 4. For the Group Finder items, note a few players you see listed there with `/charactercodex <their name>`: a leader, a solo player and a member of someone's group.
@@ -66,7 +66,7 @@ What no automated test can prove. Install Player Codex from CurseForge, then wor
 
 ### Retail smoke test and stock art
 
-- [ ] **RT-01** [Both] The AddOns list shows Player Codex 1.0.0 with its icon, not out of date. On Retail, `/charactercodex debug` shows the 12.x client line.
+- [ ] **RT-01** [Both] The AddOns list shows Player Codex 1.0.1 with its icon, not out of date. On Retail, `/charactercodex debug` shows the 12.x client line.
 - [ ] **RT-02** [Both] The note window, the codex list, the settings page and the popups use the client's own art: Forever's bronze frames on Forever, Retail's frames on Retail, with stock buttons, close button and tooltips.
 - [ ] **RT-03** [Retail] `/charactercodex <name>` opens the note of a player on your realm, `/charactercodex <name>-<OtherRealm>` another player's.
 - [ ] **RT-04** [Retail] A battleground or arena on Retail, with `/console scriptErrors 1` and `/console taintLog 1`: no Lua error (BG-01), the note window from a teammate's portrait (BG-02), the debug report in the match (BG-05), chat untouched during it and decorated again after it (BG-06, BG-07), and no PlayerCodex line in `taint.log` (BG-11).
@@ -167,11 +167,12 @@ What no automated test can prove. Install Player Codex from CurseForge, then wor
 
 ### What's new card
 
-- [ ] **WN-01** [Both] An upgrade from the previous version. On an account with notes that ran the previous version (or, with notes: `/run PlayerCodexDB.settings.newsSeen = nil PlayerCodexDB.settings.introSeen = false`, then `/reload`): once, at the centre of the screen, the card: "Player Codex", "What's new in Player Codex", "Version 1.0.0", then five items, "Group Finder", "Player lists", "A short tour", "Ratings during PvP" and "Import from other addons", each with its line, then "Okay" and "Show the tour". No welcome card. "Okay", then `/reload`: no card, and no welcome card at any later login.
-- [ ] **WN-02** [Both] The card's other ways out. Repeat WN-01's setup: the close button, and another time Esc, closes it and it does not come back after `/reload`. Again: "Show the tour" closes it and starts the tour at step 1; after the tour, `/reload` shows no card.
+- [ ] **WN-01** [Both] An upgrade from a version before 1.0.0. On an account with notes that ran a 0.2 version (or, with notes: `/run PlayerCodexDB.settings.newsSeen = nil PlayerCodexDB.settings.introSeen = false`, then `/reload`): once, at the centre of the screen, the welcome card, not the What's new card. "Skip": a moment later the What's new card: "Player Codex", "What's new in Player Codex", "Version 1.0.0", then five items, "Group Finder", "Player lists", "A short tour", "Ratings during PvP" and "Import from other addons", each with its line, then "Okay" and "Show the tour". "Okay", then `/reload`: no card, and no welcome card at any later login.
+- [ ] **WN-02** [Both] The card's other ways out. Repeat WN-01's setup and skip the welcome card: on the What's new card the close button, and another time Esc, closes it and it does not come back after `/reload`. Again: "Show the tour" closes it and starts the tour at step 1; after the tour, `/reload` shows no card.
 - [ ] **WN-03** [Both] A new player never gets it. On a fresh account (TU-01) the welcome card shows, never the What's new card. Finish the tour with "Okay", `/reload`: no card. Again on a fresh account with "Skip": no card after `/reload`.
 - [ ] **WN-04** [Both] Never at the wrong time. With WN-01's setup: `/reload` in combat: the card waits until combat ends. Log in inside a battleground or an arena (the preparation room too): it waits until you leave. With the card open, let a match or a dungeon start: it hides, and shows again as it was when that ends and you are out of combat. No Lua error.
 - [ ] **WN-05** [Both] `/charactercodex news` shows the card with the 1.0.0 news, whatever you saw before, and closing it changes nothing else (the tour stays as seen). In combat it prints "Paused during combat. Back when it ends."; in a battleground's or an arena's preparation room "Paused in battlegrounds and arenas. Back when you leave."; during a match or in a dungeon "Paused while Blizzard restricts addons. Back when it ends.". It opens nothing in those cases.
+- [ ] **WN-07** [Both] An update from 1.0.0. On an account with notes that ran 1.0.0 and closed its What's new card with "Okay" (the tour never taken): after the update, once, the welcome card. Take the tour to the end ("Okay" on step 6): no What's new card after it, since 1.0.0's news was seen; `/reload`: no card. On an account that never saw 1.0.0's news (`/run PlayerCodexDB.settings.newsSeen = nil PlayerCodexDB.settings.introSeen = false`, `/reload`): take the tour to the end, and a moment after step 6's "Okay" the What's new card shows, once.
 - [ ] **WN-06** [Both] In every language you can run (all 11 if at hand): the card's fourth item, "Ratings during PvP", and its line (the ratings pause in PvP matches and while Blizzard restricts addons, your notes stay, and Codex Note still works) read in that language, whole and inside the card; so do the other four items. The fifth item's line keeps the four addons' names as written and names the client's own Options and AddOns menus and the block's "Import from" label.
 
 ### Player lists

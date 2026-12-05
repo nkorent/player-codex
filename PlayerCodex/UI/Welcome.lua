@@ -20,8 +20,8 @@ local _, ns = ...
 --                   font string of that width; a UIPanelButtonTemplate button fitted to its
 --                   text, at least 84
 --   Welcome.LAYOUT  the card's measures (below)
--- Skip, the close button and Escape end in its OnHide and record introSeen, and newsSeen as the
--- current version: the tour told a new player what the news would (TASK-044). A restriction hides
+-- Skip, the close button and Escape end in its OnHide and end the tour as seen (Tour.Stop(true):
+-- introSeen, then the news an upgrader has not seen, 1.0.1). A restriction hides
 -- it and brings it back as it was; that hide, Welcome.Hide and the UI hidden around it (Alt+Z)
 -- record nothing.
 -- Layout: 360 wide, the texts in a 320-unit column 20 in from each side; the heading beside the
@@ -111,8 +111,7 @@ local function onHide()
   if Guard.IsChatLocked() then return end
   if quiet or frame:IsShown() then return end
   wanted = false
-  Store.SetSetting("introSeen", true)
-  Store.SetSetting("newsSeen", ns.News.Current())
+  ns.Tour.Stop(true)
 end
 onHide = Guard.Safe(onHide)
 

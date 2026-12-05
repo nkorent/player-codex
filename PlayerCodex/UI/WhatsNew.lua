@@ -4,10 +4,9 @@ local _, ns = ...
 -- player who already uses Player Codex what a new version added, one gold title and one white
 -- guide line per item. The welcome card's frame (Welcome.Card: PortraitFrameTemplate, 360 wide,
 -- centred, not movable, in UISpecialFrames), its fonts and measures, built on the first Show.
---   WhatsNew.Show(items, intro)  draws items ({ { title, text }, ... }, News.Since / Latest)
---                   afresh and shows the card, closing the welcome card (Welcome.Hide); intro
---                   true (the auto-show for an account that never saw the tour) makes closing
---                   record introSeen too. Nothing while Blizzard restricts addons, in combat or
+--   WhatsNew.Show(items)  draws items ({ { title, text }, ... }, News.Since / Latest) afresh and
+--                   shows the card, closing the welcome card (Welcome.Hide); closing it records
+--                   nothing about the tour (1.0.1). Nothing while Blizzard restricts addons, in combat or
 --                   in a battleground or an arena (Tour.CanShowCard), whoever calls
 --   WhatsNew.Hide()  hides it, recording nothing (Tour.Start)
 --   WhatsNew.Restore()  brings a card a restriction hid back, when it is wanted and neither
@@ -35,7 +34,7 @@ local VERSION_GAP, TITLE_GAP, ITEM_GAP = 4, 2, 10
 local frame, heading, version
 local items = {} -- the font strings, { Title, Text } per item, made as a longer list needs them
 local news = {} -- the items drawn
-local wanted, quiet, intro = false, false, false
+local wanted, quiet = false, false
 
 local function hideQuietly()
   if not frame then return end
@@ -86,7 +85,6 @@ end
 
 local function record()
   Store.SetSetting("newsSeen", News.Current())
-  if intro then Store.SetSetting("introSeen", true) end
 end
 
 ---------------------------------------------------------------------------
@@ -146,11 +144,11 @@ end
 ---------------------------------------------------------------------------
 -- API
 ---------------------------------------------------------------------------
-function WhatsNew.Show(list, upgrade)
+function WhatsNew.Show(list)
   if Guard.IsChatLocked() then return end
   if not ns.Tour.CanShowCard() then return end -- never in combat, a battleground or an arena
   if not frame then build() end
-  news, intro, wanted = list, upgrade == true, true
+  news, wanted = list, true
   Welcome.Hide()
   show()
 end

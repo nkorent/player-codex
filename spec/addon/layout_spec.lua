@@ -921,7 +921,7 @@ for _, P in ipairs(layout.profiles()) do
       for _, extra in ipairs({ 0, 2 }) do
         it("WN-widest the What's new card with " .. (extra + 1) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
-          d.settings.introSeen = true
+          d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
           boot({ db = d, login = false })
           for i = 1, extra do
             local v = "1." .. i .. ".0"

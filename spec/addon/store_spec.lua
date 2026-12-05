@@ -70,11 +70,11 @@ describe("Store", function()
 
   describe("Migrate", function()
     local function freshStore(client)
-      return { version = 1, client = client, notes = {}, settings = FRESH }
+      return { version = 2, client = client, notes = {}, settings = FRESH }
     end
 
     for _, case in ipairs({ { "nil", nil }, { "{}", {} }, { "42", 42 }, { '"x"', "x" }, { "true", true }, { "false", false } }) do
-      it("makes a fresh version 1 store of " .. case[1], function()
+      it("makes a fresh version 2 store of " .. case[1], function()
         local db, mismatch = Store.Migrate(case[2], "forever")
         assert.same(freshStore("forever"), db)
         assert.is_nil(mismatch)
@@ -88,17 +88,44 @@ describe("Store", function()
 
     it("upgrades the unversioned fixture", function()
       local db = Store.Migrate(fixture("v0"), "forever")
-      assert.equals(1, db.version)
+      assert.equals(2, db.version)
       assert.equals("forever", db.client)
       assert.same(fixture("v0").notes, db.notes)
       assert.same(settings({ chatIcons = false, tooltipNotes = true, windows = {} }), db.settings)
     end)
 
-    it("leaves the complete version 1 fixture exactly as it is", function()
-      assert.same(fixture("v1"), (Store.Migrate(fixture("v1"), "forever")))
+    it("leaves the complete version 2 fixture exactly as it is", function()
+      assert.same(fixture("v2"), (Store.Migrate(fixture("v2"), "forever")))
     end)
 
-    for _, name in ipairs({ "v0", "v1", "malformed", "newer", "corrupt" }) do
+    -- Step 2 (1.0.1, TASK-046, PRD-ONB-REQ-037): 1.0.0 recorded the tour as seen when the What's
+    -- new card closed, so every store from before 1.0.1 has the tour not seen once.
+    for _, seen in ipairs({ true, false }) do
+      it("step 2 upgrades the version 1 fixture with introSeen " .. tostring(seen) .. ": introSeen false, version 2, the rest as it was", function()
+        local t = fixture("v1")
+        t.settings.introSeen = seen
+        t.settings.newsSeen = "1.0.0"
+        local want = fixture("v2")
+        want.settings.newsSeen = "1.0.0"
+        assert.same(want, (Store.Migrate(t, "forever")))
+      end)
+    end
+
+    it("step 2 leaves a version 2 store's introSeen true as it is (it runs once)", function()
+      local t = fixture("v2")
+      t.settings.introSeen = true
+      assert.is_true(Store.Migrate(t, "forever").settings.introSeen)
+    end)
+
+    it("step 2 on a store whose settings are no table: no error, the defaults after it", function()
+      for _, bad in ipairs({ 42, "x", true }) do
+        local db = Store.Migrate({ version = 1, settings = bad }, "forever")
+        assert.equals(2, db.version)
+        assert.is_false(db.settings.introSeen)
+      end
+    end)
+
+    for _, name in ipairs({ "v0", "v1", "v2", "malformed", "newer", "corrupt" }) do
       it("is idempotent on the " .. name .. " fixture", function()
         local once, m1 = Store.Migrate(fixture(name), "forever")
         local snapshot = deepcopy(once)
@@ -123,13 +150,13 @@ describe("Store", function()
 
     describe("versions", function()
       for _, case in ipairs(UNVERSIONED) do
-        it("reads " .. case[1] .. " version as unversioned and makes it 1, keeping every note", function()
+        it("reads " .. case[1] .. " version as unversioned and makes it 2, keeping every note", function()
           local note = { name = "K", status = "negative", comment = "c", created = 1, updated = 2, source = "codex" }
           local finished, db = budget.within(function()
             return Store.Migrate({ version = case[2], notes = { k = deepcopy(note) } }, "forever")
           end)
           assert.is_true(finished)
-          assert.equals(1, db.version)
+          assert.equals(2, db.version)
           assert.same({ k = note }, db.notes)
         end)
       end
@@ -330,14 +357,14 @@ describe("Store", function()
       end
 
       it("reports no mismatch for a store stamped with the client", function()
-        local db, mismatch = Store.Migrate(fixture("v1"), "forever")
+        local db, mismatch = Store.Migrate(fixture("v2"), "forever")
         assert.equals("forever", db.client)
         assert.is_nil(mismatch)
       end)
 
       for _, pair in ipairs({ { "retail", "forever" }, { "forever", "retail" } }) do
         it("keeps a store stamped " .. pair[1] .. " on " .. pair[2] .. ", every note untouched, and reports the stamp", function()
-          local t = fixture("v1")
+          local t = fixture("v2")
           t.client = pair[1]
           local before = deepcopy(t)
           local db, mismatch = Store.Migrate(t, pair[2])
@@ -382,7 +409,7 @@ describe("Store", function()
 
   describe("Load", function()
     it("migrates, binds and returns the store and the mismatch", function()
-      local t = fixture("v1")
+      local t = fixture("v2")
       t.client = "retail"
       local db, mismatch = load(t)
       assert.is_true(rawequal(t, db))
@@ -412,7 +439,7 @@ describe("Store", function()
     end
 
     it("binds the store a second Load gives", function()
-      load(fixture("v1"))
+      load(fixture("v2"))
       load({ notes = { other = { name = "Other" } } })
       assert.is_nil(Store.Get("thrall doomhammer"))
       assert.equals("Other", Store.Get("other").name)
@@ -959,7 +986,7 @@ describe("Store", function()
     end
     -- the complete v1 fixture with listMarkers set to v (nil: absent, as in a 0.2.x store)
     local function stored(v)
-      local db = fixture("v1")
+      local db = fixture("v2")
       db.settings.listMarkers = v
       return db
     end
@@ -972,7 +999,7 @@ describe("Store", function()
 
     it("SW-store a 0.2.x store, without the key, gains true on its first load and keeps everything else", function()
       local db = load(stored(nil))
-      assert.same(fixture("v1"), db)
+      assert.same(fixture("v2"), db)
       assert.is_true(Store.Setting("listMarkers"))
     end)
 
@@ -989,7 +1016,7 @@ describe("Store", function()
       { "a table", {} } }) do
       it("SW-store " .. bad[1] .. " is repaired to true, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v1"), db)
+        assert.same(fixture("v2"), db)
         assert.is_true(Store.Setting("listMarkers"))
       end)
     end
@@ -1028,7 +1055,7 @@ describe("Store", function()
   -- rule: false by default, so a 0.2.x store gains false and its player sees the card once.
   describe("OB-store introSeen", function()
     local function stored(v)
-      local db = fixture("v1")
+      local db = fixture("v2")
       db.settings.introSeen = v
       return db
     end
@@ -1041,7 +1068,7 @@ describe("Store", function()
 
     it("OB-store a 0.2.x store, without the key, gains false on its first load and keeps everything else", function()
       local db = load(stored(nil))
-      assert.same(fixture("v1"), db)
+      assert.same(fixture("v2"), db)
       assert.is_false(Store.Setting("introSeen"))
     end)
 
@@ -1058,7 +1085,7 @@ describe("Store", function()
       { "a table", {} } }) do
       it("OB-store " .. bad[1] .. " is repaired to false, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v1"), db)
+        assert.same(fixture("v2"), db)
         assert.is_false(Store.Setting("introSeen"))
       end)
     end
@@ -1080,7 +1107,7 @@ describe("Store", function()
   -- fresh store gets none, anything that is not a string is dropped.
   describe("WN-store newsSeen", function()
     local function stored(v)
-      local db = fixture("v1")
+      local db = fixture("v2")
       db.settings.newsSeen = v
       return db
     end
@@ -1089,8 +1116,8 @@ describe("Store", function()
       local db = load(nil)
       assert.is_nil(Store.Setting("newsSeen"))
       assert.is_nil(db.settings.newsSeen)
-      db = load(fixture("v1"))
-      assert.same(fixture("v1"), db)
+      db = load(fixture("v2"))
+      assert.same(fixture("v2"), db)
       assert.is_nil(Store.Setting("newsSeen"))
     end)
 
@@ -1106,7 +1133,7 @@ describe("Store", function()
     for _, bad in ipairs({ { "a boolean", true }, { "a number", 3 }, { "a table", { "0.3.0" } } }) do
       it("WN-store " .. bad[1] .. " is dropped, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v1"), db)
+        assert.same(fixture("v2"), db)
         assert.is_nil(Store.Setting("newsSeen"))
       end)
     end
@@ -1156,7 +1183,7 @@ describe("Store", function()
     end
     before_each(function()
       heard = {}
-      load(fixture("v1"))
+      load(fixture("v2"))
     end)
 
     it("tells every subscriber, in order, about a save, a delete and a changed setting", function()
