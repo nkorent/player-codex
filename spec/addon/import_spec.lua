@@ -51,10 +51,12 @@ local function fixture(name) return dofile("spec/fixtures/characternotes/" .. na
 -- A colour token of DESIGN.md itself, as three bytes.
 local function token(name) return { design.bytes(design.color(name)) } end
 local function bytes(c) return { math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5) } end
+-- Raw: next, never pairs, so a hostile table's __pairs never runs here (the CI's LuaJIT is built
+-- with Lua 5.2 compatibility, where pairs honours __pairs; the client's Lua 5.1 does not).
 local function deepcopy(v)
   if type(v) ~= "table" then return v end
   local out = {}
-  for k, x in pairs(v) do out[deepcopy(k)] = deepcopy(x) end
+  for k, x in next, v do out[deepcopy(k)] = deepcopy(x) end
   return out
 end
 local function note(status, comment)
