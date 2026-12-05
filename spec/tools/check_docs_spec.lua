@@ -635,11 +635,14 @@ describe("the release's docs", function()
       stated = stated + 1
     end
     assert.equals(6, stated)
-    -- "Options, AddOns, <page>" and "Options → AddOns → <page>" lead to the page registered
+    -- "Options, AddOns, <page>" and "Options > AddOns > <page>" lead to the page registered (1.0.1:
+    -- ">" for the arrow the game's fonts lack, the docs as the addon's own text; an arrow left over
+    -- is caught too)
     local name, seen = category:GetName(), 0
     for _, path in ipairs(ALL) do
       local text = read(path)
-      for _, form in ipairs({ { "()Options,", "Options, AddOns, " }, { "()Options →", "Options → AddOns → " } }) do
+      for _, form in ipairs({ { "()Options,", "Options, AddOns, " }, { "()Options >", "Options > AddOns > " },
+        { "()Options →", "Options > AddOns > " } }) do
         for pos in text:gmatch(form[1]) do
           local want = form[2] .. name
           assert.equals(want, text:sub(pos, pos + #want - 1), path .. " names another path to the settings")

@@ -204,7 +204,7 @@ local function stepText(n)
   if n == 3 then return L["Write what you want to remember."] end
   if n == 4 then return L["Done? Save."] end
   if n == 5 then
-    return L["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."]
+    return L["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."]
   end
   return L["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."]
 end

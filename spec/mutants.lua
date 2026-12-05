@@ -5996,7 +5996,7 @@ end]==] },
   { id = "DK77", file = "README.md", desc = "README: the licence is MIT", old = [==[GPL-3.0, see [LICENSE](LICENSE).]==], new = [==[MIT, see [LICENSE](LICENSE).]==] },
   { id = "DK78", file = "docs/curseforge.md", desc = "curseforge.md: another CurseForge project id", old = [==[CurseForge project 1837735]==], new = [==[CurseForge project 1837736]==] },
   { id = "DK79", file = "CHANGELOG.md", desc = "CHANGELOG: a date that does not exist", old = [==[## 0.1.0 (beta), 2026-11-29]==], new = [==[## 0.1.0 (beta), 9999-99-99]==] },
-  { id = "DK80", file = "docs/curseforge.md", desc = "curseforge.md: the settings page is under Interface", old = [==[Open **Options → AddOns → Player Codex**]==], new = [==[Open **Options → Interface → Player Codex**]==] },
+  { id = "DK80", file = "docs/curseforge.md", desc = "curseforge.md: the settings page is under Interface", old = [==[Open **Options > AddOns > Player Codex**]==], new = [==[Open **Options > Interface > Player Codex**]==] },
   { id = "DK81", file = "docs/curseforge.md", desc = "curseforge.md: the import button has another label", old = [==[click **Import**]==], new = [==[click **Import notes**]==] },
   { id = "DK82", file = "README.md", desc = "README: the bug report asks for a subcommand that does not exist", old = [==[Include the output of `/charactercodex debug`.]==], new = [==[Include the output of `/charactercodex dbg`.]==] },
   { id = "DK83", file = "CHANGELOG.md", desc = "CHANGELOG: a subcommand that does not exist", old = [==[`/charactercodex debug` prints a report for bug reports.]==], new = [==[`/charactercodex status` prints a report for bug reports.]==] },
@@ -8750,7 +8750,7 @@ end]==] },
 ]==] },
   { id = "DQ12", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the news line translates Global Ignore List]==], old = [==[iWillRemember, Global Ignore List, Blacklist Warden und Personal Player Notes:]==], new = [==[iWillRemember, Globale Ignorierliste, Blacklist Warden und Personal Player Notes:]==] },
   { id = "DQ13", file = "PlayerCodex/Core/News.lua", desc = [==[News: 1.0.0 without the import item]==], old = [==[      { title = L["Import from other addons"],
-        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] },
+        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] },
 ]==], new = [==[]==] },
   { id = "DQ14", file = "PlayerCodex/Core/News.lua", desc = [==[News: the import item titled with the dropdown's label]==], old = [==[{ title = L["Import from other addons"],]==], new = [==[{ title = L["Import from"],]==] },
   { id = "DQ15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the iWillRemember import IM-05 tagged Both]==], old = [==[- [ ] **IM-05** [Forever]]==], new = [==[- [ ] **IM-05** [Both]]==] },
@@ -8762,7 +8762,7 @@ Core\Importers\BlacklistWarden.lua
 Core\Importers\GlobalIgnoreList.lua
 ]==] },
   { id = "DQ21", file = "docs/curseforge.md", desc = [==[curseforge.md: the steps do not name the dropdown's label]==], old = [==[choose Character Notes under "Import from" and click]==], new = [==[choose Character Notes in the dropdown and click]==] },
-  { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news line writes the shared Addons, not Accesorios]==], old = [==[Personal Player Notes: Opciones → Accesorios → Player Codex → Importar de.]==], new = [==[Personal Player Notes: Opciones → Addons → Player Codex → Importar de.]==] },
+  { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news line writes the shared Addons, not Accesorios]==], old = [==[Personal Player Notes: Opciones > Accesorios > Player Codex > Importar de.]==], new = [==[Personal Player Notes: Opciones > Addons > Player Codex > Importar de.]==] },
   { id = "DQ23", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: iWillRemember is not a name]==], old = [==["Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex",]==], new = [==["Blacklist Warden", "/charactercodex", "Player Codex",]==] },
   -- TASK-046 (1.0.1): the tour for everyone who has not taken it (TS)
   { id = "TS01", file = "PlayerCodex/Core/Store.lua", desc = [==[schema version stays 1 (step 2 never runs)]==], old = [==[Store.VERSION = 2]==], new = [==[Store.VERSION = 1]==] },
@@ -8788,4 +8788,6 @@ Core\Importers\GlobalIgnoreList.lua
   Store.SetSetting("introSeen", true)
   Store.SetSetting("newsSeen", News.Current())]==] },
   { id = "TS12", file = "PlayerCodex/UI/Tour.lua", desc = [==[a new player's news recorded as a fixed version, not the newest]==], old = [==[then Store.SetSetting("newsSeen", News.Current()) end]==], new = [==[then Store.SetSetting("newsSeen", "1.0.0") end]==] },
+  { id = "TS13", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the import news line's path with the arrow the game's fonts lack]==], old = [==[Optionen > Addons > Player Codex > Importieren aus.]==], new = [==[Optionen → Addons → Player Codex → Importieren aus.]==] },
+  { id = "TS14", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 5's settings path with the arrow the game's fonts lack]==], old = [==[Settings: Options > AddOns > Player Codex.]==], new = [==[Settings: Options → AddOns → Player Codex.]==] },
 }

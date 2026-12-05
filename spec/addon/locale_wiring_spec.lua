@@ -180,12 +180,12 @@ describe("Locale wiring", function()
     ["boss encounter"] = "encuentro contra un jefe",
     -- TASK-038: the tour's Skip (RENOWN_LEVEL_UP_SKIP_BUTTON esMX) and step 5's AddOns menu
     ["Skip"] = "Omitir",
-    ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] = "Accesorios",
+    ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] = "Accesorios",
     -- TASK-044: the PvP sentence of step 6 and of the What's new card names the addons
     ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] = "accesorios",
     ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] = "accesorios",
     -- TASK-043: 1.0.0's import news names the AddOns menu (ADDONS esMX "Accesorios")
-    ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] = "Accesorios",
+    ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] = "Accesorios",
   }
 
   -- What esMX.lua registers, and under which codes, for a client.
@@ -392,3 +392,23 @@ describe("Locale on each client", function()
     end)
   end
 end)
+
+-- 1.0.1 (TASK-046): the game's fonts have no "→" (U+2192) and draw a box, as the owner saw in step 5
+-- and on the What's new card; the settings path is written with ">" in every locale.
+describe("glyphs the game's fonts lack", function()
+  it("no locale file's key or text has the arrow →", function()
+    for _, code in ipairs({ "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }) do
+      local h = assert(io.open("PlayerCodex/Locales/" .. code .. ".lua", "rb"))
+      local text = h:read("*a")
+      h:close()
+      assert.is_nil(text:find("\226\134\146", 1, true), code)
+    end
+    for _, path in ipairs({ "PlayerCodex/UI/Tour.lua", "PlayerCodex/Core/News.lua" }) do
+      local h = assert(io.open(path, "rb"))
+      local text = h:read("*a")
+      h:close()
+      assert.is_nil(text:find("\226\134\146", 1, true), path)
+    end
+  end)
+end)
+

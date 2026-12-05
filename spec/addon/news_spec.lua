@@ -19,7 +19,7 @@ local NEWS_100 = {
   { title = "Ratings during PvP", -- the owner, 2026-12-05: notes never seem to vanish while ratings pause
     text = "In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works." },
   { title = "Import from other addons",
-    text = "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from." },
+    text = "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from." },
 }
 
 describe("News", function()

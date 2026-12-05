@@ -2,7 +2,7 @@
 
 ## 1.0.1, 2026-12-05
 
-The tour for everyone who has not taken it yet. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+The tour for everyone who has not taken it yet, and no more boxes in the settings path. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
 
 **Upgrading from 1.0.0 or 0.2.1:** nothing to do. Your notes and settings carry over. At your first login the welcome card offers the tour once, even if you already have notes; "Skip" closes it for good. If there is news you have not seen, the What's new card follows the tour.
 
@@ -16,6 +16,10 @@ What 1.0.0 did, and what 1.0.1 does instead.
 - **The What's new card comes after the tour.**
   - Before: a player with notes got the What's new card at login, instead of the tour.
   - Now: when the welcome card shows, the What's new card waits. It shows a moment after you finish or skip the tour, if there is news you have not seen; a new player with no notes gets no news card, since the tour covers it.
+
+### Fixed
+
+- The settings path in the tour's fifth step and in the What's new card's import line showed a box where an arrow should be: the game's fonts have no arrow. It now reads Options > AddOns > Player Codex, in every language.
 
 ### Good to know
 

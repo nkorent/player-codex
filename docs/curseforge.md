@@ -51,7 +51,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   Turn it off with "Show notes in the Group Finder". Player Codex never hides, sorts or declines anyone.
 - **A short tour.** The first time you log in, and after an update until you have taken it or skipped it, a welcome card with two example notes offers a six-step tour on the real interface: right-click a player, choose Codex Note, pick a rating, write, save. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`.
 - **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
-- **Settings in one scrolling column.** Options → AddOns → Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
+- **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
 - **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview that shows what will be imported and skipped. The addon must be loaded (enabled in the AddOns list) during the import.
   - **Character Notes:** ratings −1, 0 and +1 become negative, neutral and positive.
@@ -81,7 +81,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 ### Switching from Character Notes
 
 1. Enable both **Character Notes** and **Player Codex** and log in.
-2. Open **Options → AddOns → Player Codex**, choose Character Notes under "Import from" and click **Import**.
+2. Open **Options > AddOns > Player Codex**, choose Character Notes under "Import from" and click **Import**.
 3. Check the preview and confirm. You can then disable Character Notes.
 
 The same steps import from iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes: choose it under "Import from" instead.

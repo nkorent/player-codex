@@ -133,8 +133,8 @@ ns.Locale.register("koKR", {
   ["Status"] = "상태",
   ["Stayed after the dungeon to help finish my quest."] =
     "던전이 끝난 뒤에도 남아서 내 퀘스트를 끝까지 도와줌.",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
-    "이제 대화창의 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 모든 쪽지: /charactercodex. 애드온 설정: 설정 → 애드온 → Player Codex.",
+  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
+    "이제 대화창의 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 모든 쪽지: /charactercodex. 애드온 설정: 설정 > 애드온 > Player Codex.",
   ["To import from other addons, they need to be active in the game during the import."] =
     "다른 애드온에서 가져오려면 가져오는 동안 해당 애드온이 게임에서 활성화되어 있어야 합니다.",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -154,8 +154,8 @@ ns.Locale.register("koKR", {
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 대화창과 목록의 평가가 잠시 멈추고, 끝나면 다시 표시됩니다. 쪽지는 그대로 남아 있으며 도감 쪽지도 계속 사용할 수 있습니다.",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] =
-    "iWillRemember, Global Ignore List, Blacklist Warden 및 Personal Player Notes: 설정 → 애드온 → Player Codex → 가져올 애드온.",
+  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
+    "iWillRemember, Global Ignore List, Blacklist Warden 및 Personal Player Notes: 설정 > 애드온 > Player Codex > 가져올 애드온.",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "전장과 투기장에서는 일시 중지됩니다. 나가면 다시 작동합니다.",
   ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
     "Player Codex가 처음이거나 다시 살펴보고 싶다면 /charactercodex tour를 입력하거나 설정에서 둘러보기 표시를 누르세요.",

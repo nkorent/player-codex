@@ -175,8 +175,8 @@ ns.Locale.register("ruRU", {
   ["Status"] = "Статус",
   ["Stayed after the dungeon to help finish my quest."] =
     "Остался после подземелья, чтобы помочь мне закончить задание.",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
-    "Теперь его оценка видна в чате рядом с его именем. Наведите курсор на имя, чтобы прочитать заметку. Все заметки: /charactercodex. Настройки: Параметры → Модификации → Player Codex.",
+  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
+    "Теперь его оценка видна в чате рядом с его именем. Наведите курсор на имя, чтобы прочитать заметку. Все заметки: /charactercodex. Настройки: Параметры > Модификации > Player Codex.",
   ["To import from other addons, they need to be active in the game during the import."] =
     "Чтобы импортировать из других модификаций, они должны быть включены в игре во время импорта.",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -197,8 +197,8 @@ ns.Locale.register("ruRU", {
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "В PvP-матчах и пока Blizzard ограничивает модификации оценки в чате и списках приостанавливаются, а после снова видны. Ваши заметки сохраняются, а «Заметка в атласе» по-прежнему работает.",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] =
-    "iWillRemember, Global Ignore List, Blacklist Warden и Personal Player Notes: Параметры → Модификации → Player Codex → Импорт из.",
+  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
+    "iWillRemember, Global Ignore List, Blacklist Warden и Personal Player Notes: Параметры > Модификации > Player Codex > Импорт из.",
   ["Paused in battlegrounds and arenas. Back when you leave."] =
     "Приостановлено на полях боя и аренах. Заработает снова, когда вы выйдете.",
   ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =

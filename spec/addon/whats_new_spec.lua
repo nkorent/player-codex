@@ -15,7 +15,7 @@ local TEXTS = {
   "Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note.",
   "New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options.",
   "In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works.",
-  "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from.",
+  "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from.",
 }
 local STEP6 = "It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."
 local CURRENT = "1.0.0"

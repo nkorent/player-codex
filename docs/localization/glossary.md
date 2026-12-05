@@ -56,8 +56,8 @@ keys: they reach a text only as its `%s` ("Import from %s", "%d notes found in %
 notes in %s.", "%s isn't loaded. …", "%s isn't available on this version of the game."), so a
 translation keeps the `%s` and builds its grammar around it (ko writes "%s 애드온이" where a
 particle would depend on the name; pt "O %s"). The one exception (TASK-043): 1.0.0's news line
-"iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns →
-Player Codex → Import from." names the four new sources in its key; every locale keeps the names as
+"iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns >
+Player Codex > Import from." names the four new sources in its key; every locale keeps the names as
 written (`LC.NAMES`), lists them with its own "and" (ko 및, zh 、 and 和), and writes the path with
 the client's Options and AddOns menus and the block's own "Import from" label.
 

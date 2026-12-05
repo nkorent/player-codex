@@ -21,7 +21,7 @@ local STEP_TEXT = {
   "Pick how you rate them.",
   "Write what you want to remember.",
   "Done? Save.",
-  "Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex.",
+  "Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex.",
   "It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends.", -- TASK-044
 }
 local PAUSED = "Paused while Blizzard restricts addons. Back when it ends."

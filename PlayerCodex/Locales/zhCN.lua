@@ -129,8 +129,8 @@ ns.Locale.register("zhCN", {
   ["Start tour"] = "开始导览",
   ["Status"] = "状态",
   ["Stayed after the dungeon to help finish my quest."] = "地下城结束后留下来帮我完成了任务。",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options → AddOns → Player Codex."] =
-    "现在聊天中他的名字旁会显示评价。鼠标悬停在名字上即可阅读你的备注。所有备注：/charactercodex。设置：选项 → 插件 → Player Codex。",
+  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
+    "现在聊天中他的名字旁会显示评价。鼠标悬停在名字上即可阅读你的备注。所有备注：/charactercodex。设置：选项 > 插件 > Player Codex。",
   ["To import from other addons, they need to be active in the game during the import."] =
     "要从其他插件导入，导入时这些插件必须在游戏中处于启用状态。",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -150,8 +150,8 @@ ns.Locale.register("zhCN", {
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "在PvP比赛中以及暴雪限制插件期间，聊天和列表中的评价会暂停，结束后恢复。你的备注不会丢失，手册备注依然可用。",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] =
-    "iWillRemember、Global Ignore List、Blacklist Warden和Personal Player Notes：选项 → 插件 → Player Codex → 导入来源。",
+  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
+    "iWillRemember、Global Ignore List、Blacklist Warden和Personal Player Notes：选项 > 插件 > Player Codex > 导入来源。",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "在战场和竞技场中暂停。离开后恢复。",
   ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
     "初次使用Player Codex，或想重温一下？输入/charactercodex tour，或在选项中点击显示导览。",

@@ -31,7 +31,7 @@ News.RELEASES = {
       { title = L["Ratings during PvP"],
         text = L["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] },
       { title = L["Import from other addons"],
-        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options → AddOns → Player Codex → Import from."] },
+        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] },
     }
   end },
 }

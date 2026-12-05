@@ -8502,6 +8502,12 @@ sanity (and check_docs for the docs entries).
 | TS10 | the welcome card's Skip records introSeen but ends no tour | KILLED (1079 / 3 / 2, scoped) |
 | TS11 | the What's new card's close records the tour as seen again | KILLED (1082 / 2 / 0, scoped) |
 | TS12 | a new player's news recorded as a fixed version | KILLED (1154 / 3 / 0, scoped), after WN-auto gained "a new player's news counts as seen up to the newest release listed" |
+| TS13 | deDE: the import news line's path with the arrow → | KILLED (251 / 1 / 0, scoped: locale_wiring, onboarding, locale_keys, sanity) |
+| TS14 | step 5's settings path with the arrow → | KILLED (235 / 16 / 1, same scope) |
+
+The arrow → became ">" in step 5's text and the import news line, keys and all 11 locales (the
+owner saw a box: the game's fonts lack the glyph); the three catalog entries that quote those lines
+follow the new text. locale_wiring_spec's "glyphs the game's fonts lack" keeps it out.
 
 Re-anchored on the 1.0.1 code and docs, all KILLED (same scope): DK50 (the top section's Known
 issues, now anchored on its last Good-to-know line: two sections share the first issue), OB16
