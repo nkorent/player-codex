@@ -613,7 +613,7 @@ describe("the release's docs", function()
       shown[#shown + 1] = w.Text:GetText()
     end
     shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
-    assert.equals(7, #shown)
+    assert.equals(8, #shown) -- 1.1.0: "Show the minimap button"
     local named = {}
     for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
     assert.same(sorted(shown), sorted(named))
@@ -634,7 +634,7 @@ describe("the release's docs", function()
       assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
       stated = stated + 1
     end
-    assert.equals(6, stated)
+    assert.equals(7, stated) -- 1.1.0: the minimap button
     -- "Options, AddOns, <page>" and "Options > AddOns > <page>" lead to the page registered (1.0.1:
     -- ">" for the arrow the game's fonts lack, the docs as the addon's own text; an arrow left over
     -- is caught too)
@@ -674,9 +674,8 @@ describe("the release's docs", function()
     for _, v in ipairs(versions) do own[v] = true end
     -- the What's new card shows its news' version (News.Current: the last entry), which a patch
     -- release without news leaves behind the TOC's (1.0.1 shows 1.0.0's news, TASK-046)
-    local news
-    for v in read("PlayerCodex/Core/News.lua"):gmatch('version = "(%d+%.%d+%.%d+)"') do news = v end
-    if news then own[news] = true end
+    -- (1.1.0: every listed release's version, as the checklist's upgrade items name them)
+    for v in read("PlayerCodex/Core/News.lua"):gmatch('version = "(%d+%.%d+%.%d+)"') do own[v] = true end
     for v in read("CHANGELOG.md"):gmatch("\n## (%d+%.%d+%.%d+)") do released[v] = older(v, version) end
     for _, path in ipairs(ALL) do
       local n = 0

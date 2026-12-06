@@ -1,39 +1,55 @@
 local _, ns = ...
 
--- Tour (DESIGN.md Callouts; PRD-ONB-REQ-001..003, -008..027): the six-step tour, the welcome
--- card's auto-show and the combat wait (specs/architecture/04-components/onboarding.md).
---   Tour.Start()     step 1, whatever introSeen says; hides the card; in combat the step waits
---                    (Step() is 1, no callout) and shows when combat ends. Nothing while locked
---   Tour.Stop(seen)  ends the tour; seen == true (Okay, Skip, a close button, the welcome card's
---                    Skip, close button or Escape) records introSeen and makes the auto-show due
---                    again, tried one frame later with its guards: an account with news it has
---                    not seen gets the What's new card after the tour (1.0.1, TASK-046)
---   Tour.Step() -> 1..6 | nil
+-- Tour (1.1.0, TASK-047; docs/superpowers/specs/2026-12-06-tour-v2-and-minimap-button-design.md,
+-- DESIGN.md Tour Card; PRD-ONB-REQ-008..027): an eight-step practice tour, and the welcome card's
+-- auto-show with its combat, battleground and restriction waits (specs/architecture/04-components/
+-- onboarding.md). Each step is a card (the GlowBox callout: a gold title, the text, "Step n of 8",
+-- Back and Next, Done on the last) beside a gold ring round what it is about; the tour opens the
+-- windows the steps are about and closes what it opened when the step is left:
+--   1 the example right-click menu (UI/ExampleMenu.lua), its Codex Note ringed; a click on it is Next
+--   2-4 the note window for the example player in practice (nothing is saved): the rating buttons
+--       (a rating picked is Next), the note box, Save (Save is Next)
+--   5 the chat frame; 6 the minimap button (no ring while it is hidden); 7 the list of notes;
+--   8 the settings page (out of combat only), its "How ratings look" ringed
+-- A window the player had open before a step stays open; a real note open at step 2 waits for its
+-- close ("Close your note window to continue.").
+--   Tour.Start()     step 1, whatever introSeen says; hides the welcome and What's new cards; in
+--                    combat the card waits and shows when combat ends. Nothing while locked
+--   Tour.Stop(seen)  ends the tour and closes what it opened; seen == true (Done, the close button,
+--                    Escape, the welcome card's "Not now", close button or Escape) records introSeen
+--                    and makes the auto-show due again, tried one frame later with its guards: an
+--                    account with news it has not seen gets the What's new card after the tour
+--   Tour.Step() -> 1..8 | nil,  Tour.COUNT = 8
 -- Auto-show (Init "Onboarding"): due from login, tried one frame after PLAYER_ENTERING_WORLD or
--- PLAYER_REGEN_ENABLED and on each unlock, once the world was entered (plan D2). Never in
--- combat, and never in a battleground or an arena (IsInInstance "pvp" or "arena", on top of the
--- PvPMatch restriction); it then stays due for the next try. Once, with no tour running, it
--- shows (PRD-ONB-REQ-029, as amended in 1.0.1 by TASK-046): the welcome card to an account that
--- has not seen the tour, notes or not, recording newsSeen as the current version first when it
--- has no notes (a new player: the tour teaches what the news would, PRD-ONB-REQ-033); else the
--- What's new card with the news after newsSeen (News.Since), when there is any; else nothing.
--- The tour never blocks play: from PLAYER_REGEN_DISABLED the card's and the callout's own bodies
--- take no mouse (their buttons still work), and again from PLAYER_REGEN_ENABLED; a frame shown
--- reads the combat state itself.
--- SAFE-009: every handler checks Guard.IsChatLocked() first; while locked the callout hides and
--- nothing is read; on unlock it comes back at its step (step 1 if 2..4 and the window closed).
+-- PLAYER_REGEN_ENABLED and on each unlock, once the world was entered. Never in combat, a
+-- battleground or an arena (it stays due). Once, with no tour running: the welcome card to an
+-- account that has not seen the tour, notes or not (newsSeen recorded first when it has no notes:
+-- the tour teaches what the news would, PRD-ONB-REQ-033); else the What's new card with the news
+-- after newsSeen, when there is any; else nothing.
+-- Combat: at PLAYER_REGEN_DISABLED (InCombatLockdown still false) the card and the ring hide and
+-- what the tour opened closes; at PLAYER_REGEN_ENABLED the same step shows again.
+-- SAFE-009: every handler checks Guard.IsChatLocked() first; while locked the card, the ring, the
+-- example menu, the practice window and the list the tour opened hide and nothing is read; the
+-- unlock brings the same step back.
 local Tour = {}
 ns.Tour = Tour
 
 local Guard, Store, NoteWindow, Welcome, WhatsNew, News = ns.Guard, ns.Store, ns.NoteWindow, ns.Welcome, ns.WhatsNew,
   ns.News
-local L = ns.L
+local ExampleMenu, MinimapButton, ListWindow, Page = ns.ExampleMenu, ns.MinimapButton, ns.ListWindow,
+  ns.SettingsPanel
+local L, Locale = ns.L, ns.Locale
 
 local NAME = "PlayerCodexCallout"
+local COUNT = 8
+Tour.COUNT = COUNT
+local PRACTICE_KEY = "#practice" -- no player's key: names never hold "#"
 local TEXT_WIDTH, PAD, PAD_RIGHT, PAD_TOP = 220, 16, 32, 14 -- the text wraps at 220
 local WIDTH = PAD + TEXT_WIDTH + PAD_RIGHT -- 268, DESIGN.md's tooltip width
 local MIN_BUTTON, BUTTON_GAP, BUTTON_EDGE, BUTTON_H, TEXT_GAP = 84, 8, 12, 22, 12
-local GAP = 8 -- from the anchor to the callout's arrow (or its edge, without an arrow)
+local TITLE_GAP, COUNTER_GAP = 4, 6
+local GAP = 8 -- from the ring to the card's arrow (or its edge, without an arrow)
+local RING_PAD, FOLLOW = 6, 0.2 -- the ring 6 round its target; its target's rect read again every 0.2 s
 local ARROW_LONG, ARROW_DEEP = 53, 21 -- GlowBoxArrowTemplate (Blizzard_HelpPlate.xml:105-107)
 local ARROW_HALF = ARROW_LONG / 2
 local SIDES = { "right", "left", "above", "below" }
@@ -44,12 +60,17 @@ local ARROW = {
   above = { degrees = 0, x = 0, y = -4 }, below = { degrees = 180, x = 0, y = 4 },
 }
 
-local step -- 1..6, or nil: no tour
-local waiting = false -- step 1 waits for combat to end
+local step -- 1..8, or nil: no tour
+local waiting = false -- hidden for combat or a restriction: the same step shows again after
 local cardDue, entered = false, false
-local callout, text, arrow, nextButton, skipButton, okayButton
+local callout, title, text, counter, arrow, backButton, nextButton, ring
 local glowBox = false
-local showStep -- below: the callout for the current step
+local opened = {} -- what the tour opened and closes again: menu, note, list, settings
+local quiet = false -- the tour hides the card itself: its OnHide records nothing
+local closingNote = false -- the tour closes the practice window: its "close" is the tour's own
+local blocked = false -- step 2-4 with the player's own note open: the practice waits for its close
+local elapsed = 0
+local showStep, resume, build -- below
 
 ---------------------------------------------------------------------------
 -- Reading the game (vetted)
@@ -95,24 +116,6 @@ local function usable(f)
   local a = { l = l * s, b = b * s, r = (l + w) * s, t = (b + h) * s }
   if a.r <= 0 or a.l >= sw or a.t <= 0 or a.b >= sh then return nil end
   return a
-end
-
-local function anchorFor(n)
-  if n == 1 then return usable(TargetFrame) or usable(SELECTED_CHAT_FRAME) end
-  if n == 5 then return usable(SELECTED_CHAT_FRAME) end
-  if n >= 2 and n <= 4 then
-    local a = NoteWindow.Anchors()
-    if a == nil then return nil end
-    if n == 2 then return usable(a.statuses) end
-    if n == 3 then return usable(a.comment) end
-    return usable(a.save)
-  end
-  return nil
-end
-
-local function noteOpen()
-  local a = NoteWindow.Anchors()
-  return a ~= nil and a.save:IsVisible()
 end
 
 -- The client defines template name (GetTemplateInfo returns nothing for an unknown one).
@@ -196,37 +199,55 @@ local function placeCallout(a)
 end
 
 ---------------------------------------------------------------------------
--- The callout
+-- The steps
 ---------------------------------------------------------------------------
+local function anchors() return NoteWindow.Anchors() or {} end
+
+-- What step n opens (needs) and the region its ring goes round (nil: no ring, the card centred).
+local STEPS = {
+  { needs = "menu", ring = function() return ExampleMenu.CodexEntry() end },
+  { needs = "note", ring = function() return anchors().statuses end },
+  { needs = "note", ring = function() return anchors().comment end },
+  { needs = "note", ring = function() return anchors().save end },
+  { ring = function() return SELECTED_CHAT_FRAME end },
+  { ring = function() return MinimapButton.Frame() end },
+  { needs = "list", ring = function() return ListWindow.Frame() end },
+  { needs = "settings", ring = function() return Page.LookLabel() end },
+}
+
+local function stepTitle(n)
+  if n == 1 then return L["Write a note"] end
+  if n == 2 then return L["Rate them"] end
+  if n == 3 then return L["Add your note"] end
+  if n == 4 then return L["Save it"] end
+  if n == 5 then return L["See it later"] end
+  if n == 6 then return L["Minimap button"] end
+  if n == 7 then return L["All your notes"] end
+  return L["Settings"]
+end
+
 local function stepText(n)
-  if n == 1 then return L["Right-click any player, a name in chat or their portrait, and choose Codex Note."] end
-  if n == 2 then return L["Pick how you rate them."] end
-  if n == 3 then return L["Write what you want to remember."] end
-  if n == 4 then return L["Done? Save."] end
+  if n == 1 then
+    return L["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."]
+  end
+  if n == 2 then
+    if blocked then return L["Close your note window to continue."] end
+    return L["Pick how you rate this player: positive, neutral or negative."]
+  end
+  if n == 3 then return L["Write what you want to remember about them."] end
+  if n == 4 then return L["Click Save to keep the note. This one is practice, so nothing is kept."] end
   if n == 5 then
-    return L["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."]
+    return L["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."]
   end
-  return L["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."]
+  if n == 6 then return L["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] end
+  if n == 7 then return L["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] end
+  return L["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."]
 end
 
-local function hideCallout()
-  if callout then callout:Hide() end
-end
-
--- Buttons right-aligned at the bottom, BUTTON_GAP apart: Next left of Skip on steps 3 and 5,
--- Skip alone on 1, 2 and 4, Okay alone on 6.
-local function layoutButtons(n)
-  nextButton:SetShown(n == 3 or n == 5)
-  skipButton:SetShown(n <= 5)
-  okayButton:SetShown(n == 6)
-  local x = -BUTTON_EDGE
-  for _, b in ipairs({ okayButton, skipButton, nextButton }) do
-    if b:IsShown() then
-      b:ClearAllPoints()
-      b:SetPoint("BOTTOMRIGHT", x, BUTTON_EDGE)
-      x = x - b:GetWidth() - BUTTON_GAP
-    end
-  end
+-- The settings panel shows (Blizzard's; read, vetted).
+local function settingsShown()
+  local ok, shown = pcall(function() return SettingsPanel:IsShown() end)
+  return ok and Guard.CanRead(shown) and shown == true
 end
 
 -- The welcome card or the What's new card when one is due (callers checked the lock and combat).
@@ -243,90 +264,198 @@ local function showDue()
   if #news > 0 then WhatsNew.Show(news) end
 end
 
+
+-- Opens what step n (nil: none) needs and closes what the tour opened that it does not. A window
+-- the player had open is never marked, so it is never closed. The settings open and close out of
+-- combat only.
+local function sync(n)
+  local needs = n and STEPS[n].needs
+  if needs == "menu" then
+    if not opened.menu then
+      ExampleMenu.Show(function() Tour.Next() end, "Mirelle") -- the welcome card's second example
+      opened.menu = true
+    end
+  elseif opened.menu then
+    ExampleMenu.Hide()
+    opened.menu = nil
+  end
+  blocked = false
+  if needs == "note" then
+    if not opened.note then
+      if NoteWindow.IsShown() and not NoteWindow.IsPractice() then
+        blocked = true
+      else
+        NoteWindow.Open(PRACTICE_KEY, { name = ExampleMenu.Name(), class = "PRIEST", practice = true })
+        opened.note = true
+      end
+    end
+  elseif opened.note then
+    closingNote = true
+    NoteWindow.Close()
+    closingNote = false
+    opened.note = nil
+  end
+  if needs == "list" then
+    if not opened.list and not ListWindow.IsShown() then
+      ListWindow.Open()
+      opened.list = true
+    end
+  elseif opened.list then
+    ListWindow.Close()
+    opened.list = nil
+  end
+  if needs == "settings" then
+    if not opened.settings and not inCombat() and not settingsShown() then
+      local id = Page.CategoryID()
+      if id ~= nil then
+        Settings.OpenToCategory(id)
+        opened.settings = true
+      end
+    end
+  elseif opened.settings and not inCombat() then
+    HideUIPanel(SettingsPanel)
+    opened.settings = nil
+  end
+end
+
 ---------------------------------------------------------------------------
--- Handlers (SAFE-009: the lock first)
+-- The card and the ring
 ---------------------------------------------------------------------------
-local function onNote(event)
+local function hideCard()
+  quiet = true
+  if callout then callout:Hide() end
+  if ring then ring:Hide() end
+  quiet = false
+end
+
+-- The ring round region's rect (PAD out), or hidden; returns the ring's rect, or nil.
+local function placeRing(region)
+  local a = region and usable(region)
+  if not a then
+    ring:Hide()
+    return nil
+  end
+  local r = { l = a.l - RING_PAD, b = a.b - RING_PAD, r = a.r + RING_PAD, t = a.t + RING_PAD }
+  ring:ClearAllPoints()
+  ring:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", r.l, r.b)
+  ring:SetSize(r.r - r.l, r.t - r.b)
+  ring:Show()
+  return r
+end
+
+local function layout(n)
+  title:SetText(stepTitle(n))
+  text:SetText(stepText(n))
+  counter:SetText(Locale.format("Step %d of %d", n, COUNT))
+  backButton:SetShown(n > 1)
+  nextButton:SetText(n == COUNT and L["Done"] or L["Next"])
+  nextButton:FitToText()
+  nextButton:SetWidth(math.max(MIN_BUTTON, nextButton:GetWidth()))
+  nextButton:ClearAllPoints()
+  nextButton:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
+  backButton:ClearAllPoints()
+  backButton:SetPoint("BOTTOMRIGHT", nextButton, "BOTTOMLEFT", -BUTTON_GAP, 0)
+  callout:SetHeight(PAD_TOP + title:GetStringHeight() + TITLE_GAP + text:GetStringHeight() + COUNTER_GAP
+    + counter:GetStringHeight() + TEXT_GAP + BUTTON_H + BUTTON_EDGE)
+end
+
+-- Ring and card where they belong now; called on each show and every FOLLOW s while shown.
+local function placeAll()
+  local target = not blocked and STEPS[step].ring() or nil
+  local r = placeRing(target)
+  placeCallout(r)
+end
+
+---------------------------------------------------------------------------
+-- Moving through the steps
+---------------------------------------------------------------------------
+function showStep()
+  if Guard.IsChatLocked() then return end
+  if inCombat() then
+    waiting = true
+    hideCard()
+    sync(nil)
+    return
+  end
+  if not callout then build() end
+  sync(step)
+  layout(step)
+  callout:EnableMouse(true)
+  callout:Show()
+  placeAll()
+end
+
+local function go(n)
+  step = n
+  showStep()
+end
+
+function Tour.Next()
   if Guard.IsChatLocked() then return end
   if step == nil or waiting then return end
-  local was = step
-  if event == "close" then
-    if step >= 2 and step <= 4 then step = 1 end
-  elseif (step == 1 and event == "open") or (step == 2 and event == "status") or (step == 3 and event == "type")
-    or (step == 4 and event == "save") then
-    step = step + 1
-  end
-  if step ~= was then showStep() end
+  if step == COUNT then return Tour.Stop(true) end
+  go(step + 1)
 end
-onNote = Guard.Safe(onNote)
+
+function Tour.Back()
+  if Guard.IsChatLocked() then return end
+  if step == nil or waiting then return end
+  if step > 1 then go(step - 1) end
+end
 
 local function onNext()
   if Guard.IsChatLocked() then return end
-  if step == 3 or step == 5 then
-    step = step + 1
-    showStep()
-  end
+  Tour.Next()
 end
 onNext = Guard.Safe(onNext)
 
-local function onFinish()
+local function onBack()
+  if Guard.IsChatLocked() then return end
+  Tour.Back()
+end
+onBack = Guard.Safe(onBack)
+
+local function onClose()
   if Guard.IsChatLocked() then return end
   Tour.Stop(true)
 end
-onFinish = Guard.Safe(onFinish)
+onClose = Guard.Safe(onClose)
 
-local function onGuardChange()
-  if Guard.IsChatLocked() then
-    hideCallout()
-    return
-  end
-  if step and step >= 2 and step <= 4 and not noteOpen() then step = 1 end
-  if not inCombat() then
-    waiting = false
-    showDue()
-  end
-  if step and not waiting then showStep() end
-end
-onGuardChange = Guard.Safe(onGuardChange)
-
--- One frame after the world is entered or combat ends: the waiting step, then the card if due.
-local function resume()
+-- Escape hides the card (UISpecialFrames): the tour ends as seen; the tour's own hides are quiet.
+local function onCardHide()
   if Guard.IsChatLocked() then return end
-  if inCombat() then return end
-  if waiting then
-    waiting = false
+  if quiet or step == nil or waiting then return end
+  Tour.Stop(true)
+end
+onCardHide = Guard.Safe(onCardHide)
+
+-- While the card shows: the ring and the card follow a target that moved, every FOLLOW s.
+local function onFollow(_, dt)
+  if Guard.IsChatLocked() then return end
+  if step == nil then return end
+  elapsed = elapsed + (number(dt) or 0)
+  if elapsed < FOLLOW then return end
+  elapsed = 0
+  placeAll()
+end
+onFollow = Guard.Safe(onFollow)
+
+-- The practice window's events move the tour on: a rating picked on step 2, Save on step 4; the
+-- player's own note closing ends the wait; the practice window closed by the player opens again.
+local function onNote(event)
+  if Guard.IsChatLocked() then return end
+  if step == nil or waiting then return end
+  if event == "status" and step == 2 and not blocked then return go(3) end
+  if event == "save" and step == 4 then return go(5) end
+  if event == "close" and step >= 2 and step <= 4 and not closingNote then
+    opened.note = nil
     showStep()
   end
-  showDue()
-  Welcome.Restore() -- a card a restriction hid while combat was on
-  WhatsNew.Restore()
 end
-resume = Guard.Safe(resume)
-
--- The callout's and the card's bodies catch no click in the world while combat is on.
-local function setMouse(on)
-  if callout then callout:EnableMouse(on) end
-  Welcome.SetMouse(on)
-  WhatsNew.SetMouse(on)
-end
-
-local function onEvent(_, event)
-  if Guard.IsChatLocked() then
-    entered = true
-    return
-  end
-  entered = true
-  if event == "PLAYER_REGEN_DISABLED" then
-    setMouse(false) -- InCombatLockdown() still reads false here (the client's order)
-    return
-  end
-  if event == "PLAYER_REGEN_ENABLED" then setMouse(true) end
-  C_Timer.After(0, resume)
-end
-onEvent = Guard.Safe(onEvent)
+onNote = Guard.Safe(onNote)
 
 ---------------------------------------------------------------------------
--- Build (the first step shown)
+-- Build (first show)
 ---------------------------------------------------------------------------
 local function button(label, onClick)
   local b = CreateFrame("Button", nil, callout, "UIPanelButtonTemplate")
@@ -337,7 +466,14 @@ local function button(label, onClick)
   return b
 end
 
-local function build()
+local function font(template, width)
+  local fs = callout:CreateFontString(nil, "ARTWORK", template)
+  fs:SetWidth(width)
+  fs:SetJustifyH("LEFT")
+  return fs
+end
+
+function build()
   glowBox = defined("GlowBoxTemplate") and defined("GlowBoxArrowTemplate")
   callout = CreateFrame("Frame", NAME, UIParent, glowBox and "GlowBoxTemplate" or "TooltipBackdropTemplate")
   callout:SetFrameStrata("DIALOG") -- as HelpTip.lua:497-501; the Options window is HIGH
@@ -345,53 +481,51 @@ local function build()
   callout:EnableMouse(true) -- a click on the box stops there (HelpTipTemplate: HelpTip.xml:3)
   callout:EnableKeyboard(false)
   callout:SetWidth(WIDTH)
-  text = callout:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  text:SetPoint("TOPLEFT", PAD, -PAD_TOP)
-  text:SetWidth(TEXT_WIDTH)
-  text:SetJustifyH("LEFT")
-  callout.Text = text
+  title = font("GameFontNormal", TEXT_WIDTH)
+  title:SetPoint("TOPLEFT", PAD, -PAD_TOP)
+  text = font("GameFontHighlight", TEXT_WIDTH)
+  text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -TITLE_GAP)
+  counter = font("GameFontDisableSmall", TEXT_WIDTH)
+  counter:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -COUNTER_GAP)
+  callout.TitleText, callout.Text, callout.Counter = title, text, counter
   local close = CreateFrame("Button", nil, callout, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -4, -4)
-  close:SetScript("OnClick", onFinish) -- our own: the template's calls HideUIPanel
+  close:SetScript("OnClick", onClose) -- our own: the template's calls HideUIPanel
   callout.CloseButton = close
   nextButton = button(L["Next"], onNext)
-  skipButton = button(L["Skip"], onFinish)
-  okayButton = button(L["Okay"], onFinish)
-  callout.NextButton, callout.SkipButton, callout.OkayButton = nextButton, skipButton, okayButton
+  backButton = button(L["Back"], onBack)
+  callout.NextButton, callout.BackButton = nextButton, backButton
   if glowBox then
     arrow = CreateFrame("Frame", nil, callout, "GlowBoxArrowTemplate")
     arrow.Arrow:ClearAllPoints()
     arrow.Arrow:SetPoint("CENTER") -- as HelpTipTemplateMixin:OnLoad (HelpTip.lua:379-382)
     callout.Arrow = arrow
   end
-  callout:Hide()
+  callout:SetScript("OnHide", onCardHide)
+  callout:SetScript("OnUpdate", onFollow)
+  table.insert(UISpecialFrames, NAME)
+  -- The ring: Blizzard's gold GlowBox border with its body cleared, under the card, taking no mouse.
+  ring = CreateFrame("Frame", nil, UIParent, glowBox and "GlowBoxTemplate" or "TooltipBackdropTemplate")
+  ring:SetFrameStrata("DIALOG")
+  ring:EnableMouse(false)
+  if ring.BG then ring.BG:Hide() end
+  callout.Ring = ring
+  hideCard() -- quiet: a new frame is shown, and its first Hide must not end the tour
 end
 
-function showStep()
-  if not callout then build() end
-  text:SetText(stepText(step))
-  layoutButtons(step)
-  callout:SetHeight(PAD_TOP + text:GetStringHeight() + TEXT_GAP + BUTTON_H + BUTTON_EDGE)
-  placeCallout(anchorFor(step))
-  callout:EnableMouse(not inCombat())
-  callout:Show()
-end
-
----------------------------------------------------------------------------
--- API and registration
----------------------------------------------------------------------------
 function Tour.Start()
   if Guard.IsChatLocked() then return end
   Welcome.Hide()
   WhatsNew.Hide()
   cardDue = false
-  step, waiting = 1, inCombat()
-  if waiting then hideCallout() else showStep() end
+  step, waiting = 1, false
+  showStep()
 end
 
 function Tour.Stop(seen)
-  step, waiting = nil, false
-  hideCallout()
+  step, waiting, blocked = nil, false, false
+  hideCard()
+  sync(nil)
   if seen == true then
     Store.SetSetting("introSeen", true)
     cardDue = true -- the news the tour did not show, one frame later (resume: its guards)
@@ -403,7 +537,6 @@ function Tour.Step()
   return step
 end
 
--- For the card (callers checked the lock): the combat state, and whether the card may open.
 function Tour.InCombat()
   return inCombat()
 end
@@ -411,6 +544,72 @@ end
 function Tour.CanShowCard()
   return not inCombat() and not inPvP()
 end
+
+---------------------------------------------------------------------------
+-- Handlers (SAFE-009: the lock first)
+---------------------------------------------------------------------------
+-- A restriction hides the card and closes the frames of our own the tour opened (Blizzard's
+-- settings stay as they are); its end shows the same step again, out of combat.
+local function onGuardChange()
+  if Guard.IsChatLocked() then
+    hideCard()
+    if opened.menu then ExampleMenu.Hide() end
+    if opened.note then
+      closingNote = true
+      NoteWindow.Close()
+      closingNote = false
+    end
+    if opened.list then ListWindow.Close() end
+    opened.menu, opened.note, opened.list = nil, nil, nil
+    if step then waiting = true end
+    return
+  end
+  if not inCombat() then
+    if step and waiting then
+      waiting = false
+      showStep()
+    end
+    showDue()
+  end
+end
+onGuardChange = Guard.Safe(onGuardChange)
+
+function resume()
+  if Guard.IsChatLocked() then return end
+  if inCombat() then return end
+  if step and waiting then
+    waiting = false
+    showStep()
+  end
+  showDue()
+  Welcome.Restore() -- a card a restriction hid while combat was on
+  WhatsNew.Restore()
+end
+resume = Guard.Safe(resume)
+
+local function onEvent(_, event)
+  if Guard.IsChatLocked() then
+    entered = true
+    return
+  end
+  entered = true
+  if event == "PLAYER_REGEN_DISABLED" then
+    Welcome.SetMouse(false) -- InCombatLockdown() still reads false here (the client's order)
+    WhatsNew.SetMouse(false)
+    if step then
+      waiting = true
+      hideCard()
+      sync(nil) -- before the lockdown: the settings the tour opened still close
+    end
+    return
+  end
+  if event == "PLAYER_REGEN_ENABLED" then
+    Welcome.SetMouse(true)
+    WhatsNew.SetMouse(true)
+  end
+  C_Timer.After(0, resume)
+end
+onEvent = Guard.Safe(onEvent)
 
 ns.Init.Register("Onboarding", function()
   local events = CreateFrame("Frame")

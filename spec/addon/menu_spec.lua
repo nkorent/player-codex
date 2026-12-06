@@ -128,7 +128,7 @@ describe("MenuEntry", function()
         it("registers through Init: one wrapped callback for each of the 18 tags at PLAYER_LOGIN", function()
           load({ login = false })
           assert.is_nil(next(fake.menuCallbacks))
-          assert.same({ "Menu", "Settings", "Onboarding" }, ns.Init.Registered()) -- TASK-038: the tour's
+          assert.same({ "Menu", "Settings", "MinimapButton", "Onboarding" }, ns.Init.Registered()) -- TASK-038: the tour's
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
           fake.fire("PLAYER_LOGIN")
           local tags, first = {}, nil

@@ -41,7 +41,8 @@ end
 -- The M6 defaults (TASK-025): Group Finder notes on, icon only, the default words; and M8's
 -- (TASK-032): ratings in player lists on; (TASK-038) the welcome card not seen yet.
 local M6 = { lfgNotes = true, markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
-  markerWords = { positive = "", neutral = "", negative = "" }, listMarkers = true, introSeen = false }
+  markerWords = { positive = "", neutral = "", negative = "" }, listMarkers = true, introSeen = false,
+  minimapButton = true, minimapAngle = 200 } -- 1.1.0 (TASK-047): the minimap button
 local function settings(t)
   local out = deepcopy(M6)
   for k, v in pairs(t) do out[k] = v end

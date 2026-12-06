@@ -12,7 +12,8 @@ local _, ns = ...
 --   the title "Player Codex" and the rule, where Blizzard's own category header draws them;
 --   four UICheckButtonTemplate toggles: "Show ratings in chat" -> chatIcons, "Show notes in
 --     player tooltips" -> tooltipNotes, "Show notes in the Group Finder" -> lfgNotes, "Show
---     ratings in player lists" -> listMarkers (TASK-032);
+--     ratings in player lists" -> listMarkers (TASK-032); and a fifth, "Show the minimap button" ->
+--     minimapButton (1.1.0, TASK-047);
 --   "How ratings look": "Show icon" (the three status icons beside it) and "Show word", the
 --     last checked of the two disabled; the UIRadioButtonTemplate radios "Good / Neutral /
 --     Bad" (the three default words beside it, in their lifted hues) and "My own words",
@@ -113,7 +114,7 @@ local GREY = { Util.rgb("7f7f7f") } -- DESIGN disabled-grey (DISABLED_FONT_COLOR
 local frame, categoryID, source
 local started, ready, pending = false, false, false
 local scroll, child, statusTop, boxesRoom
-local chat, tips, lfg, lists, showIcon, showWord, wordsDefault, wordsCustom
+local chat, tips, lfg, lists, minimap, showIcon, showWord, wordsDefault, wordsCustom, lookLabel
 local boxes, hints, labels = {}, {}, {}
 local statusName, state, count, block, heading, about, button, reason, tour
 local importLabel, dropdown, help
@@ -238,6 +239,7 @@ local function paintControls()
   tips:SetChecked(Store.Setting("tooltipNotes") == true)
   lfg:SetChecked(Store.Setting("lfgNotes") == true)
   lists:SetChecked(Store.Setting("listMarkers") == true)
+  minimap:SetChecked(Store.Setting("minimapButton") == true)
   local icon, word, custom = Marker.ShowIcon(), Marker.ShowWord(), Marker.WordSource() == "custom"
   local last, off = L["At least one of icon or word stays on."], L["Turn on Show word to choose the words."]
   -- the last one checked is disabled: the icon while the word is off, the word while the icon is
@@ -443,6 +445,7 @@ local toggleChat = Guard.Safe(function() toggle("chatIcons", chat) end)
 local toggleTips = Guard.Safe(function() toggle("tooltipNotes", tips) end)
 local toggleLfg = Guard.Safe(function() toggle("lfgNotes", lfg) end)
 local toggleLists = Guard.Safe(function() toggle("listMarkers", lists) end)
+local toggleMinimap = Guard.Safe(function() toggle("minimapButton", minimap) end)
 local clickIcon = Guard.Safe(function() choose("markerShowIcon", not Marker.ShowIcon()) end)
 local clickWord = Guard.Safe(function() choose("markerShowWord", not Marker.ShowWord()) end)
 local clickDefault = Guard.Safe(function() choose("markerWordSource", "default") end)
@@ -652,8 +655,11 @@ local function build()
     LABEL_X, 0, CHECK_ROW)
   lists = row(checkbox("PlayerCodexSettingsLists", L["Show ratings in player lists"], LABEL_X, toggleLists),
     LABEL_X, 0, CHECK_ROW)
+  minimap = row(checkbox("PlayerCodexSettingsMinimap", L["Show the minimap button"], LABEL_X, toggleMinimap),
+    LABEL_X, 0, CHECK_ROW)
 
   local look = fontString(child, "GameFontHighlight")
+  lookLabel = look
   look:SetText(L["How ratings look"])
   row(look, LABEL_X, SECTION_GAP, look:GetStringHeight())
   showIcon = explained(row(checkbox("PlayerCodexSettingsShowIcon", L["Show icon"], LABEL_X, clickIcon, true),
@@ -712,6 +718,11 @@ end)
 ---------------------------------------------------------------------------
 -- API and registration
 ---------------------------------------------------------------------------
+-- 1.1.0: the "How ratings look" label, or nil before the page was built (the tour rings it).
+function SettingsPanel.LookLabel()
+  return lookLabel
+end
+
 function SettingsPanel.CategoryID()
   return categoryID
 end

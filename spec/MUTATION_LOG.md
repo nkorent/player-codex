@@ -8517,3 +8517,29 @@ issues, now anchored on its last Good-to-know line: two sections share the first
 Retired, their code gone in 1.0.1: WN18 and WN78 (Welcome no longer records newsSeen), WN19 and WN79
 (Tour.Stop no longer records newsSeen; TS09 is the inverse), WN20 (the welcome card whatever the
 notes is now the rule; TS04 is the inverse), WN21, WN40, WN41, WN63, WN77 (WhatsNew's intro mode).
+
+## Mutants added by TASK-047 (1.1.0): the minimap button (MB)
+
+Scoped to minimap_button, settings, store, static, purity, globals and sanity. MB01 (the stored angle
+ignored), MB02 (shown whatever the setting), MB03 (left and right swapped), MB04 (the drag's angle
+mirrored), MB05 (no MARGIN outside the edge), MB06 (settings opened while restricted), MB07 (the drag
+never stops), MB08 (the cursor unvetted), MB09 (the box toggles another setting), MB10 (a changed
+setting not applied), MB11 (off by default): 11 / 11 KILLED.
+Fakes: spec/helpers/ui.lua gained the Minimap (Minimap.xml:56-60, 198 x 198), GetCursorPosition
+(fake.cursor) and Region:GetCenter (from GetRect).
+
+## Mutants added by TASK-047 (1.1.0): the practice tour (TV)
+
+Scoped to tour, onboarding, whats_new, note_window, store, static, globals, purity, sanity,
+check_docs and locale_wiring (TV22 to layout_spec). TV01-TV05, TV07, TV09-TV21, TV23: KILLED;
+TV22 (the example menu's rows laid out before its title has text) SURVIVED that scope and is
+KILLED by layout_spec's OB-widest, which caught the overlap before the fix. Not catalogued:
+opening the settings in combat (sync runs only out of combat: equivalent) and Back below step 1
+(the button is hidden there).
+Re-anchored on the new Tour.lua and KILLED: OB01 (Store's introSeen default), OB39 (the close
+button's record), OB42 and OB44 (the combat waits), OB51 and OB53 (the lock's hide and the unlock's
+return), OB71 (the template switch), WN26 (the What's new card's mouse in combat), DN16 (TOC 1.1.0),
+DN21 (ONB-AC4's new row), TS14 (the settings path now in step 8's text).
+Retired, their code gone with the six callouts: OB28-OB37 (the action-driven steps and their
+buttons), OB52, OB54, OB56, OB61 (the back rule and the anchors), OB94 and OB104-OB108 (the
+callout's mouse in combat: the card hides in combat now), WN28 (step 6's text).

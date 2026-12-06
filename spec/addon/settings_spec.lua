@@ -1530,10 +1530,12 @@ describe("SettingsPanel", function()
       show()
       custom() -- the boxes shown (TASK-032)
       local look, lists = fake.text("How ratings look"), fake.named("PlayerCodexSettingsLists")
+      local minimap = fake.named("PlayerCodexSettingsMinimap") -- 1.1.0 (TASK-047)
       assert.equals(bottom(chat()), top(tips()))
       assert.equals(bottom(tips()), top(lfg()))
       assert.equals(bottom(lfg()), top(lists))
-      assert.equals(bottom(lists) - 16, top(look))
+      assert.equals(bottom(lists), top(minimap))
+      assert.equals(bottom(minimap) - 16, top(look))
       assert.equals(bottom(look) - 4, top(iconBox()))
       assert.equals(bottom(iconBox()), top(wordBox()))
       assert.equals(bottom(wordBox()) - 12, top(defaultRadio()))
@@ -1720,17 +1722,18 @@ describe("SettingsPanel", function()
 
   describe("SW-toggle the fourth toggle (SET-002/003, SOC-001)", function()
     for _, c in ipairs({ "forever", "retail" }) do
-      it("SW-toggle four toggles top to bottom, chat, tooltips, Group Finder, player lists, all on for a fresh store (" .. c .. ")", function()
+      it("SW-toggle five toggles top to bottom, chat, tooltips, Group Finder, player lists, the minimap button, all on for a fresh store (" .. c .. ")", function()
         load({ client = c })
         show()
-        local order = { chat(), tips(), lfg(), lists() }
+        local minimap = fake.named("PlayerCodexSettingsMinimap") -- 1.1.0 (TASK-047)
+        local order = { chat(), tips(), lfg(), lists(), minimap }
         for i, b in ipairs(order) do
           assert.is_true(b:GetChecked(), "toggle " .. i)
           assert.equals(16, inColumn(b))
           if i > 1 then assert.equals(bottom(order[i - 1]), top(b)) end -- check rows touch
         end
-        assert.equals(bottom(lists()) - 16, top(fake.text("How ratings look")))
-        assert.equals(6, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
+        assert.equals(bottom(minimap) - 16, top(fake.text("How ratings look")))
+        assert.equals(7, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
       end)
     end
 
@@ -1954,8 +1957,9 @@ describe("SettingsPanel", function()
 
     it("SW-height the bar follows: a column that crosses the canvas only with the boxes shows it with them, hides it without, scrolled back to the top", function()
       load()
-      -- 11 lines' worth: with TASK-038's tour button the column then passes the canvas by less than a notch
-      ns.SettingsPanel.SetImportSource(newSource(false, ("Character Notes isn't loaded. "):rep(11), "negative"))
+      -- 3 lines' worth: with TASK-038's tour button and 1.1.0's minimap row the column then passes the
+      -- canvas by less than two notches
+      ns.SettingsPanel.SetImportSource(newSource(false, ("Character Notes isn't loaded. "):rep(3), "negative"))
       show()
       assert.is_true(column():GetHeight() <= CANVAS_H)
       assert.is_false(scroll().ScrollBar:IsShown())
@@ -1966,6 +1970,7 @@ describe("SettingsPanel", function()
       assert.is_true(h - ROWS <= CANVAS_H)
       assert.is_true(scroll().ScrollBar:IsShown())
       assert.near(h - CANVAS_H, scroll():GetVerticalScrollRange(), 1e-6)
+      fake.wheel(scroll(), -1)
       fake.wheel(scroll(), -1)
       assert.near(h - CANVAS_H, scroll():GetVerticalScroll(), 1e-6) -- at the bottom
       fake.click(defaultRadio())
@@ -2118,7 +2123,7 @@ describe("SettingsPanel", function()
   local TOUR_FILES = {}
   for _, f in ipairs(FILES) do TOUR_FILES[#TOUR_FILES + 1] = f end
   for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua", "UI/NoteWindow.lua",
-    "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/Tour.lua" }) do
+    "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/ExampleMenu.lua", "UI/Tour.lua" }) do
     TOUR_FILES[#TOUR_FILES + 1] = f
   end
   local PAUSED_TOUR = "Paused while Blizzard restricts addons. Back when it ends."

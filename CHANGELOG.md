@@ -1,10 +1,49 @@
 # Changelog
 
+## 1.1.0, 2026-12-06
+
+A clearer tour, step by step, and a minimap button. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.0.1:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows the two new things once; its "Show the tour" button starts the new tour. The minimap button shows at once; turn it off with "Show the minimap button" in the settings.
+
+### New
+
+- **Minimap button.** A round Player Codex button on the minimap's edge.
+  - Click it for the settings. Right-click it to open or close the list of all your notes.
+  - Drag it round the minimap to move it. Hover it to see what each click does.
+  - "Show the minimap button" in the settings (on by default) hides it.
+
+### Changed
+
+What 1.0.1 did, and what 1.1.0 does instead.
+
+- **The tour.**
+  - Before: six callouts that waited for you to do each step on a real player: right-click someone, choose Codex Note, pick a rating, write, save. With nobody around the tour could not go on, and most steps only offered a Skip button, which ended it.
+  - Now: eight steps. Each is a card with a title, a short text, its number (Step 2 of 8), "Back" and "Next" ("Done" on the last), and a gold ring round what it is about.
+  - Now: the tour opens each window for you: an example right-click menu, the note window for an example player (practice: nothing is saved), the list of your notes and the settings. It closes what it opened when you move on, and leaves your own windows open.
+- **The welcome card's second button.**
+  - Before: Skip.
+  - Now: "Not now". It still closes the card and starts no tour; "Show the tour" in the settings or `/charactercodex tour` start the tour any time.
+
+### Good to know
+
+- The tour hides during combat and while Blizzard restricts addons, and comes back at the same step afterwards.
+- The minimap button is Player Codex's own, without a library.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.0.1, 2026-12-05
 
 The tour for everyone who has not taken it yet, and no more boxes in the settings path. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
 
-**Upgrading from 1.0.0 or 0.2.1:** nothing to do. Your notes and settings carry over. At your first login the welcome card offers the tour once, even if you already have notes; "Skip" closes it for good. If there is news you have not seen, the What's new card follows the tour.
+**Upgrading from 1.0.0 or 0.2.1:** nothing to do. Your notes and settings carry over. At your first login the welcome card offers the tour once, even if you already have notes; Skip closes it for good. If there is news you have not seen, the What's new card follows the tour.
 
 ### Changed
 
@@ -50,7 +89,7 @@ Player Codex 1.0.0, the first release: a short tour, notes from the Group Finder
   - The question mark next to the dropdown says what each import needs: "To import from other addons, they need to be active in the game during the import."
   - Colour codes are taken out of names and comments, and a comment is cut to 1000 characters. Notes you already have in Player Codex are never overwritten, whichever addon they came from.
 - **A short tour.**
-  - The first time you log in with no notes, a welcome card shows two example notes, with "Start tour" and "Skip".
+  - The first time you log in with no notes, a welcome card shows two example notes, with "Start tour" and Skip.
   - The tour has six steps, each a callout on the game's own interface: right-click a player and choose Codex Note, pick a rating, write your note, save, then where your ratings show. It moves on as you do each step. Closing the note window before you save takes you back to the first step.
   - It shows once. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`. While Blizzard restricts addons, or in combat, the button is disabled and the command prints why.
   - The card never opens in combat, in a battleground or an arena: it waits. A restriction that starts hides the card or the tour's callout, and it comes back at the same step when the restriction ends.

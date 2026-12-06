@@ -188,7 +188,7 @@ local function build()
   closing = text("GameFontHighlight", COLUMN)
   closing:SetText(L["Next time they whisper you “inv”, you'll already know."])
 
-  local skip = button(L["Skip"], onSkip)
+  local skip = button(L["Not now"], onSkip)
   skip:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
   local start = button(L["Start tour"], onStart)
   start:SetPoint("BOTTOMRIGHT", skip, "BOTTOMLEFT", -BUTTON_GAP, 0)

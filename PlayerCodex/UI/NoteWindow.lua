@@ -6,7 +6,9 @@ local _, ns = ...
 --   NoteWindow.Open(key, context) -> opened
 --       key      a name key (Names.Key); not readable text: nothing opens, false
 --       context  optional, from the note flow: { name, class, race, level, guild } as the
---                caller read them (each may be unreadable: Format and Store vet them)
+--                caller read them (each may be unreadable: Format and Store vet them);
+--                practice = true (1.1.0, the tour): Save fires "save", writes nothing and keeps
+--                the window open
 --     The window shows key's note, or a new one (Neutral, empty field). Opening the key
 --     already shown keeps what is typed. Opening another key while there are unsaved
 --     changes asks first (Discard / Keep editing) and returns false; the key opens once
@@ -244,6 +246,7 @@ end
 local close = Guard.Safe(NoteWindow.Close)
 
 local save = Guard.Safe(function()
+  if state.context.practice == true then return emit("save") end -- the tour's practice: nothing kept
   local fields = { name = state.name, status = selected, comment = typed() }
   for _, k in ipairs(DETAILS) do fields[k] = state.context[k] end
   if Store.Save(state.key, fields) then
@@ -440,6 +443,15 @@ end
 
 function NoteWindow.Subscribe(cb)
   if type(cb) == "function" then subscribers[#subscribers + 1] = Guard.Safe(cb) end
+end
+
+-- 1.1.0 (the tour): whether the window shows, and whether what it shows is the tour's practice.
+function NoteWindow.IsShown()
+  return frame ~= nil and frame:IsShown()
+end
+
+function NoteWindow.IsPractice()
+  return NoteWindow.IsShown() and state ~= nil and state.context.practice == true
 end
 
 function NoteWindow.Anchors()

@@ -178,11 +178,10 @@ describe("Locale wiring", function()
     ["At least one of icon or word stays on."] = "ícono",
     ["Show icon"] = "ícono",
     ["boss encounter"] = "encuentro contra un jefe",
-    -- TASK-038: the tour's Skip (RENOWN_LEVEL_UP_SKIP_BUTTON esMX) and step 5's AddOns menu
-    ["Skip"] = "Omitir",
-    ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] = "Accesorios",
-    -- TASK-044: the PvP sentence of step 6 and of the What's new card names the addons
-    ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] = "accesorios",
+    -- TASK-047 (1.1.0): the tour's step 5 names the tooltips, step 8 the AddOns menu and other addons
+    ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] = "descripciones emergentes",
+    ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] = "Accesorios",
+    -- TASK-044: the PvP sentence of the What's new card names the addons
     ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] = "accesorios",
     -- TASK-043: 1.0.0's import news names the AddOns menu (ADDONS esMX "Accesorios")
     ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] = "Accesorios",
@@ -215,7 +214,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(18, #keys) -- TASK-038: Skip and the tour's step 5; TASK-040: three more import lines; TASK-044: two PvP sentences; TASK-043: the import news
+    assert.equals(17, #keys) -- TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired)
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()

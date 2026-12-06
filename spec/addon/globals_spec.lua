@@ -518,6 +518,7 @@ describe("global hygiene", function()
       PlayerCodexSettingsTooltipNotes = true, PlayerCodexSettingsTooltipNotesText = true,
       PlayerCodexSettingsGroupFinder = true, PlayerCodexSettingsGroupFinderText = true,
       PlayerCodexSettingsLists = true, PlayerCodexSettingsListsText = true,
+      PlayerCodexSettingsMinimap = true, PlayerCodexSettingsMinimapText = true, -- 1.1.0 (TASK-047)
       PlayerCodexSettingsShowIcon = true, PlayerCodexSettingsShowIconText = true,
       PlayerCodexSettingsShowWord = true, PlayerCodexSettingsShowWordText = true,
       PlayerCodexSettingsWordsDefault = true, PlayerCodexSettingsWordsDefaultText = true,
@@ -531,18 +532,21 @@ describe("global hygiene", function()
 
   -- TASK-038: the welcome card and the tour name only their own two frames.
   it("creates only the card and the callout while the welcome card and the tour run", function()
-    local ns, env, fake = ui.load({ db = { version = 1, client = "forever", notes = {} } })
+    local ns, env, fake = ui.load({ db = { version = 2, client = "forever", notes = {} } })
     fake.fire("PLAYER_ENTERING_WORLD")
     fake.flush()
     fake.click(env.PlayerCodexWelcome.StartButton)
-    env.SlashCmdList.PLAYERCODEX("Thrall Doomhammer")
+    -- 1.1.0 (TASK-047): the example menu and the ring are unnamed; steps 1 to 5, then the close button
+    fake.click(ns.ExampleMenu.CodexEntry())
     local note = env.PlayerCodexNoteWindow
     fake.click(note.Statuses[1])
     fake.type(note.Field:GetEditBox(), "x")
-    fake.click(note.SaveButton)
     fake.click(env.PlayerCodexCallout.NextButton)
-    fake.click(env.PlayerCodexCallout.OkayButton)
+    fake.click(note.SaveButton)
+    assert.equals(5, ns.Tour.Step())
+    fake.click(env.PlayerCodexCallout.CloseButton)
     assert.is_true(ns.Store.Setting("introSeen"))
+    assert.equals(0, ns.Store.Count())
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWelcome = true,
@@ -595,7 +599,7 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)
     env.SlashCmdList.PLAYERCODEX("news")
     fake.escape()
-    assert.equals("1.0.0", ns.Store.Setting("newsSeen"))
+    assert.equals("1.1.0", ns.Store.Setting("newsSeen"))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWhatsNew = true,

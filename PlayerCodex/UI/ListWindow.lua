@@ -4,6 +4,7 @@ local _, ns = ...
 -- opens (LIST-001). Built from Blizzard templates on the first Open, never at file load; at load
 -- it only hands Slash its opener.
 --   ListWindow.Open()   shows (and raises) the list and renders it at once
+--   ListWindow.IsShown()  whether the list shows (1.1.0: the minimap button toggles it)
 --   ListWindow.Close()  hides it (the close button and Esc do this)
 --   ListWindow.SetImportSource(source) -> ok  Import's hook for the empty state (TASK-040): a
 --       table with List(), State(id) -> enabled, line and Start(id), once; anything else or a
@@ -559,6 +560,16 @@ local function build()
   -- the note window opens beside it, at the centre
   WindowPosition.Restore(frame, "ListWindow", "RIGHT", UIParent, "CENTER", -180, 0)
   frame:Hide()
+end
+
+-- 1.1.0: the minimap button's right-click toggles the list.
+function ListWindow.IsShown()
+  return frame ~= nil and frame:IsShown()
+end
+
+-- 1.1.0: the window, or nil before the first Open (the tour rings it).
+function ListWindow.Frame()
+  return frame
 end
 
 function ListWindow.Open()

@@ -667,7 +667,7 @@ for _, P in ipairs(layout.profiles()) do
         for _, fs in ipairs(layout.texts(f)) do
           if fs:GetParent().kind == "CheckButton" then labels[#labels + 1] = fs end
         end
-        assert.equals(8, #labels) -- four toggles, Show icon, Show word and the two radios
+        assert.equals(9, #labels) -- five toggles (1.1.0: the minimap button), Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
       end)
 
@@ -878,53 +878,45 @@ for _, P in ipairs(layout.profiles()) do
         slotsFit()
       end)
 
-      it("OB-widest each callout: the text wraps at 220 inside a 268-unit box, the buttons and the close button inside", function()
+      -- 1.1.0 (TASK-047): each of the eight tour cards and the example menu.
+      it("OB-widest each tour card: title, text and counter wrap at 220 inside a 268-unit card, the buttons and the close button inside", function()
         boot({ db = db() })
         enter()
         fake.click(card().StartButton)
-        local function check()
+        local menu = ns.ExampleMenu.CodexEntry():GetParent()
+        assert.same({}, layout.inside(fake, menu))
+        assert.same({}, layout.apart(fake, { menu.Title, menu.Whisper.Text, menu.Invite.Text, ns.ExampleMenu.CodexEntry().Text }))
+        for n = 1, ns.Tour.COUNT do
+          assert.equals(n, ns.Tour.Step())
           local c = callout()
           local cl, cb, cr, ct = fake.rect(c)
-          assert.equals(268, cr - cl)
+          assert.near(268, cr - cl, EPS) -- a card placed at a fractional x measures 268 within float error
           assert.equals(220, c.Text:GetWidth())
           assert.same({}, layout.inside(fake, c))
-          local parts = { c.Text, c.CloseButton }
-          for _, b in ipairs({ c.NextButton, c.SkipButton, c.OkayButton }) do
-            if b:IsShown() then parts[#parts + 1] = b end
-          end
+          local parts = { c.TitleText, c.Text, c.Counter, c.CloseButton, c.NextButton }
+          if c.BackButton:IsShown() then parts[#parts + 1] = c.BackButton end
           for _, w in ipairs(parts) do
             local l, b, r, t = fake.rect(w)
             assert.is_true(l >= cl - EPS and r <= cr + EPS and b >= cb - EPS and t <= ct + EPS, tostring(w.text or w:GetText()))
           end
           assert.same({}, layout.apart(fake, parts))
-          buttonsFit({ c.NextButton, c.SkipButton, c.OkayButton })
+          buttonsFit({ c.NextButton, c.BackButton })
+          if n < ns.Tour.COUNT then fake.click(c.NextButton) end
         end
-        check()
-        env.SlashCmdList.PLAYERCODEX(P.locale == "enUS" and "Thrall Doomhammer" or "Thrall Doomhammer")
-        check()
-        fake.click(env.PlayerCodexNoteWindow.Statuses[1])
-        check()
-        fake.click(callout().NextButton)
-        check()
-        fake.click(env.PlayerCodexNoteWindow.SaveButton)
-        check()
-        fake.click(callout().NextButton)
-        check()
-        assert.equals(6, ns.Tour.Step())
       end)
 
       -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
       -- in the 320-unit column of its 360-unit frame, apart, above the buttons, which fit their
       -- texts: with the release's own news, and with three releases listed (the tallest card).
-      -- TASK-043: 1.0.0's five items; the release's own card also stays on the screen.
-      local ITEMS = 5 -- 1.0.0's news
-      for _, extra in ipairs({ 0, 2 }) do
-        it("WN-widest the What's new card with " .. (extra + 1) .. " release(s) of news: inside, apart, the buttons fitted", function()
+      -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; the card also stays on the screen.
+      local ITEMS = 7 -- 1.1.0's two and 1.0.0's five, for a store that saw no news
+      for _, extra in ipairs({ 0, 1 }) do
+        it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
           d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
           boot({ db = d, login = false })
           for i = 1, extra do
-            local v = "1." .. i .. ".0"
+            local v = "1." .. (i + 1) .. ".0" -- after 1.1.0, with 1.0.0's five items
             ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
           end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
@@ -945,7 +937,7 @@ for _, P in ipairs(layout.profiles()) do
               n = n + 1
             end
           end
-          assert.equals(2 + 2 * ITEMS * (extra + 1), n) -- the heading, the version and each item's two lines
+          assert.equals(2 + 2 * (ITEMS + 5 * extra), n) -- the heading, the version and each item's two lines
           assert.same({}, layout.apart(fake, parts))
           for _, b in ipairs({ c.OkayButton, c.TourButton }) do
             local l, bb, r, t = fake.rect(b)
@@ -1059,7 +1051,13 @@ describe("overlong translations", function()
       local block = button:GetParent()
       assert.is_true(top(fake, block.Reason) <= bottom(fake, button) - 6 + EPS)
       if not generic then assert.is_true(fake.textLayout(block.Reason).lines > 1) end -- the "?" sentence wraps
-      fits(f)
+      -- 1.1.0's fifth toggle makes this column scroll: the block is read scrolled to the bottom
+      local sc = env.PlayerCodexSettingsScroll
+      sc:SetVerticalScroll(sc:GetVerticalScrollRange())
+      assert.same({}, layout.inside(fake, block))
+      assert.same({}, layout.apart(fake, block))
+      sc:SetVerticalScroll(0)
+      assert.same({}, layout.inside(fake, fake.text(twelve)))
       assert.same({}, layout.apart(fake, { block.Label, dropdown, env.PlayerCodexSettingsImportHelp, button, block.Reason }))
     end
   end)

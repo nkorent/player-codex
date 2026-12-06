@@ -566,7 +566,9 @@ end)
 describe("Slash tour (OB-restart)", function()
   local TOUR_FILES = {}
   for _, f in ipairs(FILES) do TOUR_FILES[#TOUR_FILES + 1] = f end
-  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/Tour.lua" }) do TOUR_FILES[#TOUR_FILES + 1] = f end
+  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/ExampleMenu.lua", "UI/Tour.lua" }) do
+    TOUR_FILES[#TOUR_FILES + 1] = f
+  end
   local PAUSED = PREFIX .. "Paused while Blizzard restricts addons. Back when it ends."
   local COMBAT = PREFIX .. "Paused during combat. Back when it ends."
   local ns, env, fake, out, open
@@ -644,7 +646,7 @@ end)
 describe("Slash news (WN-slash)", function()
   local NEWS_FILES = {}
   for _, f in ipairs(FILES) do NEWS_FILES[#NEWS_FILES + 1] = f end
-  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/Tour.lua" }) do
+  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/ExampleMenu.lua", "UI/Tour.lua" }) do
     NEWS_FILES[#NEWS_FILES + 1] = f
   end
   local PAUSED = PREFIX .. "Paused while Blizzard restricts addons. Back when it ends."
@@ -671,7 +673,7 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        assert.same({ "Group Finder", "Player lists", "A short tour", "Ratings during PvP", "Import from other addons" }, titles())
+        assert.same({ "A clearer tour", "Minimap button" }, titles()) -- 1.1.0's news (TASK-047)
         assert.same({}, out)
         assert.equals(0, open.n)
       end

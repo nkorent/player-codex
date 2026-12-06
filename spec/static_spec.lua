@@ -491,7 +491,7 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.equals(28, n) -- TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
+    assert.equals(29, n) -- TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
     -- TASK-038: the tour button's click and the canvas's combat OnEvent; TASK-040: askList at file load
     -- and the three per-entry menu callbacks, built once per source
   end)
@@ -887,7 +887,12 @@ describe("onboarding", function()
   local LOCK_FIRST = {
     { TOUR, { fn = "onNote", first = GATE } },
     { TOUR, { fn = "onNext", first = GATE } },
-    { TOUR, { fn = "onFinish", first = GATE } },
+    { TOUR, { fn = "onBack", first = GATE } },
+    { TOUR, { fn = "onClose", first = GATE } },
+    { TOUR, { fn = "onCardHide", first = GATE } },
+    { TOUR, { fn = "onFollow", first = GATE } },
+    { TOUR, { fn = "Tour.Next", first = GATE } },
+    { TOUR, { fn = "Tour.Back", first = GATE } },
     { TOUR, { fn = "onGuardChange", first = "if Guard.IsChatLocked() then" } },
     { TOUR, { fn = "resume", first = GATE } },
     { TOUR, { fn = "onEvent", first = "if Guard.IsChatLocked() then" } },
@@ -921,7 +926,8 @@ describe("onboarding", function()
   -- Each handler is wrapped once, by name, right after its column-0 body: the wrapped functions
   -- are exactly the handlers above, so no anonymous closure reaches the game unchecked.
   for _, c in ipairs({
-    { TOUR, { "(onNote)", "(onNext)", "(onFinish)", "(onGuardChange)", "(resume)", "(onEvent)" } },
+    { TOUR, { "(onNext)", "(onBack)", "(onClose)", "(onCardHide)", "(onFollow)", "(onNote)", "(onGuardChange)", "(resume)",
+      "(onEvent)" } },
     { WELCOME, { "(onStart)", "(onSkip)", "(onHide)", "(onGuardChange)" } },
     { WHATSNEW, { "(onOkay)", "(onTour)", "(onHide)", "(onGuardChange)" } },
   }) do

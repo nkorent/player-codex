@@ -107,7 +107,6 @@ local KEEP = {
     boss = "BOSS itIT \"Boss\"", build = "the Italian developer word, debug report only", chat = "CHAT itIT \"Chat\"",
     client = "the Italian developer word, debug report only", debug = "BINDING_HEADER_DEBUG itIT \"Debug\"",
     no = "NO itIT \"No\"", note = "the Italian plural of nota (LABEL_NOTE itIT \"Nota\")",
-    menu = "MAINMENU_BUTTON itIT \"Menu di gioco\" (TASK-038's last tour step)",
   },
   ruRU = { PvP = "TALENT_TOOLTIP_ADD_REST_ERROR_PVP ruRU \"PvP-матча\"" },
   koKR = {},

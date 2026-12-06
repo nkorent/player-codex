@@ -233,7 +233,9 @@ describe("purity", function()
     end
     -- TASK-038: the tour reads SELECTED_CHAT_FRAME for its position and size only (a callout's
     -- anchor, ONB-REQ-021); it never writes to it
-    assert.same({ "PlayerCodex/Integrations/Slash.lua reads print", "PlayerCodex/UI/Tour.lua reads SELECTED_CHAT_FRAME" }, seen)
+    -- 1.1.0 (TASK-047): the example menu anchors itself above it the same way, reading only
+    assert.same({ "PlayerCodex/Integrations/Slash.lua reads print", "PlayerCodex/UI/ExampleMenu.lua reads SELECTED_CHAT_FRAME",
+      "PlayerCodex/UI/Tour.lua reads SELECTED_CHAT_FRAME" }, seen)
   end)
 
   it("SettingsPanel reads exactly CreateFrame, Settings, C_Timer, GameTooltip, InCombatLockdown and IsShiftKeyDown, besides Lua's own", function()
@@ -252,9 +254,18 @@ describe("purity", function()
     assert.same({}, clientReads("PlayerCodex/Core/News.lua"))
   end)
 
-  it("Tour reads exactly its frame, timer, template, combat, instance and anchor globals, besides Lua's own", function()
-    assert.same({ "C_Timer", "C_XMLUtil", "CreateFrame", "InCombatLockdown", "IsInInstance", "SELECTED_CHAT_FRAME",
-      "SetClampedTextureRotation", "TargetFrame", "UIParent" }, clientReads("PlayerCodex/UI/Tour.lua"))
+  -- 1.1.0 (TASK-047): the settings step opens and closes Blizzard's settings panel (Settings,
+  -- SettingsPanel, HideUIPanel); Escape ends the tour (UISpecialFrames); TargetFrame is no anchor any more
+  it("Tour reads exactly its frame, timer, template, combat, instance, anchor and settings globals, besides Lua's own", function()
+    assert.same({ "C_Timer", "C_XMLUtil", "CreateFrame", "HideUIPanel", "InCombatLockdown", "IsInInstance",
+      "SELECTED_CHAT_FRAME", "SetClampedTextureRotation", "Settings", "SettingsPanel", "UIParent", "UISpecialFrames" },
+      clientReads("PlayerCodex/UI/Tour.lua"))
+  end)
+
+  it("ExampleMenu reads exactly CreateFrame, SELECTED_CHAT_FRAME and UIParent; MinimapButton its button's globals", function()
+    assert.same({ "CreateFrame", "SELECTED_CHAT_FRAME", "UIParent" }, clientReads("PlayerCodex/UI/ExampleMenu.lua"))
+    assert.same({ "CreateFrame", "GameTooltip", "GetCursorPosition", "Minimap", "Settings" },
+      clientReads("PlayerCodex/UI/MinimapButton.lua"))
   end)
 
   it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()

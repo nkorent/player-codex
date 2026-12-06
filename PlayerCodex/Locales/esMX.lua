@@ -8,6 +8,10 @@ if not (ns.Locale and ns.Locale.client == "esMX") then return end
 -- RENOWN_LEVEL_UP_SKIP_BUTTON "Omitir".
 -- Gated on the client code: esES.lua registers the shared table under "es" first.
 ns.Locale.register("esMX", {
+  ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
+    "Tu valoración aparece junto a su nombre en el chat, en las descripciones emergentes, en el Buscador de grupos y en las listas de jugadores. Pasa el cursor sobre el nombre para leer tu nota. En las partidas JcJ, las valoraciones se pausan hasta que termina la partida.",
+  ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
+    "Elige cómo se ven las valoraciones, muestra u oculta el botón del minimapa e importa notas de otros accesorios. Encontrarás esta página en Opciones > Accesorios > Player Codex.",
   ["%s %s: print the addon's state for a bug report"] =
     "%s %s: muestra el estado del accesorio para un reporte de errores",
   ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
@@ -23,13 +27,8 @@ ns.Locale.register("esMX", {
     "En pausa mientras Blizzard restringe los accesorios. Vuelve cuando termine.",
   ["Show icon"] = "Mostrar ícono",
   ["Show notes in player tooltips"] = "Mostrar notas en las descripciones emergentes de jugadores",
-  ["Skip"] = "Omitir",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
-    "Su valoración aparece ahora junto a su nombre en el chat. Pasa el cursor sobre el nombre para leer tu nota. Todas las notas: /charactercodex. Configuración: Opciones > Accesorios > Player Codex.",
   ["To import from other addons, they need to be active in the game during the import."] =
     "Para importar de otros accesorios, deben estar activos en el juego durante la importación.",
-  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
-    "También funciona en el buscador de grupos, /who, Aliados recientes y la lista de tu hermandad, y en cualquier menú del clic derecho. En las partidas JcJ y mientras Blizzard restringe los accesorios, las valoraciones se pausan y vuelven al terminar.",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "En las partidas JcJ y mientras Blizzard restringe los accesorios, las valoraciones del chat y de las listas se pausan y vuelven al terminar. Tus notas se conservan y Nota del códice sigue funcionando.",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")

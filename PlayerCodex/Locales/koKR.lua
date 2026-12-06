@@ -54,7 +54,6 @@ ns.Locale.register("koKR", {
   ["Discard"] = "버리기",
   ["Discard your unsaved changes to %s?"] = "%s에 대한 저장하지 않은 변경 사항을 버리시겠습니까?",
   ["Don't get fooled twice."] = "두 번 속지 마세요.",
-  ["Done? Save."] = "다 됐나요? 저장하세요.",
   ["Edit Codex Note"] = "도감 쪽지 편집",
   ["Feb@@short month name"] = "2월",
   ["Found %d notes in %s."] = { other = "%2$s에서 쪽지 %1$d개를 찾았습니다." },
@@ -103,15 +102,12 @@ ns.Locale.register("koKR", {
   ["Paused while Blizzard restricts addons. Back when it ends."] =
     "블리자드가 애드온을 제한하는 동안 일시 중지됩니다. 제한이 끝나면 다시 작동합니다.",
   ["Paused: %s"] = "일시 중지: %s",
-  ["Pick how you rate them."] = "어떻게 평가할지 고르세요.",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex 디버그",
   ["Positive"] = "긍정적",
   ["PvP match"] = "플레이어 간 전투",
   ["Recent errors: %s"] = "최근 오류: %s",
   ["Restrictions: %s"] = "제한: %s",
-  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
-    "플레이어나 대화창의 이름, 초상화를 마우스 오른쪽 클릭한 다음 도감 쪽지 항목을 선택하세요.",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "플레이어의 초상화나 대화창의 이름을 마우스 오른쪽 클릭한 다음 %s 항목을 선택하세요.",
   ["Save"] = "저장",
@@ -124,17 +120,54 @@ ns.Locale.register("koKR", {
   ["Show notes in the Group Finder"] = "파티 찾기에 쪽지 표시",
   ["Show ratings in chat"] = "대화창에 평가 표시",
   ["Show ratings in player lists"] = "플레이어 목록에 평가 표시",
+  ["Show the minimap button"] = "미니맵 버튼 표시",
+  ["Click: settings"] = "클릭: 애드온 설정",
+  ["Right-click: all notes"] = "오른쪽 클릭: 모든 쪽지",
+  ["Drag: move"] = "끌기: 이동",
+  -- 1.1.0 (TASK-047): the practice tour and the minimap button
+  ["Write a note"] = "쪽지 쓰기",
+  ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
+    "아무 플레이어나 오른쪽 클릭하고 도감 쪽지를 선택하세요. 대화창의 이름, 초상화, 플레이어 목록에서 모두 됩니다. 여기서 해 보세요: 도감 쪽지를 클릭하세요.",
+  ["Rate them"] = "평가하기",
+  ["Pick how you rate this player: positive, neutral or negative."] =
+    "이 플레이어를 어떻게 평가할지 고르세요: 긍정적, 중립적, 부정적.",
+  ["Add your note"] = "쪽지 적기",
+  ["Write what you want to remember about them."] = "이 플레이어에 대해 기억하고 싶은 것을 적으세요.",
+  ["Save it"] = "저장하기",
+  ["Click Save to keep the note. This one is practice, so nothing is kept."] =
+    "저장을 클릭하면 쪽지가 남습니다. 지금은 연습이라 아무것도 남지 않습니다.",
+  ["See it later"] = "나중에 알아보기",
+  ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
+    "대화창, 툴팁, 파티 찾기, 플레이어 목록에서 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 읽을 수 있습니다. 플레이어 간 전투 경기 중에는 경기가 끝날 때까지 평가가 잠시 멈춥니다.",
+  ["Minimap button"] = "미니맵 버튼",
+  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
+    "클릭하면 애드온 설정이 열립니다. 오른쪽 클릭하면 모든 쪽지를 봅니다. 끌어서 옮길 수 있습니다.",
+  ["All your notes"] = "모든 쪽지",
+  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
+    "모든 쪽지를 한곳에서 봅니다. 이름으로 찾고 평가로 거를 수 있습니다. 언제든 /charactercodex를 입력해 여세요.",
+  ["Settings"] = "애드온 설정",
+  ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
+    "평가가 보이는 방식을 고르고, 미니맵 버튼을 표시하거나 숨기고, 다른 애드온의 쪽지를 가져오세요. 이 페이지는 설정 > 애드온 > Player Codex에 있습니다.",
+  ["Close your note window to continue."] = "계속하려면 쪽지 창을 닫으세요.",
+  ["Step %d of %d"] = "%d/%d단계",
+  ["Back"] = "뒤로",
+  ["Done"] = "완료",
+  ["Not now"] = "나중에",
+  ["Whisper"] = "귓속말",
+  ["Invite"] = "초대",
+  ["A clearer tour"] = "더 알기 쉬운 둘러보기",
+  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
+    "뒤로와 다음으로 한 단계씩 진행합니다. 필요한 창을 대신 열어 줍니다. 아래나 설정에서 시작하세요.",
+  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
+    "클릭하면 애드온 설정, 오른쪽 클릭하면 모든 쪽지가 열립니다. 설정에서 숨길 수 있습니다.",
   ["Show the tour"] = "둘러보기 표시",
   ["Show word"] = "단어 표시",
-  ["Skip"] = "건너뛰기",
   ["Skipped %d."] = { other = "%d개 건너뜀." },
   ["Standing"] = "관계",
   ["Start tour"] = "둘러보기 시작",
   ["Status"] = "상태",
   ["Stayed after the dungeon to help finish my quest."] =
     "던전이 끝난 뒤에도 남아서 내 퀘스트를 끝까지 도와줌.",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
-    "이제 대화창의 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 모든 쪽지: /charactercodex. 애드온 설정: 설정 > 애드온 > Player Codex.",
   ["To import from other addons, they need to be active in the game during the import."] =
     "다른 애드온에서 가져오려면 가져오는 동안 해당 애드온이 게임에서 활성화되어 있어야 합니다.",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -144,12 +177,9 @@ ns.Locale.register("koKR", {
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "전체 이름을 입력하세요. 예: /charactercodex Thrall Doomhammer",
   ["What should you remember about them?"] = "이 플레이어에 대해 무엇을 기억하고 싶으신가요?",
-  ["Write what you want to remember."] = "기억하고 싶은 내용을 적으세요.",
   ["%s %s: show what's new"] = "%s %s: 새 소식을 표시합니다",
   ["A short tour"] = "짧은 둘러보기",
   ["Group Finder"] = "파티 찾기",
-  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
-    "파티 찾기, /who, 최근 동료, 길드 명단과 모든 오른쪽 클릭 메뉴에서도 사용할 수 있습니다. 플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 평가가 잠시 멈추고, 끝나면 다시 표시됩니다.",
   ["Ratings during PvP"] = "플레이어 간 전투 중 평가",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 대화창과 목록의 평가가 잠시 멈추고, 끝나면 다시 표시됩니다. 쪽지는 그대로 남아 있으며 도감 쪽지도 계속 사용할 수 있습니다.",

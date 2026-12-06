@@ -68,7 +68,6 @@ ns.Locale.register("frFR", {
   ["Discard"] = "Abandonner",
   ["Discard your unsaved changes to %s?"] = "Abandonner vos modifications non enregistrées pour %s\194\160?",
   ["Don't get fooled twice."] = "Ne vous faites pas avoir deux fois.",
-  ["Done? Save."] = "Terminé\194\160? Enregistrez.",
   ["Edit Codex Note"] = "Modifier la note du codex",
   ["Feb@@short month name"] = "févr.",
   ["Found %d notes in %s."] = { one = "%d note trouvée dans %s.", other = "%d notes trouvées dans %s." },
@@ -117,15 +116,12 @@ ns.Locale.register("frFR", {
   ["Paused while Blizzard restricts addons. Back when it ends."] =
     "En pause tant que Blizzard restreint les add-ons. Retour dès la fin.",
   ["Paused: %s"] = "En pause\194\160: %s",
-  ["Pick how you rate them."] = "Choisissez votre évaluation.",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex – débogage",
   ["Positive"] = "Positif",
   ["PvP match"] = "combat en JcJ",
   ["Recent errors: %s"] = "Erreurs récentes\194\160: %s",
   ["Restrictions: %s"] = "Restrictions\194\160: %s",
-  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
-    "Faites un clic droit sur un joueur, un nom dans la discussion ou son portrait, puis sélectionnez Note du codex.",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "Faites un clic droit sur un joueur, sur son portrait ou sur son nom dans la discussion, puis " ..
       "sélectionnez %s.",
@@ -140,17 +136,55 @@ ns.Locale.register("frFR", {
   ["Show notes in the Group Finder"] = "Afficher les notes dans la recherche de groupe",
   ["Show ratings in chat"] = "Afficher les évaluations dans la discussion",
   ["Show ratings in player lists"] = "Afficher les évaluations dans les listes de joueurs",
+  ["Show the minimap button"] = "Afficher le bouton de la minicarte",
+  ["Click: settings"] = "Clic\194\160: paramètres",
+  ["Right-click: all notes"] = "Clic droit\194\160: toutes les notes",
+  ["Drag: move"] = "Glisser\194\160: déplacer",
+  -- 1.1.0 (TASK-047): the practice tour and the minimap button
+  ["Write a note"] = "Écrire une note",
+  ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
+    "Faites un clic droit sur un joueur et choisissez Note du codex. Cela fonctionne sur les noms dans la discussion, sur le portrait d’un joueur et dans les listes de joueurs. Essayez ici\194\160: cliquez sur Note du codex.",
+  ["Rate them"] = "Évaluer",
+  ["Pick how you rate this player: positive, neutral or negative."] =
+    "Choisissez comment vous évaluez ce joueur\194\160: positif, neutre ou négatif.",
+  ["Add your note"] = "Ajouter votre note",
+  ["Write what you want to remember about them."] =
+    "Écrivez ce dont vous voulez vous souvenir à son sujet.",
+  ["Save it"] = "Enregistrer",
+  ["Click Save to keep the note. This one is practice, so nothing is kept."] =
+    "Cliquez sur Enregistrer pour garder la note. Ceci n’est qu’un exercice, rien n’est gardé.",
+  ["See it later"] = "Le reconnaître plus tard",
+  ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
+    "Votre évaluation s’affiche à côté de son nom dans la discussion, dans les infobulles, dans la Recherche de groupe et dans les listes de joueurs. Survolez le nom pour lire votre note. En partie JcJ, les évaluations sont suspendues jusqu’à la fin de la partie.",
+  ["Minimap button"] = "Bouton de la minicarte",
+  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
+    "Cliquez dessus pour ouvrir les paramètres. Clic droit pour voir toutes vos notes. Faites-le glisser pour le déplacer.",
+  ["All your notes"] = "Toutes vos notes",
+  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
+    "Toutes les notes au même endroit. Cherchez par nom et filtrez par évaluation. Tapez /charactercodex pour l’ouvrir à tout moment.",
+  ["Settings"] = "Paramètres",
+  ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
+    "Choisissez l’apparence des évaluations, affichez ou masquez le bouton de la minicarte et importez des notes d’autres add-ons. Vous trouverez ces paramètres dans Options > Add-ons > Player Codex.",
+  ["Close your note window to continue."] = "Fermez votre fenêtre de note pour continuer.",
+  ["Step %d of %d"] = "Étape %d sur %d",
+  ["Back"] = "Retour",
+  ["Done"] = "Terminer",
+  ["Not now"] = "Plus tard",
+  ["Whisper"] = "Chuchoter",
+  ["Invite"] = "Inviter",
+  ["A clearer tour"] = "Une visite plus claire",
+  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
+    "Pas à pas, avec Retour et Suivant. Elle ouvre chaque fenêtre pour vous. Lancez-la ci-dessous ou dans les Options.",
+  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
+    "Clic pour les paramètres, clic droit pour toutes vos notes. Vous pouvez le masquer dans les Options.",
   ["Show the tour"] = "Afficher la visite",
   ["Show word"] = "Afficher le mot",
-  ["Skip"] = "Passer",
   ["Skipped %d."] = { one = "%d ignorée.", other = "%d ignorées." },
   ["Standing"] = "État",
   ["Start tour"] = "Commencer la visite",
   ["Status"] = "État",
   ["Stayed after the dungeon to help finish my quest."] =
     "Est resté après le donjon pour m’aider à finir ma quête.",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
-    "Son évaluation s’affiche désormais à côté de son nom dans la discussion. Survolez le nom pour lire votre note. Toutes les notes\194\160: /charactercodex. Paramètres\194\160: Options > Add-ons > Player Codex.",
   ["To import from other addons, they need to be active in the game during the import."] =
     "Pour importer depuis d’autres add-ons, ils doivent être actifs dans le jeu pendant l’importation.",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -160,12 +194,9 @@ ns.Locale.register("frFR", {
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "Utilisez le nom complet, par exemple /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Que voulez-vous retenir sur ce joueur\194\160?",
-  ["Write what you want to remember."] = "Écrivez ce que vous voulez retenir.",
   ["%s %s: show what's new"] = "%s %s\194\160: affiche les nouveautés",
   ["A short tour"] = "Une courte visite",
   ["Group Finder"] = "Recherche de groupe",
-  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
-    "Il fonctionne aussi dans la recherche de groupe, /who, les alliances récentes et la liste de votre guilde, ainsi que dans tous les menus du clic droit. Pendant les combats en JcJ et tant que Blizzard restreint les add-ons, les évaluations sont suspendues puis reviennent.",
   ["Ratings during PvP"] = "Évaluations en JcJ",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "Pendant les combats en JcJ et tant que Blizzard restreint les add-ons, les évaluations dans la discussion et les listes sont suspendues puis reviennent. Vos notes restent, et Note du codex fonctionne toujours.",

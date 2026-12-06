@@ -53,7 +53,6 @@ ns.Locale.register("zhCN", {
   ["Discard"] = "放弃",
   ["Discard your unsaved changes to %s?"] = "放弃对%s的未保存改动吗？",
   ["Don't get fooled twice."] = "别再被骗第二次。",
-  ["Done? Save."] = "完成了？保存。",
   ["Edit Codex Note"] = "编辑手册备注",
   ["Feb@@short month name"] = "2月",
   ["Found %d notes in %s."] = { other = "在%2$s中找到%1$d条备注。" },
@@ -100,15 +99,12 @@ ns.Locale.register("zhCN", {
   ["Paused while Blizzard restricts addons."] = "暴雪限制插件期间暂停。",
   ["Paused while Blizzard restricts addons. Back when it ends."] = "暴雪限制插件期间暂停。限制结束后恢复。",
   ["Paused: %s"] = "已暂停：%s",
-  ["Pick how you rate them."] = "选择你对他的评价。",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex 调试",
   ["Positive"] = "正面",
   ["PvP match"] = "PvP比赛",
   ["Recent errors: %s"] = "最近的错误：%s",
   ["Restrictions: %s"] = "限制：%s",
-  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
-    "右键点击任意玩家、聊天中的名字或其头像，然后选择手册备注。",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "右键点击任意玩家的头像或聊天中的名字，然后选择%s。",
   ["Save"] = "保存",
@@ -121,16 +117,52 @@ ns.Locale.register("zhCN", {
   ["Show notes in the Group Finder"] = "在队伍查找器中显示备注",
   ["Show ratings in chat"] = "在聊天中显示评价",
   ["Show ratings in player lists"] = "在玩家列表中显示评价",
+  ["Show the minimap button"] = "显示小地图按钮",
+  ["Click: settings"] = "点击：设置",
+  ["Right-click: all notes"] = "右键点击：所有备注",
+  ["Drag: move"] = "拖动：移动",
+  -- 1.1.0 (TASK-047): the practice tour and the minimap button
+  ["Write a note"] = "写备注",
+  ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
+    "右键点击任意玩家，然后选择手册备注。聊天中的名字、头像和玩家列表里都可以。在这里试试：点击手册备注。",
+  ["Rate them"] = "评价",
+  ["Pick how you rate this player: positive, neutral or negative."] = "选择你对这名玩家的评价：正面、中立或负面。",
+  ["Add your note"] = "写下备注",
+  ["Write what you want to remember about them."] = "写下你想记住的关于他的事。",
+  ["Save it"] = "保存",
+  ["Click Save to keep the note. This one is practice, so nothing is kept."] =
+    "点击保存即可留下备注。这只是练习，所以什么都不会保留。",
+  ["See it later"] = "以后认出他",
+  ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
+    "你的评价会显示在聊天、鼠标提示、队伍查找器和玩家列表中他的名字旁边。鼠标悬停在名字上即可阅读你的备注。在PvP比赛中，评价会暂停到比赛结束。",
+  ["Minimap button"] = "小地图按钮",
+  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
+    "点击它打开设置。右键点击它查看所有备注。拖动它可以移动位置。",
+  ["All your notes"] = "所有备注",
+  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
+    "所有备注都在一处。可按名字搜索，按评价筛选。随时输入/charactercodex打开。",
+  ["Settings"] = "设置",
+  ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
+    "选择评价的显示方式，显示或隐藏小地图按钮，并从其他插件导入备注。此页面位于选项 > 插件 > Player Codex。",
+  ["Close your note window to continue."] = "请关闭备注窗口以继续。",
+  ["Step %d of %d"] = "第%d步，共%d步",
+  ["Back"] = "返回",
+  ["Done"] = "完成",
+  ["Not now"] = "以后再说",
+  ["Whisper"] = "密语",
+  ["Invite"] = "邀请",
+  ["A clearer tour"] = "更清楚的导览",
+  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
+    "一步一步，用返回和下一页前进。它会替你打开每个窗口。在下方或选项中开始。",
+  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
+    "点击打开设置，右键点击查看所有备注。可以在选项中隐藏。",
   ["Show the tour"] = "显示导览",
   ["Show word"] = "显示文字",
-  ["Skip"] = "跳过",
   ["Skipped %d."] = { other = "已跳过%d条。" },
   ["Standing"] = "关系",
   ["Start tour"] = "开始导览",
   ["Status"] = "状态",
   ["Stayed after the dungeon to help finish my quest."] = "地下城结束后留下来帮我完成了任务。",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
-    "现在聊天中他的名字旁会显示评价。鼠标悬停在名字上即可阅读你的备注。所有备注：/charactercodex。设置：选项 > 插件 > Player Codex。",
   ["To import from other addons, they need to be active in the game during the import."] =
     "要从其他插件导入，导入时这些插件必须在游戏中处于启用状态。",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -140,12 +172,9 @@ ns.Locale.register("zhCN", {
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "请输入完整姓名，例如 /charactercodex Thrall Doomhammer。",
   ["What should you remember about them?"] = "你想记住关于这名玩家的什么？",
-  ["Write what you want to remember."] = "写下你想记住的内容。",
   ["%s %s: show what's new"] = "%s %s：显示新内容",
   ["A short tour"] = "简短导览",
   ["Group Finder"] = "队伍查找器",
-  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
-    "它在队伍查找器、/who、近期往来和公会成员名单中同样可用，任何右键菜单中也可以使用。在PvP比赛中以及暴雪限制插件期间，评价会暂停，结束后恢复。",
   ["Ratings during PvP"] = "PvP中的评价",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "在PvP比赛中以及暴雪限制插件期间，聊天和列表中的评价会暂停，结束后恢复。你的备注不会丢失，手册备注依然可用。",

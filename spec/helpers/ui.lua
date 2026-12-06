@@ -310,6 +310,12 @@ function W:GetRect()
   local s = self:GetEffectiveScale() / self._client.globals.UIParent:GetEffectiveScale()
   return l / s, b / s, (r - l) / s, (t - b) / s
 end
+-- The rect's centre, in the same units as GetRect (1.1.0's minimap button reads its Minimap's).
+function W:GetCenter()
+  local l, b, w, h = self:GetRect()
+  if not l then return end
+  return l + w / 2, b + h / 2
+end
 function W:IsVisible()
   local w = self
   while w do
@@ -1974,6 +1980,15 @@ local function newClient(client)
   g.ChatFrame1:SetSize(430, 120)
   g.ChatFrame1:SetPoint("BOTTOMLEFT", 32, 95)
   g.SELECTED_CHAT_FRAME = g.ChatFrame1
+  -- Minimap (Blizzard_Minimap/Mainline/Minimap.xml:56-60 on both clients: a Minimap widget, 198 x
+  -- 198, in MinimapCluster at the screen's top right; a Frame here, its place a stand-in) and
+  -- GetCursorPosition (the cursor in screen units, unscaled: fake.cursor = { x, y }, default 0, 0;
+  -- 1.1.0's minimap button).
+  g.Minimap = newWidget("Frame", "Minimap", g.UIParent)
+  g.Minimap:SetSize(198, 198)
+  g.Minimap:SetPoint("TOPRIGHT", -20, -30)
+  fake.cursor = { 0, 0 }
+  g.GetCursorPosition = function() return fake.cursor[1], fake.cursor[2] end
 
   apis.install(g, fake, client)
 

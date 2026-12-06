@@ -12,7 +12,8 @@ local _, ns = ...
 --     settings = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
 --                  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
 --                  markerWords = { positive = "", neutral = "", negative = "" },
---                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent } }
+--                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent,
+--                  minimapButton = true, minimapAngle = 200 } }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
 --                            version v - 1 store to v in place. Step 2 (1.0.1, TASK-046,
@@ -77,6 +78,7 @@ local DEFAULTS = {
   markerWords = { positive = "", neutral = "", negative = "" },
   listMarkers = true,
   introSeen = false,
+  minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button, shown, its place in degrees
 }
 local OPTIONAL = { newsSeen = "string" } -- settings without a default: that type or absent
 local WORDS = { "positive", "neutral", "negative" } -- the keys of markerWords

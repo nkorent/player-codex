@@ -828,6 +828,16 @@ function M.install(g, fake, client)
   settings.panel:SetSize(920, 724)
   settings.panel:SetPoint("CENTER")
   settings.panel:SetFrameStrata("HIGH") -- Blizzard_SettingsPanel.xml:4 (Forever and live; TASK-038)
+  -- 1.1.0 (the tour's last step): the global SettingsPanel, and HideUIPanel, which closes it as
+  -- settings.close() does and any other frame as fake.hideUIPanel (refused in combat)
+  g.SettingsPanel = settings.panel
+  g.HideUIPanel = function(frame)
+    if rawequal(frame, settings.panel) then
+      if g.InCombatLockdown() then fake.blocked = (fake.blocked or 0) + 1; return end
+      return settings.close()
+    end
+    return fake.hideUIPanel(frame)
+  end
   settings.canvas:SetPoint("TOPLEFT", 233, -76)
   settings.canvas:SetPoint("BOTTOMRIGHT", -22, 47)
 

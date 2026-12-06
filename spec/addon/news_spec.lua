@@ -22,6 +22,17 @@ local NEWS_100 = {
     text = "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from." },
 }
 
+-- The 1.1.0 news (TASK-047): the practice tour and the minimap button.
+local NEWS_110 = {
+  { title = "A clearer tour",
+    text = "Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options." },
+  { title = "Minimap button",
+    text = "Click it for the settings, right-click it for all your notes. You can hide it in Options." },
+}
+-- Every listed release's news, the newest release first.
+local ALL = {}
+for _, item in ipairs(NEWS_110) do ALL[#ALL + 1] = item end
+for _, item in ipairs(NEWS_100) do ALL[#ALL + 1] = item end
 describe("News", function()
   local ns, News
 
@@ -44,55 +55,59 @@ describe("News", function()
   end
 
   describe("WN-core the release list", function()
-    it("WN-core holds 1.0.0 as the current version, its five items in order", function()
-      assert.equals("1.0.0", News.Current())
-      assert.equals(1, #News.RELEASES)
-      assert.same(NEWS_100, News.Latest())
-      assert.same(NEWS_100, News.Since(nil))
+    it("WN-core holds 1.1.0 as the current version, its two items in order, after 1.0.0's five", function()
+      assert.equals("1.1.0", News.Current())
+      assert.equals(2, #News.RELEASES)
+      assert.equals("1.0.0", News.RELEASES[1].version)
+      assert.same(NEWS_110, News.Latest())
+      assert.same(ALL, News.Since(nil))
+      assert.same(NEWS_110, News.Since("1.0.0"))
     end)
 
     it("WN-core the current version is the last entry's", function()
-      News.RELEASES[#News.RELEASES + 1] = release("1.1.0")
-      assert.equals("1.1.0", News.Current())
-      assert.same({ "1.1.0" }, titles(News.Latest()))
+      News.RELEASES[#News.RELEASES + 1] = release("1.2.0")
+      assert.equals("1.2.0", News.Current())
+      assert.same({ "1.2.0" }, titles(News.Latest()))
     end)
 
     it("WN-core the texts come from L at call time, in the client's locale", function()
       boot({ locale = "deDE" })
-      local items = News.Latest()
-      assert.equals(ns.L["Group Finder"], items[1].title)
-      assert.equals("Dungeonbrowser", items[1].title)
-      assert.are_not.equal(NEWS_100[2].text, items[2].text)
+      local items = News.Since("0.2.1")
+      assert.equals(ns.L["A clearer tour"], items[1].title)
+      assert.equals("Ein klarerer Rundgang", items[1].title)
+      assert.equals("Dungeonbrowser", items[3].title)
+      assert.are_not.equal(NEWS_110[2].text, items[2].text)
     end)
 
     it("WN-core each call returns new tables: a caller's change never reaches the list", function()
       local a = News.Latest()
       a[1].title = "changed"
-      a[4] = { title = "x", text = "y" }
-      assert.same(NEWS_100, News.Latest())
-      assert.same(NEWS_100, News.Since("0.2.1"))
+      a[3] = { title = "x", text = "y" }
+      assert.same(NEWS_110, News.Latest())
+      assert.same(ALL, News.Since("0.2.1"))
     end)
   end)
 
   describe("WN-core Since", function()
     before_each(function()
-      News.RELEASES[#News.RELEASES + 1] = release("1.1.0")
+      News.RELEASES[#News.RELEASES + 1] = release("1.2.0")
       News.RELEASES[#News.RELEASES + 1] = release("1.10.0")
     end)
 
     it("WN-core nil gives every listed version's news, the newest release first, each release's items in order", function()
-      local want = { "1.10.0", "1.1.0" }
-      for _, item in ipairs(NEWS_100) do want[#want + 1] = item.title end
+      local want = { "1.10.0", "1.2.0" }
+      for _, item in ipairs(ALL) do want[#want + 1] = item.title end
       assert.same(want, titles(News.Since(nil)))
     end)
 
     it("WN-core a version gives only the releases after it", function()
-      assert.same({ "1.10.0", "1.1.0" }, titles(News.Since("1.0.0")))
-      assert.same({ "1.10.0" }, titles(News.Since("1.1.0")))
+      assert.same({ "1.10.0", "1.2.0", NEWS_110[1].title, NEWS_110[2].title }, titles(News.Since("1.0.0")))
+      assert.same({ "1.10.0", "1.2.0" }, titles(News.Since("1.1.0")))
+      assert.same({ "1.10.0" }, titles(News.Since("1.2.0")))
       assert.same({ "1.10.0" }, titles(News.Since("1.9.9")))
       assert.same({}, News.Since("1.10.0"))
       assert.same({}, News.Since("2.0.0")) -- a newer addon's mark (a downgrade): nothing
-      assert.equals(7, #News.Since("0.2.1"))
+      assert.equals(9, #News.Since("0.2.1"))
     end)
 
     for _, bad in ipairs({ { "an empty string", "" }, { "a word", "soon" }, { "two parts", "0.3" },
@@ -103,7 +118,7 @@ describe("News", function()
       it("WN-core a malformed stored value (" .. bad[1] .. ") counts as never seen, without an error", function()
         local ok, items = pcall(News.Since, bad[2])
         assert(ok, tostring(items))
-        assert.equals(7, #items)
+        assert.equals(9, #items) -- 1.10.0, 1.2.0, then 1.1.0's two and 1.0.0's five
       end)
     end
   end)

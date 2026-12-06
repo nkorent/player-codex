@@ -85,7 +85,6 @@ ns.Locale.register("ruRU", {
   ["Discard"] = "Сбросить",
   ["Discard your unsaved changes to %s?"] = "Сбросить несохраненные изменения в заметке о персонаже %s?",
   ["Don't get fooled twice."] = "Не дайте обмануть себя дважды.",
-  ["Done? Save."] = "Готово? Сохраните.",
   ["Edit Codex Note"] = "Изменить заметку в атласе",
   ["Feb@@short month name"] = "февр.",
   ["Found %d notes in %s."] = {
@@ -144,15 +143,12 @@ ns.Locale.register("ruRU", {
   ["Paused while Blizzard restricts addons. Back when it ends."] =
     "Приостановлено, пока Blizzard ограничивает модификации. Заработает снова после снятия ограничений.",
   ["Paused: %s"] = "Приостановлено: %s",
-  ["Pick how you rate them."] = "Выберите, как вы его оцениваете.",
   ["Player Codex"] = "Player Codex",
   ["Player Codex debug"] = "Player Codex – отладка",
   ["Positive"] = "Хорошее",
   ["PvP match"] = "PvP-матч",
   ["Recent errors: %s"] = "Последние ошибки: %s",
   ["Restrictions: %s"] = "Ограничения: %s",
-  ["Right-click any player, a name in chat or their portrait, and choose Codex Note."] =
-    "Щелкните правой кнопкой по игроку, имени в чате или его портрету и выберите «Заметка в атласе».",
   ["Right-click any player, on their portrait or their name in chat, and choose %s."] =
     "Щелкните правой кнопкой по игроку, по его портрету или имени в чате, и выберите %s.",
   ["Save"] = "Сохранить",
@@ -166,17 +162,54 @@ ns.Locale.register("ruRU", {
   ["Show notes in the Group Finder"] = "Показывать заметки в поиске группы",
   ["Show ratings in chat"] = "Показывать оценки в чате",
   ["Show ratings in player lists"] = "Показывать оценки в списках игроков",
+  ["Show the minimap button"] = "Показывать кнопку у миникарты",
+  ["Click: settings"] = "Щелчок: настройки",
+  ["Right-click: all notes"] = "Правый щелчок: все заметки",
+  ["Drag: move"] = "Перетащить: переместить",
+  -- 1.1.0 (TASK-047): the practice tour and the minimap button
+  ["Write a note"] = "Напишите заметку",
+  ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
+    "Щёлкните правой кнопкой мыши по любому игроку и выберите «Заметка в атласе». Это работает с именами в чате, с портретами и в списках игроков. Попробуйте здесь: нажмите «Заметка в атласе».",
+  ["Rate them"] = "Оцените",
+  ["Pick how you rate this player: positive, neutral or negative."] =
+    "Выберите, как вы оцениваете этого игрока: хорошее, нейтральное или плохое.",
+  ["Add your note"] = "Добавьте заметку",
+  ["Write what you want to remember about them."] = "Напишите, что хотите о нём запомнить.",
+  ["Save it"] = "Сохраните",
+  ["Click Save to keep the note. This one is practice, so nothing is kept."] =
+    "Нажмите «Сохранить», чтобы оставить заметку. Это лишь тренировка, поэтому ничего не сохранится.",
+  ["See it later"] = "Узнавайте потом",
+  ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
+    "Ваша оценка видна рядом с его именем в чате, в подсказках, в поиске группы и в списках игроков. Наведите курсор на имя, чтобы прочитать заметку. В PvP-матчах оценки приостановлены до конца матча.",
+  ["Minimap button"] = "Кнопка у миникарты",
+  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
+    "Щелчок открывает настройки. Правый щелчок показывает все ваши заметки. Перетащите её, чтобы переместить.",
+  ["All your notes"] = "Все ваши заметки",
+  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
+    "Все заметки в одном месте. Ищите по имени и фильтруйте по оценке. Введите /charactercodex, чтобы открыть их в любой момент.",
+  ["Settings"] = "Настройки",
+  ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
+    "Выберите, как выглядят оценки, покажите или скройте кнопку у миникарты и импортируйте заметки из других модификаций. Эта страница находится в разделе Параметры > Модификации > Player Codex.",
+  ["Close your note window to continue."] = "Закройте окно заметки, чтобы продолжить.",
+  ["Step %d of %d"] = "Шаг %d из %d",
+  ["Back"] = "Назад",
+  ["Done"] = "Готово",
+  ["Not now"] = "Не сейчас",
+  ["Whisper"] = "Шепнуть",
+  ["Invite"] = "Пригласить",
+  ["A clearer tour"] = "Понятный обзор",
+  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
+    "Шаг за шагом, с кнопками «Назад» и «Далее». Он сам открывает каждое окно. Запустите его ниже или в параметрах.",
+  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
+    "Щелчок — настройки, правый щелчок — все ваши заметки. Скрыть её можно в параметрах.",
   ["Show the tour"] = "Показать обзор",
   ["Show word"] = "Показывать слово",
-  ["Skip"] = "Пропустить",
   ["Skipped %d."] = { one = "Пропущена %d.", few = "Пропущены %d.", many = "Пропущено %d." },
   ["Standing"] = "Отношение",
   ["Start tour"] = "Начать обзор",
   ["Status"] = "Статус",
   ["Stayed after the dungeon to help finish my quest."] =
     "Остался после подземелья, чтобы помочь мне закончить задание.",
-  ["Their rating now shows next to their name in chat. Hover the name to read your note. All notes: /charactercodex. Settings: Options > AddOns > Player Codex."] =
-    "Теперь его оценка видна в чате рядом с его именем. Наведите курсор на имя, чтобы прочитать заметку. Все заметки: /charactercodex. Настройки: Параметры > Модификации > Player Codex.",
   ["To import from other addons, they need to be active in the game during the import."] =
     "Чтобы импортировать из других модификаций, они должны быть включены в игре во время импорта.",
   ["Took the caster ring as a rogue. Never group again."] =
@@ -187,12 +220,9 @@ ns.Locale.register("ruRU", {
   ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
     "Укажите полное имя, например /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Что вы хотите запомнить об этом игроке?",
-  ["Write what you want to remember."] = "Напишите, что хотите запомнить.",
   ["%s %s: show what's new"] = "%s %s: показывает, что нового",
   ["A short tour"] = "Краткий обзор",
   ["Group Finder"] = "Поиск группы",
-  ["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."] =
-    "Он работает и в поиске группы, /who, «Недавних союзниках» и списке вашей гильдии, а также в любом меню правой кнопки. В PvP-матчах и пока Blizzard ограничивает модификации оценки приостанавливаются, а после снова видны.",
   ["Ratings during PvP"] = "Оценки в PvP",
   ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
     "В PvP-матчах и пока Blizzard ограничивает модификации оценки в чате и списках приостанавливаются, а после снова видны. Ваши заметки сохраняются, а «Заметка в атласе» по-прежнему работает.",

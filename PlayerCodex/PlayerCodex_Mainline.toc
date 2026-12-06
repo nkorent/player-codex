@@ -22,7 +22,7 @@
 ## Notes-zhCN: 为玩家评级并记录备注。在聊天中，他们的名字旁会显示状态。
 ## Notes-zhTW: 為玩家評價並記下註記。在對話中，名稱旁會顯示其狀態。
 ## IconTexture: Interface\AddOns\PlayerCodex\Media\Logo
-## Version: 1.0.1
+## Version: 1.1.0
 ## SavedVariables: PlayerCodexDB
 ## OptionalDeps: CharacterNotes
 
@@ -86,7 +86,9 @@ UI\WindowPosition.lua
 UI\Hairline.lua
 UI\NoteWindow.lua
 UI\SettingsPanel.lua
+UI\MinimapButton.lua
 UI\ListWindow.lua
 UI\Welcome.lua
 UI\WhatsNew.lua
+UI\ExampleMenu.lua
 UI\Tour.lua

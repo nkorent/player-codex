@@ -7366,8 +7366,8 @@ end]==], new = [==[end]==] },
     new = [==[  g.GetAppropriateTopLevelParent = function() return g.UIParent end]==] },
   -- TASK-038: onboarding (OB).
   { id = "OB01", file = "PlayerCodex/Core/Store.lua", desc = "introSeen defaults to true: nobody sees the card", old = [==[  introSeen = false,
-}]==], new = [==[  introSeen = true,
-}]==] },
+  minimapButton]==], new = [==[  introSeen = true,
+  minimapButton]==] },
   { id = "OB02", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: no status event", old = [==[  choose(b.status)
   emit("status")]==], new = [==[  choose(b.status)]==] },
   { id = "OB03", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: SetText counts as typing", old = [==[  if typedByPlayer(userChanged) then emit("type") end]==], new = [==[  emit("type")]==] },
@@ -7419,20 +7419,12 @@ end]==] },
   skip:SetPoint("BOTTOMRIGHT", start, "BOTTOMLEFT", -BUTTON_GAP, 0)]==] },
   { id = "OB26", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the rows start beside the portrait ring", old = [==[local TOP = -84]==], new = [==[local TOP = -40]==] },
   { id = "OB27", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the close button keeps the template's HideUIPanel (refused in combat)", old = [==[  card.CloseButton:SetScript("OnClick", onClose)]==], new = [==[]==] },
-  { id = "OB28", file = "PlayerCodex/UI/Tour.lua", desc = "step 1 advances on a status click, not on open", old = [==[  elseif (step == 1 and event == "open")]==], new = [==[  elseif (step == 1 and event == "status")]==] },
-  { id = "OB29", file = "PlayerCodex/UI/Tour.lua", desc = "step 2 advances on typing", old = [==[(step == 2 and event == "status")]==], new = [==[(step == 2 and event == "type")]==] },
-  { id = "OB30", file = "PlayerCodex/UI/Tour.lua", desc = "step 3 ignores typing", old = [==[(step == 3 and event == "type")]==], new = [==[(step == 3 and event == "never")]==] },
-  { id = "OB31", file = "PlayerCodex/UI/Tour.lua", desc = "step 4 advances on close", old = [==[    or (step == 4 and event == "save") then]==], new = [==[    or (step == 4 and event == "close") then]==] },
-  { id = "OB32", file = "PlayerCodex/UI/Tour.lua", desc = "Next works on step 5 only", old = [==[  if step == 3 or step == 5 then
-    step = step + 1]==], new = [==[  if step == 5 then
-    step = step + 1]==] },
-  { id = "OB33", file = "PlayerCodex/UI/Tour.lua", desc = "back rule: closing on step 4 keeps step 4", old = [==[    if step >= 2 and step <= 4 then step = 1 end]==], new = [==[    if step >= 2 and step <= 3 then step = 1 end]==] },
-  { id = "OB34", file = "PlayerCodex/UI/Tour.lua", desc = "back rule: the close a save causes goes back to step 1", old = [==[    if step >= 2 and step <= 4 then step = 1 end]==], new = [==[    if step >= 2 and step <= 5 then step = 1 end]==] },
-  { id = "OB35", file = "PlayerCodex/UI/Tour.lua", desc = "buttons: Next on step 4 too", old = [==[  nextButton:SetShown(n == 3 or n == 5)]==], new = [==[  nextButton:SetShown(n >= 3 and n <= 5)]==] },
-  { id = "OB36", file = "PlayerCodex/UI/Tour.lua", desc = "buttons: Skip beside Okay on step 6", old = [==[  skipButton:SetShown(n <= 5)]==], new = [==[  skipButton:SetShown(true)]==] },
-  { id = "OB37", file = "PlayerCodex/UI/Tour.lua", desc = "buttons: Next right of Skip", old = [==[  for _, b in ipairs({ okayButton, skipButton, nextButton }) do]==], new = [==[  for _, b in ipairs({ okayButton, nextButton, skipButton }) do]==] },
   { id = "OB38", file = "PlayerCodex/UI/Tour.lua", desc = "buttons: 4 apart", old = [==[local MIN_BUTTON, BUTTON_GAP, BUTTON_EDGE, BUTTON_H, TEXT_GAP = 84, 8, 12, 22, 12]==], new = [==[local MIN_BUTTON, BUTTON_GAP, BUTTON_EDGE, BUTTON_H, TEXT_GAP = 84, 4, 12, 22, 12]==] },
-  { id = "OB39", file = "PlayerCodex/UI/Tour.lua", desc = "Okay, Skip and close end the tour unrecorded", old = [==[  Tour.Stop(true)]==], new = [==[  Tour.Stop()]==] },
+  { id = "OB39", file = "PlayerCodex/UI/Tour.lua", desc = "Okay, Skip and close end the tour unrecorded", old = [==[local function onClose()
+  if Guard.IsChatLocked() then return end
+  Tour.Stop(true)]==], new = [==[local function onClose()
+  if Guard.IsChatLocked() then return end
+  Tour.Stop()]==] },
   { id = "OB40", file = "PlayerCodex/UI/Tour.lua", desc = "Stop(true) records nothing", old = [==[  if seen == true then
     Store.SetSetting("introSeen", true)]==], new = [==[  if seen == false then
     Store.SetSetting("introSeen", true)]==] },
@@ -7442,13 +7434,17 @@ end]==] },
   WhatsNew.Hide()
   Store.SetSetting("introSeen", true)
   cardDue = false]==] },
-  { id = "OB42", file = "PlayerCodex/UI/Tour.lua", desc = "probe: Start from the card in combat shows step 1 at once (no combat wait)", old = [==[  step, waiting = 1, inCombat()]==], new = [==[  step, waiting = 1, false]==] },
+  { id = "OB42", file = "PlayerCodex/UI/Tour.lua", desc = "probe: Start from the card in combat shows step 1 at once (no combat wait)", old = [==[  if inCombat() then
+    waiting = true
+    hideCard()]==], new = [==[  if false then
+    waiting = true
+    hideCard()]==] },
   { id = "OB43", file = "PlayerCodex/UI/Tour.lua", desc = "Start leaves the welcome card shown", old = [==[  if Guard.IsChatLocked() then return end
   Welcome.Hide()]==], new = [==[  if Guard.IsChatLocked() then return end]==] },
   { id = "OB44", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: combat is not waited out", old = [==[  if Guard.IsChatLocked() then return end
   if inCombat() then return end
-  if waiting then]==], new = [==[  if Guard.IsChatLocked() then return end
-  if waiting then]==] },
+  if step and waiting then]==], new = [==[  if Guard.IsChatLocked() then return end
+  if step and waiting then]==] },
   { id = "OB45", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: before the world was entered", old = [==[  if not (cardDue and entered) then return end]==], new = [==[  if not cardDue then return end]==] },
   { id = "OB46", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: due again after showing", old = [==[  cardDue = false
   if Store.Setting("introSeen") == false then]==], new = [==[  if Store.Setting("introSeen") == false then]==] },
@@ -7470,31 +7466,21 @@ end]==] },
   entered = true]==], new = [==[    entered = true
   end
   entered = true]==] },
-  { id = "OB51", file = "PlayerCodex/UI/Tour.lua", desc = "lock: the callout stays shown", old = [==[  if Guard.IsChatLocked() then
-    hideCallout()
-    return
-  end]==], new = [==[  if Guard.IsChatLocked() then
-    return
-  end]==] },
-  { id = "OB52", file = "PlayerCodex/UI/Tour.lua", desc = "unlock: a closed note window keeps steps 2 to 4", old = [==[  if step and step >= 2 and step <= 4 and not noteOpen() then step = 1 end]==], new = [==[]==] },
-  { id = "OB53", file = "PlayerCodex/UI/Tour.lua", desc = "unlock: the callout is not shown again", old = [==[  if step and not waiting then showStep() end]==], new = [==[]==] },
-  { id = "OB54", file = "PlayerCodex/UI/Tour.lua", desc = "unlock: the note window read before the lock check (SAFE-009)", old = [==[  if Guard.IsChatLocked() then
-    hideCallout()
-    return
-  end
-  if step and step >= 2 and step <= 4 and not noteOpen() then step = 1 end]==], new = [==[  if step and step >= 2 and step <= 4 and not noteOpen() then step = 1 end
-  if Guard.IsChatLocked() then
-    hideCallout()
-    return
-  end]==] },
+  { id = "OB51", file = "PlayerCodex/UI/Tour.lua", desc = "lock: the callout stays shown", old = [==[    hideCard()
+    if opened.menu then ExampleMenu.Hide() end]==], new = [==[    if opened.menu then ExampleMenu.Hide() end]==] },
+  { id = "OB53", file = "PlayerCodex/UI/Tour.lua", desc = "unlock: the callout is not shown again", old = [==[  if not inCombat() then
+    if step and waiting then
+      waiting = false
+      showStep()]==], new = [==[  if not inCombat() then
+    if false then
+      waiting = false
+      showStep()]==] },
   { id = "OB55", file = "PlayerCodex/UI/Tour.lua", desc = "feed heard while locked", old = [==[local function onNote(event)
   if Guard.IsChatLocked() then return end]==], new = [==[local function onNote(event)]==] },
-  { id = "OB56", file = "PlayerCodex/UI/Tour.lua", desc = "anchor: the chat frame before the target frame", old = [==[  if n == 1 then return usable(TargetFrame) or usable(SELECTED_CHAT_FRAME) end]==], new = [==[  if n == 1 then return usable(SELECTED_CHAT_FRAME) or usable(TargetFrame) end]==] },
   { id = "OB57", file = "PlayerCodex/UI/Tour.lua", desc = "anchor: a hidden frame is used", old = [==[  if not okShown or not Guard.CanRead(shown) or shown ~= true then return nil end]==], new = [==[  if not okShown or not Guard.CanRead(shown) then return nil end]==] },
   { id = "OB58", file = "PlayerCodex/UI/Tour.lua", desc = "anchor: an unreadable shown state is used", old = [==[  if not okShown or not Guard.CanRead(shown) or shown ~= true then return nil end]==], new = [==[  if not okShown then return nil end]==] },
   { id = "OB59", file = "PlayerCodex/UI/Tour.lua", desc = "anchor: an off-screen frame is used", old = [==[  if a.r <= 0 or a.l >= sw or a.t <= 0 or a.b >= sh then return nil end]==], new = [==[]==] },
   { id = "OB60", file = "PlayerCodex/UI/Tour.lua", desc = "anchor: GetRect taken in UIParent units (the frame's scale ignored)", old = [==[  local s = scale / base -- GetRect is in f's own scale]==], new = [==[  local s = 1]==] },
-  { id = "OB61", file = "PlayerCodex/UI/Tour.lua", desc = "anchor: step 5 on the target frame", old = [==[  if n == 5 then return usable(SELECTED_CHAT_FRAME) end]==], new = [==[  if n == 5 then return anchorFor(1) end]==] },
   { id = "OB62", file = "PlayerCodex/UI/Tour.lua", desc = "placement: left tried before right", old = [==[local SIDES = { "right", "left", "above", "below" }]==], new = [==[local SIDES = { "left", "right", "above", "below" }]==] },
   { id = "OB63", file = "PlayerCodex/UI/Tour.lua", desc = "placement: the callout over the anchor's edge", old = [==[  local midX, midY, off = (a.l + a.r) / 2, (a.b + a.t) / 2, GAP + depth]==], new = [==[  local midX, midY, off = (a.l + a.r) / 2, (a.b + a.t) / 2, -GAP]==] },
   { id = "OB64", file = "PlayerCodex/UI/Tour.lua", desc = "placement: no slide, straight to the centre", old = [==[    if side == "right" or side == "left" then y = clamp(y, 0, sh - h) else x = clamp(x, 0, sw - w) end]==], new = [==[]==] },
@@ -7504,7 +7490,7 @@ end]==] },
   { id = "OB68", file = "PlayerCodex/UI/Tour.lua", desc = "arrow: pointing away on the right side", old = [==[  right = { degrees = 90, x = -4, y = 0 }, left = { degrees = 270, x = 4, y = 0 },]==], new = [==[  right = { degrees = 270, x = -4, y = 0 }, left = { degrees = 90, x = 4, y = 0 },]==] },
   { id = "OB69", file = "PlayerCodex/UI/Tour.lua", desc = "layer: MEDIUM strata, under the Options window", old = [==[  callout:SetFrameStrata("DIALOG")]==], new = [==[  callout:SetFrameStrata("MEDIUM")]==] },
   { id = "OB70", file = "PlayerCodex/UI/Tour.lua", desc = "layer: the callout takes the keyboard (Esc)", old = [==[  callout:EnableKeyboard(false)]==], new = [==[  callout:EnableKeyboard(true)]==] },
-  { id = "OB71", file = "PlayerCodex/UI/Tour.lua", desc = "templates: the switch inverted", old = [==[glowBox and "GlowBoxTemplate" or "TooltipBackdropTemplate"]==], new = [==[glowBox and "TooltipBackdropTemplate" or "GlowBoxTemplate"]==] },
+  { id = "OB71", file = "PlayerCodex/UI/Tour.lua", desc = "templates: the switch inverted", old = [==[  callout = CreateFrame("Frame", NAME, UIParent, glowBox and "GlowBoxTemplate" or "TooltipBackdropTemplate")]==], new = [==[  callout = CreateFrame("Frame", NAME, UIParent, glowBox and "TooltipBackdropTemplate" or "GlowBoxTemplate")]==] },
   { id = "OB72", file = "PlayerCodex/UI/Tour.lua", desc = "templates: the arrow's template not asked", old = [==[  glowBox = defined("GlowBoxTemplate") and defined("GlowBoxArrowTemplate")]==], new = [==[  glowBox = defined("GlowBoxTemplate")]==] },
   { id = "OB73", file = "PlayerCodex/UI/Tour.lua", desc = "callout text wraps at 240", old = [==[local TEXT_WIDTH, PAD, PAD_RIGHT, PAD_TOP = 220, 16, 32, 14]==], new = [==[local TEXT_WIDTH, PAD, PAD_RIGHT, PAD_TOP = 240, 16, 32, 14]==] },
   { id = "OB74", file = "PlayerCodex/UI/SettingsPanel.lua", desc = "settings: the tour button 12 under the status lines", old = [==[  tour:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)]==], new = [==[  tour:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - 12)]==] },
@@ -7538,8 +7524,6 @@ end]==] },
   wanted = false
 ]==], new = [==[function Welcome.Hide()
 ]==] },
-  { id = "OB94", file = "PlayerCodex/UI/Tour.lua", desc = "unlock: a step that waited for combat is not released when combat ended while locked", old = [==[    waiting = false
-    showDue()]==], new = [==[    showDue()]==] },
   { id = "OB95", file = "PlayerCodex/UI/Tour.lua", desc = "auto-show: opens in a battleground or an arena", old = [==[  if inPvP() then return end -- stays due
 ]==], new = [==[]==] },
   { id = "OB96", file = "PlayerCodex/UI/Tour.lua", desc = "pvp guard: only battlegrounds, not arenas", old = [==[  return kind == "pvp" or kind == "arena"]==], new = [==[  return kind == "pvp"]==] },
@@ -7553,14 +7537,7 @@ end]==] },
   { id = "OB102", file = "PlayerCodex/UI/Tour.lua", desc = "combat end: the card a restriction hid is not restored", old = [==[  Welcome.Restore() -- a card a restriction hid while combat was on
 ]==], new = [==[]==] },
   { id = "OB103", file = "PlayerCodex/UI/Welcome.lua", desc = "Welcome.Restore ignores combat and battlegrounds", old = [==[  if wanted and not frame:IsShown() and ns.Tour.CanShowCard() then show() end]==], new = [==[  if wanted and not frame:IsShown() then show() end]==] },
-  { id = "OB104", file = "PlayerCodex/UI/Tour.lua", desc = "combat start: the bodies keep the mouse", old = [==[    setMouse(false) -- InCombatLockdown() still reads false here (the client's order)
-    return]==], new = [==[    return]==] },
-  { id = "OB105", file = "PlayerCodex/UI/Tour.lua", desc = "combat end: the bodies do not get the mouse back", old = [==[  if event == "PLAYER_REGEN_ENABLED" then setMouse(true) end
-]==], new = [==[]==] },
-  { id = "OB106", file = "PlayerCodex/UI/Tour.lua", desc = "showStep ignores combat for the callout's mouse", old = [==[  callout:EnableMouse(not inCombat())]==], new = [==[  callout:EnableMouse(true)]==] },
   { id = "OB107", file = "PlayerCodex/UI/Welcome.lua", desc = "card drawn in combat takes the mouse", old = [==[  frame:EnableMouse(not ns.Tour.InCombat())]==], new = [==[  frame:EnableMouse(true)]==] },
-  { id = "OB108", file = "PlayerCodex/UI/Tour.lua", desc = "combat start leaves the callout's mouse on", old = [==[  if callout then callout:EnableMouse(on) end
-]==], new = [==[]==] },
   { id = "OB109", file = "PlayerCodex/UI/Welcome.lua", desc = "Welcome.SetMouse does nothing", old = [==[  if frame then frame:EnableMouse(on) end]==], new = [==[]==] },
   { id = "OB110", file = "PlayerCodex/UI/Tour.lua", desc = "CanShowCard ignores combat", old = [==[  return not inCombat() and not inPvP()]==], new = [==[  return not inPvP()]==] },
   { id = "OB111", file = "PlayerCodex/UI/Tour.lua", desc = "CanShowCard ignores battlegrounds", old = [==[  return not inCombat() and not inPvP()]==], new = [==[  return not inCombat()]==] },
@@ -8481,11 +8458,11 @@ end]==] },
   { id = "WN23", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: newsSeen not read (every news every login)]==], old = [==[  local news = News.Since(Store.Setting("newsSeen"))]==], new = [==[  local news = News.Since(nil)]==] },
   { id = "WN25", file = "PlayerCodex/UI/Tour.lua", desc = [==[resume: the What's new card a restriction hid in combat never returns]==], old = [==[  WhatsNew.Restore()
 ]==], new = [==[]==] },
-  { id = "WN26", file = "PlayerCodex/UI/Tour.lua", desc = [==[combat: the What's new card keeps the mouse]==], old = [==[  WhatsNew.SetMouse(on)
-]==], new = [==[]==] },
+  { id = "WN26", file = "PlayerCodex/UI/Tour.lua", desc = [==[combat: the What's new card keeps the mouse]==], old = [==[    WhatsNew.SetMouse(false)
+]==], new = [==[
+]==] },
   { id = "WN27", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour.Start leaves the What's new card up]==], old = [==[  WhatsNew.Hide()
 ]==], new = [==[]==] },
-  { id = "WN28", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 6 keeps the old text]==], old = [==[  return L["It works in the Group Finder, /who, Recent Allies and your guild list too, and in every right-click menu. In PvP matches and while Blizzard restricts addons, ratings pause and come back when it ends."]]==], new = [==[  return L["Pick how you rate them."]]==] },
   { id = "WN29", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: welcome for a seen tour with no notes (introSeen not asked)]==], old = [==[  if Store.Setting("introSeen") == false then
 ]==], new = [==[  if true then
 ]==] },
@@ -8660,7 +8637,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add its News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add its News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.0.1]==], new = [==[## Version: 1.0.0]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.1.0]==], new = [==[## Version: 1.0.1]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8789,5 +8766,67 @@ Core\Importers\GlobalIgnoreList.lua
   Store.SetSetting("newsSeen", News.Current())]==] },
   { id = "TS12", file = "PlayerCodex/UI/Tour.lua", desc = [==[a new player's news recorded as a fixed version, not the newest]==], old = [==[then Store.SetSetting("newsSeen", News.Current()) end]==], new = [==[then Store.SetSetting("newsSeen", "1.0.0") end]==] },
   { id = "TS13", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the import news line's path with the arrow the game's fonts lack]==], old = [==[Optionen > Addons > Player Codex > Importieren aus.]==], new = [==[Optionen → Addons → Player Codex → Importieren aus.]==] },
-  { id = "TS14", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 5's settings path with the arrow the game's fonts lack]==], old = [==[Settings: Options > AddOns > Player Codex.]==], new = [==[Settings: Options → AddOns → Player Codex.]==] },
+  { id = "TS14", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 5's settings path with the arrow the game's fonts lack]==], old = [==[Find this page under Options > AddOns > Player Codex.]==], new = [==[Find this page under Options → AddOns → Player Codex.]==] },
+  -- TASK-047 (1.1.0): the minimap button (MB)
+  { id = "MB01", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[place: the stored angle ignored]==], old = [==[local x, y = MinimapButton.Position(Store.Setting("minimapAngle"))]==], new = [==[local x, y = MinimapButton.Position(200)]==] },
+  { id = "MB02", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Refresh: shown whatever the setting]==], old = [==[button:SetShown(Store.Setting("minimapButton") == true)]==], new = [==[button:SetShown(true)]==] },
+  { id = "MB03", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[clicks: left and right swapped]==], old = [==[  if which == "RightButton" then]==], new = [==[  if which ~= "RightButton" then]==] },
+  { id = "MB04", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[drag: the angle mirrored (y from the cursor down)]==], old = [==[math.atan2(cy / scale - my, cx / scale - mx)]==], new = [==[math.atan2(my - cy / scale, cx / scale - mx)]==] },
+  { id = "MB05", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Position: on the Minimap's edge, not MARGIN outside it]==], old = [==[  local r = w / 2 + MARGIN]==], new = [==[  local r = w / 2]==] },
+  { id = "MB06", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[a left click opens the settings while Blizzard restricts addons]==], old = [==[  if Guard.IsChatLocked() then return end
+  local id = ns.SettingsPanel.CategoryID()]==], new = [==[  local id = ns.SettingsPanel.CategoryID()]==] },
+  { id = "MB07", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[drag: the button keeps following the cursor after the drag]==], old = [==[local onDragStop = Guard.Safe(function(self) self:SetScript("OnUpdate", nil) end)]==], new = [==[local onDragStop = Guard.Safe(function(self) end)]==] },
+  { id = "MB08", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[drag: the cursor position used unvetted]==], old = [==[  cx, cy = number(cx), number(cy)
+]==], new = [==[
+]==] },
+  { id = "MB09", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the minimap box toggles another setting]==], old = [==[local toggleMinimap = Guard.Safe(function() toggle("minimapButton", minimap) end)]==], new = [==[local toggleMinimap = Guard.Safe(function() toggle("listMarkers", minimap) end)]==] },
+  { id = "MB10", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[a changed setting does not show or hide the button]==], old = [==[    if name == "minimapButton" then MinimapButton.Refresh() end
+]==], new = [==[
+]==] },
+  { id = "MB11", file = "PlayerCodex/Core/Store.lua", desc = [==[the button off by default]==], old = [==[  minimapButton = true, minimapAngle = 200,]==], new = [==[  minimapButton = false, minimapAngle = 200,]==] },
+  -- TASK-047 (1.1.0): the practice tour (TV)
+  { id = "TV01", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 1: the example menu never shown]==], old = [==[      ExampleMenu.Show(function() Tour.Next() end, "Mirelle") -- the welcome card's second example
+]==], new = [==[]==] },
+  { id = "TV02", file = "PlayerCodex/UI/Tour.lua", desc = [==[the practice window opened as a real note]==], old = [==[class = "PRIEST", practice = true })]==], new = [==[class = "PRIEST", practice = false })]==] },
+  { id = "TV03", file = "PlayerCodex/UI/Tour.lua", desc = [==[the player's own note window replaced by the practice]==], old = [==[      if NoteWindow.IsShown() and not NoteWindow.IsPractice() then]==], new = [==[      if false then]==] },
+  { id = "TV04", file = "PlayerCodex/UI/Tour.lua", desc = [==[the list the player had open marked as the tour's (closed on leave)]==], old = [==[    if not opened.list and not ListWindow.IsShown() then]==], new = [==[    if not opened.list then]==] },
+  { id = "TV05", file = "PlayerCodex/UI/Tour.lua", desc = [==[the list the tour opened stays open after its step]==], old = [==[  elseif opened.list then
+    ListWindow.Close()
+]==], new = [==[  elseif opened.list then
+]==] },
+  { id = "TV07", file = "PlayerCodex/UI/Tour.lua", desc = [==[settings the player had open closed by the tour]==], old = [==[    if not opened.settings and not inCombat() and not settingsShown() then]==], new = [==[    if not opened.settings and not inCombat() then]==] },
+  { id = "TV09", file = "PlayerCodex/UI/Tour.lua", desc = [==[Done ends the tour unrecorded]==], old = [==[  if step == COUNT then return Tour.Stop(true) end]==], new = [==[  if step == COUNT then return Tour.Stop() end]==] },
+  { id = "TV10", file = "PlayerCodex/UI/Tour.lua", desc = [==[the counter counts six steps]==], old = [==[Locale.format("Step %d of %d", n, COUNT)]==], new = [==[Locale.format("Step %d of %d", n, 6)]==] },
+  { id = "TV11", file = "PlayerCodex/UI/Tour.lua", desc = [==[the ring tight on its target]==], old = [==[local RING_PAD, FOLLOW = 6, 0.2]==], new = [==[local RING_PAD, FOLLOW = 0, 0.2]==] },
+  { id = "TV12", file = "PlayerCodex/UI/Tour.lua", desc = [==[a rating picked on step 2 does not move on]==], old = [==[  if event == "status" and step == 2 and not blocked then return go(3) end
+]==], new = [==[]==] },
+  { id = "TV13", file = "PlayerCodex/UI/Tour.lua", desc = [==[Save on step 4 does not move on]==], old = [==[  if event == "save" and step == 4 then return go(5) end
+]==], new = [==[]==] },
+  { id = "TV14", file = "PlayerCodex/UI/Tour.lua", desc = [==[the practice window the player closed stays closed]==], old = [==[    opened.note = nil
+    showStep()
+  end
+end
+onNote]==], new = [==[    opened.note = nil
+  end
+end
+onNote]==] },
+  { id = "TV15", file = "PlayerCodex/UI/Tour.lua", desc = [==[combat leaves what the tour opened open]==], old = [==[      sync(nil) -- before the lockdown: the settings the tour opened still close
+]==], new = [==[]==] },
+  { id = "TV16", file = "PlayerCodex/UI/Tour.lua", desc = [==[a restriction leaves the practice window open]==], old = [==[    if opened.note then
+      closingNote = true
+      NoteWindow.Close()]==], new = [==[    if false then
+      closingNote = true
+      NoteWindow.Close()]==] },
+  { id = "TV17", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the practice Save writes the note]==], old = [==[  if state.context.practice == true then return emit("save") end -- the tour's practice: nothing kept
+]==], new = [==[]==] },
+  { id = "TV18", file = "PlayerCodex/UI/ExampleMenu.lua", desc = [==[the example's Codex Note click ignored]==], old = [==[  if onCodex then onCodex() end
+]==], new = [==[]==] },
+  { id = "TV19", file = "PlayerCodex/UI/Tour.lua", desc = [==[the ring takes the mouse]==], old = [==[  ring:EnableMouse(false)]==], new = [==[  ring:EnableMouse(true)]==] },
+  { id = "TV20", file = "PlayerCodex/UI/Tour.lua", desc = [==[Escape does not end the tour (the card not in UISpecialFrames)]==], old = [==[  table.insert(UISpecialFrames, NAME)
+]==], new = [==[]==] },
+  { id = "TV21", file = "PlayerCodex/UI/Tour.lua", desc = [==[the tour's own quiet hides end the tour]==], old = [==[  if quiet or step == nil or waiting then return end
+  Tour.Stop(true)]==], new = [==[  if step == nil or waiting then return end
+  Tour.Stop(true)]==] },
+  { id = "TV22", file = "PlayerCodex/UI/ExampleMenu.lua", desc = [==[the menu's rows laid out before the title has its text (they overlap it)]==], old = [==[  local y = -PAD - frame.Title:GetStringHeight() - TITLE_GAP]==], new = [==[  local y = -PAD - TITLE_GAP]==] },
+  { id = "TV23", file = "PlayerCodex/UI/Welcome.lua", desc = [==[the welcome card's second button still reads Skip]==], old = [==[L["Not now"]]==], new = [==[L["Skip"]]==] },
 }

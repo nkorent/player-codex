@@ -34,6 +34,15 @@ News.RELEASES = {
         text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] },
     }
   end },
+  -- 1.1.0: the practice tour and the minimap button (TASK-047)
+  { version = "1.1.0", items = function()
+    return {
+      { title = L["A clearer tour"],
+        text = L["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] },
+      { title = L["Minimap button"],
+        text = L["Click it for the settings, right-click it for all your notes. You can hide it in Options."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

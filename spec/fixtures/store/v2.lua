@@ -24,5 +24,7 @@ return {
     markerWords = { positive = "", neutral = "", negative = "" },
     listMarkers = true,
     introSeen = false,
+    minimapButton = true, -- 1.1.0 (TASK-047)
+    minimapAngle = 200,
   },
 }

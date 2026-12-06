@@ -20,7 +20,7 @@ local function fixture(name) return dofile("spec/fixtures/store/" .. name .. ".l
 -- A fresh store's settings (Store DEFAULTS, M6 and M8 keys included).
 local FRESH_SETTINGS = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true, markerShowIcon = true,
   markerShowWord = false, markerWordSource = "default", markerWords = { positive = "", neutral = "", negative = "" },
-  listMarkers = true, introSeen = false }
+  listMarkers = true, introSeen = false, minimapButton = true, minimapAngle = 200 }
 local ADDON = "PlayerCodex"
 local CORE = ui.filesBefore("Core/Init.lua")
 CORE[#CORE + 1] = "Core/Init.lua"
