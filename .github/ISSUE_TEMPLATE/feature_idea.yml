@@ -1,0 +1,32 @@
+name: Feature idea
+description: Something Player Codex could do for you.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Tell it in game terms, the situation and what gets in your way.
+      placeholder: When I form a group for a dungeon, I want to ...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Your idea of how it could look or work. Screenshots or sketches help.
+  - type: dropdown
+    id: client
+    attributes:
+      label: Game client
+      options:
+        - Both
+        - WoW Forever
+        - Retail
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: For example another addon that does something similar.

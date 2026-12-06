@@ -1,0 +1,52 @@
+name: Translation fix
+description: A word or sentence that is wrong, odd or still in English in your language.
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping. The translations were drafted with Blizzard's own terms; the terms used are listed in `docs/localization/glossary.md` of this repository.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - German
+        - French
+        - Spanish (EU)
+        - Spanish (Latin America)
+        - Brazilian Portuguese
+        - Italian
+        - Russian
+        - Korean
+        - Simplified Chinese
+        - Traditional Chinese
+        - English
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where does it show?
+      description: The window, card, menu or setting.
+      placeholder: The settings, the second checkbox
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: The text now
+      description: As it shows in game. A screenshot works too.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: Better text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Optional. For example, the game's own word for it, or what sounds wrong.

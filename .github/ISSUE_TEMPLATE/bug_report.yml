@@ -1,0 +1,112 @@
+name: Bug report
+description: Something in Player Codex does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. A few details below help to find the cause quickly.
+
+        **Keep your notes private:** please don't paste your notes or the Player Codex SavedVariables file. They hold what you wrote about other players, and this page is public.
+  - type: input
+    id: version
+    attributes:
+      label: Player Codex version
+      description: Shown in the AddOns list in game, or in the CurseForge app.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Game client
+      options:
+        - WoW Forever (1.60.1)
+        - Retail (12.1.5)
+        - Retail (12.1.7)
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Game language
+      options:
+        - English
+        - German
+        - French
+        - Spanish (EU)
+        - Spanish (Latin America)
+        - Brazilian Portuguese
+        - Italian
+        - Russian
+        - Korean
+        - Simplified Chinese
+        - Traditional Chinese
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where in the addon?
+      multiple: true
+      options:
+        - Ratings in chat
+        - Right-click menu (Codex Note)
+        - Note window
+        - Tooltips and hover notes
+        - Group Finder
+        - Player lists (Who, Recent Allies, guild)
+        - Your codex list (/charactercodex)
+        - Settings
+        - Tour or What's new card
+        - Minimap button
+        - Import from another addon
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Where were you in the game?
+      description: Blizzard limits addons in some places, so this matters.
+      options:
+        - Open world or a city
+        - Dungeon
+        - Raid
+        - Battleground
+        - Arena
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps, one per line. Leave empty if you don't know.
+      placeholder: |
+        1. Right-click a player's name in chat
+        2. Choose Codex Note
+        3. ...
+  - type: textarea
+    id: debug
+    attributes:
+      label: Output of /charactercodex debug
+      description: Type `/charactercodex debug` in chat right after the problem, then paste the lines it prints or attach a screenshot of them. It shows your client, Blizzard's active restrictions and the last errors Player Codex caught. It holds none of your notes.
+  - type: textarea
+    id: errors
+    attributes:
+      label: Lua errors
+      description: If the game showed a Lua error, or an error addon such as BugSack caught one, paste it here. To make the game show Lua errors, type `/console scriptErrors 1`.
+      render: text
+  - type: textarea
+    id: addons
+    attributes:
+      label: Other addons
+      description: Mainly chat addons (ElvUI, Prat, Chattynator, Glass) and addons that change menus, tooltips, the Group Finder or the player lists.

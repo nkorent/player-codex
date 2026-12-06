@@ -165,6 +165,11 @@ What no automated test can prove. Install Player Codex from CurseForge, then wor
 - [ ] **TU-10** [Both] On a German or Russian client and on a Simplified Chinese or Korean client, at the smallest and at the largest UI scale: the welcome card, the What's new card, each tour card, the example menu and the "Show the tour" button keep their text inside their frames, and the cards' buttons stay inside the card.
 - [ ] **TU-11** [Both] In every language you can run (all 11 if at hand): every tour card's title and text, the counter, "Back", "Next" and "Done", and the example menu's "Whisper" and "Invite" read in that language, whole and inside their frames; the fifth card names the PvP pause.
 
+### Minimap button
+
+- [ ] **MB-01** [Both] On the minimap's edge, the round Player Codex button. Hover: "Player Codex", "Click: settings", "Right-click: all notes", "Drag: move". Click: Options open on Player Codex. Right-click: the list of notes opens; again: it closes. Drag it round the minimap: it follows the edge, and after `/reload` it is where you left it.
+- [ ] **MB-02** [Both] "Show the minimap button" off: the button goes at once; on: it comes back. During a battleground match a click shows no settings, a right-click still opens the list. With a minimap addon that reshapes the minimap (a square one), note where the button sits.
+
 ### What's new card
 
 - [ ] **WN-01** [Both] An upgrade from a version before 1.0.0. On an account with notes that ran a 0.2 version (or, with notes: `/run PlayerCodexDB.settings.newsSeen = nil PlayerCodexDB.settings.introSeen = false`, then `/reload`): once, at the centre of the screen, the welcome card, not the What's new card. "Not now": a moment later the What's new card: "Player Codex", "What's new in Player Codex", "Version 1.1.0", then "A clearer tour" and "Minimap button", then 1.0.0's "Group Finder", "Player lists", "A short tour", "Ratings during PvP" and "Import from other addons", each with its line, then "Okay" and "Show the tour". "Okay", then `/reload`: no card, and no welcome card at any later login.

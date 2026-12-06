@@ -88,7 +88,7 @@ Other chat addons are not supported.
 
 ## Bug reports
 
-Include the output of `/charactercodex debug`. It lists the client, Blizzard's active restrictions and the last errors Player Codex caught.
+Open an issue in this repository and choose **Bug report**; translation fixes and feature ideas have forms of their own. Include the output of `/charactercodex debug`. It lists the client, Blizzard's active restrictions and the last errors Player Codex caught.
 
 ## Development
 
