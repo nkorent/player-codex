@@ -202,6 +202,12 @@ ns.Locale.register("ruRU", {
     "Шаг за шагом, с кнопками «Назад» и «Далее». Он сам открывает каждое окно. Запустите его ниже или в параметрах.",
   ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
     "Щелчок — настройки, правый щелчок — все ваши заметки. Скрыть её можно в параметрах.",
+  ["Save on the right"] = "«Сохранить» теперь справа",
+  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
+    "В окне заметки кнопка «Сохранить» теперь крайняя справа, а «Отмена» — слева от нее. «Отмена» закрывает окно без сохранения.",
+  ["Addon list on the minimap"] = "Список модификаций у миникарты",
+  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
+    "Player Codex теперь есть и в списке за маленькой кнопкой с числом в правом верхнем углу миникарты. Модификации, собирающие кнопки миникарты, теперь забирают и его кнопку.",
   ["Show the tour"] = "Показать обзор",
   ["Show word"] = "Показывать слово",
   ["Skipped %d."] = { one = "Пропущена %d.", few = "Пропущены %d.", many = "Пропущено %d." },

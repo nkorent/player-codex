@@ -160,6 +160,12 @@ ns.Locale.register("koKR", {
     "뒤로와 다음으로 한 단계씩 진행합니다. 필요한 창을 대신 열어 줍니다. 아래나 설정에서 시작하세요.",
   ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
     "클릭하면 애드온 설정, 오른쪽 클릭하면 모든 쪽지가 열립니다. 설정에서 숨길 수 있습니다.",
+  ["Save on the right"] = "저장 버튼은 오른쪽에",
+  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
+    "쪽지 창에서 저장 버튼이 이제 맨 오른쪽에 있고 취소 버튼은 그 왼쪽에 있습니다. 취소는 저장하지 않고 닫습니다.",
+  ["Addon list on the minimap"] = "미니맵의 애드온 목록",
+  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
+    "Player Codex가 미니맵 오른쪽 위의 숫자가 표시된 작은 버튼 목록에도 나옵니다. 미니맵 버튼을 모아 주는 애드온도 이제 이 버튼을 가져갑니다.",
   ["Show the tour"] = "둘러보기 표시",
   ["Show word"] = "단어 표시",
   ["Skipped %d."] = { other = "%d개 건너뜀." },

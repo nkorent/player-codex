@@ -264,7 +264,7 @@ describe("purity", function()
 
   it("ExampleMenu reads exactly CreateFrame, SELECTED_CHAT_FRAME and UIParent; MinimapButton its button's globals", function()
     assert.same({ "CreateFrame", "SELECTED_CHAT_FRAME", "UIParent" }, clientReads("PlayerCodex/UI/ExampleMenu.lua"))
-    assert.same({ "CreateFrame", "GameTooltip", "GetCursorPosition", "Minimap", "Settings" },
+    assert.same({ "AddonCompartmentFrame", "CreateFrame", "GameTooltip", "GetCursorPosition", "Minimap", "Settings" },
       clientReads("PlayerCodex/UI/MinimapButton.lua"))
   end)
 

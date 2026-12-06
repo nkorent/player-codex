@@ -579,8 +579,9 @@ describe("ChatHover", function()
       hover()
       assert.is_nil(fake.callbacks["ChatFrame.OnHyperlinkClick"])
       assert.is_nil(fake.tooltip.link)
-      -- the whole TOC: Store's SavedVariables and Slash's command name, nothing of ChatHover
-      assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1" }, addon.writes(env))
+      -- the whole TOC: Store's SavedVariables, Slash's command name and the minimap button (1.1.1),
+      -- nothing of ChatHover
+      assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexMinimapButton" }, addon.writes(env))
       for _, path in ipairs({ "PlayerCodex/Integrations/ChatHover.lua", "PlayerCodex/UI/NoteTooltip.lua" }) do
         local f = assert(io.open(path, "rb"))
         local code = rules.lex(f:read("*a"))

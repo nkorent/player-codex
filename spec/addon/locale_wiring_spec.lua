@@ -169,6 +169,9 @@ describe("Locale wiring", function()
     -- TASK-040: the import block's addons (ADDONS esMX "Accesorios")
     ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "Accesorios",
     ["Import from other addons"] = "accesorios",
+    -- TASK-048: 1.1.1's news on the Addon Compartment and button collectors
+    ["Addon list on the minimap"] = "accesorios",
+    ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] = "accesorios",
     ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] = "accesorio",
     ["To import from other addons, they need to be active in the game during the import."] = "accesorios",
     ["Mythic+ dungeon"] = "calabozo mítico+",
@@ -214,7 +217,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(17, #keys) -- TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired)
+    assert.equals(19, #keys) -- TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()

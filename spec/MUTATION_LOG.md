@@ -8543,3 +8543,40 @@ DN21 (ONB-AC4's new row), TS14 (the settings path now in step 8's text).
 Retired, their code gone with the six callouts: OB28-OB37 (the action-driven steps and their
 buttons), OB52, OB54, OB56, OB61 (the back rule and the anchors), OB94 and OB104-OB108 (the
 callout's mouse in combat: the card hides in combat now), WN28 (step 6's text).
+
+## Mutants added by TASK-048 (1.1.1): button collectors and the Addon Compartment (MB), the button order
+
+Scoped to minimap_button and globals. MB12 (the button unnamed: collectors skip it), MB13 (a drag
+pulls the button out of a collector's bar), MB14 (not listed in the Addon Compartment), MB15 (listed
+only with a Minimap), MB16 (the entry ignores which button clicked), MB17 (the entry's tooltip offers
+a drag), MB18 (the button's tooltip leaves out the drag), MB19 (the entry's tooltip owned by the
+button), MB20 (the entry without the logo), MB21 (no compartment: an error, no button), MB22 (leaving
+the entry keeps its tooltip): 11 / 11 KILLED.
+Re-anchored on the new button order (the main action on the far right) and KILLED, scoped to
+note_window and onboarding: NW158 (Save 10 from the edge), NW160 (Cancel 6 left of Save), OB25 (the
+welcome card's old order, Start tour left of Not now).
+Fakes: spec/helpers/ui.lua gained AddonCompartmentFrame (Blizzard_Minimap/Mainline/AddonCompartment.lua,
+the same file on Forever and live: RegisterAddon, the entry's func(nil, menuInputData, menu) from
+Blizzard_Menu/Menu.lua:885-893, its OnEnter and OnLeave from Menu.lua:781-787).
+
+## Mutants added by TASK-049 (1.1.1): every release's zip kept on GitHub (GH, GS)
+
+Scoped to release_workflow. GH01 (the publish step has no token), GH02 (no release type: every release
+a pre-release), GH03 (no GitHub release for a pushed tag), GH04 (the upload from a release on every
+manual run), GH05 (that upload without the CurseForge key); GS01 (any tag accepted), GS02 (release and
+pre-release swapped), GS03 (a new release without its notes), GS04 (a re-run creates the release
+again), GS05 (a pre-release uploaded as a release), GS06 (the upload without the release's notes),
+GS07 (the repository not named), GS08 (a re-run keeps the old zip), GS09 (titled with the tag only),
+GS10 (a re-run keeps the old notes): 15 / 15 KILLED.
+Re-anchored and KILLED: RW04 (now: contents read, no GitHub release), RW16, RW18-RW21 (the upload
+step's env, which the new steps share lines with).
+Stub: spec/tools/release_workflow_spec.lua's gh keeps releases as folders under $STUB_DIR/releases.
+
+## Mutants added by TASK-048 (1.1.1): news in every release, the card's cap (WN)
+
+Scoped to news, whats_new, locale_keys and check_docs. WN93 (the login's news uncapped), WN94 (the cap
+ignored), WN95 (a release that passes the cap still listed), WN96 (the newest release dropped when it
+alone passes the cap), WN97 (a cap of 9: the card leaves the screen in CJK), WN98 (a release without
+its news), WN99 (a 1.1.1 title left in English in deDE): 7 / 7 KILLED.
+Re-anchored and KILLED: WN23 (newsSeen not read: now on the capped call), DN14 (README's release step,
+now "add the release's News entry").

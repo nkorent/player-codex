@@ -14,7 +14,7 @@ local M = {}
 M.NAME = "PlayerCodex_Mainline.toc"
 M.SECTIONS = { "Locales", "Core", "Integrations", "UI" }
 M.INTERFACES = { "120105", "120107", "16001" }
-M.REQUIRED = { Version = "1.1.0", SavedVariables = "PlayerCodexDB" }
+M.REQUIRED = { Version = "1.1.1", SavedVariables = "PlayerCodexDB" }
 M.NON_EMPTY = { "Title", "Notes", "IconTexture" }
 
 local RANK = {}

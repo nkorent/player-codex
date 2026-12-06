@@ -188,10 +188,10 @@ local function build()
   closing = text("GameFontHighlight", COLUMN)
   closing:SetText(L["Next time they whisper you “inv”, you'll already know."])
 
+  local start = button(L["Start tour"], onStart) -- the main action on the far right (1.1.1)
+  start:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
   local skip = button(L["Not now"], onSkip)
-  skip:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
-  local start = button(L["Start tour"], onStart)
-  start:SetPoint("BOTTOMRIGHT", skip, "BOTTOMLEFT", -BUTTON_GAP, 0)
+  skip:SetPoint("BOTTOMRIGHT", start, "BOTTOMLEFT", -BUTTON_GAP, 0)
   frame.StartButton, frame.SkipButton = start, skip
   Guard.OnChange(onGuardChange)
 end

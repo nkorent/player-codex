@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.1.1, 2026-12-06
+
+The minimap button finds its place among your other addons' buttons, and the main button of a window sits on the right. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.1.0:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows these changes once.
+
+### New
+
+- **Addon Compartment.** Player Codex is listed in the game's Addon Compartment, the small button with a number at the minimap's top right, under the calendar, with its logo, whether the minimap button shows or not. Click the entry for the settings, right-click it to open or close the list of your notes.
+
+### Changed
+
+What 1.1.0 did, and what 1.1.1 does instead.
+
+- **The minimap button and addons that gather minimap buttons into a bar.**
+  - Before: such an addon left the Player Codex button out, so it stayed on the minimap's edge, on top of the bar.
+  - Now: the button sits in the bar with the others. Player Codex no longer moves it once the bar has it.
+- **The note window's buttons.**
+  - Before: Save, then Cancel, at the bottom right.
+  - Now: Cancel, then Save on the far right.
+- **The welcome card's buttons.**
+  - Before: "Start tour", then "Not now".
+  - Now: "Not now", then "Start tour" on the far right.
+- **The What's new card.**
+  - Before: it showed only when a version added something new, with the news of every version you had missed.
+  - Now: every version shows its news once. When you missed several, the card lists the newest versions' news that fit on the screen.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.1.0, 2026-12-06
 
 A clearer tour, step by step, and a minimap button. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

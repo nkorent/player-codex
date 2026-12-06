@@ -1989,6 +1989,29 @@ local function newClient(client)
   g.Minimap:SetPoint("TOPRIGHT", -20, -30)
   fake.cursor = { 0, 0 }
   g.GetCursorPosition = function() return fake.cursor[1], fake.cursor[2] end
+  -- AddonCompartmentFrame (1.1.1): Blizzard's list of addons, the small button with the count at
+  -- the minimap's top right, under the calendar, on both clients (Blizzard_Minimap/Mainline/AddonCompartment.lua, the same file
+  -- on Forever and live; the frame: Camelot/AddonCompartment.xml:3 on Forever, Mainline's on live).
+  -- RegisterAddon(data) appends data to registeredAddons (:161-164); the menu lists them sorted
+  -- by text (:20), each a button whose click the menu runs as data.func(nil, menuInputData, menu)
+  -- (Blizzard_Menu/Menu.lua:885-893: CreateButton(text, func) gives the entry no data;
+  -- menuInputData = { context = MenuInputContext.MouseButton, 2, buttonName }, MenuTemplates.lua:137)
+  -- and whose OnEnter and OnLeave run data.funcOnEnter(frame, description) (Menu.lua:781-787).
+  --   fake.compartment.pick(data, buttonName)  a click on the entry
+  --   fake.compartment.enter(data), .leave(data)  the cursor onto and off the entry's row
+  --   fake.compartment.row  the entry's row in the menu (a Button)
+  g.AddonCompartmentFrame = newWidget("Button", "AddonCompartmentFrame", g.UIParent)
+  g.AddonCompartmentFrame.registeredAddons = {}
+  function g.AddonCompartmentFrame.RegisterAddon(self, data)
+    table.insert(self.registeredAddons, data)
+  end
+  local row = newWidget("Button", nil, g.UIParent)
+  fake.compartment = {
+    row = row,
+    pick = function(data, buttonName) return data.func(nil, { context = 2, buttonName = buttonName }, {}) end,
+    enter = function(data) return data.funcOnEnter(row, {}) end,
+    leave = function(data) return data.funcOnLeave(row, {}) end,
+  }
 
   apis.install(g, fake, client)
 

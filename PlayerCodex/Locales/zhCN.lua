@@ -156,6 +156,12 @@ ns.Locale.register("zhCN", {
     "一步一步，用返回和下一页前进。它会替你打开每个窗口。在下方或选项中开始。",
   ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
     "点击打开设置，右键点击查看所有备注。可以在选项中隐藏。",
+  ["Save on the right"] = "保存移到右边",
+  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
+    "在备注窗口中，保存现在在最右边，取消在它的左边。取消会关闭窗口且不保存。",
+  ["Addon list on the minimap"] = "小地图上的插件列表",
+  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
+    "Player Codex也列在小地图右上角带数字的小按钮里。收纳小地图按钮的插件现在也会收纳它的按钮。",
   ["Show the tour"] = "显示导览",
   ["Show word"] = "显示文字",
   ["Skipped %d."] = { other = "已跳过%d条。" },

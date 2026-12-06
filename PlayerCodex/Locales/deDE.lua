@@ -181,6 +181,12 @@ ns.Locale.register("deDE", {
     "Schritt für Schritt, mit Zurück und Weiter. Er öffnet jedes Fenster für Euch. Startet ihn unten oder in den Optionen.",
   ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
     "Klick öffnet die Einstellungen, Rechtsklick alle Eure Notizen. In den Optionen könnt Ihr es ausblenden.",
+  ["Save on the right"] = "Speichern jetzt rechts",
+  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
+    "Im Notizfenster steht Speichern jetzt ganz rechts, Abbrechen links daneben. Abbrechen schließt ohne zu speichern.",
+  ["Addon list on the minimap"] = "Addonliste an der Minikarte",
+  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
+    "Player Codex steht auch in der Liste hinter dem kleinen Knopf mit einer Zahl oben rechts an der Minikarte. Addons, die Minikartensymbole sammeln, nehmen jetzt auch sein Symbol auf.",
   ["Show the tour"] = "Rundgang anzeigen",
   ["Show word"] = "Wort anzeigen",
   ["Skipped %d."] = { one = "%d übersprungen.", other = "%d übersprungen." },

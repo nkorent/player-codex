@@ -11,8 +11,9 @@ local ui = require("spec.helpers.ui")
 local CORE = ui.filesBefore("Core/Init.lua")
 CORE[#CORE + 1] = "Core/Init.lua"
 -- What the whole TOC writes by the end of the login: Store's SavedVariables at
--- ADDON_LOADED, Slash's command name at PLAYER_LOGIN.
-local LOGIN = { "PlayerCodexDB", "SLASH_PLAYERCODEX1" }
+-- ADDON_LOADED, Slash's command name and (1.1.1) the minimap button, named so that button
+-- collectors take it, at PLAYER_LOGIN.
+local LOGIN = { "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexMinimapButton" }
 
 describe("global hygiene", function()
   it("creates no global but its own when every TOC file loads and the login events fire", function()
@@ -79,7 +80,7 @@ describe("global hygiene", function()
     F.leave()
     assert.is_true(ns.Store.SetSetting("lfgNotes", false))
     F.update(row)
-    assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexGroupTooltip" }, addon.writes(env))
+    assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexMinimapButton", "PlayerCodexGroupTooltip" }, addon.writes(env))
     assert.same({}, addon.leaks(env))
   end)
 
@@ -95,7 +96,8 @@ describe("global hygiene", function()
     assert.equals("Codex Note", root.elements[#root.elements].text)
     fake.clickMenu(root.elements[#root.elements].elements[1]) -- the note window: its own two names
     assert.same({}, ns.Guard.Errors())
-    assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexNoteWindow", "PlayerCodexNoteWindowCloseButton" },
+    assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexMinimapButton", "PlayerCodexNoteWindow",
+      "PlayerCodexNoteWindowCloseButton" },
       addon.writes(env))
     assert.same({}, addon.leaks(env))
   end)
@@ -226,7 +228,7 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexNoteWindow = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexNoteWindow = true,
       PlayerCodexNoteWindowCloseButton = true }, written)
   end)
 
@@ -392,7 +394,7 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexNoteWindow = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexNoteWindow = true,
       PlayerCodexNoteWindowCloseButton = true }, written)
   end)
 
@@ -415,7 +417,7 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexNoteWindow = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexNoteWindow = true,
       PlayerCodexNoteWindowCloseButton = true }, written)
   end)
 
@@ -447,7 +449,7 @@ describe("global hygiene", function()
     assert.same({}, addon.leaks(env))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexListWindow = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexListWindow = true,
       PlayerCodexListWindowCloseButton = true, PlayerCodexListWindowInset = true, PlayerCodexListWindowSearch = true,
       PlayerCodexListWindowSearchSearchIcon = true, PlayerCodexListWindowSearchClearButton = true }, written)
   end)
@@ -514,7 +516,7 @@ describe("global hygiene", function()
     fake.settings.close()
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexSettingsChatIcons = true, PlayerCodexSettingsChatIconsText = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexSettingsChatIcons = true, PlayerCodexSettingsChatIconsText = true,
       PlayerCodexSettingsTooltipNotes = true, PlayerCodexSettingsTooltipNotesText = true,
       PlayerCodexSettingsGroupFinder = true, PlayerCodexSettingsGroupFinderText = true,
       PlayerCodexSettingsLists = true, PlayerCodexSettingsListsText = true,
@@ -549,7 +551,7 @@ describe("global hygiene", function()
     assert.equals(0, ns.Store.Count())
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWelcome = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexWelcome = true,
       PlayerCodexWelcomeCloseButton = true, PlayerCodexCallout = true, PlayerCodexNoteWindow = true,
       PlayerCodexNoteWindowCloseButton = true }, written)
     assert.same({}, addon.leaks(env))
@@ -599,10 +601,10 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)
     env.SlashCmdList.PLAYERCODEX("news")
     fake.escape()
-    assert.equals("1.1.0", ns.Store.Setting("newsSeen"))
+    assert.equals("1.1.1", ns.Store.Setting("newsSeen"))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
-    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexWhatsNew = true,
+    assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexWhatsNew = true,
       PlayerCodexWhatsNewCloseButton = true }, written)
     assert.same({}, addon.leaks(env))
   end)

@@ -11,6 +11,12 @@ local _, ns = ...
 --                            in degrees: on a circle of the Minimap's half width plus MARGIN
 -- Built at login (Init "MinimapButton") on the Minimap, which another addon may have removed: then
 -- there is no button. The angle lives in Store.Setting("minimapAngle"), the one source of truth.
+-- 1.1.1: the button is named PlayerCodexMinimapButton, as LevelingAdvisor's is, because addons that
+-- gather the minimap's buttons into a bar of their own take only named ones; once one has (the
+-- button's parent is no longer the Minimap), a drag moves nothing. At login Player Codex is listed in
+-- Blizzard's Addon Compartment too (AddonCompartmentFrame, the list of addons at the minimap's top
+-- right on both clients; Blizzard_Minimap/Mainline/AddonCompartment.lua:161), button or not: its
+-- click and right-click do what the button's do.
 -- SAFE-009: the list is the note flow's and opens while Blizzard restricts addons; the settings wait,
 -- as the list window's Options button does. Every handler runs under Guard.Safe.
 local MinimapButton = {}
@@ -53,6 +59,7 @@ end
 -- While dragging: the angle from the Minimap's centre to the cursor (screen units, so divided by the
 -- Minimap's effective scale), stored, the button moved there. An unreadable value moves nothing.
 local follow = Guard.Safe(function()
+  if not rawequal(button:GetParent(), Minimap) then return end -- a collector's bar has it
   local cx, cy = GetCursorPosition()
   cx, cy = number(cx), number(cy)
   local scale = number(Minimap:GetEffectiveScale())
@@ -63,7 +70,9 @@ local follow = Guard.Safe(function()
   place()
 end)
 
-local onClick = Guard.Safe(function(_, which)
+-- A click on the button or the compartment's entry: the right button opens or closes the list, any
+-- other opens the settings.
+local function act(which)
   if which == "RightButton" then
     if ns.ListWindow.IsShown() then ns.ListWindow.Close() else ns.ListWindow.Open() end
     return
@@ -71,22 +80,29 @@ local onClick = Guard.Safe(function(_, which)
   if Guard.IsChatLocked() then return end
   local id = ns.SettingsPanel.CategoryID()
   if id ~= nil then Settings.OpenToCategory(id) end
+end
+local onClick = Guard.Safe(function(_, which) act(which) end)
+-- The compartment's menu calls func(data, menuInputData, menu) (Blizzard_Menu/Menu.lua:885-893).
+local onPick = Guard.Safe(function(_, input)
+  if type(input) == "table" then act(input.buttonName) else act(nil) end
 end)
 
-local onEnter = Guard.Safe(function(self)
-  GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+local function tooltip(owner, drag)
+  GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
   GameTooltip:SetText(L["Player Codex"])
   GameTooltip:AddLine(L["Click: settings"], 1, 1, 1)
   GameTooltip:AddLine(L["Right-click: all notes"], 1, 1, 1)
-  GameTooltip:AddLine(L["Drag: move"], 1, 1, 1)
+  if drag then GameTooltip:AddLine(L["Drag: move"], 1, 1, 1) end
   GameTooltip:Show()
-end)
+end
+local onEnter = Guard.Safe(function(self) tooltip(self, true) end)
+local onEntryEnter = Guard.Safe(function(row) tooltip(row, false) end)
 local onLeave = Guard.Safe(function() GameTooltip:Hide() end)
 local onDragStart = Guard.Safe(function(self) self:SetScript("OnUpdate", follow) end)
 local onDragStop = Guard.Safe(function(self) self:SetScript("OnUpdate", nil) end)
 
 local function build()
-  button = CreateFrame("Button", nil, Minimap)
+  button = CreateFrame("Button", "PlayerCodexMinimapButton", Minimap)
   button:SetSize(SIZE, SIZE)
   button:SetFrameStrata("MEDIUM")
   button:SetFrameLevel(Minimap:GetFrameLevel() + 8)
@@ -116,7 +132,15 @@ local function build()
   MinimapButton.Refresh()
 end
 
+local function list()
+  local frame = AddonCompartmentFrame
+  if type(frame) ~= "table" or type(frame.RegisterAddon) ~= "function" then return end
+  frame:RegisterAddon({ text = L["Player Codex"], icon = Icons.LOGO, notCheckable = true,
+    func = onPick, funcOnEnter = onEntryEnter, funcOnLeave = onLeave })
+end
+
 ns.Init.Register("MinimapButton", function()
+  list()
   if type(Minimap) ~= "table" then return end
   build()
   Store.OnChange(function(kind, name)

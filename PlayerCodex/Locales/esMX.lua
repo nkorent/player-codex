@@ -21,6 +21,9 @@ ns.Locale.register("esMX", {
   ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
     "Copia notas y valoraciones de otro accesorio de notas. Las notas que ya tienes en Player Codex nunca se sobrescriben.",
   ["Import from other addons"] = "Importar de otros accesorios",
+  ["Addon list on the minimap"] = "Lista de accesorios en el minimapa",
+  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
+    "Player Codex también aparece en la lista del pequeño botón con un número arriba a la derecha del minimapa. Los accesorios que reúnen los botones del minimapa ahora también recogen el suyo.",
   ["Mythic+ dungeon"] = "calabozo mítico+",
   ["Paused while Blizzard restricts addons."] = "En pausa mientras Blizzard restringe los accesorios.",
   ["Paused while Blizzard restricts addons. Back when it ends."] =

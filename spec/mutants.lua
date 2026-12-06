@@ -2979,9 +2979,9 @@ end)]==] },
   { id = "RW03", file = ".github/workflows/release.yml", desc = "build_only defaults to true",
     old = [==[        default: false]==],
     new = [==[        default: true]==] },
-  { id = "RW04", file = ".github/workflows/release.yml", desc = "may write to the repository",
-    old = [==[  contents: read]==],
-    new = [==[  contents: write]==] },
+  { id = "RW04", file = ".github/workflows/release.yml", desc = "may only read the repository: no GitHub release (1.1.1)",
+    old = [==[  contents: write]==],
+    new = [==[  contents: read]==] },
   { id = "RW05", file = ".github/workflows/release.yml", desc = "checkout keeps the token",
     old = [==[          persist-credentials: false]==],
     new = [==[          persist-credentials: true]==] },
@@ -3027,9 +3027,11 @@ end)]==] },
     new = [==[name: Build and test
         if: inputs.build_only]==] },
   { id = "RW16", file = ".github/workflows/release.yml", desc = "uploads on a build_only run",
-    old = [==[        if: github.event_name == 'push'
+    old = [==[      - name: Upload to CurseForge
+        if: github.event_name == 'push'
         env:]==],
-    new = [==[        if: github.event_name == 'push' || inputs.build_only
+    new = [==[      - name: Upload to CurseForge
+        if: github.event_name == 'push' || inputs.build_only
         env:]==] },
   { id = "RW17", file = ".github/workflows/release.yml", desc = "the key reaches every step (job env)",
     old = [==[    runs-on: ubuntu-latest
@@ -3039,21 +3041,29 @@ end)]==] },
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
 ]==] },
   { id = "RW18", file = ".github/workflows/release.yml", desc = "the upload step has no key",
-    old = [==[          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+    old = [==[        if: github.event_name == 'push'
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
           CF_PROJECT_ID]==],
-    new = [==[          CF_PROJECT_ID]==] },
+    new = [==[        if: github.event_name == 'push'
+        env:
+          CF_PROJECT_ID]==] },
   { id = "RW19", file = ".github/workflows/release.yml", desc = "the game versions are not passed",
     old = [==[          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
-]==],
-    new = [==[]==] },
+          CF_RELEASE_TYPE]==],
+    new = [==[          CF_RELEASE_TYPE]==] },
   { id = "RW20", file = ".github/workflows/release.yml", desc = "the project variable is not passed",
     old = [==[          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
-]==],
-    new = [==[]==] },
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          CF_RELEASE_TYPE]==],
+    new = [==[          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          CF_RELEASE_TYPE]==] },
   { id = "RW21", file = ".github/workflows/release.yml", desc = "the release type variable is not passed",
     old = [==[          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: |
 ]==],
-    new = [==[]==] },
+    new = [==[        run: |
+]==] },
   { id = "RW22", file = ".github/workflows/release.yml", desc = "the changelog is not passed",
     old = [==[          export CF_CHANGELOG
 ]==],
@@ -3192,6 +3202,49 @@ case "$status" in
   { id = "RW27", file = ".github/workflows/release.yml", desc = "apt-get install without -y (waits for an answer)",
     old = [==[sudo apt-get install -y -qq luajit]==],
     new = [==[sudo apt-get install -qq luajit]==] },
+  -- TASK-049 (1.1.1): the zip kept as the tag's GitHub release, and uploaded from there on demand (GH: the
+  -- workflow's steps, GS: tools/github-release.sh).
+  { id = "GH01", file = ".github/workflows/release.yml", desc = "the publish step has no token",
+    old = [==[          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CF_RELEASE_TYPE]==], new = [==[          CF_RELEASE_TYPE]==] },
+  { id = "GH02", file = ".github/workflows/release.yml", desc = "the publish step has no release type: every release a pre-release",
+    old = [==[          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: tools/github-release.sh "$GITHUB_REF_NAME"]==], new = [==[        run: tools/github-release.sh "$GITHUB_REF_NAME"]==] },
+  { id = "GH03", file = ".github/workflows/release.yml", desc = "no GitHub release for a pushed tag",
+    old = [==[      - name: Publish the zip as a GitHub release
+        if: github.event_name == 'push']==], new = [==[      - name: Publish the zip as a GitHub release
+        if: github.event_name == 'push' && inputs.build_only]==] },
+  { id = "GH04", file = ".github/workflows/release.yml", desc = "the upload from a release runs on every manual run",
+    old = [==[if: github.event_name == 'workflow_dispatch' && inputs.upload_tag]==], new = [==[if: github.event_name == 'workflow_dispatch']==] },
+  { id = "GH05", file = ".github/workflows/release.yml", desc = "the upload from a release has no CurseForge key",
+    old = [==[          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}]==], new = [==[          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}]==] },
+  { id = "GS01", file = "tools/github-release.sh", desc = "any tag accepted", old = [==[! [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]]==], new = [==[! [[ "$1" =~ ^v ]]]==] },
+  { id = "GS02", file = "tools/github-release.sh", desc = "a release published as a pre-release and the other way round",
+    old = [==[then pre=--prerelease=false; else pre=--prerelease; fi]==], new = [==[then pre=--prerelease; else pre=--prerelease=false; fi]==] },
+  { id = "GS03", file = "tools/github-release.sh", desc = "a new release without the changelog section",
+    old = [==[args=(--title "Player Codex $version" --notes-file "$tmp/notes" --verify-tag)]==], new = [==[args=(--title "Player Codex $version" --verify-tag)]==] },
+  { id = "GS04", file = "tools/github-release.sh", desc = "a re-run creates the release again",
+    old = [==[if gh release view "$tag" ${repo[@]+"${repo[@]}"} > /dev/null 2>&1; then]==], new = [==[if false; then]==] },
+  { id = "GS05", file = "tools/github-release.sh", desc = "a pre-release uploaded to CurseForge as a release",
+    old = [==[    CF_RELEASE_TYPE=beta
+  else
+    CF_RELEASE_TYPE=release]==], new = [==[    CF_RELEASE_TYPE=release
+  else
+    CF_RELEASE_TYPE=beta]==] },
+  { id = "GS06", file = "tools/github-release.sh", desc = "the upload from a release without its notes",
+    old = [==[CF_CHANGELOG="$(gh release view "$tag" --json body --jq .body ${repo[@]+"${repo[@]}"})"]==], new = [==[CF_CHANGELOG=""]==] },
+  { id = "GS07", file = "tools/github-release.sh", desc = "the repository not named",
+    old = [==[if [ -n "${GITHUB_REPOSITORY:-}" ]; then repo=(--repo "$GITHUB_REPOSITORY"); fi]==], new = [==[]==] },
+  { id = "GS08", file = "tools/github-release.sh", desc = "a re-run keeps the old zip",
+    old = [==[  gh release upload "$tag" "$zip" --clobber ${repo[@]+"${repo[@]}"}
+]==], new = [==[]==] },
+  { id = "GS09", file = "tools/github-release.sh", desc = "the release titled with the tag only",
+    old = [==[args=(--title "Player Codex $version"]==], new = [==[args=(--title "$tag"]==] },
+  { id = "GS10", file = "tools/github-release.sh", desc = "a re-run keeps the old notes",
+    old = [==[  gh release edit "$tag" --title "Player Codex $version" --notes-file "$tmp/notes" "$pre" ${repo[@]+"${repo[@]}"}
+]==], new = [==[]==] },
+
   -- TASK-029 validation iteration 1: the export drops the catalog entries of the files it removes (RE34-RE40).
   { id = "RH22", file = "spec/helpers/curseforge.lua", desc = "stub curl: the status is printed without -w",
     old = [==[if [ "$wfmt" = '%{http_code}' ]; then printf]==],
@@ -3629,12 +3682,12 @@ end]==] },
   { id = "NW157", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Delete takes no click",
     old = [==[  frame.DeleteButton:SetScript("OnClick", delete)
 ]==], new = [==[]==] },
-  { id = "NW158", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Cancel 10 from the edge",
-    old = [==[  frame.CancelButton:SetPoint("BOTTOMRIGHT", -12, 10)]==], new = [==[  frame.CancelButton:SetPoint("BOTTOMRIGHT", -10, 10)]==] },
+  { id = "NW158", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Save 10 from the edge",
+    old = [==[  frame.SaveButton:SetPoint("BOTTOMRIGHT", -12, 10)]==], new = [==[  frame.SaveButton:SetPoint("BOTTOMRIGHT", -10, 10)]==] },
   { id = "NW159", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Cancel takes no click",
     old = [==[  frame.CancelButton:SetScript("OnClick", close)
 ]==], new = [==[]==] },
-  { id = "NW160", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Save 6 left of Cancel",
+  { id = "NW160", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Cancel 6 left of Save",
     old = [==["BOTTOMLEFT", -8, 0)]==], new = [==["BOTTOMLEFT", -6, 0)]==] },
   { id = "NW161", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Save takes no click",
     old = [==[  frame.SaveButton:SetScript("OnClick", save)
@@ -7412,11 +7465,11 @@ end]==] },
   { id = "OB22", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the names in a fixed colour, not RAID_CLASS_COLORS", old = [==[    row.name:SetTextColor(Format.ClassColor(row.class))]==], new = [==[    row.name:SetTextColor(1, 0.96, 0.41)]==] },
   { id = "OB23", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the heading in GameFontNormal", old = [==[  heading = text("GameFontNormalLarge", WIDTH - HEADING_X - EDGE)]==], new = [==[  heading = text("GameFontNormal", WIDTH - HEADING_X - EDGE)]==] },
   { id = "OB24", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the notes in gold GameFontNormal", old = [==[  r.note = text("GameFontHighlight", COLUMN - COL1 - COL_GAP)]==], new = [==[  r.note = text("GameFontNormal", COLUMN - COL1 - COL_GAP)]==] },
-  { id = "OB25", file = "PlayerCodex/UI/Welcome.lua", desc = "card: Skip left of Start tour", old = [==[  skip:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
-  local start = button(L["Start tour"], onStart)
-  start:SetPoint("BOTTOMRIGHT", skip, "BOTTOMLEFT", -BUTTON_GAP, 0)]==], new = [==[  local start = button(L["Start tour"], onStart)
-  start:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
-  skip:SetPoint("BOTTOMRIGHT", start, "BOTTOMLEFT", -BUTTON_GAP, 0)]==] },
+  { id = "OB25", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the old order, Start tour left of Not now", old = [==[  start:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
+  local skip = button(L["Not now"], onSkip)
+  skip:SetPoint("BOTTOMRIGHT", start, "BOTTOMLEFT", -BUTTON_GAP, 0)]==], new = [==[  local skip = button(L["Not now"], onSkip)
+  skip:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
+  start:SetPoint("BOTTOMRIGHT", skip, "BOTTOMLEFT", -BUTTON_GAP, 0)]==] },
   { id = "OB26", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the rows start beside the portrait ring", old = [==[local TOP = -84]==], new = [==[local TOP = -40]==] },
   { id = "OB27", file = "PlayerCodex/UI/Welcome.lua", desc = "card: the close button keeps the template's HideUIPanel (refused in combat)", old = [==[  card.CloseButton:SetScript("OnClick", onClose)]==], new = [==[]==] },
   { id = "OB38", file = "PlayerCodex/UI/Tour.lua", desc = "buttons: 4 apart", old = [==[local MIN_BUTTON, BUTTON_GAP, BUTTON_EDGE, BUTTON_H, TEXT_GAP = 84, 8, 12, 22, 12]==], new = [==[local MIN_BUTTON, BUTTON_GAP, BUTTON_EDGE, BUTTON_H, TEXT_GAP = 84, 4, 12, 22, 12]==] },
@@ -8455,7 +8508,7 @@ end]==] },
   { id = "WN16", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: SetSetting stores a newsSeen of any type]==], old = [==[  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] end]==], new = [==[  if OPTIONAL[name] then return canRead(v) end]==] },
   { id = "WN17", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: Setting does not read newsSeen]==], old = [==[  if not db or (DEFAULTS[name] == nil and OPTIONAL[name] == nil) then return nil end]==], new = [==[  if not db or DEFAULTS[name] == nil then return nil end]==] },
   { id = "WN22", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an empty card when there is no news]==], old = [==[  if #news > 0 then WhatsNew.Show(news) end]==], new = [==[  WhatsNew.Show(news)]==] },
-  { id = "WN23", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: newsSeen not read (every news every login)]==], old = [==[  local news = News.Since(Store.Setting("newsSeen"))]==], new = [==[  local news = News.Since(nil)]==] },
+  { id = "WN23", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: newsSeen not read (every news every login)]==], old = [==[News.Since(Store.Setting("newsSeen"), News.MAX_ITEMS)]==], new = [==[News.Since(nil, News.MAX_ITEMS)]==] },
   { id = "WN25", file = "PlayerCodex/UI/Tour.lua", desc = [==[resume: the What's new card a restriction hid in combat never returns]==], old = [==[  WhatsNew.Restore()
 ]==], new = [==[]==] },
   { id = "WN26", file = "PlayerCodex/UI/Tour.lua", desc = [==[combat: the What's new card keeps the mouse]==], old = [==[    WhatsNew.SetMouse(false)
@@ -8601,6 +8654,16 @@ end]==] },
 ]==], new = [==[]==] },
   { id = "WN91", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the heading wraps wider than the column (only a long translation shows it)]==], old = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge", LAYOUT.WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE)]==], new = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge", LAYOUT.WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE + 60)]==] },
   { id = "WN92", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item titles wrap wider than the column (only a long translation shows it)]==], old = [==[    items[i] = { Title = Welcome.Text(frame, "GameFontNormal", LAYOUT.COLUMN),]==], new = [==[    items[i] = { Title = Welcome.Text(frame, "GameFontNormal", LAYOUT.COLUMN + 60),]==] },
+  -- TASK-048 (1.1.1): every release has news; the login's card lists whole releases within News.MAX_ITEMS.
+  { id = "WN93", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: the news uncapped (a card taller than the screen)]==], old = [==[News.Since(Store.Setting("newsSeen"), News.MAX_ITEMS)]==], new = [==[News.Since(Store.Setting("newsSeen"))]==] },
+  { id = "WN94", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the cap ignored]==], old = [==[      if max and #out > 0 and #out + #items > max then break end
+]==], new = [==[]==] },
+  { id = "WN95", file = "PlayerCodex/Core/News.lua", desc = [==[Since: a release that passes the cap still listed]==], old = [==[#out + #items > max then break end]==], new = [==[#out > max then break end]==] },
+  { id = "WN96", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the newest release dropped when it alone passes the cap]==], old = [==[if max and #out > 0 and]==], new = [==[if max and]==] },
+  { id = "WN97", file = "PlayerCodex/Core/News.lua", desc = [==[the cap of 9: the card leaves a 768-high screen in CJK]==], old = [==[News.MAX_ITEMS = 7]==], new = [==[News.MAX_ITEMS = 9]==] },
+  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.1.1", items = function()]==], new = [==[{ version = "1.0.9", items = function()]==] },
+  { id = "WN99", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the 1.1.1 news title left in English]==], old = [==[  ["Save on the right"] = "Speichern jetzt rechts",
+]==], new = [==[]==] },
   { id = "RA99", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[lineIntact: the line's x offset is not compared (an addon moved it sideways alone; fresh probe P5)]==], old = [==[relPoint == "BOTTOMLEFT" and near(x, r.ix - r.lineShift)
     and near(y, r.iy)]==], new = [==[relPoint == "BOTTOMLEFT"
     and near(y, r.iy)]==] },
@@ -8635,9 +8698,9 @@ end]==] },
   { id = "DN09", file = "docs/curseforge.md", desc = [==[curseforge.md: /who in chat claimed for both clients]==], old = [==[and on Retail in a short /who answer the game prints in chat]==], new = [==[and in a short /who answer the game prints in chat]==] },
   { id = "DN12", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the list taint item PL-08 is gone]==], old = [==[**PL-08**]==], new = [==[**PL-98**]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
-  { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add its News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add its News entry (the version]==] },
+  { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.1.0]==], new = [==[## Version: 1.0.1]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.1.1]==], new = [==[## Version: 1.1.0]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8784,6 +8847,25 @@ Core\Importers\GlobalIgnoreList.lua
 ]==], new = [==[
 ]==] },
   { id = "MB11", file = "PlayerCodex/Core/Store.lua", desc = [==[the button off by default]==], old = [==[  minimapButton = true, minimapAngle = 200,]==], new = [==[  minimapButton = false, minimapAngle = 200,]==] },
+  -- 1.1.1: the button named for button collectors, left alone once one has it; the Addon Compartment's entry.
+  { id = "MB12", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the button unnamed: collectors skip it]==], old = [==[CreateFrame("Button", "PlayerCodexMinimapButton", Minimap)]==], new = [==[CreateFrame("Button", nil, Minimap)]==] },
+  { id = "MB13", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[a drag pulls the button out of a collector's bar]==], old = [==[  if not rawequal(button:GetParent(), Minimap) then return end -- a collector's bar has it
+]==], new = [==[]==] },
+  { id = "MB14", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Player Codex not listed in the Addon Compartment]==], old = [==[  list()
+  if type(Minimap) ~= "table" then return end]==], new = [==[  if type(Minimap) ~= "table" then return end]==] },
+  { id = "MB15", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the compartment's entry only with a Minimap]==], old = [==[  list()
+  if type(Minimap) ~= "table" then return end
+  build()]==], new = [==[  if type(Minimap) ~= "table" then return end
+  list()
+  build()]==] },
+  { id = "MB16", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the compartment's entry ignores which button clicked]==], old = [==[if type(input) == "table" then act(input.buttonName) else act(nil) end]==], new = [==[act(nil)]==] },
+  { id = "MB17", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the entry's tooltip offers a drag it cannot do]==], old = [==[local onEntryEnter = Guard.Safe(function(row) tooltip(row, false) end)]==], new = [==[local onEntryEnter = Guard.Safe(function(row) tooltip(row, true) end)]==] },
+  { id = "MB18", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the button's tooltip leaves out the drag]==], old = [==[local onEnter = Guard.Safe(function(self) tooltip(self, true) end)]==], new = [==[local onEnter = Guard.Safe(function(self) tooltip(self, false) end)]==] },
+  { id = "MB19", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the entry's tooltip on the minimap button, not the entry's row]==], old = [==[function(row) tooltip(row, false) end]==], new = [==[function(row) tooltip(button, false) end]==] },
+  { id = "MB20", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the entry without the codex logo]==], old = [==[icon = Icons.LOGO, notCheckable]==], new = [==[notCheckable]==] },
+  { id = "MB21", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[no compartment (another addon removed it): an error, no button]==], old = [==[  if type(frame) ~= "table" or type(frame.RegisterAddon) ~= "function" then return end
+]==], new = [==[]==] },
+  { id = "MB22", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[leaving the entry keeps its tooltip]==], old = [==[funcOnEnter = onEntryEnter, funcOnLeave = onLeave })]==], new = [==[funcOnEnter = onEntryEnter })]==] },
   -- TASK-047 (1.1.0): the practice tour (TV)
   { id = "TV01", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 1: the example menu never shown]==], old = [==[      ExampleMenu.Show(function() Tour.Next() end, "Mirelle") -- the welcome card's second example
 ]==], new = [==[]==] },

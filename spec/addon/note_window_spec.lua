@@ -1190,14 +1190,14 @@ describe("NoteWindow", function()
     end)
   end)
 
-  describe("buttons (Blizzard Order, LOC-006)", function()
-    it("NL1 puts Delete bottom left, Cancel bottom right and Save 8 to the left of Cancel", function()
+  describe("buttons (Button Order Rule, LOC-006)", function()
+    it("NL1 puts Delete bottom left, Save bottom right and Cancel 8 to the left of Save (1.1.1)", function()
       note({ name = NAME })
       W.Open(KEY, CONTEXT)
       local f = frame()
       assert.same({ "BOTTOMLEFT", f, "BOTTOMLEFT", 12, 10 }, { f.DeleteButton:GetPoint(1) })
-      assert.same({ "BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 10 }, { f.CancelButton:GetPoint(1) })
-      assert.same({ "BOTTOMRIGHT", f.CancelButton, "BOTTOMLEFT", -8, 0 }, { f.SaveButton:GetPoint(1) })
+      assert.same({ "BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 10 }, { f.SaveButton:GetPoint(1) })
+      assert.same({ "BOTTOMRIGHT", f.SaveButton, "BOTTOMLEFT", -8, 0 }, { f.CancelButton:GetPoint(1) })
       for _, b in ipairs({ f.DeleteButton, f.SaveButton, f.CancelButton }) do
         assert.equals("UIPanelButtonTemplate", b.template)
       end

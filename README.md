@@ -55,7 +55,7 @@ Options, AddOns, Player Codex:
 - **Show notes in player tooltips**: on by default.
 - **Show notes in the Group Finder**: on by default.
 - **Show ratings in player lists**: on by default.
-- **Show the minimap button**: on by default. Click the button for these settings, right-click it for all your notes, drag it round the minimap.
+- **Show the minimap button**: on by default. Click the button for these settings, right-click it for all your notes, drag it round the minimap. Addons that gather minimap buttons into a bar take it too. Player Codex is also listed, button or not, in the game's Addon Compartment, the small button with a number at the minimap's top right, under the calendar: click the entry for these settings, right-click it for all your notes.
 - **Show icon**: on by default.
 - **Show word**: off by default. With the word on, choose "Good / Neutral / Bad" or "My own words", up to 12 letters each; the three word boxes show only while "My own words" is chosen. At least one of icon or word stays on.
 - **Import**: choose the addon under "Import from" (the other addon must be enabled in the AddOns list during the import), then import. You see how many notes will be imported and skipped, and why, before anything changes.
@@ -105,7 +105,7 @@ The addon needs nothing but the game. To work on it you need LuaJIT, LuaRocks fo
 | Copy into your game folders | `tools/deploy.sh PlayerCodex` |
 
 - [DESIGN.md](DESIGN.md) is the visual system; [spec/MUTATION_LOG.md](spec/MUTATION_LOG.md) records the mutation results; [docs/testing/in-game-checklist.md](docs/testing/in-game-checklist.md) is what is tested by hand in game.
-- Releases: put the version in the TOC's `## Version:` (`spec/helpers/toc.lua` and `spec/sanity_spec.lua` pin it too); when the release adds a feature players should know about, add its News entry to `PlayerCodex/Core/News.lua` (the version, its items, and their locale keys in all 11 locales) for the What's new card; add a `## <version>, <date>` section first in [CHANGELOG.md](CHANGELOG.md) (`## <version> (beta), <date>` for a pre-release); then push the tag `v<version>`. The release workflow checks, tests, builds and uploads the zip to CurseForge as the release type set in the repository variable `CF_RELEASE_TYPE` (`release` since 1.0.0; `beta` for a pre-release).
+- Releases: put the version in the TOC's `## Version:` (`spec/helpers/toc.lua` and `spec/sanity_spec.lua` pin it too); add the release's News entry to `PlayerCodex/Core/News.lua` (the version, its items, and their locale keys in all 11 locales) for the What's new card, which every release shows once in game; add a `## <version>, <date>` section first in [CHANGELOG.md](CHANGELOG.md) (`## <version> (beta), <date>` for a pre-release); then push the tag `v<version>`. The release workflow checks, tests, builds, keeps the zip as the tag's GitHub release on this repository (a pre-release unless `CF_RELEASE_TYPE` is `release`) and uploads it to CurseForge as the release type set in the repository variable `CF_RELEASE_TYPE` (`release` since 1.0.0; `beta` for a pre-release). Run the workflow by hand with `upload_tag` set to a released tag to upload that release's zip to CurseForge again, without a build.
 
 ## License
 

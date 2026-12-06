@@ -1,10 +1,12 @@
 # Release to CurseForge (DR-013). Pushing a tag "v<version>" that matches "## Version:" in
-# the TOC checks the release, builds and tests dist/PlayerCodex-<version>.zip and uploads
-# it to CurseForge for every game version in CF_GAME_VERSION (WoW Forever and Retail).
-# Run it by hand with "list versions" to print CurseForge's game versions, or with "build
-# only" to check the TOC version's changelog, test and build without uploading.
-# Secret CF_API_KEY; variables CF_GAME_VERSION, CF_PROJECT_ID (default 1837735) and
-# CF_RELEASE_TYPE (default beta): see tools/curseforge-upload.sh --help.
+# the TOC checks the release, builds and tests dist/PlayerCodex-<version>.zip, keeps it as
+# the tag's GitHub release (tools/github-release.sh, 1.1.1) and uploads it to CurseForge for
+# every game version in CF_GAME_VERSION (WoW Forever and Retail).
+# Run it by hand with "list versions" to print CurseForge's game versions, with "build
+# only" to check the TOC version's changelog, test and build without uploading, or with
+# "upload tag" to upload a released version's zip from its GitHub release to CurseForge.
+# Secret CF_API_KEY (GITHUB_TOKEN is GitHub's own); variables CF_GAME_VERSION, CF_PROJECT_ID
+# (default 1837735) and CF_RELEASE_TYPE (default beta): see tools/curseforge-upload.sh --help.
 # Keep to plain YAML (mappings, lists, plain and "double-quoted" scalars, "|" blocks):
 # spec/helpers/workflow.lua, which runs these steps in spec/tools/release_workflow_spec.lua,
 # refuses anything else.
@@ -23,9 +25,13 @@ on:
         description: "Check, test and build the TOC version without uploading"
         type: boolean
         default: false
+      upload_tag:
+        description: "Upload this released version (a tag such as v1.1.1) from its GitHub release to CurseForge, without a build"
+        type: string
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -65,6 +71,13 @@ jobs:
         if: github.event_name == 'push' || inputs.build_only
         run: tools/build.sh
 
+      - name: Publish the zip as a GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: tools/github-release.sh "$GITHUB_REF_NAME"
+
       - name: Upload to CurseForge
         if: github.event_name == 'push'
         env:
@@ -76,3 +89,13 @@ jobs:
           CF_CHANGELOG="$(tools/check-release.sh "$GITHUB_REF_NAME")"
           export CF_CHANGELOG
           tools/curseforge-upload.sh "dist/PlayerCodex-${GITHUB_REF_NAME#v}.zip"
+
+      - name: Upload a released zip to CurseForge
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          UPLOAD_TAG: ${{ inputs.upload_tag }}
+        run: tools/github-release.sh --to-curseforge "$UPLOAD_TAG"

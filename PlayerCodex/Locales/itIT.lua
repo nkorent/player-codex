@@ -178,6 +178,12 @@ ns.Locale.register("itIT", {
     "Passo dopo passo, con Indietro e Avanti. Apre ogni finestra per te. Avviala qui sotto o nelle Opzioni.",
   ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
     "Clic per le impostazioni, clic destro per tutte le tue note. Puoi nasconderlo nelle Opzioni.",
+  ["Save on the right"] = "Salva a destra",
+  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
+    "Nella finestra della nota, Salva ora è all'estrema destra e Annulla alla sua sinistra. Annulla chiude senza salvare.",
+  ["Addon list on the minimap"] = "Elenco degli add-on sulla minimappa",
+  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
+    "Player Codex compare anche nell'elenco dietro il piccolo pulsante con un numero in alto a destra della minimappa. Gli add-on che raccolgono i pulsanti della minimappa ora prendono anche il suo.",
   ["Show the tour"] = "Mostra la visita guidata",
   ["Show word"] = "Mostra parola",
   ["Skipped %d."] = { one = "%d saltata.", other = "%d saltate." },

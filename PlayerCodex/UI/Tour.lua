@@ -260,7 +260,7 @@ local function showDue()
     if Store.Count() == 0 then Store.SetSetting("newsSeen", News.Current()) end
     return Welcome.Show()
   end
-  local news = News.Since(Store.Setting("newsSeen"))
+  local news = News.Since(Store.Setting("newsSeen"), News.MAX_ITEMS) -- whole releases that fit (1.1.1)
   if #news > 0 then WhatsNew.Show(news) end
 end
 

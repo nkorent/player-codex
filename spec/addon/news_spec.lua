@@ -29,8 +29,17 @@ local NEWS_110 = {
   { title = "Minimap button",
     text = "Click it for the settings, right-click it for all your notes. You can hide it in Options." },
 }
+-- The 1.1.1 news (TASK-048): the note window's buttons swapped, the Addon Compartment and button
+-- collectors; from 1.1.1 every release has news (the owner, 2026-12-06).
+local NEWS_111 = {
+  { title = "Save on the right",
+    text = "In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving." },
+  { title = "Addon list on the minimap",
+    text = "Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too." },
+}
 -- Every listed release's news, the newest release first.
 local ALL = {}
+for _, item in ipairs(NEWS_111) do ALL[#ALL + 1] = item end
 for _, item in ipairs(NEWS_110) do ALL[#ALL + 1] = item end
 for _, item in ipairs(NEWS_100) do ALL[#ALL + 1] = item end
 describe("News", function()
@@ -55,13 +64,25 @@ describe("News", function()
   end
 
   describe("WN-core the release list", function()
-    it("WN-core holds 1.1.0 as the current version, its two items in order, after 1.0.0's five", function()
-      assert.equals("1.1.0", News.Current())
-      assert.equals(2, #News.RELEASES)
+    it("WN-core holds 1.1.1 as the current version, its two items in order, after 1.1.0's two and 1.0.0's five", function()
+      assert.equals("1.1.1", News.Current())
+      assert.equals(3, #News.RELEASES)
       assert.equals("1.0.0", News.RELEASES[1].version)
-      assert.same(NEWS_110, News.Latest())
+      assert.equals("1.1.0", News.RELEASES[2].version)
+      assert.same(NEWS_111, News.Latest())
       assert.same(ALL, News.Since(nil))
-      assert.same(NEWS_110, News.Since("1.0.0"))
+      local after100 = {}
+      for _, item in ipairs(NEWS_111) do after100[#after100 + 1] = item end
+      for _, item in ipairs(NEWS_110) do after100[#after100 + 1] = item end
+      assert.same(after100, News.Since("1.0.0"))
+      assert.same(NEWS_111, News.Since("1.1.0"))
+    end)
+
+    -- The owner, 2026-12-06: every release shows its news in game, so the last entry is the TOC's
+    -- version (a release without news fails here, before it is built).
+    it("WN-core every release has news: the last entry is the TOC's version", function()
+      local toc = require("spec.helpers.toc")
+      assert.equals(toc.parse("PlayerCodex/PlayerCodex_Mainline.toc").meta.Version, News.Current())
     end)
 
     it("WN-core the current version is the last entry's", function()
@@ -73,17 +94,18 @@ describe("News", function()
     it("WN-core the texts come from L at call time, in the client's locale", function()
       boot({ locale = "deDE" })
       local items = News.Since("0.2.1")
-      assert.equals(ns.L["A clearer tour"], items[1].title)
-      assert.equals("Ein klarerer Rundgang", items[1].title)
-      assert.equals("Dungeonbrowser", items[3].title)
-      assert.are_not.equal(NEWS_110[2].text, items[2].text)
+      assert.equals(ns.L["Save on the right"], items[1].title)
+      assert.equals("Speichern jetzt rechts", items[1].title)
+      assert.equals("Ein klarerer Rundgang", items[3].title)
+      assert.equals("Dungeonbrowser", items[5].title)
+      assert.are_not.equal(NEWS_111[2].text, items[2].text)
     end)
 
     it("WN-core each call returns new tables: a caller's change never reaches the list", function()
       local a = News.Latest()
       a[1].title = "changed"
       a[3] = { title = "x", text = "y" }
-      assert.same(NEWS_110, News.Latest())
+      assert.same(NEWS_111, News.Latest())
       assert.same(ALL, News.Since("0.2.1"))
     end)
   end)
@@ -101,13 +123,15 @@ describe("News", function()
     end)
 
     it("WN-core a version gives only the releases after it", function()
-      assert.same({ "1.10.0", "1.2.0", NEWS_110[1].title, NEWS_110[2].title }, titles(News.Since("1.0.0")))
-      assert.same({ "1.10.0", "1.2.0" }, titles(News.Since("1.1.0")))
+      assert.same({ "1.10.0", "1.2.0", NEWS_111[1].title, NEWS_111[2].title, NEWS_110[1].title, NEWS_110[2].title },
+        titles(News.Since("1.0.0")))
+      assert.same({ "1.10.0", "1.2.0", NEWS_111[1].title, NEWS_111[2].title }, titles(News.Since("1.1.0")))
+      assert.same({ "1.10.0", "1.2.0" }, titles(News.Since("1.1.1")))
       assert.same({ "1.10.0" }, titles(News.Since("1.2.0")))
       assert.same({ "1.10.0" }, titles(News.Since("1.9.9")))
       assert.same({}, News.Since("1.10.0"))
       assert.same({}, News.Since("2.0.0")) -- a newer addon's mark (a downgrade): nothing
-      assert.equals(9, #News.Since("0.2.1"))
+      assert.equals(11, #News.Since("0.2.1"))
     end)
 
     for _, bad in ipairs({ { "an empty string", "" }, { "a word", "soon" }, { "two parts", "0.3" },
@@ -118,9 +142,52 @@ describe("News", function()
       it("WN-core a malformed stored value (" .. bad[1] .. ") counts as never seen, without an error", function()
         local ok, items = pcall(News.Since, bad[2])
         assert(ok, tostring(items))
-        assert.equals(9, #items) -- 1.10.0, 1.2.0, then 1.1.0's two and 1.0.0's five
+        assert.equals(11, #items) -- 1.10.0, 1.2.0, then 1.1.1's two, 1.1.0's two and 1.0.0's five
       end)
     end
+  end)
+
+  -- 1.1.1 (TASK-048): every release has news, so the card's list is capped at whole releases.
+  describe("WN-core Since with a cap", function()
+    local function add(v, n)
+      News.RELEASES[#News.RELEASES + 1] = { version = v, items = function()
+        local out = {}
+        for i = 1, n do out[i] = { title = v .. "#" .. i, text = "text" } end
+        return out
+      end }
+    end
+
+    it("WN-core the cap is 7 items", function()
+      assert.equals(7, News.MAX_ITEMS)
+    end)
+
+    it("WN-core whole releases, the newest first, while their items total at most the cap", function()
+      add("1.2.0", 3)
+      add("1.3.0", 2)
+      -- 1.3.0's two and 1.2.0's three are 5; 1.1.1's two make 7; 1.1.0's two make 9; 1.0.0's five would be 14
+      assert.same({ "1.3.0#1", "1.3.0#2", "1.2.0#1", "1.2.0#2", "1.2.0#3", NEWS_111[1].title, NEWS_111[2].title,
+        NEWS_110[1].title, NEWS_110[2].title }, titles(News.Since(nil, 9)))
+      assert.same({ "1.3.0#1", "1.3.0#2", "1.2.0#1", "1.2.0#2", "1.2.0#3" }, titles(News.Since(nil, 6)))
+    end)
+
+    it("WN-core never part of a release: one that would pass the cap ends the list", function()
+      add("1.2.0", 4)
+      assert.same({ "1.2.0#1", "1.2.0#2", "1.2.0#3", "1.2.0#4", NEWS_111[1].title, NEWS_111[2].title },
+        titles(News.Since(nil, 7)))
+    end)
+
+    it("WN-core the newest release whole, even past the cap", function()
+      add("1.2.0", 12)
+      local items = News.Since(nil, 9)
+      assert.equals(12, #items)
+      assert.equals("1.2.0#12", items[12].title)
+    end)
+
+    it("WN-core a seen version still bounds the list", function()
+      add("1.2.0", 1)
+      assert.same({ "1.2.0#1" }, titles(News.Since("1.1.1", 9)))
+      assert.same({}, News.Since("1.2.0", 9))
+    end)
   end)
 
   describe("WN-core Compare", function()

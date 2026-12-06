@@ -189,4 +189,108 @@ describe("Minimap button", function()
       assert.same({}, ns.Guard.Errors())
     end)
   end)
+
+  -- 1.1.1: button collectors (addons that gather the minimap's buttons into a bar of their own) take
+  -- only named buttons, as LevelingAdvisor's LevelingAdvisorMinimapButton; once one has taken ours
+  -- (another parent), a drag no longer pulls it back onto the Minimap's edge.
+  describe("MB-collect", function()
+    it("MB-collect the button is the global PlayerCodexMinimapButton, on the Minimap", function()
+      boot({})
+      assert.is_true(rawequal(button(), env.PlayerCodexMinimapButton))
+      assert.equals("PlayerCodexMinimapButton", button():GetName())
+      assert.is_true(rawequal(env.Minimap, button():GetParent()))
+    end)
+
+    it("MB-collect taken by a collector's bar: a drag moves nothing and stores no angle", function()
+      boot({})
+      local bar = env.CreateFrame("Frame", nil, env.UIParent)
+      local b = button()
+      b:SetParent(bar)
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", bar, "TOPLEFT", 4, -4)
+      b:GetScript("OnDragStart")(b, "LeftButton")
+      fake.cursor = { 0, 0 }
+      b:GetScript("OnUpdate")(b, 0.02)
+      b:GetScript("OnDragStop")(b)
+      assert.equals(DEFAULT, ns.Store.Setting("minimapAngle"))
+      assert.same({ "TOPLEFT", bar, "TOPLEFT", 4, -4 }, { b:GetPoint(1) })
+      assert.same({}, ns.Guard.Errors())
+    end)
+  end)
+
+  -- 1.1.1: Blizzard's Addon Compartment (the list of addons behind the small button at the minimap's top right, both clients)
+  -- lists Player Codex too, whether or not the minimap button shows: its clicks do what the button's do.
+  describe("MB-compartment", function()
+    local function entries()
+      local out = {}
+      for _, d in ipairs(env.AddonCompartmentFrame.registeredAddons) do
+        if d.text == "Player Codex" then out[#out + 1] = d end
+      end
+      return out
+    end
+    local function entry() return entries()[1] end
+
+    it("MB-compartment after login Player Codex is listed once, with the codex logo", function()
+      boot({})
+      assert.equals(1, #entries())
+      assert.equals(ns.Icons.LOGO, entry().icon)
+    end)
+
+    it("MB-compartment listed with the minimap button off too", function()
+      boot({ minimapButton = false })
+      assert.equals(1, #entries())
+    end)
+
+    it("MB-compartment a click opens the settings on Player Codex's page", function()
+      boot({})
+      fake.compartment.pick(entry(), "LeftButton")
+      assert.equals(1, settingsOpened())
+      assert.equals(ns.SettingsPanel.CategoryID(), fake.settings.opened[1].ID)
+    end)
+
+    it("MB-compartment a right click opens the list of notes, and again closes it", function()
+      boot({})
+      fake.compartment.pick(entry(), "RightButton")
+      assert.is_true(list():IsShown())
+      assert.equals(0, settingsOpened())
+      fake.compartment.pick(entry(), "RightButton")
+      assert.is_false(list():IsShown())
+    end)
+
+    it("MB-compartment while Blizzard restricts addons: the list opens, the settings do not", function()
+      boot({})
+      fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+      fake.flush()
+      fake.compartment.pick(entry(), "RightButton")
+      assert.is_true(list():IsShown())
+      fake.compartment.pick(entry(), "LeftButton")
+      assert.equals(0, settingsOpened())
+      assert.same({}, ns.Guard.Errors())
+    end)
+
+    it("MB-compartment hovering the entry shows what each click does, without the drag", function()
+      boot({})
+      fake.compartment.enter(entry())
+      local t = fake.tooltip
+      assert.is_true(t.shown)
+      assert.is_true(rawequal(fake.compartment.row, t.owner))
+      local lines = {}
+      for i, l in ipairs(t.lines) do lines[i] = l[1] end
+      assert.same({ "Player Codex", "Click: settings", "Right-click: all notes" }, lines)
+      fake.compartment.leave(entry())
+      assert.is_false(fake.tooltip.shown)
+    end)
+
+    it("MB-compartment without the compartment (another addon removed it): the button still, no error", function()
+      boot({}, { without = { "AddonCompartmentFrame" } })
+      assert.is_true(button():IsShown())
+      assert.same({}, ns.Guard.Errors())
+    end)
+
+    it("MB-compartment without a Minimap: Player Codex listed all the same", function()
+      boot({}, { without = { "Minimap" } })
+      assert.is_nil(button())
+      assert.equals(1, #entries())
+    end)
+  end)
 end)
