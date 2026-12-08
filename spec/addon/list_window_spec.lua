@@ -900,6 +900,24 @@ describe("ListWindow", function()
       assert.is_true(rows()[2].Delete:IsShown())
       assert.is_false(rows()[1].Wash:IsShown())
     end)
+
+    -- The client hands the new row the mouse focus on its next focus update, a frame later (C
+    -- side), and only then sends OnEnter; the row is drawn before that. DE5's end state cannot
+    -- tell a row lit by its initializer from one lit by that OnEnter (LW32 survived it once the
+    -- fake modelled the focus update, TASK-035).
+    it("DE6 the row laid out under a resting cursor is lit as it is initialized, before the focus update's OnEnter", function()
+      open()
+      fake.hover(rows()[2])
+      local first = rows()[1].key
+      local lit = {}
+      box():RegisterCallback("OnInitializedFrame", function(_, row) lit[row.key] = row.Wash:IsShown() end, {})
+      clock = NOW - DAY
+      ns.Store.Save("thrall doomhammer", { comment = "x" })
+      fake.flush()
+      assert.equals("thrall doomhammer", rows()[2].key)
+      assert.is_true(lit["thrall doomhammer"])
+      assert.is_false(lit[first])
+    end)
   end)
 
   ---------------------------------------------------------------------------

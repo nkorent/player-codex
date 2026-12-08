@@ -454,6 +454,10 @@ describe("locale check: translation files", function()
     { "a copied @@ context", function(t) t["Save"] = "Speichern@@button" end, "keeps the @@ context: Save$" },
     { "a copied @@ context in a form", function(t) t["%d notes"].other = "%d Notizen@@count" end,
       "keeps the @@ context: %%d notes %[other%]$" },
+    -- English left is read against both English forms (Locale.ENGLISH_PLURALS: "%d note", "%d
+    -- notes"), not the key alone, which never holds the singular (TR34)
+    { "the English singular kept in a form", function(t) t["%d notes"].one = "%d note" end,
+      "an English word: note: %%d notes %[one%]$" },
   }
   for _, case in ipairs(CASES) do
     local name, mutate, want = case[1], case[2], case[3]
@@ -760,11 +764,17 @@ describe("locale check: translation policy over a tree", function()
     assert.same({ "Locales/deDE.lua: a name not kept as written: /charactercodex: Open /charactercodex, then /reload" },
       (LC.checkLocales(root)))
   end)
+  -- The key's English forms in the tree's Locale.lua: each form holds the name once, both together
+  -- twice, so a form is judged against its own English form (TR61), not both joined.
   it("reports a name changed inside a plural form, against the form's own English", function()
+    local english = 'Locale.ENGLISH_PLURALS = {\n  ["%%d notes in Player Codex"] = { one = "%%d note in Player Codex", other = "%%d notes in Player Codex" },\n'
+    local locale, n = LOCALE_SRC:gsub("Locale%.ENGLISH_PLURALS = {\n", english, 1)
+    assert.equals(1, n)
     tree({
       ["Core/Source.lua"] = 'local _, ns = ...\nlocal Locale = ns.Locale\nreturn function(n) return Locale.plural(n, "%d notes in Player Codex") end\n',
+      ["Locales/Locale.lua"] = locale,
       ["Locales/deDE.lua"] = luaFile("deDE", { ["%d notes in Player Codex"] = { one = "%d Notiz im Kodex", other = "%d Notizen in Player Codex" } }),
-    }, true)
+    })
     local problems = LC.checkLocales(root)
     assert.equals(1, #problems, table.concat(problems, "\n"))
     assert.matches("a name not kept as written: Player Codex: .*%[one%]$", problems[1])

@@ -71,8 +71,9 @@ local function debugstack(start)
 end
 
 local hostDate = os.date
-local logs = setmetatable({}, { __mode = "k" }) -- env -> { names }
-local stores = setmetatable({}, { __mode = "k" }) -- env -> its globals
+-- An env's globals and its write log live on its own metatable (__index, log), not in weak-keyed
+-- side tables: LuaJIT has no ephemerons, and store._G = env would keep every env alive.
+local function meta(env) return getmetatable(env) end
 
 function M.env(extra)
   local out, queue, frames, errors = {}, {}, {}, {}
@@ -90,9 +91,8 @@ function M.env(extra)
       log[#log + 1] = k
       store[k] = v
     end,
+    log = log,
   })
-  logs[env] = log
-  stores[env] = store
 
   store._G = env
   -- In game _G is the globals table itself, so rawget(_G, name) reads what the client set; here
@@ -147,16 +147,16 @@ function M.env(extra)
 end
 
 function M.writes(env)
-  return copy(logs[env])
+  return copy(meta(env).log)
 end
 
 -- Sets a global as the client does (SavedVariables), not logged as the addon's write.
 function M.assign(env, name, value)
-  stores[env][name] = value
+  meta(env).__index[name] = value
 end
 
 function M.clearWrites(env)
-  local log = logs[env]
+  local log = meta(env).log
   for i = #log, 1, -1 do log[i] = nil end
 end
 
@@ -170,7 +170,7 @@ end
 
 function M.leaks(env)
   local found, seen = {}, {}
-  for _, name in ipairs(logs[env]) do
+  for _, name in ipairs(meta(env).log) do
     if not own(name) and not seen[name] then
       seen[name] = true
       found[#found + 1] = tostring(name)

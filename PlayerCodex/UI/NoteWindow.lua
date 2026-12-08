@@ -13,7 +13,12 @@ local _, ns = ...
 --     already shown keeps what is typed. Opening another key while there are unsaved
 --     changes asks first (Discard / Keep editing) and returns false; the key opens once
 --     the player discards. The comment field takes the keyboard focus.
---   NoteWindow.Close()  closes without saving (Cancel, Esc and the close button do this)
+--   NoteWindow.Close()  closes without saving, at once (the tour's own close)
+--   Cancel, the close button and Esc close without saving too, but with unsaved changes (outside
+--   the tour's practice) they ask first (Discard / Keep editing) and close only on Discard (1.1.2,
+--   TASK-050: Cancel took Save's old place in 1.1.1). Esc while the field has no focus reaches the
+--   window through UISpecialFrames, which hides it: the window then comes back on the next frame
+--   and asks. Save, Delete and Close hide it without asking.
 --   NoteWindow.Subscribe(cb)  cb(event) on "open" (Open shows a key, from any caller), "status" (a
 --       status button clicked), "type" (the player changed the comment's text), "save" (Store took
 --       the save; before the "close" the save causes) and "close" (the window hid); each cb under
@@ -239,11 +244,41 @@ end
 ---------------------------------------------------------------------------
 -- Actions
 ---------------------------------------------------------------------------
-function NoteWindow.Close()
-  if frame then frame:Hide() end
+-- A hide Player Codex asks for (Close, Save, Delete): OnHide lets it through. Any other hide of a
+-- window with unsaved changes (Esc through UISpecialFrames) is undone and asked about.
+local asked = false
+local function hide()
+  asked = true
+  frame:Hide()
+  asked = false
 end
 
-local close = Guard.Safe(NoteWindow.Close)
+function NoteWindow.Close()
+  if frame then hide() end
+end
+
+-- Unsaved changes outside the tour's practice (its typing is never kept anyway).
+local function unsaved()
+  return state ~= nil and state.context.practice ~= true and dirty()
+end
+
+local function askDiscard()
+  field:ClearFocus() -- Esc then reaches the popup first
+  Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)
+end
+
+-- Cancel, the close button and Esc in the field.
+local close = Guard.Safe(function()
+  if unsaved() then return askDiscard() end
+  NoteWindow.Close()
+end)
+
+-- The next frame after a hide that was not ours: show the window again and ask.
+local reopen = Guard.Safe(function()
+  if frame:IsShown() or not unsaved() then return end
+  frame:Show()
+  askDiscard()
+end)
 
 local save = Guard.Safe(function()
   if state.context.practice == true then return emit("save") end -- the tour's practice: nothing kept
@@ -251,7 +286,7 @@ local save = Guard.Safe(function()
   for _, k in ipairs(DETAILS) do fields[k] = state.context[k] end
   if Store.Save(state.key, fields) then
     emit("save")
-    frame:Hide()
+    hide()
   end
 end)
 
@@ -259,7 +294,7 @@ local delete = Guard.Safe(function()
   local key = state.key
   field:ClearFocus() -- Esc then reaches the popup first
   Dialogs.ConfirmDelete(state.name, function()
-    if Store.Delete(key) and state.key == key then frame:Hide() end
+    if Store.Delete(key) and state.key == key then hide() end
   end)
 end)
 
@@ -336,8 +371,12 @@ local function build()
   frame:SetScript("OnHide", Guard.Safe(function()
     field:ClearFocus()
     -- the window itself hid after showing a note (not the UI around it, Alt+Z, nor the hide that
-    -- ends its build): the tour hears it
-    if state and not frame:IsShown() then emit("close") end
+    -- ends its build): the tour hears it; a hide that was not ours, with unsaved changes, is undone
+    -- on the next frame instead (1.1.2)
+    if state and not frame:IsShown() then
+      if not asked and unsaved() then return C_Timer.After(0, reopen) end
+      emit("close")
+    end
   end))
   -- Our own close: the template's calls HideUIPanel, which refuses in combat.
   frame.CloseButton:SetScript("OnClick", close)

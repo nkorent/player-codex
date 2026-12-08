@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 1.1.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 1.1.2 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 
 ## Summary (short description field)
 
@@ -29,7 +29,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   - the Group Finder (below)
 
   It is added at the end of the menu and never breaks Blizzard's own entries, so *Copy Character Name* keeps working.
-- **A quick note window.** Three status icons and a multi-line note. Enter starts a new line. Up to 1000 characters.
+- **A quick note window.** Three status icons and a multi-line note. Enter starts a new line. Up to 1000 characters. Close it with unsaved changes and it asks before discarding them.
 - **Codex Note in the Group Finder's right-click menus.**
   - **WoW Forever:** right-click a listing in the LFG browse list.
   - **Retail:** right-click a Premade Groups search result, or an applicant to your own listing.

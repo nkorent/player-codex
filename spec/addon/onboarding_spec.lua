@@ -4,9 +4,10 @@
 -- follows the note window from every source (the player menu, the slash command, the list).
 -- "At login" is the first PLAYER_ENTERING_WORLD, tried one frame later (enterWorld below):
 -- ui.load fires only ADDON_LOADED and PLAYER_LOGIN.
--- Groups, one per task spec id: OB-auto, OB-card, OB-card-look, OB-flow, OB-back, OB-skip,
--- OB-lock, OB-reload, OB-anchor, OB-nofit, OB-layer, OB-callout-buttons, OB-restart,
--- OB-templates, OB-pvp, OB-combat-mouse. OB-widest and OB-settings-layout are in layout_spec.
+-- Groups, one per task spec id: OB-auto, OB-card, OB-card-look, OB-skip, OB-restart, OB-pvp, and the
+-- card's part of OB-lock and OB-combat-mouse. 1.1.0 (TASK-047) moved the tour's groups to tour_spec
+-- (OB-anchor and OB-nofit as TV-place); the feed and the anchors are note_window_spec's NX10-NX16.
+-- OB-widest and OB-settings-layout are in layout_spec.
 local contained = require("spec.helpers.contained")
 local design = require("spec.helpers.design")
 local secret = require("spec.helpers.secret")
@@ -681,4 +682,77 @@ describe("Onboarding", function()
     end)
   end)
 
+  -----------------------------------------------------------------------------
+  -- The card's own part of OB-lock and OB-combat-mouse (Welcome.lua onGuardChange, show,
+  -- Welcome.SetMouse), back from before 1.1.0's trim; the tour's part is in tour_spec.
+  describe("OB-lock", function()
+    it("OB-lock the card hides while locked and comes back as it was, introSeen untouched", function()
+      boot()
+      enterWorld()
+      lock()
+      assert.is_false(card():IsShown())
+      assert.is_false(seen())
+      unlock()
+      assert.is_true(card():IsShown())
+      assert.is_false(seen())
+    end)
+
+    it("OB-lock the card comes back redrawn: a colour changed while locked shows on the unlock", function()
+      boot()
+      enterWorld()
+      lock()
+      local rogue = env.RAID_CLASS_COLORS.ROGUE
+      rogue.r, rogue.g, rogue.b = 0.1, 0.2, 0.3
+      unlock()
+      local name = fake.find(function(w) return w.kind == "FontString" and w.parent == card() and w.text == "Kaelthorn" end)
+      assert.same({ 0.1, 0.2, 0.3 }, { name:GetTextColor() })
+    end)
+
+    it("OB-lock a skipped card stays hidden after a restriction cycle", function()
+      boot()
+      enterWorld()
+      fake.click(card().SkipButton)
+      lock()
+      unlock()
+      assert.is_false(card():IsShown())
+    end)
+  end)
+
+  -----------------------------------------------------------------------------
+  describe("OB-combat-mouse", function()
+    it("OB-combat-mouse the card: mouse off from the start of combat, on again when it ends", function()
+      boot()
+      enterWorld()
+      assert.is_true(card():IsMouseEnabled())
+      fake.enterCombat()
+      assert.is_false(card():IsMouseEnabled())
+      assert.is_true(card():IsShown())
+      fake.leaveCombat()
+      assert.is_true(card():IsMouseEnabled())
+    end)
+
+    it("OB-combat-mouse the card's buttons still work in combat", function()
+      boot()
+      enterWorld()
+      fake.enterCombat()
+      fake.click(card().SkipButton)
+      assert.is_false(card():IsShown())
+      assert.is_true(seen())
+    end)
+
+    it("OB-combat-mouse a card drawn while combat is on takes no mouse", function()
+      boot()
+      fake.combat(true)
+      ns.Welcome.Show()
+      assert.is_true(card():IsShown())
+      assert.is_false(card():IsMouseEnabled())
+    end)
+
+    it("OB-combat-mouse combat before any frame exists raises nothing", function()
+      boot()
+      fake.enterCombat()
+      fake.leaveCombat()
+      assert.same({}, env.errors)
+    end)
+  end)
 end)

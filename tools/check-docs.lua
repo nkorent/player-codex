@@ -253,14 +253,16 @@ local function trimEnd(s)
   end
 end
 
+-- %s takes any text; %d and %f a number ("1,250", "-2", "0.5") or one letter for it ("N notes"):
+-- with any text, "and %d more" accepted "Type more." (DK88).
 local function toPattern(s)
-  s = s:gsub("%%%%", "\1"):gsub("%%[%d%$%.]*[sdf]", "\2")
+  s = s:gsub("%%%%", "\1"):gsub("%%[%d%$%.]*s", "\2"):gsub("%%[%d%$%.]*[df]", "\3")
   s = s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
-  return "^" .. s:gsub("\1", "%%%%"):gsub("\2", ".+") .. "$"
+  return "^" .. s:gsub("\1", "%%%%"):gsub("\2", ".+"):gsub("\3", "%%-?[%%d,%%.]*%%a?") .. "$"
 end
 
 -- The Lua patterns that accept text the addon can show from one of its strings (an English
--- key or plural form, %s and %d for what is filled in): the whole string, or any run of its
+-- key or plural form, %s for any text and %d for a number): the whole string, or any run of its
 -- words (a doc may quote "adapter off" of "%s adapter off: %s is missing"). A run with fewer
 -- than three letters of its own ("%d", "%dd") is no pattern: it would accept anything.
 function D.sourcePatterns(source)

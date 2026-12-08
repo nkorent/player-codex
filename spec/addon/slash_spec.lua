@@ -673,7 +673,7 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        assert.same({ "Save on the right", "Addon list on the minimap" }, titles()) -- 1.1.1's news (TASK-048)
+        assert.same({ "No lost notes" }, titles()) -- 1.1.2's news (TASK-050)
         assert.same({}, out)
         assert.equals(0, open.n)
       end

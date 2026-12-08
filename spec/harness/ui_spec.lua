@@ -114,6 +114,41 @@ describe("addon.env", function()
     assert.is_nil(stack:find("stack traceback", 1, true))
   end)
 
+  -- Every spec file runs in one busted process, so a client the harness keeps after its test
+  -- is memory for the rest of the run. LuaJIT has no ephemerons: a weak-keyed table whose
+  -- value points back at its key (env -> store, store._G = env) keeps every env for good, and
+  -- layout_spec alone grew past 2 GB that way. jit.flush first: a compiled trace keeps the
+  -- tables it was compiled against until LuaJIT flushes its (bounded) trace cache.
+  local function freed(make)
+    local held = setmetatable({}, { __mode = "v" })
+    held[1] = make()
+    jit.flush()
+    collectgarbage("collect")
+    collectgarbage("collect")
+    return held[1] == nil
+  end
+
+  it("lets go of an env nothing else holds", function()
+    assert.is_true(freed(function()
+      local env = addon.env()
+      addon.assign(env, "PlayerCodexDB", {})
+      env.Leaked = 1
+      return env
+    end))
+  end)
+
+  -- The whole client: the env, its frames and the loaded addon. guard_ring keeps the test's
+  -- namespaces until the root after_each; checked (and so let go) here by hand.
+  it("lets go of a loaded client once the guard ring has checked it", function()
+    local guard_ring = require("spec.helpers.guard_ring")
+    assert.is_true(freed(function()
+      local ns, env = ui.load()
+      ns.ListWindow.Open()
+      guard_ring.check("the freed client")
+      return env
+    end))
+  end)
+
   describe("global writes", function()
     local function run(env, src)
       local chunk = assert(loadstring(src))

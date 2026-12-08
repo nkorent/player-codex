@@ -5,7 +5,7 @@ suite passes (SURVIVED) is a behaviour no test pins down. The catalog is
 `spec/mutants.lua`; rerun it with:
 
 ```sh
-tools/mutate.sh --catalog spec/mutants.lua            # all mutants (~20 min)
+tools/mutate.sh --catalog spec/mutants.lua            # all mutants, one suite run each (days: see the full-catalog rerun below)
 tools/mutate.sh --catalog spec/mutants.lua G08 L06    # selected ones
 tools/mutate.sh PlayerCodex/Core/Guard.lua "old" "new"  # one ad hoc mutant (plain text)
 tools/mutate.sh --pattern <file> <lua-pattern> <replacement>
@@ -70,6 +70,7 @@ or a failing baseline. Add a catalog entry for every new rule a spec relies on.
 | After TASK-040 | task/TASK-040 | the moved and re-anchored families rerun: CI04-CI18, CI22-CI26, CI43, CI84, CI89-CI96 (moved with their code to Core/Importers/CharacterNotes.lua, same `old`), CI20, CI30, CI31, CI36, CI37, CI44, CI48, CI54-CI56, CI69, CI70, CI78, CI80, CI85, CI86, CI88, CI97, CI98, SP07-SP10, SP13, SP18, SP34, SP40, SP41, SP104, SP107, SP108, SC50, SC128, LY21, LY54, LY62, LW40, LW41, LW57, LW93, LW133, TR35, TR51, DK81 re-anchored: 74 / 74 killed; 16 retired (CI01, CI02, CI19, CI21, CI27-CI29, CI34, CI35, CI38, CI51, CI57-CI59, CI104, SP37) | 87 TASK-040 mutants (IR01-IR87; IR87 the executor's probe P10, promoted) 87 / 87 killed (IR40 after a pin), scoped to the import, settings, list_window, store, dialogs, static, purity, ui harness, sanity, globals and check_docs specs, then layout and locale specs for what those left; IR40 and LY62 rerun unscoped (tools/mutate.sh): killed; 12 fresh probes: 7 killed, 1 pinned and promoted, 4 equivalent |
 | After TASK-041 | task/TASK-041 | layout_spec's `without` takes a folder; no catalog line touched (whole-catalog anchor check: the same 7 pre-existing BADPATCH as task/TASK-040: DK50, DK91, DK92, RD19-RD21, RD26) | 110 TASK-041 mutants (IW01-IW110; IW109 and IW110 the executor's probes PR02 and PR08, pinned and promoted) 110 / 110 killed, scoped to the importers, import, static, purity and sanity specs; 8 fresh probes: 5 killed, 2 pinned and promoted, 1 equivalent |
 | After TASK-042 | task/TASK-042 | not rerun as a family: no fake or helper edited; layout_spec's IR-widest finds Personal Player Notes by its SOURCES index; the TASK-040 CI/IR entries on Import and Character Notes rerun (82 + 46 KILLED but CI39, equivalent since TASK-040), IR95, IR96, IR98, IR99, LY21, LY54, LY62 KILLED | 80 TASK-042 mutants (IB01-IB80; IB76-IB80 the executor's probes Q07, Q08, Q10, Q15, Q16, promoted) 80 / 80 killed, scoped to the importers and import specs, before and after the merge of task/TASK-040 (with IW71, IW72: 82 / 82); 16 fresh probes: 5 killed, 5 pinned and promoted, 6 equivalent |
+| Full-catalog rerun after 1.1.2 | main 7e97e98, fixes on task/mutation-rerun | every entry, tiered (see the section at the end) | 4099 entries: 4069 killed, 30 survived the whole suite (17 OB, 8 docs, TR34, TR61, LW32, SC128, WN69); 29 killed by new or mended tests, WN69 retired; DK130-DK134 new, 5 / 5 killed; HL01-HL02 (the harness leak found after it) 2 / 2 killed |
 
 The first after-run left S02 alive (the bytecode rule's local-copy tracking had no
 fixture that compiles to MOV); bad/global.lua gained `alias.Show = t` and the rerun
@@ -8580,3 +8581,74 @@ alone passes the cap), WN97 (a cap of 9: the card leaves the screen in CJK), WN9
 its news), WN99 (a 1.1.1 title left in English in deDE): 7 / 7 KILLED.
 Re-anchored and KILLED: WN23 (newsSeen not read: now on the capped call), DN14 (README's release step,
 now "add the release's News entry").
+
+## Mutants added by TASK-050 (1.1.2): closing with unsaved changes asks first (NW)
+
+Scoped to note_window, onboarding and tour. NW206 (Cancel closes without asking), NW207 (the practice
+asks too), NW208 (Esc through UISpecialFrames discards), NW209 (Save's hide undone), NW210 (Delete's
+hide undone), NW211 (the flag never reset), NW212 (the popup with the field focused), NW213 (the
+window back without asking), NW214 (Discard keeps the window): 9 / 9 KILLED.
+Re-anchored on `hide()` and KILLED: NW82, NW87, NW88, NW90, NW91, OB05 and OB09; OB08 (Alt+Z) after
+NX11b. OB05, OB08 and OB09 had lost their tests with 1.1.0's onboarding_spec trim (they were last run in
+TASK-038); note_window_spec NX10-NX12 test them again. WN98 now on the 1.1.2 entry, the last.
+
+## The full-catalog rerun after 1.1.2 (every entry, against the whole suite)
+
+Families were rerun when their files changed, never the whole catalog, so a spec trimmed for
+another reason could leave old entries alive unseen: 1.1.0's onboarding_spec trim left OB05, OB08
+and OB09 alive until TASK-050 found them. So every entry (4099) ran again at main 7e97e98.
+
+Method. One suite run per entry would take 4099 x ~276 s, about 13 days, so the specs ran in three
+tiers, one busted process per spec file, the first failure ending the entry:
+
+1. Coverage: each spec file run alone under a line hook (`debug.sethook`, the JIT off), recording
+   the lines of each file it executes, the files it opens or loads and the commands it runs.
+2. Tier 1, the specs that execute a line of the entry's `old` span, the one covering most of the
+   file first, layout_spec left out (65 s and 2.4 GB a run): 3934 / 4099 KILLED.
+3. Tier 2, for the 165 left (144 survivors, 21 runs stopped at layout_spec's limits): the specs that
+   read the file as text or name it in a command, layout_spec last: 135 KILLED (static_spec 66,
+   layout_spec 40, locale_keys 20, curseforge_stub 5, locale_keys_tool, lfg_retail, classes and
+   locale_wiring 1 each). LY68 and GR59 ran layout_spec past 900 s; alone, each fails its own test
+   at once (LY68 LL7 in 0.8 s; GR59 FL-widest, 36 / 72 failing in 1.5 s): KILLED.
+4. Tier 3, the 30 left against every other spec: 30 SURVIVED the whole suite.
+
+Each run had a 4 GB memory cap (layout_spec held 2.4 GB a run: the harness leak below) and a timeout counted
+in time awake (the machine slept through a night), on two workers.
+
+The 30 survivors, why each lived, and what kills it now (scoped runs of the specs named):
+
+| Mutants | Why it survived | Now |
+|---|---|---|
+| OB38, OB59, OB60, OB62, OB64, OB65, OB66, OB67, OB68, OB92 (Tour placement, arrow, scales, buttons) | 1.1.0 (a08f1d2) kept the callout's placement for the card but trimmed its tests (OB-anchor, OB-nofit, OB-callout-buttons) with onboarding_spec; only the entries whose code went were retired | tour_spec TV-place (14 tests: each side, right before left, the slides, the arrow's margin and turn, a frame scaled .5, UI scale .8, a frame off screen, Back 8 left of Next): all KILLED (tour_spec: 45 / 1 each; OB64 43 / 3, OB65 42 / 4, OB68 44 / 2) |
+| OB17, OB91, OB107, OB109 (the welcome card's restore and mouse) | the card's part of OB-lock and OB-combat-mouse left with the same trim | onboarding_spec OB-lock and OB-combat-mouse, the card's tests back: KILLED (onboarding + note_window: OB17 214 / 2, the rest 215 / 1) |
+| OB07, OB10, OB11 (the note window's feed and anchors) | OB-flow's feed tests left with the same trim | note_window_spec NX13 (the feed's order, a reopen's open), NX14 (a throwing subscriber), NX15, NX16 (Anchors' status row): KILLED (215 / 1; OB10 215 / 0 / 1) |
+| DK49, DK50, DK79, DQ01, DQ05 (CHANGELOG 0.1.0's and 1.0.0's sections) | DO9 and DO31 check the top section only; each entry was killed while its section was the top one | DO33: every section a beta's (below 1.0.0) or a release's heading, a real date, newest first in version and date, `### Known issues`, no beta in a release: KILLED (check_docs: 139 / 1 each) |
+| DK88 (checklist SL-01: "Type more.") | "and %d more" (TASK-027's Group Finder tooltip) made `^.+ more$` a source pattern: `%d` took any text | `toPattern` reads `%d` and `%f` as a number or one letter for it ("N notes"); CK26 and CK27 gained "and %d more" and its quotes: KILLED (139 / 1) |
+| DQ06 (README: the CurseForge upload's release type) | TASK-049 named `CF_RELEASE_TYPE` a second time in the same line, for the GitHub release | DO31 wants it in the CurseForge upload's sentence and in the GitHub release's: KILLED (139 / 1) |
+| RD06 (README: Forever's browse list) | the right-click line (0.3.0, TASK-039) names the LFG browse list and a marker too | DO22 reads no right-click line as a marker surface's: KILLED (139 / 1) |
+| TR34, TR61 (locale_check's plural forms) | TR61's test key had no English forms in the tree (it is not in ENGLISH_PLURALS), so its forms were never read; TR34's only killer was the real locale files, which keep no English | locale_check_spec: a CASES row (the English singular "%d note" kept in a form) and the name test with its English forms in the tree's Locale.lua: KILLED (135 / 1 each) |
+| LW32 (the list row's hover at init) | since TASK-035 the ScrollBox fake sends the row under a resting cursor OnEnter after the update (the client's focus update), so DE5's end state is the same without the initializer's hover | list_window_spec DE6 reads the row at OnInitializedFrame, before that OnEnter (the frame the client draws first): KILLED (97 / 1) |
+| SC128 (the import block's gap in non-English locales) | SP-layout ran in English only; layout_spec, which killed it at TASK-032, no longer fails on it | SP-layout runs in enUS and deDE: KILLED (settings: 157 / 1) |
+| WN69 (Slash news: `WhatsNew.Show(list, true)`) | equivalent: WhatsNew.Show takes the list alone since 1.0.1 dropped its intro mode | retired (spec/mutants.lua) |
+
+New entries for the new rules, scoped to check_docs, all KILLED: DK130 (`%d` takes any text again,
+139 / 1), DK131 (`%d` takes no letter: "N notes found" refused, 137 / 3), DK132 (`%s` read as a
+number, 135 / 5), DK133 (0.2.0 dated after 0.2.1, 139 / 1), DK134 (1.0.1 renamed 1.1.3: out of
+version order, 138 / 2).
+
+### Afterwards: the harness leak behind layout_spec's 2.4 GB (2026-12-08)
+
+The runs that stopped at layout_spec's limits were not failing tests that hung. Alone, layout_spec
+fails at once and ends in about 45 s under LY68 (LL7), GR59 (57 failures) and LY06 (LO1), and
+passes in 41 s under TR02; DQ05, which changes only CHANGELOG.md (layout_spec never reads it), hit
+the memory cap all the same. The cause was the harness: `spec/helpers/addon.lua` kept each fake
+client's globals and write log in weak-keyed tables (`stores[env] = store`, `logs[env] = log`)
+while `store._G = env` pointed back at the key. LuaJIT, like Lua 5.1, has no ephemerons, so no
+client was ever freed: about 0.8 MB a test, 2.3 to 2.5 GB by the end of layout_spec, and eight
+(then two) workers on a 16 GB machine swapped until their runs passed 300 or 900 s or the cap.
+
+The globals and the log now live on the env's own metatable (`__index`, `log`). ui_spec's "lets go
+of an env nothing else holds" and "lets go of a loaded client once the guard ring has checked it"
+fail on the old helper; HL01 (the metatable memoized in a weak-keyed table) and HL02 (no log on the
+metatable) are KILLED by ui_spec (264 / 2; 14 / 0 / 252). layout_spec alone: 2.3 GB → 0.23 GB at
+its peak, 40 s as before; the whole suite: 2.8 GB → 0.49 GB at its peak, 219 s → 133 s.

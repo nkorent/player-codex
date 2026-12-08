@@ -208,6 +208,9 @@ ns.Locale.register("ruRU", {
   ["Addon list on the minimap"] = "Список модификаций у миникарты",
   ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
     "Player Codex теперь есть и в списке за маленькой кнопкой с числом в правом верхнем углу миникарты. Модификации, собирающие кнопки миникарты, теперь забирают и его кнопку.",
+  ["No lost notes"] = "Заметки не теряются",
+  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
+    "При закрытии заметки с несохраненными изменениями теперь появляется вопрос. Случайное нажатие «Отмена» больше ничего не сотрет.",
   ["Show the tour"] = "Показать обзор",
   ["Show word"] = "Показывать слово",
   ["Skipped %d."] = { one = "Пропущена %d.", few = "Пропущены %d.", many = "Пропущено %d." },

@@ -57,7 +57,7 @@ describe("SettingsPanel", function()
     local db = opts.db
     if db == nil then db = { version = 1, client = c, notes = notes(opts.n or 0) } end
     ns, env, fake = ui.load({ client = c, files = opts.files or FILES, db = db, login = opts.login, without = opts.without,
-      globals = opts.globals })
+      globals = opts.globals, locale = opts.locale })
     T, State = env.Enum.AddOnRestrictionType, env.Enum.AddOnRestrictionState
     return ns, env, fake
   end
@@ -1572,30 +1572,35 @@ describe("SettingsPanel", function()
       assert.equals("GameFontHighlightSmall", cnt:GetFontObject())
     end)
 
-    it("SP-layout the import block: heading at its top left, the description 4 under it, the 25-high row 10 under that, the reason 6 under the row", function()
-      load()
-      ns.SettingsPanel.SetImportSource(newSource(false, "Character Notes isn't loaded.", "negative"))
-      show()
-      local head, about = heading(), fake.text(ABOUT)
-      local dropdown, label = fake.named("PlayerCodexSettingsImportSource"), block().Label
-      for _, w in ipairs({ head, about, label, dropdown, fake.named("PlayerCodexSettingsImportHelp"), importButton(), reason() }) do
-        assert.is_true(rawequal(block(), w:GetParent()), "not a child of the import block")
-      end
-      assertPoint(head, 1, "TOPLEFT", block(), "TOPLEFT", 0, 0)
-      assertPoint(about, 1, "TOPLEFT", head, "BOTTOMLEFT", 0, -4)
-      local rowTop = bottom(about) - 10
-      assert.near(rowTop, top(dropdown), 1e-6)
-      assert.near((top(label) + bottom(label)) / 2, (top(dropdown) + bottom(dropdown)) / 2, 1e-6) -- centred on the row
-      assert.near((top(importButton()) + bottom(importButton())) / 2, (top(dropdown) + bottom(dropdown)) / 2, 1e-6)
-      assert.equals(22, importButton():GetHeight())
-      assert.near(bottom(dropdown) - 6, top(reason()), 1e-6)
-      for _, w in ipairs({ about, reason() }) do
-        assert.equals(block():GetWidth(), w:GetWidth()) -- wraps across the block
-        assert.equals("LEFT", w.justifyH)
-        assert.equals(1, #w.points)
-      end
-      assert.near(bottom(reason()), bottom(block()), 1e-6) -- the block is as tall as its lines
-    end)
+    -- deDE too: SC128 (a gap that grows only where the texts are not English) moved nothing in
+    -- the English layout, and layout_spec's column check has room for it
+    for _, locale in ipairs({ "enUS", "deDE" }) do
+      it("SP-layout the import block in " .. locale .. ": heading at its top left, the description 4 under it, the 25-high row 10 under that, the reason 6 under the row", function()
+        load({ locale = locale })
+        ns.SettingsPanel.SetImportSource(newSource(false, "Character Notes isn't loaded.", "negative"))
+        show()
+        local head, about = heading(), block().About
+        if locale == "enUS" then assert.equals(ABOUT, about:GetText()) else assert.are_not.equal(ABOUT, about:GetText()) end
+        local dropdown, label = fake.named("PlayerCodexSettingsImportSource"), block().Label
+        for _, w in ipairs({ head, about, label, dropdown, fake.named("PlayerCodexSettingsImportHelp"), importButton(), reason() }) do
+          assert.is_true(rawequal(block(), w:GetParent()), "not a child of the import block")
+        end
+        assertPoint(head, 1, "TOPLEFT", block(), "TOPLEFT", 0, 0)
+        assertPoint(about, 1, "TOPLEFT", head, "BOTTOMLEFT", 0, -4)
+        local rowTop = bottom(about) - 10
+        assert.near(rowTop, top(dropdown), 1e-6)
+        assert.near((top(label) + bottom(label)) / 2, (top(dropdown) + bottom(dropdown)) / 2, 1e-6) -- centred on the row
+        assert.near((top(importButton()) + bottom(importButton())) / 2, (top(dropdown) + bottom(dropdown)) / 2, 1e-6)
+        assert.equals(22, importButton():GetHeight())
+        assert.near(bottom(dropdown) - 6, top(reason()), 1e-6)
+        for _, w in ipairs({ about, reason() }) do
+          assert.equals(block():GetWidth(), w:GetWidth()) -- wraps across the block
+          assert.equals("LEFT", w.justifyH)
+          assert.equals(1, #w.points)
+        end
+        assert.near(bottom(reason()), bottom(block()), 1e-6) -- the block is as tall as its lines
+      end)
+    end
 
     it("SP-layout fonts: toggle, checkbox, radio and box labels gold GameFontNormal; the heading GameFontHighlight like Import", function()
       load()

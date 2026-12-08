@@ -601,7 +601,7 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)
     env.SlashCmdList.PLAYERCODEX("news")
     fake.escape()
-    assert.equals("1.1.1", ns.Store.Setting("newsSeen"))
+    assert.equals("1.1.2", ns.Store.Setting("newsSeen"))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexWhatsNew = true,

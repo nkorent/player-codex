@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.2, 2026-12-08
+
+Closing a note with unsaved changes asks first. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.1.1:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows this change once.
+
+### Changed
+
+What 1.1.1 did, and what 1.1.2 does instead.
+
+- **Closing the note window with unsaved changes.**
+  - Before: Cancel, the close button and Esc closed it at once, and what you had changed or typed was gone. Since 1.1.1 Cancel sits where Save used to be, so a click out of habit could lose a note.
+  - Now: with unsaved changes they ask "Discard your unsaved changes to …?" first. Discard closes without saving; Keep editing leaves the window as it was. Without changes they close at once, as before. Save and Delete never ask, and the tour's practice note closes at once.
+
+### Good to know
+
+- Esc while the cursor is not in the note: the window disappears for a moment and comes back with the same question.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.1.1, 2026-12-06
 
 The minimap button finds its place among your other addons' buttons, and the main button of a window sits on the right. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

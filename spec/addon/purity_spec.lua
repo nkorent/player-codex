@@ -183,8 +183,9 @@ describe("purity", function()
     assert.same(CLIENT_GLOBALS, clientReads("PlayerCodex/Core/Client.lua"))
   end)
 
+  -- 1.1.2 (TASK-050): C_Timer, for the window an Esc hid with unsaved changes, back on the next frame
   it("NoteWindow reads exactly the frame globals it builds with, besides Lua's own", function()
-    assert.same({ "CreateAnchor", "CreateFrame", "GameTooltip", "ScrollUtil", "UIParent", "UISpecialFrames", "time" },
+    assert.same({ "C_Timer", "CreateAnchor", "CreateFrame", "GameTooltip", "ScrollUtil", "UIParent", "UISpecialFrames", "time" },
       clientReads("PlayerCodex/UI/NoteWindow.lua"))
   end)
 

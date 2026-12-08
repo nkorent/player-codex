@@ -347,7 +347,7 @@ describe("tools/check-docs.lua", function()
 
     local SOURCES = { "Chat ratings paused: %s. Back when it ends.", "%d notes found in Character Notes",
       "Recent errors: %s", "%s adapter off: %s is missing", "edited %s@@when", "Player Codex",
-      "Show status icons in chat", "100%% sure %d", "%s: open your codex", "%dd ago" }
+      "Show status icons in chat", "100%% sure %d", "%s: open your codex", "%dd ago", "and %d more" }
     local function unknown(text)
       return D.unknownQuoted(src({ text }), SOURCES)
     end
@@ -355,6 +355,7 @@ describe("tools/check-docs.lua", function()
     for _, quote in ipairs({ "Chat ratings paused: PvP match. Back when it ends.", "N notes found in Character Notes",
       "Recent errors", "Recent errors: none", "adapter off", "edited …", "edited today", "Player Codex:",
       "Show status icons in chat", "100% sure 5", "notes found in Character Notes", "open your codex",
+      "and 3 more", "and N more", "1,250 notes found in Character Notes",
     }) do
       it("accepts the quote '" .. quote .. "' of the addon's strings (CK26)", function()
         assert.same({}, unknown('A "' .. quote .. '" quote.'))
@@ -903,9 +904,11 @@ describe("the release's docs", function()
   it("name the Group Finder surfaces of each client the TOC hooks, its toggle and its pause (DO22)", function()
     -- what each Group Finder file decorates, in the docs' words (04-components/group-finder.md)
     local SURFACES = { Forever = { "Forever", "LFG browse list" }, Retail = { "Retail", "Premade Groups", "applicant" } }
-    local function describes(text, words) -- one line names a marker and every word
+    -- one line names a marker and every word, and is not about the right-click menus (their line
+    -- names the marker of a noted player's entry too: RD06 survived on it, TASK-033)
+    local function describes(text, words)
       for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-        local all = line:find("marker", 1, true) ~= nil
+        local all = line:find("marker", 1, true) ~= nil and not line:lower():find("right-click", 1, true)
         for _, w in ipairs(words) do all = all and line:find(w, 1, true) ~= nil end
         if all then return true end
       end
@@ -1116,7 +1119,10 @@ describe("the release's docs", function()
     end
     -- the README's release step names the variable that sets the upload's release type
     local releases = lineAt(read("README.md"), "^%- Releases:")
-    assert.truthy(releases and releases:find("`CF_RELEASE_TYPE`", 1, true), "the release steps do not name CF_RELEASE_TYPE")
+    -- for the CurseForge upload and for the GitHub release, each in its own sentence (DQ06 survived
+    -- the upload's mention dropped while the GitHub release's, added in 1.1.1, still named it)
+    assert.truthy(releases and releases:find("CurseForge[^.;]*`CF_RELEASE_TYPE`"), "the CurseForge upload does not name CF_RELEASE_TYPE")
+    assert.truthy(releases:find("GitHub release[^.;]*`CF_RELEASE_TYPE`"), "the GitHub release does not name CF_RELEASE_TYPE")
   end)
 
   it("name every addon the import dropdown lists, and that it must be loaded during the import (DO32)", function()
@@ -1163,5 +1169,46 @@ describe("the release's docs", function()
     local code, out = shell.run(q(shell.ROOT .. "/tools/check-release.sh") .. " v" .. version .. " 2>/dev/null")
     assert.equals(0, code, out)
     assert.truthy(out:find("### Known issues", 1, true))
+  end)
+
+  -- DO9 and DO31 hold the top section; each section under it was held to them only while it was
+  -- the top one (DK49, DK50, DK79, DQ01 and DQ05 survived once theirs was not). Every section:
+  it("keep every CHANGELOG section a release's or a beta's: dated, newest first, with known issues, no beta in a release (DO33)", function()
+    local sections, current = {}, nil
+    for line in (read("CHANGELOG.md") .. "\n"):gmatch("([^\n]*)\n") do
+      if line:find("^## ") then
+        current = { heading = line, body = {} }
+        sections[#sections + 1] = current
+      elseif current then
+        current.body[#current.body + 1] = line
+      end
+    end
+    assert.is_true(#sections >= 8, "sections: " .. #sections)
+    local last
+    for _, sec in ipairs(sections) do
+      local h = sec.heading
+      local a, b, c, date = h:match("^## (%d+)%.(%d+)%.(%d+) %(beta%), (%d%d%d%d%-%d%d%-%d%d)$")
+      local beta = a ~= nil
+      if not beta then a, b, c, date = h:match("^## (%d+)%.(%d+)%.(%d+), (%d%d%d%d%-%d%d%-%d%d)$") end
+      assert.truthy(a, "neither a release's nor a beta's heading: " .. h)
+      assert.is_true(D.validDate(date), h)
+      local v = { tonumber(a), tonumber(b), tonumber(c) }
+      assert.equals(v[1] == 0, beta, "a beta below 1.0.0, a release from it: " .. h)
+      if last then
+        local newer = v[1] ~= last.v[1] and v[1] < last.v[1] or v[1] == last.v[1] and (v[2] ~= last.v[2] and v[2] < last.v[2]
+          or v[2] == last.v[2] and v[3] < last.v[3])
+        assert.is_true(newer, h .. " is not older than " .. last.h)
+        assert.is_true(date <= last.date, h .. " is dated after " .. last.h)
+      end
+      last = { v = v, h = h, date = date }
+      local issues = false
+      for n, line in ipairs(sec.body) do
+        issues = issues or line == "### Known issues"
+        if not beta then
+          assert.is_nil(D.withoutCode(line):lower():find("beta", 1, true), h .. " line " .. n .. ": " .. line)
+        end
+      end
+      assert.is_true(issues, h .. " has no ### Known issues")
+    end
   end)
 end)

@@ -58,6 +58,13 @@ News.RELEASES = {
         text = L["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] },
     }
   end },
+  -- 1.1.2: closing a note with unsaved changes asks first (TASK-050)
+  { version = "1.1.2", items = function()
+    return {
+      { title = L["No lost notes"],
+        text = L["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

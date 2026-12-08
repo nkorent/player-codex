@@ -3,8 +3,8 @@
 -- title, a text, "Step n of 8", Back and Next (Done on the last), beside a gold ring round what it is
 -- about; the tour opens the example menu, the practice note window, the list and the settings, and
 -- closes what it opened. The whole TOC loads.
--- Groups: TV-card, TV-close, TV-ring, TV-menu, TV-practice, TV-list, TV-settings, TV-combat, TV-lock,
--- TV-templates.
+-- Groups: TV-card, TV-close, TV-ring, TV-place, TV-menu, TV-practice, TV-list, TV-settings, TV-combat,
+-- TV-lock, TV-templates.
 local secret = require("spec.helpers.secret")
 local ui = require("spec.helpers.ui")
 
@@ -216,6 +216,156 @@ describe("Tour (1.1.0)", function()
   end)
 
   -----------------------------------------------------------------------------
+  -- Where the card goes beside the ring (Tour.lua place / pointArrow / usable). 1.1.0 kept the
+  -- callout's placement for the card; the 1.0 tests of it (OB-anchor, OB-nofit) left with
+  -- onboarding_spec's trim and come back here on the ring. Step 5 rings SELECTED_CHAT_FRAME,
+  -- ChatFrame1, which each test moves before the step is shown.
+  describe("TV-place", function()
+    local GAP, ARROW_DEEP, ARROW_HALF = 8, 21, 53 / 2 -- DESIGN.md Tour Card; GlowBoxArrowTemplate 53 x 21
+    local ROTATION = { right = 90, left = 270, above = 0, below = 180 }
+    local function rect(w) return { fake.rect(w) } end
+    local function overlap(a, b) return a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] end
+    -- The side of rectangle a that rectangle c is on, and the distance between them across it.
+    local function facing(c, a)
+      if c[1] >= a[3] then return "right", c[1] - a[3] end
+      if c[3] <= a[1] then return "left", a[1] - c[3] end
+      if c[2] >= a[4] then return "above", c[2] - a[4] end
+      if c[4] <= a[2] then return "below", a[2] - c[4] end
+      return nil, 0
+    end
+    local function middle(r, across)
+      if across then return (r[2] + r[4]) / 2 end
+      return (r[1] + r[3]) / 2
+    end
+    local function arrowShown() return callout().Arrow ~= nil and callout().Arrow:IsShown() end
+    -- ChatFrame1 at l, b (w x h), then the tour on step 5, which rings it.
+    local function chatAt(l, b, w, h)
+      start()
+      env.ChatFrame1:ClearAllPoints()
+      env.ChatFrame1:SetPoint("BOTTOMLEFT", l, b)
+      env.ChatFrame1:SetSize(w, h)
+      goTo(5)
+    end
+    local function screen() return env.UIParent:GetWidth(), env.UIParent:GetHeight() end
+    local function centred()
+      local c, sw, sh = rect(callout()), screen()
+      near((sw - (c[3] - c[1])) / 2, c[1])
+      near((sh - (c[4] - c[2])) / 2, c[2])
+    end
+
+    local SIDES = {
+      { "right", function() chatAt(32, 95, 430, 120) end }, -- the chat frame where the client puts it
+      { "left", function() chatAt(1024 - 440, 300, 430, 120) end },
+      { "above", function() chatAt(0, 0, 1000, 120) end },
+      { "below", function() chatAt(0, 600, 1000, 168) end },
+    }
+    for _, s in ipairs(SIDES) do
+      it("TV-place " .. s[1] .. " of the ring: never over it, the arrow's tip 8 from it at its middle, turned to it", function()
+        s[2]()
+        local r = rect(ring())
+        local side, d = facing(rect(callout()), r)
+        assert.equals(s[1], side)
+        near(GAP + ARROW_DEEP, d)
+        assert.is_false(overlap(rect(callout()), r))
+        assert.is_true(arrowShown())
+        local ar = rect(callout().Arrow)
+        local tipSide, tip = facing(ar, r)
+        assert.equals(s[1], tipSide)
+        near(GAP, tip)
+        local across = s[1] == "right" or s[1] == "left"
+        near(middle(r, across), middle(ar, across))
+        assert.equals(ROTATION[s[1]], callout().Arrow.Arrow.rotationDegrees)
+        assert.equals(ROTATION[s[1]], callout().Arrow.Glow.rotationDegrees)
+        local c = rect(callout())
+        assert.is_true(c[1] >= 0 and c[2] >= 0 and c[3] <= 1024 and c[4] <= 768)
+      end)
+    end
+
+    it("TV-place right is tried before left: a ring with room on both sides gets the card on its right", function()
+      chatAt(400, 300, 200, 100)
+      assert.equals("right", (facing(rect(callout()), rect(ring()))))
+    end)
+
+    it("TV-place a ring in the bottom-left corner: slid down to the screen's bottom on its right, the arrow at its middle", function()
+      chatAt(0, 0, 100, 60)
+      local r, c = rect(ring()), rect(callout())
+      local side, d = facing(c, r)
+      assert.equals("right", side)
+      near(GAP + ARROW_DEEP, d)
+      near(0, c[2])
+      assert.is_true(arrowShown())
+      local ar = rect(callout().Arrow)
+      near(middle(r, true), middle(ar, true))
+      assert.is_true(middle(ar, true) - ARROW_HALF >= c[2] - 1e-6)
+    end)
+
+    it("TV-place a ring whose middle is less than half the arrow above the slid card's edge: no arrow", function()
+      chatAt(0, 0, 100, 20) -- the ring 6 round it: its middle 10 up, under the arrow's half-width
+      local r, c = rect(ring()), rect(callout())
+      assert.equals("right", (facing(c, r)))
+      near(0, c[2])
+      assert.is_false(overlap(c, r))
+      assert.is_false(arrowShown())
+    end)
+
+    it("TV-place a ring at the top right: slid left of it, clamped to the top", function()
+      chatAt(1024 - 100, 768 - 60, 100, 60)
+      local r, c = rect(ring()), rect(callout())
+      assert.equals("left", (facing(c, r)))
+      near(768, c[4])
+      assert.is_false(overlap(c, r))
+    end)
+
+    it("TV-place a wide ring along the top: slid along below it, inside the left edge", function()
+      chatAt(0, 768 - 40, 1000, 40)
+      local r, c = rect(ring()), rect(callout())
+      assert.equals("below", (facing(c, r)))
+      assert.is_false(overlap(c, r))
+      assert.is_true(c[1] >= 0)
+    end)
+
+    it("TV-place a ring over nearly the whole screen: the card centred, no arrow", function()
+      chatAt(10, 10, 1024 - 20, 768 - 20)
+      centred()
+      assert.is_false(arrowShown())
+    end)
+
+    it("TV-place a chat frame off the screen: no ring, the card centred, no arrow", function()
+      chatAt(-600, 10, 430, 120)
+      assert.is_false(ring():IsShown())
+      centred()
+      assert.is_false(arrowShown())
+    end)
+
+    it("TV-place a chat frame scaled .5: the ring round where it is drawn (GetRect is in its own scale)", function()
+      start()
+      env.ChatFrame1:SetScale(0.5)
+      goTo(5)
+      ringRound(env.ChatFrame1)
+      assert.equals("right", (facing(rect(callout()), rect(ring()))))
+    end)
+
+    it("TV-place at a UI scale of .8: the ring round the chat frame, the card beside it", function()
+      boot({ db = db() })
+      fake.setUIScale(0.8)
+      ns.Tour.Start()
+      goTo(5)
+      ringRound(env.ChatFrame1)
+      local side, d = facing(rect(callout()), rect(ring()))
+      assert.equals("right", side)
+      near(GAP + ARROW_DEEP, d)
+    end)
+
+    it("TV-place Back sits 8 left of Next, both on the card's bottom row", function()
+      start()
+      goTo(2)
+      local b, n = rect(callout().BackButton), rect(callout().NextButton)
+      near(8, n[1] - b[3])
+      near(n[2], b[2])
+    end)
+  end)
+
+  -----------------------------------------------------------------------------
   describe("TV-menu", function()
     it("TV-menu step 1 shows the example menu: Mirelle, Whisper, Invite, Codex Note; the ring round Codex Note", function()
       start()
@@ -297,6 +447,10 @@ describe("Tour (1.1.0)", function()
       fake.click(note().Statuses[1]) -- the player's own note: not the tour's step
       assert.equals(2, step())
       fake.click(note().CloseButton)
+      local shown = fake.shownPopups() -- 1.1.2: the unsaved rating asks first; Discard closes
+      assert.equals("PLAYERCODEX_DISCARD_CHANGES", shown[#shown].which)
+      assert.is_false(ns.NoteWindow.IsPractice())
+      fake.clickPopup(shown[#shown], 1)
       assert.is_true(ns.NoteWindow.IsPractice())
       assert.equals(TEXTS[2], callout().Text:GetText())
     end)

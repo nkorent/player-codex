@@ -3489,7 +3489,7 @@ end]==] },
   { id = "NW81", file = "PlayerCodex/UI/NoteWindow.lua", desc = "a drag does not move the frame",
     old = [==[Guard.Safe(function(self) self:StartMoving() end)]==], new = [==[Guard.Safe(function(self) end)]==] },
   { id = "NW82", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Close before any Open raises",
-    old = [==[  if frame then frame:Hide() end]==], new = [==[  frame:Hide()]==] },
+    old = [==[  if frame then hide() end]==], new = [==[  hide()]==] },
   { id = "NW83", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Save does not store the name",
     old = [==[  local fields = { name = state.name, status = selected, comment = typed() }]==],
     new = [==[  local fields = { status = selected, comment = typed() }]==] },
@@ -3504,25 +3504,25 @@ end]==] },
   { id = "NW87", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Save closes when Store refuses",
     old = [==[  if Store.Save(state.key, fields) then
     emit("save")
-    frame:Hide()
+    hide()
   end]==], new = [==[  Store.Save(state.key, fields)
   do
     emit("save")
-    frame:Hide()
+    hide()
   end]==] },
   { id = "NW88", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Save does not close",
     old = [==[    emit("save")
-    frame:Hide()
+    hide()
   end]==], new = [==[    emit("save")
   end]==] },
   { id = "NW89", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Delete keeps the focus (Esc closes the window, not the popup)",
     old = [==[  local key = state.key
   field:ClearFocus()]==], new = [==[  local key = state.key]==] },
   { id = "NW90", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Delete closes even when nothing was deleted",
-    old = [==[    if Store.Delete(key) and state.key == key then frame:Hide() end]==], new = [==[    Store.Delete(key)
-    if state.key == key then frame:Hide() end]==] },
+    old = [==[    if Store.Delete(key) and state.key == key then hide() end]==], new = [==[    Store.Delete(key)
+    if state.key == key then hide() end]==] },
   { id = "NW91", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Delete closes the window on another key",
-    old = [==[    if Store.Delete(key) and state.key == key then frame:Hide() end]==], new = [==[    if Store.Delete(key) then frame:Hide() end]==] },
+    old = [==[    if Store.Delete(key) and state.key == key then hide() end]==], new = [==[    if Store.Delete(key) then hide() end]==] },
   { id = "NW92", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the Delete popup names the key",
     old = [==[  Dialogs.ConfirmDelete(state.name, function()]==], new = [==[  Dialogs.ConfirmDelete(state.key, function()]==] },
   { id = "NW93", file = "PlayerCodex/UI/NoteWindow.lua", desc = "detail: an unreadable context value wins over the note",
@@ -4027,6 +4027,23 @@ local function unused(which, text, onConfirm)]==] },
     old = [==[  local text = Format.Escape(state.comment)
   fit(text)]==], new = [==[  local text = Format.Escape(state.comment)
   fit(field:GetText())]==] },
+  -- TASK-050 (1.1.2): closing with unsaved changes asks first (Cancel, the close button, Esc).
+  { id = "NW206", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Cancel with unsaved changes closes without asking]==], old = [==[  if unsaved() then return askDiscard() end
+  NoteWindow.Close()]==], new = [==[  NoteWindow.Close()]==] },
+  { id = "NW207", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the tour's practice asks too]==], old = [==[state.context.practice ~= true and dirty()]==], new = [==[dirty()]==] },
+  { id = "NW208", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Esc through UISpecialFrames discards without asking]==], old = [==[      if not asked and unsaved() then return C_Timer.After(0, reopen) end
+]==], new = [==[]==] },
+  { id = "NW209", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save's hide is undone and asked about]==], old = [==[    emit("save")
+    hide()]==], new = [==[    emit("save")
+    frame:Hide()]==] },
+  { id = "NW210", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Delete's hide is undone and asked about]==], old = [==[state.key == key then hide() end]==], new = [==[state.key == key then frame:Hide() end]==] },
+  { id = "NW211", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[after our first hide, Esc's hides are never undone]==], old = [==[  frame:Hide()
+  asked = false]==], new = [==[  frame:Hide()]==] },
+  { id = "NW212", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the popup opens with the field still focused]==], old = [==[  field:ClearFocus() -- Esc then reaches the popup first
+  Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)]==], new = [==[  Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)]==] },
+  { id = "NW213", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the window Esc hid comes back without asking]==], old = [==[  frame:Show()
+  askDiscard()]==], new = [==[  frame:Show()]==] },
+  { id = "NW214", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Discard keeps the window open]==], old = [==[Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)]==], new = [==[Dialogs.ConfirmDiscard(state.name, function() end)]==] },
   { id = "F87", file = "spec/helpers/ui.lua", desc = "StopMovingOrSizing does not commit the move",
     old = [==[  if by and p then p[4], p[5] = p[4] + by[1], p[5] + by[2] end]==], new = [==[]==] },
   { id = "F88", file = "spec/helpers/ui.lua", desc = "a drag moves a frame that never started moving",
@@ -7426,7 +7443,7 @@ end]==], new = [==[end]==] },
   { id = "OB03", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: SetText counts as typing", old = [==[  if typedByPlayer(userChanged) then emit("type") end]==], new = [==[  emit("type")]==] },
   { id = "OB04", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: userChanged compared unvetted", old = [==[  return Guard.CanRead(userChanged) and userChanged == true]==], new = [==[  return userChanged == true]==] },
   { id = "OB05", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: save sent after the close it causes", old = [==[    emit("save")
-    frame:Hide()]==], new = [==[    frame:Hide()
+    hide()]==], new = [==[    hide()
     emit("save")]==] },
   { id = "OB06", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: no open event from show", old = [==[  field:SetFocus()
   emit("open")
@@ -7436,8 +7453,12 @@ end]==] },
       emit("open")
       return true]==], new = [==[      field:SetFocus()
       return true]==] },
-  { id = "OB08", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: close sent while the window is still shown (Alt+Z)", old = [==[    if state and not frame:IsShown() then emit("close") end]==], new = [==[    if state then emit("close") end]==] },
-  { id = "OB09", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: close sent by the hide that ends the build", old = [==[    if state and not frame:IsShown() then emit("close") end]==], new = [==[    if not frame:IsShown() then emit("close") end]==] },
+  { id = "OB08", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: close sent while the window is still shown (Alt+Z)", old = [==[    if state and not frame:IsShown() then
+      if not asked]==], new = [==[    if state then
+      if not asked]==] },
+  { id = "OB09", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: close sent by the hide that ends the build", old = [==[    if state and not frame:IsShown() then
+      if not asked]==], new = [==[    if not frame:IsShown() then
+      if not asked]==] },
   { id = "OB10", file = "PlayerCodex/UI/NoteWindow.lua", desc = "feed: a subscriber is kept unwrapped", old = [==[  if type(cb) == "function" then subscribers[#subscribers + 1] = Guard.Safe(cb) end]==], new = [==[  if type(cb) == "function" then subscribers[#subscribers + 1] = cb end]==] },
   { id = "OB11", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Anchors: the statuses are the first button only", old = [==[  return { statuses = frame.StatusRow, comment = frame.Inset, save = frame.SaveButton }]==], new = [==[  return { statuses = frame.Statuses[1], comment = frame.Inset, save = frame.SaveButton }]==] },
   { id = "OB12", file = "PlayerCodex/UI/Welcome.lua", desc = "card: not in UISpecialFrames", old = [==[  table.insert(UISpecialFrames, name)]==], new = [==[]==] },
@@ -8623,7 +8644,9 @@ end]==] },
   { id = "WN67", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash: the help leaves out news]==], old = [==[  print("  " .. Locale.format("%s %s: show what's new", Slash.COMMAND, NEWS))
 ]==], new = [==[]==] },
   { id = "WN68", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash: news shows every version's news]==], old = [==[  ns.WhatsNew.Show(ns.News.Latest())]==], new = [==[  ns.WhatsNew.Show(ns.News.Since(nil))]==] },
-  { id = "WN69", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash: news records introSeen too]==], old = [==[  ns.WhatsNew.Show(ns.News.Latest())]==], new = [==[  ns.WhatsNew.Show(ns.News.Latest(), true)]==] },
+  -- WN69 retired (the full-catalog rerun after 1.1.2): WhatsNew.Show takes the list alone since
+  -- 1.0.1 dropped its intro mode (WN21, WN40, WN41, WN63, WN77 retired then), so the extra true
+  -- is never read: no observable change.
   { id = "WN70", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: /who is not a name (Latin letters in ru, ko, zh)]==], old = [==["/reload", "/who" }]==], new = [==["/reload" }]==] },
   { id = "WN71", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: /charactercodex tour is not a name]==], old = [==[LC.NAMES = { "Personal Player Notes", "/charactercodex tour", "Global Ignore List",]==], new = [==[LC.NAMES = { "Personal Player Notes", "Global Ignore List",]==] },
   { id = "WN72", file = "PlayerCodex/UI/Welcome.lua", desc = [==[Welcome.Card: the card's width not 360]==], old = [==[  card:SetWidth(WIDTH)]==], new = [==[  card:SetWidth(WIDTH + 40)]==] },
@@ -8661,7 +8684,7 @@ end]==] },
   { id = "WN95", file = "PlayerCodex/Core/News.lua", desc = [==[Since: a release that passes the cap still listed]==], old = [==[#out + #items > max then break end]==], new = [==[#out > max then break end]==] },
   { id = "WN96", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the newest release dropped when it alone passes the cap]==], old = [==[if max and #out > 0 and]==], new = [==[if max and]==] },
   { id = "WN97", file = "PlayerCodex/Core/News.lua", desc = [==[the cap of 9: the card leaves a 768-high screen in CJK]==], old = [==[News.MAX_ITEMS = 7]==], new = [==[News.MAX_ITEMS = 9]==] },
-  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.1.1", items = function()]==], new = [==[{ version = "1.0.9", items = function()]==] },
+  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.1.2", items = function()]==], new = [==[{ version = "1.0.9", items = function()]==] },
   { id = "WN99", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the 1.1.1 news title left in English]==], old = [==[  ["Save on the right"] = "Speichern jetzt rechts",
 ]==], new = [==[]==] },
   { id = "RA99", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[lineIntact: the line's x offset is not compared (an addon moved it sideways alone; fresh probe P5)]==], old = [==[relPoint == "BOTTOMLEFT" and near(x, r.ix - r.lineShift)
@@ -8700,7 +8723,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.1.1]==], new = [==[## Version: 1.1.0]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.1.2]==], new = [==[## Version: 1.1.1]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8911,4 +8934,17 @@ onNote]==] },
   Tour.Stop(true)]==] },
   { id = "TV22", file = "PlayerCodex/UI/ExampleMenu.lua", desc = [==[the menu's rows laid out before the title has its text (they overlap it)]==], old = [==[  local y = -PAD - frame.Title:GetStringHeight() - TITLE_GAP]==], new = [==[  local y = -PAD - TITLE_GAP]==] },
   { id = "TV23", file = "PlayerCodex/UI/Welcome.lua", desc = [==[the welcome card's second button still reads Skip]==], old = [==[L["Not now"]]==], new = [==[L["Skip"]]==] },
+  -- The full-catalog rerun after 1.1.2 (spec/MUTATION_LOG.md): the docs check's %d placeholder (DK88's
+  -- hole) and DO33, every CHANGELOG section held to the release rules.
+  { id = "DK130", file = "tools/check-docs.lua", desc = [==[quote check: %d takes any text again ("and %d more" accepts "Type more.")]==], old = [==[:gsub("\3", "%%-?[%%d,%%.]*%%a?")]==], new = [==[:gsub("\3", ".+")]==] },
+  { id = "DK131", file = "tools/check-docs.lua", desc = [==[quote check: %d takes no letter for its number ("N notes found" refused)]==], old = [==[:gsub("\3", "%%-?[%%d,%%.]*%%a?")]==], new = [==[:gsub("\3", "%%-?[%%d,%%.]*")]==] },
+  { id = "DK132", file = "tools/check-docs.lua", desc = [==[quote check: %s read as a number (a quoted reason refused)]==], old = [==[:gsub("%%[%d%$%.]*s", "\2"):gsub("%%[%d%$%.]*[df]", "\3")]==], new = [==[:gsub("%%[%d%$%.]*[sdf]", "\3")]==] },
+  { id = "DK133", file = "CHANGELOG.md", desc = [==[CHANGELOG: an older section dated after the newer one under which it sits]==], old = [==[## 0.2.0 (beta), 2026-12-03]==], new = [==[## 0.2.0 (beta), 2026-12-04]==] },
+  { id = "DK134", file = "CHANGELOG.md", desc = [==[CHANGELOG: a section out of version order]==], old = [==[## 1.0.1, 2026-12-05]==], new = [==[## 1.1.3, 2026-12-05]==] },
+  -- The harness leak (spec/MUTATION_LOG.md, after the full-catalog rerun): a fake client must be
+  -- freed once its test lets go of it (spec/harness/ui_spec.lua "lets go of ...").
+  { id = "HL01", file = "spec/helpers/addon.lua", desc = [==[fake env: each env's metatable memoized in a weak-keyed table (no ephemerons in LuaJIT: every env kept)]==], old = [==[local function meta(env) return getmetatable(env) end]==], new = [==[local metas = setmetatable({}, { __mode = "k" })
+local function meta(env) metas[env] = metas[env] or getmetatable(env) return metas[env] end]==] },
+  { id = "HL02", file = "spec/helpers/addon.lua", desc = [==[fake env: the write log not on the env's metatable]==], old = [==[    log = log,
+]==], new = [==[]==] },
 }

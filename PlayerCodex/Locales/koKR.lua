@@ -166,6 +166,9 @@ ns.Locale.register("koKR", {
   ["Addon list on the minimap"] = "미니맵의 애드온 목록",
   ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
     "Player Codex가 미니맵 오른쪽 위의 숫자가 표시된 작은 버튼 목록에도 나옵니다. 미니맵 버튼을 모아 주는 애드온도 이제 이 버튼을 가져갑니다.",
+  ["No lost notes"] = "쪽지를 잃지 않습니다",
+  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
+    "저장하지 않은 변경 사항이 있는 쪽지를 닫으면 이제 먼저 확인합니다. 취소를 잘못 눌러도 내용이 사라지지 않습니다.",
   ["Show the tour"] = "둘러보기 표시",
   ["Show word"] = "단어 표시",
   ["Skipped %d."] = { other = "%d개 건너뜀." },

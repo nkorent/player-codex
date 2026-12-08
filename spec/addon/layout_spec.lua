@@ -910,16 +910,17 @@ for _, P in ipairs(layout.profiles()) do
       -- texts: with the release's own news, and with three releases listed (the tallest card).
       -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; TASK-048: 1.1.1's two; the card also
       -- stays on the screen.
-      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.1.1's
-      -- two and 1.1.0's two (1.0.0's five would pass it); with a release of five more, 5 + 2.
-      local ITEMS = { [0] = 4, [1] = 7 }
+      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.1.2's
+      -- one, 1.1.1's two and 1.1.0's two (1.0.0's five would pass it); with a release of five more,
+      -- 5 + 1 (1.1.1's two would pass it).
+      local ITEMS = { [0] = 5, [1] = 6 }
       for _, extra in ipairs({ 0, 1 }) do
         it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
           d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
           boot({ db = d, login = false })
           for i = 1, extra do
-            local v = "1." .. (i + 1) .. ".0" -- after 1.1.1, with 1.0.0's five items
+            local v = "1." .. (i + 1) .. ".0" -- after 1.1.2, with 1.0.0's five items
             ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
           end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)

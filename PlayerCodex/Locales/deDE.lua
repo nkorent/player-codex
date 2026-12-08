@@ -187,6 +187,9 @@ ns.Locale.register("deDE", {
   ["Addon list on the minimap"] = "Addonliste an der Minikarte",
   ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
     "Player Codex steht auch in der Liste hinter dem kleinen Knopf mit einer Zahl oben rechts an der Minikarte. Addons, die Minikartensymbole sammeln, nehmen jetzt auch sein Symbol auf.",
+  ["No lost notes"] = "Keine verlorenen Notizen",
+  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
+    "Schließt Ihr eine Notiz mit nicht gespeicherten Änderungen, werdet Ihr jetzt erst gefragt. Ein Fehlklick auf Abbrechen kostet nichts mehr.",
   ["Show the tour"] = "Rundgang anzeigen",
   ["Show word"] = "Wort anzeigen",
   ["Skipped %d."] = { one = "%d übersprungen.", other = "%d übersprungen." },

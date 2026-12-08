@@ -162,6 +162,9 @@ ns.Locale.register("zhCN", {
   ["Addon list on the minimap"] = "小地图上的插件列表",
   ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
     "Player Codex也列在小地图右上角带数字的小按钮里。收纳小地图按钮的插件现在也会收纳它的按钮。",
+  ["No lost notes"] = "备注不再丢失",
+  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
+    "关闭有未保存更改的备注时，现在会先询问。误点取消也不会丢失内容。",
   ["Show the tour"] = "显示导览",
   ["Show word"] = "显示文字",
   ["Skipped %d."] = { other = "已跳过%d条。" },
