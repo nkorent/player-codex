@@ -47,8 +47,14 @@ local NEWS_120 = {
   { title = "Rate your group",
     text = "When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options." },
 }
+-- The 1.2.1 news (TASK-052): one player's [Rate] opens the note window; the card saves on Save.
+local NEWS_121 = {
+  { title = "Rate with Save",
+    text = "[Rate] for one player opens the note window. For several, pick each rating, then click Save." },
+}
 -- Every listed release's news, the newest release first.
 local ALL = {}
+for _, item in ipairs(NEWS_121) do ALL[#ALL + 1] = item end
 for _, item in ipairs(NEWS_120) do ALL[#ALL + 1] = item end
 for _, item in ipairs(NEWS_112) do ALL[#ALL + 1] = item end
 for _, item in ipairs(NEWS_111) do ALL[#ALL + 1] = item end
@@ -76,24 +82,26 @@ describe("News", function()
   end
 
   describe("WN-core the release list", function()
-    it("WN-core holds 1.2.0 as the current version, its item, after 1.1.2's one, 1.1.1's two, 1.1.0's two and 1.0.0's five", function()
-      assert.equals("1.2.0", News.Current())
-      assert.equals(5, #News.RELEASES)
+    it("WN-core holds 1.2.1 as the current version, its item, after 1.2.0's one, 1.1.2's one, 1.1.1's two, 1.1.0's two and 1.0.0's five", function()
+      assert.equals("1.2.1", News.Current())
+      assert.equals(6, #News.RELEASES)
+      assert.equals("1.2.0", News.RELEASES[5].version)
       assert.equals("1.0.0", News.RELEASES[1].version)
       assert.equals("1.1.0", News.RELEASES[2].version)
       assert.equals("1.1.1", News.RELEASES[3].version)
       assert.equals("1.1.2", News.RELEASES[4].version)
-      assert.same(NEWS_120, News.Latest())
+      assert.same(NEWS_121, News.Latest())
       assert.same(ALL, News.Since(nil))
       local after100 = {}
-      for _, list in ipairs({ NEWS_120, NEWS_112, NEWS_111, NEWS_110 }) do
+      for _, list in ipairs({ NEWS_121, NEWS_120, NEWS_112, NEWS_111, NEWS_110 }) do
         for _, item in ipairs(list) do after100[#after100 + 1] = item end
       end
       assert.same(after100, News.Since("1.0.0"))
-      local after110 = { NEWS_120[1], NEWS_112[1], NEWS_111[1], NEWS_111[2] }
+      local after110 = { NEWS_121[1], NEWS_120[1], NEWS_112[1], NEWS_111[1], NEWS_111[2] }
       assert.same(after110, News.Since("1.1.0"))
-      assert.same({ NEWS_120[1], NEWS_112[1] }, News.Since("1.1.1"))
-      assert.same(NEWS_120, News.Since("1.1.2"))
+      assert.same({ NEWS_121[1], NEWS_120[1], NEWS_112[1] }, News.Since("1.1.1"))
+      assert.same({ NEWS_121[1], NEWS_120[1] }, News.Since("1.1.2"))
+      assert.same(NEWS_121, News.Since("1.2.0"))
     end)
 
     -- The owner, 2026-12-06: every release shows its news in game, so the last entry is the TOC's
@@ -112,20 +120,21 @@ describe("News", function()
     it("WN-core the texts come from L at call time, in the client's locale", function()
       boot({ locale = "deDE" })
       local items = News.Since("0.2.1")
-      assert.equals(ns.L["Rate your group"], items[1].title)
-      assert.equals("Bewertet Eure Gruppe", items[1].title)
-      assert.equals("Keine verlorenen Notizen", items[2].title)
-      assert.equals("Speichern jetzt rechts", items[3].title)
-      assert.equals("Ein klarerer Rundgang", items[5].title)
-      assert.equals("Dungeonbrowser", items[7].title)
-      assert.are_not.equal(NEWS_111[2].text, items[4].text)
+      assert.equals(ns.L["Rate with Save"], items[1].title)
+      assert.equals("Bewerten mit Speichern", items[1].title)
+      assert.equals("Bewertet Eure Gruppe", items[2].title)
+      assert.equals("Keine verlorenen Notizen", items[3].title)
+      assert.equals("Speichern jetzt rechts", items[4].title)
+      assert.equals("Ein klarerer Rundgang", items[6].title)
+      assert.equals("Dungeonbrowser", items[8].title)
+      assert.are_not.equal(NEWS_111[2].text, items[5].text)
     end)
 
     it("WN-core each call returns new tables: a caller's change never reaches the list", function()
       local a = News.Latest()
       a[1].title = "changed"
       a[3] = { title = "x", text = "y" }
-      assert.same(NEWS_120, News.Latest())
+      assert.same(NEWS_121, News.Latest())
       assert.same(ALL, News.Since("0.2.1"))
     end)
   end)
@@ -143,18 +152,19 @@ describe("News", function()
     end)
 
     it("WN-core a version gives only the releases after it", function()
-      local N120, N112 = NEWS_120[1].title, NEWS_112[1].title
-      assert.same({ "1.10.0", "1.3.0", N120, N112, NEWS_111[1].title, NEWS_111[2].title, NEWS_110[1].title,
+      local N121, N120, N112 = NEWS_121[1].title, NEWS_120[1].title, NEWS_112[1].title
+      assert.same({ "1.10.0", "1.3.0", N121, N120, N112, NEWS_111[1].title, NEWS_111[2].title, NEWS_110[1].title,
         NEWS_110[2].title }, titles(News.Since("1.0.0")))
-      assert.same({ "1.10.0", "1.3.0", N120, N112, NEWS_111[1].title, NEWS_111[2].title }, titles(News.Since("1.1.0")))
-      assert.same({ "1.10.0", "1.3.0", N120, N112 }, titles(News.Since("1.1.1")))
-      assert.same({ "1.10.0", "1.3.0", N120 }, titles(News.Since("1.1.2")))
-      assert.same({ "1.10.0", "1.3.0" }, titles(News.Since("1.2.0")))
+      assert.same({ "1.10.0", "1.3.0", N121, N120, N112, NEWS_111[1].title, NEWS_111[2].title }, titles(News.Since("1.1.0")))
+      assert.same({ "1.10.0", "1.3.0", N121, N120, N112 }, titles(News.Since("1.1.1")))
+      assert.same({ "1.10.0", "1.3.0", N121, N120 }, titles(News.Since("1.1.2")))
+      assert.same({ "1.10.0", "1.3.0", N121 }, titles(News.Since("1.2.0")))
+      assert.same({ "1.10.0", "1.3.0" }, titles(News.Since("1.2.1")))
       assert.same({ "1.10.0" }, titles(News.Since("1.3.0")))
       assert.same({ "1.10.0" }, titles(News.Since("1.9.9")))
       assert.same({}, News.Since("1.10.0"))
       assert.same({}, News.Since("2.0.0")) -- a newer addon's mark (a downgrade): nothing
-      assert.equals(13, #News.Since("0.2.1"))
+      assert.equals(14, #News.Since("0.2.1"))
     end)
 
     for _, bad in ipairs({ { "an empty string", "" }, { "a word", "soon" }, { "two parts", "0.3" },
@@ -165,7 +175,7 @@ describe("News", function()
       it("WN-core a malformed stored value (" .. bad[1] .. ") counts as never seen, without an error", function()
         local ok, items = pcall(News.Since, bad[2])
         assert(ok, tostring(items))
-        assert.equals(13, #items) -- 1.10.0, 1.3.0, then 1.2.0's one, 1.1.2's one, 1.1.1's two, 1.1.0's two and 1.0.0's five
+        assert.equals(14, #items) -- 1.10.0, 1.3.0, then 1.2.1's one, 1.2.0's one, 1.1.2's one, 1.1.1's two, 1.1.0's two and 1.0.0's five
       end)
     end
   end)
@@ -187,19 +197,19 @@ describe("News", function()
     it("WN-core whole releases, the newest first, while their items total at most the cap", function()
       add("1.3.0", 3)
       add("1.4.0", 2)
-      -- 1.4.0's two and 1.3.0's three are 5; 1.2.0's one makes 6, 1.1.2's one 7; 1.1.1's two make 9;
-      -- 1.1.0's two would be 11
-      assert.same({ "1.4.0#1", "1.4.0#2", "1.3.0#1", "1.3.0#2", "1.3.0#3", NEWS_120[1].title, NEWS_112[1].title,
-        NEWS_111[1].title, NEWS_111[2].title }, titles(News.Since(nil, 9)))
-      assert.same({ "1.4.0#1", "1.4.0#2", "1.3.0#1", "1.3.0#2", "1.3.0#3", NEWS_120[1].title },
+      -- 1.4.0's two and 1.3.0's three are 5; 1.2.1's one makes 6, 1.2.0's one 7, 1.1.2's one 8;
+      -- 1.1.1's two would be 10
+      assert.same({ "1.4.0#1", "1.4.0#2", "1.3.0#1", "1.3.0#2", "1.3.0#3", NEWS_121[1].title, NEWS_120[1].title,
+        NEWS_112[1].title }, titles(News.Since(nil, 9)))
+      assert.same({ "1.4.0#1", "1.4.0#2", "1.3.0#1", "1.3.0#2", "1.3.0#3", NEWS_121[1].title },
         titles(News.Since(nil, 6)))
       assert.same({ "1.4.0#1", "1.4.0#2", "1.3.0#1", "1.3.0#2", "1.3.0#3" }, titles(News.Since(nil, 5)))
     end)
 
     it("WN-core never part of a release: one that would pass the cap ends the list", function()
       add("1.3.0", 4)
-      -- 4 + 1.2.0's one + 1.1.2's one are 6; 1.1.1's two after them would be 8 at a cap of 7
-      assert.same({ "1.3.0#1", "1.3.0#2", "1.3.0#3", "1.3.0#4", NEWS_120[1].title, NEWS_112[1].title },
+      -- 4 + 1.2.1's, 1.2.0's and 1.1.2's one each are 7; 1.1.1's two after them would be 9 at a cap of 7
+      assert.same({ "1.3.0#1", "1.3.0#2", "1.3.0#3", "1.3.0#4", NEWS_121[1].title, NEWS_120[1].title, NEWS_112[1].title },
         titles(News.Since(nil, 7)))
     end)
 
@@ -212,7 +222,7 @@ describe("News", function()
 
     it("WN-core a seen version still bounds the list", function()
       add("1.3.0", 1)
-      assert.same({ "1.3.0#1", NEWS_120[1].title, NEWS_112[1].title }, titles(News.Since("1.1.1", 9)))
+      assert.same({ "1.3.0#1", NEWS_121[1].title, NEWS_120[1].title, NEWS_112[1].title }, titles(News.Since("1.1.1", 9)))
       assert.same({}, News.Since("1.3.0", 9))
     end)
   end)

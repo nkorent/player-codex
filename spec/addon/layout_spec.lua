@@ -910,17 +910,17 @@ for _, P in ipairs(layout.profiles()) do
       -- texts: with the release's own news, and with three releases listed (the tallest card).
       -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; TASK-048: 1.1.1's two; the card also
       -- stays on the screen.
-      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.2.0's
-      -- one, 1.1.2's one, 1.1.1's two and 1.1.0's two (1.0.0's five would pass it); with a release of
-      -- five more, 5 + 1 + 1 (1.1.1's two would pass it).
-      local ITEMS = { [0] = 6, [1] = 7 }
+      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.2.1's
+      -- one, 1.2.0's one, 1.1.2's one, 1.1.1's two and 1.1.0's two (1.0.0's five would pass it); with a
+      -- release of five more, 5 + 1 + 1 (1.1.2's one would pass it).
+      local ITEMS = { [0] = 7, [1] = 7 }
       for _, extra in ipairs({ 0, 1 }) do
         it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
           d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
           boot({ db = d, login = false })
           for i = 1, extra do
-            local v = "1." .. (i + 2) .. ".0" -- after 1.2.0, with 1.0.0's five items
+            local v = "1." .. (i + 2) .. ".0" -- after 1.2.1, with 1.0.0's five items
             ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
           end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
@@ -975,7 +975,7 @@ for _, P in ipairs(layout.profiles()) do
       local cl, cb, cr, ct = fake.rect(c)
       assert.equals(420, cr - cl)
       assert.same({}, layout.inside(fake, c))
-      local parts = { c.FooterButton }
+      local parts = { c.CancelButton, c.SaveButton }
       local rows = 0
       for _, row in ipairs(c.Rows) do
         if row:IsShown() then
@@ -998,7 +998,11 @@ for _, P in ipairs(layout.profiles()) do
       assert.is_true(hr <= cr - 20 + EPS and hl >= cl + 20 - EPS)
       parts[#parts + 1] = c.Heading
       assert.same({}, layout.apart(fake, parts))
-      assert.near(math.max(84, c.FooterButton:GetTextWidth() + 40), c.FooterButton:GetWidth(), 1e-9)
+      for _, b in ipairs({ c.CancelButton, c.SaveButton }) do
+        assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9)
+        local l, _, r = fake.rect(b)
+        assert.is_true(l >= cl + 12 - EPS and r <= cr - 12 + EPS, b:GetText() .. " leaves the card")
+      end
       local sl, sb, sr, st = fake.rect(env.UIParent)
       assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS,
         ("the card %.1f high leaves the %.1f-high screen"):format(ct - cb, st - sb))

@@ -72,6 +72,13 @@ News.RELEASES = {
         text = L["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] },
     }
   end },
+  -- 1.2.1: one player's [Rate] opens the note window; the card for several saves on Save (TASK-052)
+  { version = "1.2.1", items = function()
+    return {
+      { title = L["Rate with Save"],
+        text = L["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

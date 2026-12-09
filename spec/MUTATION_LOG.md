@@ -8609,6 +8609,14 @@ The final review's two fixes: RG17 (roster events read before the world is enter
 follower counted as a player): 2 / 2 KILLED; RG05, RG08, RG09 and RG13 re-anchored on the gated
 handler and KILLED.
 
+## Mutants added by TASK-052 (1.2.1): rate with Save (RL)
+
+Scoped to rate_card. RL31 (one player opens the card), RL32 (a click saves at once, 1.2.0's card),
+RL33 (Save stores the rows left alone), RL34 (Cancel saves), RL35 (Save keeps the card open), RL36
+(the card stays shown when the note window opens), RL37 (Save left of Cancel): 7 / 7 KILLED; RL33
+survived the first spec and found a missing test ("leaves a noted player's row alone"). RL13, RL14
+and RL18 re-anchored on Save's code, DN16 and WN98 on 1.2.1: KILLED.
+
 ## The full-catalog rerun after 1.1.2 (every entry, against the whole suite)
 
 Families were rerun when their files changed, never the whole catalog, so a spec trimmed for

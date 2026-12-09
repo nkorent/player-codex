@@ -190,6 +190,10 @@ ns.Locale.register("ptBR", {
   ["Rate your group"] = "Avalie seu grupo",
   ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
     "Quando alguém sai do seu grupo após 5 minutos, ou você o expulsa, uma linha no bate-papo pergunta se você quer avaliá-lo. Você pode desativar isso nas Opções.",
+  -- 1.2.1 (TASK-052): its news
+  ["Rate with Save"] = "Avaliar e salvar",
+  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
+    "[Avaliar] para um só jogador abre a janela de nota. Para vários, escolha cada avaliação e depois clique em Salvar.",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s saiu do seu grupo. Deseja avaliar este personagem?",
@@ -197,7 +201,6 @@ ns.Locale.register("ptBR", {
   -- the rate card
   ["Rate the players who left your group?"] =
     "Avaliar os jogadores que saíram do seu grupo?",
-  ["Close"] = "Fechar",
   -- the rate line's setting
   ["Ask to rate players who leave your group"] = "Sugerir avaliar jogadores que saem do seu grupo",
   ["Show the tour"] = "Exibir o guia",

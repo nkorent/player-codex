@@ -215,6 +215,10 @@ ns.Locale.register("ruRU", {
   ["Rate your group"] = "Оцените группу",
   ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
     "Когда кто-то покидает группу через 5 минут или вы его исключаете, строка в чате предложит его оценить. Отключить это можно в параметрах.",
+  -- 1.2.1 (TASK-052): its news
+  ["Rate with Save"] = "Оценка с сохранением",
+  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
+    "[Оценить] для одного игрока открывает окно заметки. Для нескольких выберите каждую оценку, затем нажмите «Сохранить».",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s покидает вашу группу. Хотите оценить этого персонажа?",
@@ -222,7 +226,6 @@ ns.Locale.register("ruRU", {
   -- the rate card
   ["Rate the players who left your group?"] =
     "Оценить игроков, покинувших вашу группу?",
-  ["Close"] = "Закрыть",
   -- the rate line's setting
   ["Ask to rate players who leave your group"] = "Предлагать оценить игроков, покинувших группу",
   ["Show the tour"] = "Показать обзор",

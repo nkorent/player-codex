@@ -8684,7 +8684,7 @@ end]==] },
   { id = "WN95", file = "PlayerCodex/Core/News.lua", desc = [==[Since: a release that passes the cap still listed]==], old = [==[#out + #items > max then break end]==], new = [==[#out > max then break end]==] },
   { id = "WN96", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the newest release dropped when it alone passes the cap]==], old = [==[if max and #out > 0 and]==], new = [==[if max and]==] },
   { id = "WN97", file = "PlayerCodex/Core/News.lua", desc = [==[the cap of 9: the card leaves a 768-high screen in CJK]==], old = [==[News.MAX_ITEMS = 7]==], new = [==[News.MAX_ITEMS = 9]==] },
-  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.2.0", items = function()]==], new = [==[{ version = "1.1.9", items = function()]==] },
+  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.2.1", items = function()]==], new = [==[{ version = "1.1.9", items = function()]==] },
   { id = "WN99", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the 1.1.1 news title left in English]==], old = [==[  ["Save on the right"] = "Speichern jetzt rechts",
 ]==], new = [==[]==] },
   { id = "RA99", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[lineIntact: the line's x offset is not compared (an addon moved it sideways alone; fresh probe P5)]==], old = [==[relPoint == "BOTTOMLEFT" and near(x, r.ix - r.lineShift)
@@ -8723,7 +8723,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.2.0]==], new = [==[## Version: 1.1.2]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.2.1]==], new = [==[## Version: 1.2.0]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -9016,9 +9016,9 @@ end]==] },
   { id = "RL11", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the link's label untranslated]==], old = [==[  local link = "|c" .. LINK_BLUE .. "|H" .. PREFIX .. entry.key .. "|h[" .. L["Rate"] .. "]|h|r"]==], new = [==[  local link = "|c" .. LINK_BLUE .. "|H" .. PREFIX .. entry.key .. "|h[Rate]|h|r"]==] },
   { id = "RL12", file = "PlayerCodex/UI/RateLine.lua", desc = [==[a secret link read]==], old = [==[  if not Guard.CanRead(link) or type(link) ~= "string" then return nil end]==], new = [==[  if type(link) ~= "string" then return nil end]==] },
   -- TASK-051 (1.2.0): the rate card, RateCard.
-  { id = "RL13", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's status click wipes the note's text]==], old = [==[  local fields = { status = b.status }]==], new = [==[  local fields = { status = b.status, comment = "" }]==] },
-  { id = "RL14", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's status click saves no details]==], old = [==[  for _, f in ipairs(DETAILS) do fields[f] = e[f] end
-  if Store.Save(e.key, fields) then]==], new = [==[  if Store.Save(e.key, fields) then]==] },
+  { id = "RL13", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Save wipes the note's text]==], old = [==[      local fields = { status = row.selected }]==], new = [==[      local fields = { status = row.selected, comment = "" }]==] },
+  { id = "RL14", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Save stores no details]==], old = [==[      for _, f in ipairs(DETAILS) do fields[f] = e[f] end
+      Store.Save(e.key, fields)]==], new = [==[      Store.Save(e.key, fields)]==] },
   { id = "RL15", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's rows in reverse (the clicked player last)]==], old = [==[    local e = entries[i]
 ]==], new = [==[    local e = entries[#entries + 1 - i]
 ]==] },
@@ -9026,7 +9026,7 @@ end]==] },
   heading = ns.Welcome.Text(frame, "GameFontNormal", WIDTH - HEADING_X - EDGE)]==] },
   { id = "RL17", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's place not kept]==], old = [==[    WindowPosition.Save(frame, "RateCard")
 ]==], new = [==[]==] },
-  { id = "RL18", file = "PlayerCodex/UI/RateCard.lua", desc = [==[a rated player's standing not shown]==], old = [==[  row.selected = note and note.status or nil]==], new = [==[  row.selected = nil]==] },
+  { id = "RL18", file = "PlayerCodex/UI/RateCard.lua", desc = [==[a rated player's standing not shown]==], old = [==[  row.stored = note and note.status or nil]==], new = [==[  row.stored = nil]==] },
   { id = "RL19", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the name not in its class colour]==], old = [==[  row.Name:SetTextColor(Format.ClassColor(e.class))
 ]==], new = [==[]==] },
   { id = "RL20", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Note opens the window without the details]==], old = [==[  for _, f in ipairs(DETAILS) do context[f] = e[f] end
@@ -9048,4 +9048,24 @@ end]==] },
   -- TASK-051 final review: the world gate and players only.
   { id = "RG17", file = "PlayerCodex/Integrations/Group.lua", desc = [==[roster events read before the world is entered (a login compares the past session's party)]==], old = [==[  if not entered or not enabled() then return end]==], new = [==[  if not enabled() then return end]==] },
   { id = "RG18", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a follower or companion counted as a player]==], old = [==[      if okPlayer and Guard.CanRead(player) and player == true then]==], new = [==[      if true then]==] },
+  -- TASK-052 (1.2.1): one player opens the note window; the card saves on Save.
+  { id = "RL31", file = "PlayerCodex/UI/RateCard.lua", desc = [==[one player's [Rate] opens the card, not the note window]==], old = [==[  if #entries == 1 then return openNote(entries[1]) end
+]==], new = [==[]==] },
+  { id = "RL32", file = "PlayerCodex/UI/RateCard.lua", desc = [==[a click on a status saves at once (1.2.0's card)]==], old = [==[  b.row.selected = b.status
+  paintRow(b.row)]==], new = [==[  b.row.selected = b.status
+  paintRow(b.row)
+  local fields = { status = b.status }
+  for _, f in ipairs(DETAILS) do fields[f] = b.row.entry[f] end
+  Store.Save(b.row.entry.key, fields)]==] },
+  { id = "RL33", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Save also stores the rows left alone]==], old = [==[    if e and row.selected and row.selected ~= row.stored then]==], new = [==[    if e and row.selected then]==] },
+  { id = "RL34", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Cancel saves]==], old = [==[  local cancel = ns.Welcome.Button(frame, L["Cancel"], onClose)]==], new = [==[  local cancel = ns.Welcome.Button(frame, L["Cancel"], onSave)]==] },
+  { id = "RL35", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Save keeps the card open]==], old = [==[      Store.Save(e.key, fields)
+    end
+  end
+  frame:Hide()]==], new = [==[      Store.Save(e.key, fields)
+    end
+  end]==] },
+  { id = "RL36", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card stays shown when the note window opens for one player]==], old = [==[  if frame then frame:Hide() end
+  local context = {}]==], new = [==[  local context = {}]==] },
+  { id = "RL37", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Save left of Cancel]==], old = [==[  cancel:SetPoint("BOTTOMRIGHT", save, "BOTTOMLEFT", -PART_GAP, 0)]==], new = [==[  cancel:SetPoint("BOTTOMRIGHT", save, "BOTTOMLEFT", -PART_GAP - 200, 0)]==] },
 }

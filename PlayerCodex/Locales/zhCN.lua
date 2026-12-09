@@ -169,6 +169,10 @@ ns.Locale.register("zhCN", {
   ["Rate your group"] = "评价你的队伍",
   ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
     "有人在队伍中待满5分钟后离开，或被你移出队伍时，聊天中会出现一行提示，询问你是否要评价对方。可以在选项中关闭。",
+  -- 1.2.1 (TASK-052): its news
+  ["Rate with Save"] = "评价后保存",
+  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
+    "只有一名玩家时，点击[评价]会打开备注窗口。有多名玩家时，为每人选择评价，然后点击保存。",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s离开了你的队伍。要评价这个角色吗？",
@@ -176,7 +180,6 @@ ns.Locale.register("zhCN", {
   -- the rate card
   ["Rate the players who left your group?"] =
     "要评价离开你队伍的玩家吗？",
-  ["Close"] = "关闭",
   -- the rate line's setting
   ["Ask to rate players who leave your group"] = "玩家离开队伍时提示评价",
   ["Show the tour"] = "显示导览",

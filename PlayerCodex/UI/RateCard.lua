@@ -7,17 +7,19 @@ local _, ns = ...
 -- Store.Setting("windows").RateCard (WindowPosition), at the top centre (TOP 0, -250) the first time.
 -- Nothing protected, so it opens in combat and while Blizzard restricts addons (a click, as Codex
 -- Note).
---   RateCard.Open(key) -> opened  draws GroupWatch.Rows(key) afresh and shows the card: key's row
---       first, then the others who got a line in the last hour, newest first, MAX_ROWS at most;
---       false for a key that is no text
+--   RateCard.Open(key) -> opened  GroupWatch.Rows(key): one player alone (1.2.1, the owner) opens
+--       the note window for them with the captured details (NoteWindow.Open's result; a card still
+--       shown hides); several draw the card afresh: key's row first, then the others who got a line
+--       in the last hour, newest first, MAX_ROWS at most. false for a key that is no text
 --   RateCard.Hide()  hides it
 -- A row: the name (the entry's, else its note's, else the key) in its class colour, cut on one
 -- line; under it the note window's details line (Format.Details) in Warm Muted; the three status
 -- buttons (the note window's icons at 20 in a 28-unit button, idle desaturated, the chosen one on
 -- the gold plate, the rating word as tooltip); then Note, which opens the note window with the
--- captured details. A status click saves { status, name, class, race, level, guild } through
--- Store.Save at once (an existing note keeps its text) and shows it chosen; a player with a note
--- shows its standing. Close (the footer), the close button and Esc hide it.
+-- captured details. A status click chooses (1.2.1); Save (the far right) stores each row whose choice
+-- differs from its note as { status, name, class, race, level, guild } through Store.Save (an
+-- existing note keeps its text) and closes; Cancel, the close button and Esc close and store
+-- nothing. A player with a note shows its standing.
 local RateCard = {}
 ns.RateCard = RateCard
 
@@ -63,15 +65,10 @@ local function paintRow(row)
   for _, b in ipairs(row.Statuses) do paint(b) end
 end
 
+-- 1.2.1 (TASK-052): a click chooses; Save stores the choices.
 local onStatus = Guard.Safe(function(b)
-  local row = b.row
-  local e = row.entry
-  local fields = { status = b.status }
-  for _, f in ipairs(DETAILS) do fields[f] = e[f] end
-  if Store.Save(e.key, fields) then
-    row.selected = b.status
-    paintRow(row)
-  end
+  b.row.selected = b.status
+  paintRow(b.row)
 end)
 
 local onStatusEnter = Guard.Safe(function(b)
@@ -97,6 +94,20 @@ local onNote = Guard.Safe(function(b)
 end)
 
 local onClose = Guard.Safe(function() frame:Hide() end)
+
+-- Every shown row whose choice differs from what is stored: { status, name, class, race, level,
+-- guild } through Store.Save (an existing note keeps its text), then the card closes.
+local onSave = Guard.Safe(function()
+  for _, row in ipairs(frame.Rows) do
+    local e = row.entry
+    if e and row.selected and row.selected ~= row.stored then
+      local fields = { status = row.selected }
+      for _, f in ipairs(DETAILS) do fields[f] = e[f] end
+      Store.Save(e.key, fields)
+    end
+  end
+  frame:Hide()
+end)
 local onHide = Guard.Safe(function() end)
 
 local function statusButton(row, status, i)
@@ -162,9 +173,12 @@ local function build()
   frame.Heading = heading
   frame.Rows = {}
   for i = 1, GroupWatch.MAX_ROWS do frame.Rows[i] = newRow() end
-  local close = ns.Welcome.Button(frame, L["Close"], onClose)
-  close:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
-  frame.FooterButton = close
+  -- Cancel then Save, the main action on the far right (1.1.1)
+  local save = ns.Welcome.Button(frame, L["Save"], onSave)
+  save:SetPoint("BOTTOMRIGHT", -BUTTON_EDGE, BUTTON_EDGE)
+  local cancel = ns.Welcome.Button(frame, L["Cancel"], onClose)
+  cancel:SetPoint("BOTTOMRIGHT", save, "BOTTOMLEFT", -PART_GAP, 0)
+  frame.SaveButton, frame.CancelButton = save, cancel
 end
 
 local function fill(row, e)
@@ -175,7 +189,8 @@ local function fill(row, e)
   row.Name:SetText(Format.Escape(name))
   row.Name:SetTextColor(Format.ClassColor(e.class))
   row.Details:SetText(Format.Details(e))
-  row.selected = note and note.status or nil
+  row.stored = note and note.status or nil
+  row.selected = row.stored
   paintRow(row)
 end
 
@@ -200,10 +215,21 @@ local function render(entries)
   frame:SetHeight(-y + BUTTON_H + BUTTON_EDGE)
 end
 
+-- 1.2.1 (TASK-052, the owner): one player to rate opens the note window itself, with the details
+-- captured in the group; the card is for several.
+local function openNote(e)
+  if frame then frame:Hide() end
+  local context = {}
+  for _, f in ipairs(DETAILS) do context[f] = e[f] end
+  return ns.NoteWindow.Open(e.key, context)
+end
+
 function RateCard.Open(key)
   if not Guard.CanRead(key) or type(key) ~= "string" or key == "" then return false end
+  local entries = GroupWatch.Rows(key)
+  if #entries == 1 then return openNote(entries[1]) end
   if not frame then build() end
-  render(GroupWatch.Rows(key))
+  render(entries)
   WindowPosition.Restore(frame, "RateCard", "TOP", UIParent, "TOP", 0, FIRST_Y)
   frame:Show()
   frame:Raise()

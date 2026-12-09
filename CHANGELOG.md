@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.1, 2026-12-09
+
+Rating the players who left your group: the note window for one, Save for several. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.2.0:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows this change once.
+
+### Changed
+
+What 1.2.0 did, and what 1.2.1 does instead.
+
+- **[Rate] for one player.**
+  - Before: it opened the card, with one row.
+  - Now: it opens the note window for that player, with their class, race, level and guild. The card is for several players who left in the last hour.
+- **Rating on the card.**
+  - Before: one click on a standing saved it at once, and the card had only "Close".
+  - Now: a click chooses the standing; "Save" (on the far right) stores the choices and closes. "Cancel", the close button and Esc keep nothing.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.2.0, 2026-12-09
 
 Rate the players you grouped with: a line in chat asks when they leave your party. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

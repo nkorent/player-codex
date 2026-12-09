@@ -173,6 +173,10 @@ ns.Locale.register("koKR", {
   ["Rate your group"] = "파티 평가",
   ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
     "누군가 5분이 지난 뒤 파티를 떠나거나 직접 내보내면, 대화창에 평가할지 묻는 줄이 표시됩니다. 설정에서 끌 수 있습니다.",
+  -- 1.2.1 (TASK-052): its news
+  ["Rate with Save"] = "평가 후 저장",
+  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
+    "플레이어가 한 명이면 [평가]를 누를 때 쪽지 창이 열립니다. 여러 명이면 각자의 평가를 고른 뒤 저장을 누르세요.",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s님이 파티를 떠났습니다. 이 캐릭터를 평가하시겠습니까?",
@@ -180,7 +184,6 @@ ns.Locale.register("koKR", {
   -- the rate card
   ["Rate the players who left your group?"] =
     "파티를 떠난 플레이어를 평가하시겠습니까?",
-  ["Close"] = "닫기",
   -- the rate line's setting
   ["Ask to rate players who leave your group"] = "파티를 떠난 플레이어 평가 제안",
   ["Show the tour"] = "둘러보기 표시",
