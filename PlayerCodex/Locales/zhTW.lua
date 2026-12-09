@@ -165,6 +165,20 @@ ns.Locale.register("zhTW", {
   ["No lost notes"] = "註記不再遺失",
   ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
     "關閉有未儲存變更的註記時，現在會先詢問。誤點取消也不會遺失內容。",
+  -- 1.2.0 (TASK-051): its news
+  ["Rate your group"] = "評價你的隊伍",
+  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
+    "有人在隊伍中待滿5分鐘後離開，或被你移出隊伍時，對話中會出現一行提示，詢問你是否要評價對方。可以在選項中關閉。",
+  -- 1.2.0 (TASK-051): the rate line in chat
+  ["%s left your party. Do you want to rate them?"] =
+    "%s離開了你的隊伍。要評價這個角色嗎？",
+  ["Rate"] = "評價",
+  -- the rate card
+  ["Rate the players who left your group?"] =
+    "要評價離開你隊伍的玩家嗎？",
+  ["Close"] = "關閉",
+  -- the rate line's setting
+  ["Ask to rate players who leave your group"] = "玩家離開隊伍時提示評價",
   ["Show the tour"] = "顯示導覽",
   ["Show word"] = "顯示文字",
   ["Skipped %d."] = { other = "已略過%d則。" },

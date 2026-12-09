@@ -26,5 +26,7 @@ return {
     introSeen = false,
     minimapButton = true, -- 1.1.0 (TASK-047)
     minimapAngle = 200,
+    askAfterGroup = true, -- 1.2.0 (TASK-051)
+    rateWatch = {},
   },
 }

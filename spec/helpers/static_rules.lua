@@ -134,6 +134,9 @@ local HOOK_FILES = "PlayerCodex/Integrations/GroupFinder/[^/]+%.lua$"
 -- DR-014 (amended, M8): the one table form allowed anywhere, in this file only.
 local TABLE_HOOK_FILE = "PlayerCodex/Integrations/GroupFinder/ForeverMenu%.lua$"
 local TABLE_HOOK = "%f[%w_]hooksecurefunc%s*%(%s*Menu%s*,%s*([\"'])PopulateDescription%1%s*,"
+-- DR-014 (amended, 1.2.0, TASK-051): the kick's post-hook, the second table form, in this file only.
+local GROUP_HOOK_FILE = "PlayerCodex/Integrations/Group%.lua$"
+local GROUP_HOOK = "%f[%w_]hooksecurefunc%s*%(%s*C_PartyInfo%s*,%s*([\"'])UninviteUnit%1%s*,"
 
 -- DR-016 (TASK-035): ScrollUtil.AddInitializedFrameCallback(<box>, <fn>, <owner>, true), names as
 -- its first three arguments and true last, in PlayerCodex/Integrations/Lists/Lists.lua only;
@@ -149,6 +152,7 @@ local function allowedHooks(file, line)
     end)
     if file:find(TABLE_HOOK_FILE) then rest = rest:gsub(TABLE_HOOK, "") end
   end
+  if file:find(GROUP_HOOK_FILE) then rest = rest:gsub(GROUP_HOOK, "") end
   if file:find(LISTS_FILE) then rest = rest:gsub(SCROLL_FORM, "") end
   return not matchesRule(TEXT_RULES.hook, rest)
 end

@@ -585,7 +585,7 @@ describe("the release's docs", function()
     env.SlashCmdList.PLAYERCODEX(42)
     local cfg = { addon = {}, subs = {}, -- Blizzard's own commands the docs may name: the one hand list
       other = { ["/reload"] = true, ["/console"] = true, ["/run"] = true, ["/dump"] = true, ["/who"] = true,
-        ["/say"] = true, ["/fstack"] = true } }
+        ["/say"] = true, ["/fstack"] = true, ["/kick"] = true } } -- 1.2.0: /kick (SlashCommands.lua:867-875)
     local i = 1 -- SLASH_PLAYERCODEX1, 2, ... up to the first nil, as the client reads them
     while fake.global("SLASH_PLAYERCODEX" .. i) do
       cfg.addon[fake.global("SLASH_PLAYERCODEX" .. i):lower()] = true
@@ -614,7 +614,7 @@ describe("the release's docs", function()
       shown[#shown + 1] = w.Text:GetText()
     end
     shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
-    assert.equals(8, #shown) -- 1.1.0: "Show the minimap button"
+    assert.equals(9, #shown) -- 1.1.0: "Show the minimap button"; 1.2.0: "Ask to rate players who leave your group"
     local named = {}
     for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
     assert.same(sorted(shown), sorted(named))
@@ -635,7 +635,7 @@ describe("the release's docs", function()
       assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
       stated = stated + 1
     end
-    assert.equals(7, stated) -- 1.1.0: the minimap button
+    assert.equals(8, stated) -- 1.1.0: the minimap button; 1.2.0: the rate line
     -- "Options, AddOns, <page>" and "Options > AddOns > <page>" lead to the page registered (1.0.1:
     -- ">" for the arrow the game's fonts lack, the docs as the addon's own text; an arrow left over
     -- is caught too)

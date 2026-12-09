@@ -42,7 +42,8 @@ end
 -- (TASK-032): ratings in player lists on; (TASK-038) the welcome card not seen yet.
 local M6 = { lfgNotes = true, markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
   markerWords = { positive = "", neutral = "", negative = "" }, listMarkers = true, introSeen = false,
-  minimapButton = true, minimapAngle = 200 } -- 1.1.0 (TASK-047): the minimap button
+  minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button
+  askAfterGroup = true, rateWatch = {} } -- 1.2.0 (TASK-051): the rate line on, GroupWatch's state
 local function settings(t)
   local out = deepcopy(M6)
   for k, v in pairs(t) do out[k] = v end

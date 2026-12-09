@@ -8592,6 +8592,23 @@ Re-anchored on `hide()` and KILLED: NW82, NW87, NW88, NW90, NW91, OB05 and OB09;
 NX11b. OB05, OB08 and OB09 had lost their tests with 1.1.0's onboarding_spec trim (they were last run in
 TASK-038); note_window_spec NX10-NX12 test them again. WN98 now on the 1.1.2 entry, the last.
 
+## Mutants added by TASK-051 (1.2.0): rate your group (GW, RG, RL)
+
+GW01-GW15 (GroupWatch), scoped to group_watch: 15 / 15 KILLED; GW11 and GW12 were rewritten after
+first drafts that changed nothing (a since that is always set; a first row at index #rows + 1 of an
+empty list), and GW14 (the group's end timed from now) found a missing test, added ("times each
+player of a group that ended while hidden").
+RG02-RG16 (Group), scoped to group: 15 / 15 KILLED. RG01 (the kick's name not vetted) is retired:
+equivalent, Names.Key vets its argument first. RG06 (a kick while off), RG13 (the read on turning
+on) and RG15 (one failing subscriber) survived the first spec; their tests were added.
+RL01-RL12 (RateLine), scoped to rate_line: 12 / 12 KILLED. RL13-RL26 (RateCard), scoped to
+rate_card and purity, RL21-RL23 by layout_spec's RC-widest: 14 / 14 KILLED; RL26 (the details not
+muted) found the colour unchecked: assertion added. RL27-RL30 (the setting and the news), scoped to
+settings and news: 4 / 4 KILLED. WN98 re-anchored on the 1.2.0 entry, the last: KILLED.
+The final review's two fixes: RG17 (roster events read before the world is entered) and RG18 (a
+follower counted as a player): 2 / 2 KILLED; RG05, RG08, RG09 and RG13 re-anchored on the gated
+handler and KILLED.
+
 ## The full-catalog rerun after 1.1.2 (every entry, against the whole suite)
 
 Families were rerun when their files changed, never the whole catalog, so a spec trimmed for

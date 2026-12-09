@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.2.0, 2026-12-09
+
+Rate the players you grouped with: a line in chat asks when they leave your party. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.1.2:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows this once. The line is on at once; turn it off with "Ask to rate players who leave your group" in the settings.
+
+### New
+
+- **Rate your group.** When a party member leaves after you have been grouped for 5 minutes, a line from Player Codex in chat asks "Thrall left your party. Do you want to rate them?" and ends in a [Rate] link.
+  - Remove someone from your party, through the right-click menu, a Dungeon Finder kick vote or /kick, and you get the line at once, whatever the time. A kick vote counts only once they are gone; a vote that fails prints nothing.
+  - When the group ends for you (you leave, you are removed or it disbands), each player who was with you 5 minutes or more gets a line.
+  - Nothing pops up on its own. Click [Rate] for a card: that player first, then the others who left in the last hour, newest first, five at most. One click on a standing rates a player, with their class, race, level and guild, and keeps a note's text you already wrote. "Note" opens the note window. The card opens in combat too, and you can move it.
+  - Not in raids, battlegrounds or arenas. At most one line per player an hour.
+  - "Ask to rate players who leave your group" in the settings (on by default) turns it off.
+
+### Good to know
+
+- On Retail, while Blizzard hides names in dungeons and raids, a player who leaves gets the line once the names show again, and counts the time until you last saw them in the group.
+- After a logout, a group that ended while you were away prints nothing; a /reload keeps the clocks.
+
+### Known issues
+
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.1.2, 2026-12-08
 
 Closing a note with unsaved changes asks first. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

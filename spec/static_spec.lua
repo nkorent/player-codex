@@ -491,7 +491,7 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.equals(29, n) -- TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
+    assert.equals(30, n) -- TASK-051: the rate line's toggle; TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
     -- TASK-038: the tour button's click and the canvas's combat OnEvent; TASK-040: askList at file load
     -- and the three per-entry menu callbacks, built once per source
   end)
@@ -652,6 +652,40 @@ describe("Group Finder", function()
       assert.same({ 1 }, hooks("PlayerCodex/Integrations/Tooltip.lua", 'hooksecurefunc("LFGBrowseSearchEntry_Update", f)\n'))
       assert.same({ 1 }, hooks("PlayerCodex/Integrations/GroupFinderX/A.lua", 'hooksecurefunc("LFGListSearchEntry_Update", f)\n'))
     end)
+  end)
+end)
+
+-- TASK-051 (DR-014 amended for 1.2.0): the kick's post-hook, hooksecurefunc(C_PartyInfo,
+-- "UninviteUnit", f), passes in PlayerCodex/Integrations/Group.lua only, in that form only.
+describe("the kick hook", function()
+  local root
+  before_each(function() root = shell.tmpdir() end)
+  after_each(function() shell.rm(root) end)
+  local function hooks(rel, src)
+    shell.write(root .. "/" .. rel, src)
+    local out = {}
+    for _, v in ipairs(rules.checkFile(root .. "/" .. rel)) do
+      if v.rule == "hook" then out[#out + 1] = v.line end
+    end
+    return out
+  end
+  local GROUP = "PlayerCodex/Integrations/Group.lua"
+
+  it("RG-rule passes hooksecurefunc(C_PartyInfo, \"UninviteUnit\", f) in Group.lua, in either quote", function()
+    assert.same({}, hooks(GROUP, 'hooksecurefunc(C_PartyInfo, "UninviteUnit", onKick)\nhooksecurefunc( C_PartyInfo ,\'UninviteUnit\', f)\n'))
+  end)
+
+  it("RG-rule fails it in any other file, and any other hook in Group.lua", function()
+    assert.same({ 1 }, hooks("PlayerCodex/Integrations/Menu.lua", 'hooksecurefunc(C_PartyInfo, "UninviteUnit", f)\n'))
+    assert.same({ 1 }, hooks("PlayerCodex/Integrations/GroupFinder/Forever.lua", 'hooksecurefunc(C_PartyInfo, "UninviteUnit", f)\n'))
+    assert.same({ 1, 2, 3, 4, 5, 6 }, hooks(GROUP, table.concat({
+      'hooksecurefunc(C_PartyInfo, "LeaveParty", f)',
+      'hooksecurefunc("UninviteUnit", f)',
+      'hooksecurefunc(C_PartyInfo, name, f)',
+      'hooksecurefunc(PartyInfo, "UninviteUnit", f)',
+      "local h = hooksecurefunc",
+      'hooksecurefunc(C_PartyInfo, "UninviteUnit", f) hooksecurefunc(Menu, "PopulateDescription", g)',
+    }, "\n") .. "\n"))
   end)
 end)
 

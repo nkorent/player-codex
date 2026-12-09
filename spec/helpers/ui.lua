@@ -344,6 +344,12 @@ end
 function W:SetFontString(fs) self.fontString = fs end
 function W:GetFontString() return self.fontString end
 function W:GetText() return self.text end
+
+-- 1.2.0 (TASK-051): a chat frame's line, kept in fake.chat (ScrollingMessageFrame).
+function W:AddMessage(text, r, g, b, id)
+  local chat = self._client.chat
+  chat[#chat + 1] = { frame = self, text = text, r = r, g = g, b = b, id = id }
+end
 function W:SetFormattedText(fmt, ...) self.text = string.format(fmt, ...) end
 function W:SetTextColor(r, g, b, a) self.textColor = { r, g, b, a } end
 function W:GetTextColor()
@@ -784,6 +790,11 @@ local GAME_TOOLTIP = {
   "FadeOut",
 }
 
+-- 1.2.0 (TASK-051): a ScrollingMessageFrame (the chat frames, FloatingChatFrame.xml:709-716):
+-- the methods the rate line calls. AddMessage(text, r, g, b, id) records
+-- { frame, text, r, g, b, id } in fake.chat.
+local SCROLLING_MESSAGE_FRAME = { "AddMessage", "Clear", "GetNumMessages" }
+
 local function apiSet(...)
   local t = {}
   for _, k in ipairs(list(...)) do t[k] = true end
@@ -804,11 +815,12 @@ ui.API = {
   GameTooltip = apiSet(SCRIPT_REGION, FRAME, GAME_TOOLTIP),
   -- TASK-040: an intrinsic Button (Blizzard_Menu/DropdownButton.xml:3-16, Forever = live)
   DropdownButton = apiSet(SCRIPT_REGION, FRAME, BUTTON),
+  ScrollingMessageFrame = apiSet(SCRIPT_REGION, FRAME, FONT_INSTANCE, SCROLLING_MESSAGE_FRAME),
 }
 -- CreateFrame accepts these (not Texture or FontString), in any case ("FRAME").
 local FRAME_TYPES = {}
 for _, kind in ipairs({ "Frame", "EventFrame", "Button", "CheckButton", "EditBox", "ScrollFrame", "GameTooltip",
-  "DropdownButton" }) do
+  "DropdownButton", "ScrollingMessageFrame" }) do
   FRAME_TYPES[kind:lower()] = kind
 end
 
@@ -841,6 +853,7 @@ ui.SCRIPTS = {
   ScrollFrame = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, SCROLL_FRAME_SCRIPTS),
   GameTooltip = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, GAME_TOOLTIP_SCRIPTS),
   DropdownButton = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS, BUTTON_SCRIPTS),
+  ScrollingMessageFrame = apiSet(SCRIPT_REGION_SCRIPTS, FRAME_SCRIPTS),
 }
 
 -- A method of the kind's set that the fake does not implement: records the call.
@@ -1976,10 +1989,26 @@ local function newClient(client)
   -- live: 430 x 120 at BOTTOMLEFT 32, 95; a ScrollingMessageFrame, a Frame here) and
   -- SELECTED_CHAT_FRAME (FloatingChatFrame.lua:355 Forever sets it to ChatFrame1; a chat tab's
   -- click changes it: :1726).
-  g.ChatFrame1 = newWidget("Frame", "ChatFrame1", g.UIParent)
+  g.ChatFrame1 = newWidget("ScrollingMessageFrame", "ChatFrame1", g.UIParent)
   g.ChatFrame1:SetSize(430, 120)
   g.ChatFrame1:SetPoint("BOTTOMLEFT", 32, 95)
   g.SELECTED_CHAT_FRAME = g.ChatFrame1
+  -- 1.2.0 (TASK-051): DEFAULT_CHAT_FRAME is ChatFrame1 (FloatingChatFrame.lua sets it at load);
+  -- ChatTypeInfo.SYSTEM once chat settings load: the default system yellow, its id an index
+  -- (ChatTypeInfoColors.lua:8-13 fills r, g, b with 1 and id with GetChatTypeIndex; the settings
+  -- colour it). fake.chat holds each AddMessage; fake.clickLink(link, text, button[, frame]) is a
+  -- click on a link in a chat frame (ChatFrame1 unless given): OnHyperlinkClick (ChatFrame.lua:19-25)
+  -- calls SetItemRef, which hands an addon: link to EventRegistry "SetItemRef" with (link, text,
+  -- button, frame) (ItemRef.lua:6-12, ItemRefHandlersShared.lua:279-282) and returns true; other
+  -- link types are not modelled here (false).
+  g.DEFAULT_CHAT_FRAME = g.ChatFrame1
+  g.ChatTypeInfo = { SYSTEM = { r = 1, g = 1, b = 0, id = 1 } }
+  fake.chat = {}
+  fake.clickLink = function(link, text, button, frame)
+    if type(link) ~= "string" or link:match("^([^:]*)") ~= "addon" then return false end
+    g.EventRegistry:TriggerEvent("SetItemRef", link, text, button, frame or g.ChatFrame1)
+    return true
+  end
   -- Minimap (Blizzard_Minimap/Mainline/Minimap.xml:56-60 on both clients: a Minimap widget, 198 x
   -- 198, in MinimapCluster at the screen's top right; a Frame here, its place a stand-in) and
   -- GetCursorPosition (the cursor in screen units, unscaled: fake.cursor = { x, y }, default 0, 0;

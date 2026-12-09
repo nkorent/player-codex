@@ -968,7 +968,9 @@ describe("Group Finder on Retail", function()
     local ALL = { "LFGListSearchEntry_Update", "LFGListUtil_SetSearchEntryTooltip", "LFGListApplicationViewer_UpdateApplicantMember" }
     local function hooked()
       local out = {}
-      for _, h in ipairs(fake.hooks) do out[#out + 1] = h.name end
+      for _, h in ipairs(fake.hooks) do
+        if h.name ~= "UninviteUnit" then out[#out + 1] = h.name end -- TASK-051: Group's kick hook, not the Group Finder's
+      end
       return out
     end
     local function notes()

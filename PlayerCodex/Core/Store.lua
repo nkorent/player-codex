@@ -13,6 +13,7 @@ local _, ns = ...
 --                  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
 --                  markerWords = { positive = "", neutral = "", negative = "" },
 --                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent,
+--                  askAfterGroup = true, rateWatch = {} (GroupWatch's state, 1.2.0),
 --                  minimapButton = true, minimapAngle = 200 } }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
@@ -79,6 +80,7 @@ local DEFAULTS = {
   listMarkers = true,
   introSeen = false,
   minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button, shown, its place in degrees
+  askAfterGroup = true, rateWatch = {}, -- 1.2.0 (TASK-051): the rate line on; GroupWatch's own state (it vets it)
 }
 local OPTIONAL = { newsSeen = "string" } -- settings without a default: that type or absent
 local WORDS = { "positive", "neutral", "negative" } -- the keys of markerWords

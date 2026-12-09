@@ -23,7 +23,8 @@ local FILES = ui.filesBefore("Core/Init.lua")
 for _, f in ipairs({ "Core/Init.lua", "Integrations/Menu.lua", "Integrations/GroupFinder/GroupMenu.lua",
   "Integrations/GroupFinder/RetailMenu.lua" }) do FILES[#FILES + 1] = f end
 for _, f in ipairs(ui.FILES) do
-  if f:match("^UI/") and f ~= "UI/ListWindow.lua" then FILES[#FILES + 1] = f end
+  -- TASK-051: the rate line and card hang off Integrations/Group.lua, no part of the note flow
+  if f:match("^UI/") and f ~= "UI/ListWindow.lua" and not f:match("^UI/Rate") then FILES[#FILES + 1] = f end
 end
 
 local function note(status) return { name = "x", status = status, comment = "", created = 1, updated = 1, source = "codex" } end

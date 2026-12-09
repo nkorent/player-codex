@@ -1,0 +1,324 @@
+-- Group (Integrations/Group.lua, TASK-051; design 2026-12-08-rate-after-group): the party read on
+-- the client's group events and handed to GroupWatch, and the post-hook on the game's kick
+-- (C_PartyInfo.UninviteUnit, DR-014 amended for 1.2.0). On both clients: Forever names are
+-- "First Surname", Retail's "Name-Realm" (the player's realm Argent Dawn when none is given).
+-- Blizzard reads the party as "party"..i (LFGFrame.lua:317-318), the group's kind with
+-- IsInRaid / IsInGroup (Blizzard_RaidUI.lua:282, LFGFrame.lua:294) and a battleground's or an
+-- arena's by IsInInstance's second result.
+local ui = require("spec.helpers.ui")
+local secret = require("spec.helpers.secret")
+local contained = require("spec.helpers.contained")
+
+local CLIENTS = { "forever", "retail" }
+
+local function people(c)
+  local forever = c == "forever"
+  return {
+    thrall = { guid = "Player-1-00000001", name = "Thrall", second = forever and "Doomhammer" or nil, player = true,
+      class = { "Shaman", "SHAMAN", 7 }, race = { "Orc", "Orc", 2 }, level = 60, guild = { "Horde Elite", "Officer", 1 } },
+    jaina = { guid = "Player-1-00000002", name = "Jaina", second = forever and "Proudmoore" or "Stormrage", player = true,
+      class = { "Mage", "MAGE", 8 }, level = 58 },
+  }
+end
+local KEY = {
+  forever = { thrall = "thrall doomhammer", jaina = "jaina proudmoore" },
+  retail = { thrall = "thrall-argentdawn", jaina = "jaina-stormrage" },
+}
+local DISPLAY = { forever = "Thrall Doomhammer", retail = "Thrall-ArgentDawn" }
+local KICK_NAME = { forever = "Thrall Doomhammer", retail = "Thrall" } -- GetFullPlayerName (UnitPopupUtils.lua:121-135)
+
+for _, c in ipairs(CLIENTS) do
+  describe("Group (" .. c .. ")", function()
+    local ns, env, fake, clock, announced
+    local P = people(c)
+
+    local function boot(settings, opts)
+      opts = opts or {}
+      clock = 1000
+      local s = { introSeen = true, newsSeen = "9.9.9" }
+      for k, v in pairs(settings or {}) do s[k] = v end
+      ns, env, fake = ui.load({ client = c, login = opts.login, globals = { time = function() return clock end },
+        db = { version = 2, client = c, notes = {}, settings = s } })
+      announced = {}
+      ns.Group.Announce(function(entry) announced[#announced + 1] = entry end)
+      -- the world entered (as after a /reload): Group reads from then on
+      if opts.login ~= false and not opts.noWorld then fake.fire("PLAYER_ENTERING_WORLD", false, true) end
+    end
+    -- The party: kind ("party", "raid" or nil) and its members in token order, then the event.
+    local function group(at, kind, members, event)
+      clock = at
+      fake.group = { kind = kind, units = {} }
+      for k in pairs(fake.units) do
+        if k:match("^party%d$") then fake.units[k] = nil end
+      end
+      for i, who in ipairs(members or {}) do
+        local token = "party" .. i
+        fake.units[token] = who
+        fake.group.units[i] = token
+      end
+      fake.fire(event or (kind and "GROUP_ROSTER_UPDATE" or "GROUP_LEFT"))
+    end
+    local function keys()
+      local out = {}
+      for i, e in ipairs(announced) do out[i] = e.key end
+      return out
+    end
+
+    before_each(function() boot() end)
+
+    describe("RG-events", function()
+      it("listens to the roster, leaving the group and entering the world from login", function()
+        local frames = fake.findAll(function(f) return f.kind == "Frame" and f:IsEventRegistered("GROUP_ROSTER_UPDATE") end)
+        assert.equals(1, #frames)
+        assert.is_true(frames[1]:IsEventRegistered("GROUP_LEFT"))
+        assert.is_true(frames[1]:IsEventRegistered("PLAYER_ENTERING_WORLD"))
+      end)
+
+      it("registers nothing before login", function()
+        boot(nil, { login = false })
+        local frames = fake.findAll(function(f) return f.kind == "Frame" and f:IsEventRegistered("GROUP_ROSTER_UPDATE") end)
+        assert.equals(0, #frames)
+      end)
+    end)
+
+    describe("RG-roster", function()
+      it("hands the party, keyed and with each member's details, to GroupWatch", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1300, "party", { P.jaina })
+        assert.same({ { key = KEY[c].thrall, name = DISPLAY[c], class = "SHAMAN", race = "Orc", level = 60,
+          guild = "Horde Elite", at = 1300 } }, announced)
+      end)
+
+      it("announces nobody gone within 5 minutes", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1299, "party", { P.jaina })
+        assert.same({}, announced)
+      end)
+
+      it("ends the group on GROUP_LEFT: every member over 5 minutes", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1400, nil, {})
+        table.sort(announced, function(a, b) return a.key < b.key end)
+        local want = { KEY[c].jaina, KEY[c].thrall }
+        table.sort(want)
+        assert.same(want, keys())
+      end)
+
+      it("leaves out details it cannot read", function()
+        local t = people(c).thrall
+        t.class, t.guild = { "Shaman", secret.new("string"), 7 }, { secret.new("string"), "Officer", 1 }
+        group(1000, "party", { t })
+        group(1300, "party", {})
+        assert.is_nil(announced[1].class)
+        assert.is_nil(announced[1].guild)
+        assert.equals("Orc", announced[1].race)
+      end)
+    end)
+
+    describe("RG-kind", function()
+      it("never counts a raid", function()
+        group(1000, "party", { P.thrall })
+        group(1100, "raid", { P.thrall })
+        group(1400, "raid", {})
+        assert.same({}, announced)
+      end)
+
+      for _, instance in ipairs({ "pvp", "arena" }) do
+        it("never counts a group in a " .. instance .. " instance", function()
+          fake.instanceType = instance
+          group(1000, "party", { P.thrall })
+          group(1400, "party", {})
+          assert.same({}, announced)
+        end)
+      end
+
+      it("reads nothing, without an error, when IsInInstance raises", function()
+        group(1000, "party", { P.thrall })
+        env.IsInInstance = function() error("boom") end
+        group(1400, "party", {})
+        assert.same({}, announced)
+        assert.same({}, ns.Guard.Errors())
+      end)
+
+      it("counts a party in a dungeon", function()
+        fake.instanceType = "party"
+        group(1000, "party", { P.thrall })
+        group(1400, "party", {})
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+    end)
+
+    describe("RG-secret", function()
+      it("reads no unit after a secret name and keeps the last roster", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        local hidden = people(c).thrall
+        hidden.name = secret.new("string")
+        local before = #fake.apiCalls
+        group(1100, "party", { hidden, P.jaina })
+        for i = before + 1, #fake.apiCalls do
+          assert.are_not.equal("party2", fake.apiCalls[i][2])
+        end
+        assert.same({}, announced)
+        -- readable again without Jaina, last seen at 1000: under 5 minutes, no line
+        group(1500, "party", { P.thrall })
+        assert.same({}, announced)
+      end)
+    end)
+
+    describe("RG-kick", function()
+      it("counts a kick from the game's menu, the original still running first", function()
+        group(1000, "party", { P.thrall })
+        clock = 1010
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c], nil, true)
+        assert.same({ { KICK_NAME[c], nil, true } }, fake.uninvited)
+        group(1040, "party", {})
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+
+      it("counts a kick by a full name with its second part", function()
+        group(1000, "party", { P.thrall })
+        clock = 1010
+        env.C_PartyInfo.UninviteUnit(c == "forever" and "Thrall-Doomhammer" or "Thrall-ArgentDawn")
+        group(1040, "party", {})
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+
+      it("ignores a kick whose name is secret or no string", function()
+        group(1000, "party", { P.thrall })
+        clock = 1010
+        env.C_PartyInfo.UninviteUnit(secret.new("string"))
+        env.C_PartyInfo.UninviteUnit(nil)
+        group(1040, "party", {})
+        assert.same({}, announced)
+        assert.same({}, env.errors)
+      end)
+    end)
+
+    describe("RG-off", function()
+      it("does nothing while the setting is off", function()
+        boot({ askAfterGroup = false })
+        group(1000, "party", { P.thrall })
+        clock = 1010
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        group(1400, "party", {})
+        assert.same({}, announced)
+      end)
+
+      it("forgets everything when turned off, and starts counting when turned on", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1300, "party", { P.jaina })
+        assert.same({ KEY[c].thrall }, keys())
+        ns.Store.SetSetting("askAfterGroup", false)
+        ns.Group.Refresh()
+        assert.same({ { key = KEY[c].thrall } }, ns.GroupWatch.Rows(KEY[c].thrall))
+        clock = 1600
+        ns.Store.SetSetting("askAfterGroup", true)
+        ns.Group.Refresh() -- the party read now: Jaina counted from 1600
+        group(1900, "party", {})
+        assert.same({ KEY[c].thrall, KEY[c].jaina }, keys())
+      end)
+
+      it("does not count a kick made while the setting was off", function()
+        boot({ askAfterGroup = false })
+        group(1000, "party", { P.thrall })
+        clock = 1010
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        clock = 1020
+        ns.Store.SetSetting("askAfterGroup", true)
+        ns.Group.Refresh()
+        group(1040, "party", {})
+        assert.same({}, announced)
+      end)
+    end)
+
+    describe("RG-world", function()
+      -- The client can send GROUP_ROSTER_UPDATE at login before PLAYER_ENTERING_WORLD: the saved party
+      -- of the last session must not be compared with the new one then.
+      it("reads nothing before the world is entered: a login never compares the past session's party", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        local saved = env.PlayerCodexDB
+        ns, env, fake = ui.load({ client = c, globals = { time = function() return clock end }, db = saved })
+        announced = {}
+        ns.Group.Announce(function(entry) announced[#announced + 1] = entry end)
+        clock = 90000
+        fake.fire("GROUP_ROSTER_UPDATE") -- at login, before the world; the group is gone
+        assert.same({}, announced)
+        fake.fire("PLAYER_ENTERING_WORLD", true, false)
+        assert.same({}, announced)
+      end)
+
+      it("starts reading at the first PLAYER_ENTERING_WORLD", function()
+        boot(nil, { noWorld = true })
+        fake.group = { kind = "party", units = { "party1" } }
+        fake.units.party1 = P.thrall
+        clock = 1000
+        fake.fire("GROUP_ROSTER_UPDATE") -- before the world: not read
+        clock = 1200
+        fake.fire("PLAYER_ENTERING_WORLD", false, true) -- read: Thrall counted from 1200
+        group(1400, "party", {})
+        assert.same({}, announced) -- 200 s together, not 400
+      end)
+    end)
+
+    describe("RG-npc", function()
+      it("never tracks a party member that is no player (a follower or a companion)", function()
+        local brann = { guid = "Creature-0-1", name = "Brann", player = false, level = 80 }
+        group(1000, "party", { P.thrall, brann })
+        group(1400, nil, {})
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+    end)
+
+    describe("RG-session", function()
+      it("forgets the party of a past session at login, keeps it at a reload", function()
+        group(1000, "party", { P.thrall })
+        clock = 1400
+        fake.fire("PLAYER_ENTERING_WORLD", false, true) -- a /reload, still grouped
+        group(1500, "party", {})
+        assert.same({ KEY[c].thrall }, keys())
+
+        group(2000, "party", { P.jaina })
+        clock = 9000
+        fake.group = { kind = nil, units = {} }
+        fake.units.party1 = nil
+        fake.fire("PLAYER_ENTERING_WORLD", true, false) -- a login: the group ended meanwhile
+        group(9100, nil, {})
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+    end)
+
+    describe("RG-errors", function()
+      it("contains a throwing subscriber", function()
+        local sub = { fn = function() end }
+        ns.Group.Announce(function(e) sub.fn(e) end)
+        group(1000, "party", { P.thrall })
+        contained.assert_contained(function() group(1300, "party", {}) end, { ns = ns, env = env, fail = { { sub, "fn" } } })
+      end)
+
+      it("still announces the others when the subscriber fails on one", function()
+        local seen = {}
+        ns.Group.Announce(function(e)
+          if #seen == 0 then seen[1] = e.key error("first fails") end
+          seen[#seen + 1] = e.key
+        end)
+        group(1000, "party", { P.thrall, P.jaina })
+        require("spec.helpers.guard_ring").allow()
+        group(1400, nil, {})
+        assert.equals(2, #seen) -- the first, recorded before it failed, and the second
+      end)
+
+      it("contains a failure while reading the party", function()
+        group(1000, "party", { P.thrall })
+        contained.assert_contained(function() group(1300, "party", {}) end,
+          { ns = ns, env = env, fail = { { ns.GroupWatch, "Roster" } } })
+      end)
+
+      it("contains a failure in the kick's post-hook, and the kick still goes through", function()
+        group(1000, "party", { P.thrall })
+        contained.assert_contained(function() env.C_PartyInfo.UninviteUnit(KICK_NAME[c]) end,
+          { ns = ns, env = env, fail = { { ns.GroupWatch, "Kicked" } } })
+        assert.equals(1, #fake.uninvited)
+      end)
+    end)
+  end)
+end

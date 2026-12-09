@@ -169,6 +169,20 @@ ns.Locale.register("koKR", {
   ["No lost notes"] = "쪽지를 잃지 않습니다",
   ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
     "저장하지 않은 변경 사항이 있는 쪽지를 닫으면 이제 먼저 확인합니다. 취소를 잘못 눌러도 내용이 사라지지 않습니다.",
+  -- 1.2.0 (TASK-051): its news
+  ["Rate your group"] = "파티 평가",
+  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
+    "누군가 5분이 지난 뒤 파티를 떠나거나 직접 내보내면, 대화창에 평가할지 묻는 줄이 표시됩니다. 설정에서 끌 수 있습니다.",
+  -- 1.2.0 (TASK-051): the rate line in chat
+  ["%s left your party. Do you want to rate them?"] =
+    "%s님이 파티를 떠났습니다. 이 캐릭터를 평가하시겠습니까?",
+  ["Rate"] = "평가",
+  -- the rate card
+  ["Rate the players who left your group?"] =
+    "파티를 떠난 플레이어를 평가하시겠습니까?",
+  ["Close"] = "닫기",
+  -- the rate line's setting
+  ["Ask to rate players who leave your group"] = "파티를 떠난 플레이어 평가 제안",
   ["Show the tour"] = "둘러보기 표시",
   ["Show word"] = "단어 표시",
   ["Skipped %d."] = { other = "%d개 건너뜀." },

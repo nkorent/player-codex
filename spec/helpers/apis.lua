@@ -27,6 +27,7 @@
 --   fake.contextMenus           every menu MenuUtil.CreateContextMenu opened, in order:
 --                               { owner, root } (TASK-034)
 --   fake.units[token]           the units the unit APIs answer for (see Units below)
+--   fake.group, fake.uninvited  the player's group and the kicks (see The group below)
 --   fake.settings               { categories = { cat... }, added = { cat... },
 --                                 opened = { cat... }, panel, canvas, current,
 --                                 open(), select(cat), close() } (the Settings section)
@@ -787,6 +788,30 @@ function M.install(g, fake, client)
   g.GetGuildInfo = api("GetGuildInfo", function(token)
     local u = fake.units[token]
     return unpacked(u and u.guild)
+  end)
+
+  -------------------------------------------------------------------------
+  -- The group (TASK-051). IsInGroup(), IsInRaid() and GetNumGroupMembers() are C globals
+  -- Blizzard reads bare (LFGFrame.lua:294, Blizzard_RaidUI.lua:282, Blizzard_PVPUI.lua:740);
+  -- the party's members are "party"..i (LFGFrame.lua:317-318), answered by fake.units.
+  --   fake.group = { kind = "party" | "raid" | nil, units = { token, ... } }  (nil: no group);
+  --   GetNumGroupMembers counts the player too, 0 out of a group.
+  -- C_PartyInfo.UninviteUnit(name, reason, exactNameMatch) (PartyInfoDocumentation.lua:596-607,
+  -- the same in live :605-616): what the menu's Remove from group and kick vote and /kick call
+  -- (UnitPopupSharedButtonMixins.lua:620-624, 896; SlashCommands.lua:875). Here it records
+  -- { name, reason, exactNameMatch } in fake.uninvited; hooksecurefunc can wrap it (ui.lua).
+  -------------------------------------------------------------------------
+  fake.group = nil
+  fake.uninvited = {}
+  g.IsInGroup = api("IsInGroup", function() return fake.group ~= nil and fake.group.kind ~= nil end)
+  g.IsInRaid = api("IsInRaid", function() return fake.group ~= nil and fake.group.kind == "raid" end)
+  g.GetNumGroupMembers = api("GetNumGroupMembers", function()
+    if not (fake.group and fake.group.kind) then return 0 end
+    return #(fake.group.units or {}) + 1
+  end)
+  g.C_PartyInfo = g.C_PartyInfo or {}
+  g.C_PartyInfo.UninviteUnit = api("C_PartyInfo.UninviteUnit", function(name, reason, exact)
+    fake.uninvited[#fake.uninvited + 1] = { name, reason, exact }
   end)
 
   -------------------------------------------------------------------------

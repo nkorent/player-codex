@@ -65,6 +65,13 @@ News.RELEASES = {
         text = L["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] },
     }
   end },
+  -- 1.2.0: the rate line when someone leaves your party (TASK-051)
+  { version = "1.2.0", items = function()
+    return {
+      { title = L["Rate your group"],
+        text = L["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

@@ -8684,7 +8684,7 @@ end]==] },
   { id = "WN95", file = "PlayerCodex/Core/News.lua", desc = [==[Since: a release that passes the cap still listed]==], old = [==[#out + #items > max then break end]==], new = [==[#out > max then break end]==] },
   { id = "WN96", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the newest release dropped when it alone passes the cap]==], old = [==[if max and #out > 0 and]==], new = [==[if max and]==] },
   { id = "WN97", file = "PlayerCodex/Core/News.lua", desc = [==[the cap of 9: the card leaves a 768-high screen in CJK]==], old = [==[News.MAX_ITEMS = 7]==], new = [==[News.MAX_ITEMS = 9]==] },
-  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.1.2", items = function()]==], new = [==[{ version = "1.0.9", items = function()]==] },
+  { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.2.0", items = function()]==], new = [==[{ version = "1.1.9", items = function()]==] },
   { id = "WN99", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the 1.1.1 news title left in English]==], old = [==[  ["Save on the right"] = "Speichern jetzt rechts",
 ]==], new = [==[]==] },
   { id = "RA99", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[lineIntact: the line's x offset is not compared (an addon moved it sideways alone; fresh probe P5)]==], old = [==[relPoint == "BOTTOMLEFT" and near(x, r.ix - r.lineShift)
@@ -8723,7 +8723,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.1.2]==], new = [==[## Version: 1.1.1]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.2.0]==], new = [==[## Version: 1.1.2]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8947,4 +8947,105 @@ onNote]==] },
 local function meta(env) metas[env] = metas[env] or getmetatable(env) return metas[env] end]==] },
   { id = "HL02", file = "spec/helpers/addon.lua", desc = [==[fake env: the write log not on the env's metatable]==], old = [==[    log = log,
 ]==], new = [==[]==] },
+  -- TASK-051 (1.2.0): the rate line's core, GroupWatch.
+  { id = "GW01", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[5 minutes: more than 300 s, not 300 s or more]==], old = [==[  local together = leftAt - m.since >= GroupWatch.MIN_TOGETHER]==], new = [==[  local together = leftAt - m.since > GroupWatch.MIN_TOGETHER]==] },
+  { id = "GW02", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a kick counts at any time]==], old = [==[  local kicked = kick ~= nil and t - kick <= GroupWatch.KICK_WINDOW]==], new = [==[  local kicked = kick ~= nil]==] },
+  { id = "GW03", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[no hour between two lines for one player]==], old = [==[  if (together or kicked) and not quiet(key, t) then]==], new = [==[  if (together or kicked) then]==] },
+  { id = "GW04", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a raid announces the party it was]==], old = [==[  if kind == "raid" then
+    drop()]==], new = [==[  if kind == "raid" then
+    for key, m in pairs(state.members) do left(key, m, t, t, out) end
+    drop()]==] },
+  { id = "GW05", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the card's rows uncapped]==], old = [==[    if #rows >= GroupWatch.MAX_ROWS then break end
+]==], new = [==[]==] },
+  { id = "GW06", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the other rows oldest first]==], old = [==[    if a.e.at ~= b.e.at then return a.e.at > b.e.at end]==], new = [==[    if a.e.at ~= b.e.at then return a.e.at < b.e.at end]==] },
+  { id = "GW07", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a player who left while names were hidden timed from now, not from when last seen]==], old = [==[      left(key, m, hidden and m.seen or t, t, out)
+      current[key] = nil]==], new = [==[      left(key, m, t, t, out)
+      current[key] = nil]==] },
+  { id = "GW08", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a new session keeps the roster]==], old = [==[function GroupWatch.NewSession()
+  drop()]==], new = [==[function GroupWatch.NewSession()]==] },
+  { id = "GW09", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[lines older than an hour kept]==], old = [==[    if t - lines[i].at >= GroupWatch.QUIET then table.remove(lines, i) end]==], new = [==[    if false then table.remove(lines, i) end]==] },
+  { id = "GW10", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a saved member with a bad time kept]==], old = [==[    if type(key) ~= "string" or type(m) ~= "table" or not isTime(m.since) or not isTime(m.seen) then]==], new = [==[    if type(key) ~= "string" or type(m) ~= "table" then]==] },
+  { id = "GW11", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a leaver stays on the roster (a return keeps the first clock)]==], old = [==[      left(key, m, hidden and m.seen or t, t, out)
+      current[key] = nil]==], new = [==[      left(key, m, hidden and m.seen or t, t, out)]==] },
+  { id = "GW12", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the clicked player listed twice]==], old = [==[    if e.key ~= key then others[#others + 1] = { e = e, i = i } end]==], new = [==[    others[#others + 1] = { e = e, i = i }]==] },
+  { id = "GW13", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a member's details not refreshed while they stay]==], old = [==[      for _, f in ipairs(DETAILS) do m[f] = details[f] end
+    end]==], new = [==[      if m.since == t then for _, f in ipairs(DETAILS) do m[f] = details[f] end end
+    end]==] },
+  { id = "GW14", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the group's end ignores the hidden names' last sighting]==], old = [==[    for key, m in pairs(current) do left(key, m, hidden and m.seen or t, t, out) end]==], new = [==[    for key, m in pairs(current) do left(key, m, t, t, out) end]==] },
+  { id = "GW15", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[Reset keeps the lines]==], old = [==[  local lines = state.lines
+  for i = #lines, 1, -1 do lines[i] = nil end
+  hidden = false
+end]==], new = [==[  hidden = false
+end]==] },
+  -- TASK-051 (1.2.0): the party read and the kick's post-hook, Group.
+  -- RG01 (the kick's name not vetted) retired: equivalent, Names.Key vets its argument first (Names.lua).
+  { id = "RG02", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a raid counted as a party]==], old = [==[  if raid then return "raid" end]==], new = [==[  if raid then return "party" end]==] },
+  { id = "RG03", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a battleground counted]==], old = [==[  if instanceType == "pvp" or instanceType == "arena" then return "raid" end]==], new = [==[  if instanceType == "arena" then return "raid" end]==] },
+  { id = "RG04", file = "PlayerCodex/Integrations/Group.lua", desc = [==[an arena counted]==], old = [==[  if instanceType == "pvp" or instanceType == "arena" then return "raid" end]==], new = [==[  if instanceType == "pvp" then return "raid" end]==] },
+  { id = "RG05", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the setting ignored by the events]==], old = [==[  if not entered or not enabled() then return end]==], new = [==[  if not entered then return end]==] },
+  { id = "RG06", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the setting ignored by the kick]==], old = [==[  if not enabled() or not Guard.CanRead(name) or type(name) ~= "string" then return end]==], new = [==[  if not Guard.CanRead(name) or type(name) ~= "string" then return end]==] },
+  { id = "RG07", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a secret name skips its unit and reads on]==], old = [==[    if not Guard.CanRead(name) or not Guard.CanRead(second) then return nil end]==], new = [==[    if not Guard.CanRead(name) or not Guard.CanRead(second) then name = nil end]==] },
+  { id = "RG08", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a reload starts a new session]==], old = [==[    if Guard.CanRead(isInitialLogin) and isInitialLogin == true then GroupWatch.NewSession() end]==], new = [==[    GroupWatch.NewSession()]==] },
+  { id = "RG09", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a login keeps the past session's party]==], old = [==[isInitialLogin == true then GroupWatch.NewSession() end]==], new = [==[isInitialLogin == true then end]==] },
+  { id = "RG10", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a class read without a vet]==], old = [==[  if okClass and Guard.CanRead(classFile) then d.class = classFile end]==], new = [==[  if okClass then d.class = classFile end]==] },
+  { id = "RG11", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a guild read without a vet]==], old = [==[  if okGuild and Guard.CanRead(guild) then d.guild = guild end]==], new = [==[  if okGuild then d.guild = guild end]==] },
+  { id = "RG12", file = "PlayerCodex/Integrations/Group.lua", desc = [==[Refresh does not forget when turned off]==], old = [==[  if not enabled() then return GroupWatch.Reset() end]==], new = [==[  if not enabled() then return end]==] },
+  { id = "RG13", file = "PlayerCodex/Integrations/Group.lua", desc = [==[Refresh reads nothing when turned on]==], old = [==[  if not enabled() then return GroupWatch.Reset() end
+  if entered then read() end]==], new = [==[  if not enabled() then return GroupWatch.Reset() end]==] },
+  { id = "RG14", file = "PlayerCodex/Integrations/Group.lua", desc = [==[GROUP_LEFT not listened to]==], old = [==[local EVENTS = { "GROUP_ROSTER_UPDATE", "GROUP_LEFT", "PLAYER_ENTERING_WORLD" }]==], new = [==[local EVENTS = { "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }]==] },
+  { id = "RG15", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the subscriber not contained]==], old = [==[  if type(fn) == "function" then announce = Guard.Safe(fn) end]==], new = [==[  if type(fn) == "function" then announce = fn end]==] },
+  { id = "RG16", file = "PlayerCodex/Integrations/Group.lua", desc = [==[IsInInstance called bare (a raising one escapes into the ring)]==], old = [==[  local ok, _, instanceType = pcall(IsInInstance)
+  if not ok or not Guard.CanRead(instanceType) then return nil end]==], new = [==[  local _, instanceType = IsInInstance()
+  if not Guard.CanRead(instanceType) then return nil end]==] },
+  -- TASK-051 (1.2.0): the rate line and its link, RateLine.
+  { id = "RL01", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the rate link's prefix not checked (another addon's link opens the card)]==], old = [==[  if link:sub(1, #PREFIX) ~= PREFIX then return nil end
+]==], new = [==[]==] },
+  { id = "RL02", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the line without the system colour]==], old = [==[  DEFAULT_CHAT_FRAME:AddMessage(RateLine.Text(entry), r, g, b, id)]==], new = [==[  DEFAULT_CHAT_FRAME:AddMessage(RateLine.Text(entry))]==] },
+  { id = "RL03", file = "PlayerCodex/UI/RateLine.lua", desc = [==[a Forever key cut at its space]==], old = [==[  local key = link:sub(#PREFIX + 1)]==], new = [==[  local key = link:sub(#PREFIX + 1):match("^%S*")]==] },
+  { id = "RL04", file = "PlayerCodex/UI/RateLine.lua", desc = [==[an empty key opens the card]==], old = [==[  if key == "" then return nil end
+]==], new = [==[]==] },
+  { id = "RL05", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the link not in Link Blue]==], old = [==[local LINK_BLUE = "ff66bbff" -- DESIGN.md Link Blue]==], new = [==[local LINK_BLUE = "ffffd100" -- DESIGN.md Link Blue]==] },
+  { id = "RL06", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the name in white whatever its class]==], old = [==[  local who = "|c" .. hex(Format.ClassColor(entry.class)) .. Format.Escape(name) .. "|r"]==], new = [==[  local who = "|c" .. hex(1, 1, 1) .. Format.Escape(name) .. "|r"]==] },
+  { id = "RL07", file = "PlayerCodex/UI/RateLine.lua", desc = [==[a restriction blocks the click]==], old = [==[  local key = RateLine.KeyOf(link)
+  if key and ns.RateCard then]==], new = [==[  local key = RateLine.KeyOf(link)
+  if Guard.IsChatLocked() then return end
+  if key and ns.RateCard then]==] },
+  { id = "RL08", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the card looked up without a check]==], old = [==[  if key and ns.RateCard then ns.RateCard.Open(key) end]==], new = [==[  if key then ns.RateCard.Open(key) end]==] },
+  { id = "RL09", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the class colour's bytes truncated]==], old = [==[  local function byte(x) return math.floor(x * 255 + 0.5) end]==], new = [==[  local function byte(x) return math.floor(x * 255 - 0.5) end]==] },
+  { id = "RL10", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the line in English whatever the language]==], old = [==[  return L["Player Codex"] .. ": " .. Locale.format("%s left your party. Do you want to rate them?", who) .. " " .. link]==], new = [==[  return L["Player Codex"] .. ": " .. ("%s left your party. Do you want to rate them?"):format(who) .. " " .. link]==] },
+  { id = "RL11", file = "PlayerCodex/UI/RateLine.lua", desc = [==[the link's label untranslated]==], old = [==[  local link = "|c" .. LINK_BLUE .. "|H" .. PREFIX .. entry.key .. "|h[" .. L["Rate"] .. "]|h|r"]==], new = [==[  local link = "|c" .. LINK_BLUE .. "|H" .. PREFIX .. entry.key .. "|h[Rate]|h|r"]==] },
+  { id = "RL12", file = "PlayerCodex/UI/RateLine.lua", desc = [==[a secret link read]==], old = [==[  if not Guard.CanRead(link) or type(link) ~= "string" then return nil end]==], new = [==[  if type(link) ~= "string" then return nil end]==] },
+  -- TASK-051 (1.2.0): the rate card, RateCard.
+  { id = "RL13", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's status click wipes the note's text]==], old = [==[  local fields = { status = b.status }]==], new = [==[  local fields = { status = b.status, comment = "" }]==] },
+  { id = "RL14", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's status click saves no details]==], old = [==[  for _, f in ipairs(DETAILS) do fields[f] = e[f] end
+  if Store.Save(e.key, fields) then]==], new = [==[  if Store.Save(e.key, fields) then]==] },
+  { id = "RL15", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's rows in reverse (the clicked player last)]==], old = [==[    local e = entries[i]
+]==], new = [==[    local e = entries[#entries + 1 - i]
+]==] },
+  { id = "RL16", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Esc does not close the card]==], old = [==[  heading = ns.Welcome.Text(frame, "GameFontNormal", WIDTH - HEADING_X - EDGE)]==], new = [==[  table.remove(UISpecialFrames)
+  heading = ns.Welcome.Text(frame, "GameFontNormal", WIDTH - HEADING_X - EDGE)]==] },
+  { id = "RL17", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's place not kept]==], old = [==[    WindowPosition.Save(frame, "RateCard")
+]==], new = [==[]==] },
+  { id = "RL18", file = "PlayerCodex/UI/RateCard.lua", desc = [==[a rated player's standing not shown]==], old = [==[  row.selected = note and note.status or nil]==], new = [==[  row.selected = nil]==] },
+  { id = "RL19", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the name not in its class colour]==], old = [==[  row.Name:SetTextColor(Format.ClassColor(e.class))
+]==], new = [==[]==] },
+  { id = "RL20", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Note opens the window without the details]==], old = [==[  for _, f in ipairs(DETAILS) do context[f] = e[f] end
+  context.name = b.row.displayName]==], new = [==[  context.name = b.row.displayName]==] },
+  { id = "RL21", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the texts' width ignores the Note button]==], old = [==[  local textWidth = COLUMN - row.NoteButton:GetWidth() - 2 * PART_GAP - #row.Statuses * STATUS]==], new = [==[  local textWidth = COLUMN - 2 * PART_GAP - #row.Statuses * STATUS]==] },
+  { id = "RL22", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the name wraps instead of being cut]==], old = [==[  row.Name:SetWordWrap(false)
+]==], new = [==[]==] },
+  { id = "RL23", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card's height leaves out the footer]==], old = [==[  frame:SetHeight(-y + BUTTON_H + BUTTON_EDGE)]==], new = [==[  frame:SetHeight(-y)]==] },
+  { id = "RL24", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card opens at the screen's centre the first time]==], old = [==[  WindowPosition.Restore(frame, "RateCard", "TOP", UIParent, "TOP", 0, FIRST_Y)]==], new = [==[  WindowPosition.Restore(frame, "RateCard", "CENTER")]==] },
+  { id = "RL25", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card opens for an empty key]==], old = [==[  if not Guard.CanRead(key) or type(key) ~= "string" or key == "" then return false end]==], new = [==[  if not Guard.CanRead(key) or type(key) ~= "string" then return false end]==] },
+  { id = "RL26", file = "PlayerCodex/UI/RateCard.lua", desc = [==[a row's details not muted]==], old = [==[  row.Details:SetTextColor(c.r, c.g, c.b)
+]==], new = [==[]==] },
+  -- TASK-051 (1.2.0): the rate line's setting and news.
+  { id = "RL27", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the rate line's toggle does not tell Group]==], old = [==[  toggle("askAfterGroup", ask)
+  ns.Group.Refresh()]==], new = [==[  toggle("askAfterGroup", ask)]==] },
+  { id = "RL28", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the rate line's box shows checked whatever the setting]==], old = [==[  ask:SetChecked(Store.Setting("askAfterGroup") == true)]==], new = [==[  ask:SetChecked(true)]==] },
+  { id = "RL29", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the rate line's box writes the minimap setting]==], old = [==[  toggle("askAfterGroup", ask)]==], new = [==[  toggle("minimapButton", ask)]==] },
+  { id = "RL30", file = "PlayerCodex/Core/News.lua", desc = [==[1.2.0's news untranslated]==], old = [==[      { title = L["Rate your group"],]==], new = [==[      { title = "Rate your group",]==] },
+  -- TASK-051 final review: the world gate and players only.
+  { id = "RG17", file = "PlayerCodex/Integrations/Group.lua", desc = [==[roster events read before the world is entered (a login compares the past session's party)]==], old = [==[  if not entered or not enabled() then return end]==], new = [==[  if not enabled() then return end]==] },
+  { id = "RG18", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a follower or companion counted as a player]==], old = [==[      if okPlayer and Guard.CanRead(player) and player == true then]==], new = [==[      if true then]==] },
 }

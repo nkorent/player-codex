@@ -1517,6 +1517,7 @@ describe("SettingsPanel", function()
       assertPoint(rule, 2, "TOPRIGHT", column(), "TOPRIGHT", 0, -50)
       assert.is_true(rule.useAtlasSize)
       local order = { fake.text("Player Codex"), chat(), tips(), lfg(), fake.named("PlayerCodexSettingsLists"),
+        fake.named("PlayerCodexSettingsAskAfterGroup"), fake.named("PlayerCodexSettingsMinimap"), -- 1.2.0, 1.1.0
         fake.text("How ratings look"), iconBox(),
         wordBox(), defaultRadio(), customRadio(), box("positive"), box("neutral"), box("negative"), fake.text("Status"),
         heading(), importButton() }
@@ -1534,7 +1535,9 @@ describe("SettingsPanel", function()
       assert.equals(bottom(chat()), top(tips()))
       assert.equals(bottom(tips()), top(lfg()))
       assert.equals(bottom(lfg()), top(lists))
-      assert.equals(bottom(lists), top(minimap))
+      local ask = fake.named("PlayerCodexSettingsAskAfterGroup") -- 1.2.0 (TASK-051)
+      assert.equals(bottom(lists), top(ask))
+      assert.equals(bottom(ask), top(minimap))
       assert.equals(bottom(minimap) - 16, top(look))
       assert.equals(bottom(look) - 4, top(iconBox()))
       assert.equals(bottom(iconBox()), top(wordBox()))
@@ -1727,18 +1730,20 @@ describe("SettingsPanel", function()
 
   describe("SW-toggle the fourth toggle (SET-002/003, SOC-001)", function()
     for _, c in ipairs({ "forever", "retail" }) do
-      it("SW-toggle five toggles top to bottom, chat, tooltips, Group Finder, player lists, the minimap button, all on for a fresh store (" .. c .. ")", function()
+      it("SW-toggle six toggles top to bottom, chat, tooltips, Group Finder, player lists, the rate line, the minimap button, all on for a fresh store (" .. c .. ")", function()
         load({ client = c })
         show()
         local minimap = fake.named("PlayerCodexSettingsMinimap") -- 1.1.0 (TASK-047)
-        local order = { chat(), tips(), lfg(), lists(), minimap }
+        local ask = fake.named("PlayerCodexSettingsAskAfterGroup") -- 1.2.0 (TASK-051)
+        assert.equals("Ask to rate players who leave your group", ask.Text:GetText())
+        local order = { chat(), tips(), lfg(), lists(), ask, minimap }
         for i, b in ipairs(order) do
           assert.is_true(b:GetChecked(), "toggle " .. i)
           assert.equals(16, inColumn(b))
           if i > 1 then assert.equals(bottom(order[i - 1]), top(b)) end -- check rows touch
         end
         assert.equals(bottom(minimap) - 16, top(fake.text("How ratings look")))
-        assert.equals(7, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
+        assert.equals(8, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
       end)
     end
 
@@ -1755,6 +1760,29 @@ describe("SettingsPanel", function()
       fake.click(lists())
       assert.is_true(ns.Store.Setting("listMarkers"))
       assert.is_true(lists():GetChecked())
+    end)
+
+    -- 1.2.0 (TASK-051): the rate line's toggle tells Group at once (off: GroupWatch forgets everything)
+    it("SW-toggle PlayerCodexSettingsAskAfterGroup writes askAfterGroup, tells Group, and survives a reload", function()
+      local files = { "Integrations/Group.lua" } -- Group (TASK-051) beside the panel
+      for i = #FILES, 1, -1 do table.insert(files, 1, FILES[i]) end
+      load({ files = files })
+      show()
+      local ask = function() return fake.named("PlayerCodexSettingsAskAfterGroup") end
+      local refresh = ui.spy(ns.Group, "Refresh")
+      fake.click(ask())
+      assert.is_false(ns.Store.Setting("askAfterGroup"))
+      assert.is_false(ask():GetChecked())
+      assert.equals(1, refresh.n)
+      for _, k in ipairs({ "chatIcons", "tooltipNotes", "lfgNotes", "listMarkers", "minimapButton" }) do
+        assert.is_true(ns.Store.Setting(k), k)
+      end
+      load({ db = env.PlayerCodexDB, files = files })
+      show()
+      assert.is_false(ask():GetChecked())
+      fake.click(ask())
+      assert.is_true(ns.Store.Setting("askAfterGroup"))
+      assert.is_true(ask():GetChecked())
     end)
 
     it("SW-toggle shows the stored state, not the click's: a refused write leaves it checked", function()
@@ -1962,8 +1990,8 @@ describe("SettingsPanel", function()
 
     it("SW-height the bar follows: a column that crosses the canvas only with the boxes shows it with them, hides it without, scrolled back to the top", function()
       load()
-      -- 3 lines' worth: with TASK-038's tour button and 1.1.0's minimap row the column then passes the
-      -- canvas by less than two notches
+      -- 3 lines' worth: with TASK-038's tour button, 1.1.0's minimap row and 1.2.0's rate line row the
+      -- column then passes the canvas by less than three notches
       ns.SettingsPanel.SetImportSource(newSource(false, ("Character Notes isn't loaded. "):rep(3), "negative"))
       show()
       assert.is_true(column():GetHeight() <= CANVAS_H)
@@ -1975,6 +2003,7 @@ describe("SettingsPanel", function()
       assert.is_true(h - ROWS <= CANVAS_H)
       assert.is_true(scroll().ScrollBar:IsShown())
       assert.near(h - CANVAS_H, scroll():GetVerticalScrollRange(), 1e-6)
+      fake.wheel(scroll(), -1)
       fake.wheel(scroll(), -1)
       fake.wheel(scroll(), -1)
       assert.near(h - CANVAS_H, scroll():GetVerticalScroll(), 1e-6) -- at the bottom

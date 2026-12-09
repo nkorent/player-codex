@@ -940,7 +940,9 @@ describe("Group Finder on Forever", function()
     end
     local function hooked()
       local out = {}
-      for _, h in ipairs(fake.hooks) do out[#out + 1] = h.name end
+      for _, h in ipairs(fake.hooks) do
+        if h.name ~= "UninviteUnit" then out[#out + 1] = h.name end -- TASK-051: Group's kick hook, not the Group Finder's
+      end
       for _, h in ipairs(F and F.scriptHooks or {}) do out[#out + 1] = h[1] end
       return out
     end

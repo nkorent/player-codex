@@ -51,6 +51,25 @@ describe("purity", function()
     assert.same({}, clientReads("PlayerCodex/Core/Icons.lua"))
   end)
 
+  -- TASK-051: who gets a rate line is pure core; Group.lua reads the game for it.
+  it("GroupWatch reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/GroupWatch.lua"))
+  end)
+
+  -- TASK-051: the party, the kind of group and the kick's post-hook; the clock for GroupWatch.
+  it("Group reads exactly its group, unit, frame, hook and clock globals, besides Lua's own", function()
+    assert.same({ "C_PartyInfo", "CreateFrame", "GetGuildInfo", "IsInGroup", "IsInInstance", "IsInRaid", "UnitClass",
+      "UnitIsPlayer", "UnitLevel", "UnitName", "UnitRace", "hooksecurefunc", "time" }, clientReads("PlayerCodex/Integrations/Group.lua"))
+  end)
+
+  it("RateLine reads exactly the chat frame, its colours and EventRegistry, besides Lua's own", function()
+    assert.same({ "ChatTypeInfo", "DEFAULT_CHAT_FRAME", "EventRegistry" }, clientReads("PlayerCodex/UI/RateLine.lua"))
+  end)
+
+  it("RateCard reads exactly CreateFrame, GameTooltip and UIParent, besides Lua's own", function()
+    assert.same({ "CreateFrame", "GameTooltip", "UIParent" }, clientReads("PlayerCodex/UI/RateCard.lua"))
+  end)
+
   it("Marker reads no global but Lua's own (MK-pure)", function()
     assert.same({}, clientReads("PlayerCodex/Core/Marker.lua"))
   end)
@@ -235,8 +254,9 @@ describe("purity", function()
     -- TASK-038: the tour reads SELECTED_CHAT_FRAME for its position and size only (a callout's
     -- anchor, ONB-REQ-021); it never writes to it
     -- 1.1.0 (TASK-047): the example menu anchors itself above it the same way, reading only
+    -- 1.2.0 (TASK-051, NFR-006 amended by the owner): the rate line prints to the default chat frame
     assert.same({ "PlayerCodex/Integrations/Slash.lua reads print", "PlayerCodex/UI/ExampleMenu.lua reads SELECTED_CHAT_FRAME",
-      "PlayerCodex/UI/Tour.lua reads SELECTED_CHAT_FRAME" }, seen)
+      "PlayerCodex/UI/RateLine.lua reads DEFAULT_CHAT_FRAME", "PlayerCodex/UI/Tour.lua reads SELECTED_CHAT_FRAME" }, seen)
   end)
 
   it("SettingsPanel reads exactly CreateFrame, Settings, C_Timer, GameTooltip, InCombatLockdown and IsShiftKeyDown, besides Lua's own", function()

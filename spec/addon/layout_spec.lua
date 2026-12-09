@@ -667,7 +667,7 @@ for _, P in ipairs(layout.profiles()) do
         for _, fs in ipairs(layout.texts(f)) do
           if fs:GetParent().kind == "CheckButton" then labels[#labels + 1] = fs end
         end
-        assert.equals(9, #labels) -- five toggles (1.1.0: the minimap button), Show icon, Show word and the two radios
+        assert.equals(10, #labels) -- six toggles (1.1.0: the minimap button; 1.2.0: the rate line), Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
       end)
 
@@ -910,17 +910,17 @@ for _, P in ipairs(layout.profiles()) do
       -- texts: with the release's own news, and with three releases listed (the tallest card).
       -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; TASK-048: 1.1.1's two; the card also
       -- stays on the screen.
-      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.1.2's
-      -- one, 1.1.1's two and 1.1.0's two (1.0.0's five would pass it); with a release of five more,
-      -- 5 + 1 (1.1.1's two would pass it).
-      local ITEMS = { [0] = 5, [1] = 6 }
+      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.2.0's
+      -- one, 1.1.2's one, 1.1.1's two and 1.1.0's two (1.0.0's five would pass it); with a release of
+      -- five more, 5 + 1 + 1 (1.1.1's two would pass it).
+      local ITEMS = { [0] = 6, [1] = 7 }
       for _, extra in ipairs({ 0, 1 }) do
         it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
           d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
           boot({ db = d, login = false })
           for i = 1, extra do
-            local v = "1." .. (i + 1) .. ".0" -- after 1.1.2, with 1.0.0's five items
+            local v = "1." .. (i + 2) .. ".0" -- after 1.2.0, with 1.0.0's five items
             ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
           end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
@@ -955,6 +955,53 @@ for _, P in ipairs(layout.profiles()) do
           end
         end)
       end
+    end)
+
+    -- RC-widest (TASK-051; DESIGN.md Rate Card, LOC-006): the rate card with five rows of the
+    -- longest names and details: its texts in the 380-unit column of its 420-unit frame, inside,
+    -- apart, the name and details each cut on one line, the buttons fitted to their texts, the
+    -- card on the screen.
+    it("RC-widest the rate card with five rows: inside, apart, cut on one line, the buttons fitted", function()
+      boot({ db = db() })
+      for i = 1, 5 do
+        local key = "p" .. i
+        ns.GroupWatch.Roster("party", { [key] = { name = ("W"):rep(12) .. " " .. ("W"):rep(11) .. i, class = "WARRIOR",
+          race = "Highmountain Tauren", level = 60, guild = "The Longest Guild Namexy" } })
+        ns.GroupWatch.Kicked(key)
+        ns.GroupWatch.Roster("party", {})
+      end
+      assert.is_true(ns.RateCard.Open("p1"))
+      local c = env.PlayerCodexRateCard
+      local cl, cb, cr, ct = fake.rect(c)
+      assert.equals(420, cr - cl)
+      assert.same({}, layout.inside(fake, c))
+      local parts = { c.FooterButton }
+      local rows = 0
+      for _, row in ipairs(c.Rows) do
+        if row:IsShown() then
+          rows = rows + 1
+          for _, fs in ipairs({ row.Name, row.Details }) do
+            local l, _, r = fake.rect(fs)
+            assert.is_true(l >= cl + 20 - EPS and r <= cr - 20 + EPS, fs:GetText() .. " leaves the 380-unit column")
+            assert.equals(1, fake.textLayout(fs).lines)
+            parts[#parts + 1] = fs
+          end
+          for _, b in ipairs(row.Statuses) do parts[#parts + 1] = b end
+          parts[#parts + 1] = row.NoteButton
+          local l, _, r = fake.rect(row.NoteButton)
+          assert.is_true(l >= cl + 20 - EPS and r <= cr - 20 + EPS, "Note leaves the column")
+          assert.near(math.max(84, row.NoteButton:GetTextWidth() + 40), row.NoteButton:GetWidth(), 1e-9)
+        end
+      end
+      assert.equals(5, rows)
+      local hl, hb, hr = fake.rect(c.Heading)
+      assert.is_true(hr <= cr - 20 + EPS and hl >= cl + 20 - EPS)
+      parts[#parts + 1] = c.Heading
+      assert.same({}, layout.apart(fake, parts))
+      assert.near(math.max(84, c.FooterButton:GetTextWidth() + 40), c.FooterButton:GetWidth(), 1e-9)
+      local sl, sb, sr, st = fake.rect(env.UIParent)
+      assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS,
+        ("the card %.1f high leaves the %.1f-high screen"):format(ct - cb, st - sb))
     end)
   end)
 end

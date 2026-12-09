@@ -186,6 +186,20 @@ ns.Locale.register("ptBR", {
   ["No lost notes"] = "Nenhuma nota perdida",
   ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
     "Fechar uma nota com alterações não salvas agora pergunta antes. Um clique errado em Cancelar não perde mais nada.",
+  -- 1.2.0 (TASK-051): its news
+  ["Rate your group"] = "Avalie seu grupo",
+  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
+    "Quando alguém sai do seu grupo após 5 minutos, ou você o expulsa, uma linha no bate-papo pergunta se você quer avaliá-lo. Você pode desativar isso nas Opções.",
+  -- 1.2.0 (TASK-051): the rate line in chat
+  ["%s left your party. Do you want to rate them?"] =
+    "%s saiu do seu grupo. Deseja avaliar este personagem?",
+  ["Rate"] = "Avaliar",
+  -- the rate card
+  ["Rate the players who left your group?"] =
+    "Avaliar os jogadores que saíram do seu grupo?",
+  ["Close"] = "Fechar",
+  -- the rate line's setting
+  ["Ask to rate players who leave your group"] = "Sugerir avaliar jogadores que saem do seu grupo",
   ["Show the tour"] = "Exibir o guia",
   ["Show word"] = "Exibir palavra",
   ["Skipped %d."] = { one = "%d ignorada.", other = "%d ignoradas." },

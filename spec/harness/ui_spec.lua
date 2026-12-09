@@ -864,6 +864,77 @@ describe("API fakes", function()
     end)
   end)
 
+  -- TASK-051: the group the player is in. IsInGroup, IsInRaid and GetNumGroupMembers are C
+  -- globals Blizzard reads bare (LFGFrame.lua:294, Blizzard_RaidUI.lua:282,
+  -- Blizzard_PVPUI.lua:740); the party is "party"..i (LFGFrame.lua:317-318), its count with the
+  -- player. C_PartyInfo.UninviteUnit(name, reason, exactNameMatch) (PartyInfoDocumentation.lua:
+  -- 596-607) is what every kick calls (UnitPopupSharedButtonMixins.lua:620-624).
+  describe("group", function()
+    it("answers no group by default", function()
+      assert.is_false(env.IsInGroup())
+      assert.is_false(env.IsInRaid())
+      assert.equals(0, env.GetNumGroupMembers())
+    end)
+
+    it("answers a party from fake.group, counting the player", function()
+      fake.group = { kind = "party", units = { "party1", "party2" } }
+      assert.is_true(env.IsInGroup())
+      assert.is_false(env.IsInRaid())
+      assert.equals(3, env.GetNumGroupMembers())
+    end)
+
+    it("answers a raid", function()
+      fake.group = { kind = "raid", units = { "party1" } }
+      assert.is_true(env.IsInGroup())
+      assert.is_true(env.IsInRaid())
+    end)
+
+    it("records each kick, and a post-hook on it runs after the original", function()
+      local order = {}
+      local original = env.C_PartyInfo.UninviteUnit
+      env.hooksecurefunc(env.C_PartyInfo, "UninviteUnit", function(name)
+        order[#order + 1] = tostring(name) .. " hooked after " .. #fake.uninvited .. " recorded"
+      end)
+      assert.are_not.equal(original, env.C_PartyInfo.UninviteUnit)
+      env.C_PartyInfo.UninviteUnit("Thrall", nil, true)
+      assert.same({ { "Thrall", nil, true } }, fake.uninvited)
+      assert.same({ "Thrall hooked after 1 recorded" }, order)
+    end)
+  end)
+
+  -- TASK-051: the chat frame's messages and a click on a link in it. ChatFrame1 is a
+  -- ScrollingMessageFrame (FloatingChatFrame.xml:709-716) and DEFAULT_CHAT_FRAME; Blizzard prints a
+  -- system line as AddMessage(text, info.r, info.g, info.b, info.id) with ChatTypeInfo["SYSTEM"]
+  -- (LFGFrame.lua:262-263). A link click: OnHyperlinkClick (ChatFrame.lua:19-25) -> SetItemRef
+  -- (ItemRef.lua:6-12) -> LinkUtil.ProcessLink; an addon: link triggers EventRegistry "SetItemRef"
+  -- (ItemRefHandlersShared.lua:279-282).
+  describe("chat", function()
+    it("records each message ChatFrame1, the default chat frame, adds", function()
+      assert.is_true(rawequal(env.ChatFrame1, env.DEFAULT_CHAT_FRAME))
+      assert.equals("ScrollingMessageFrame", env.ChatFrame1.kind)
+      local info = env.ChatTypeInfo.SYSTEM
+      env.DEFAULT_CHAT_FRAME:AddMessage("hello", info.r, info.g, info.b, info.id)
+      assert.same({ { frame = env.ChatFrame1, text = "hello", r = 1, g = 1, b = 0, id = info.id } }, fake.chat)
+      assert.is_number(info.id)
+    end)
+
+    it("passes a click on an addon link to the SetItemRef callbacks, as the client does", function()
+      local seen = {}
+      env.EventRegistry:RegisterCallback("SetItemRef", function(owner, link, text, button, frame)
+        seen[#seen + 1] = { owner, link, text, button, frame }
+      end, "me")
+      assert.is_true(fake.clickLink("addon:Me:x", "|Haddon:Me:x|h[x]|h", "LeftButton"))
+      assert.same({ { "me", "addon:Me:x", "|Haddon:Me:x|h[x]|h", "LeftButton", env.ChatFrame1 } }, seen)
+    end)
+
+    it("passes no other link type to them", function()
+      local seen = 0
+      env.EventRegistry:RegisterCallback("SetItemRef", function() seen = seen + 1 end, "me")
+      assert.is_false(fake.clickLink("player:Thrall", "|Hplayer:Thrall|h[Thrall]|h", "LeftButton"))
+      assert.equals(0, seen)
+    end)
+  end)
+
   describe("restrictions", function()
     it("define the restriction type and state enums with the recorded values", function()
       assert.same(facts.AddOnRestrictionType, env.Enum.AddOnRestrictionType)

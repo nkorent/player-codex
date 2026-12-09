@@ -12,7 +12,8 @@ local _, ns = ...
 --   the title "Player Codex" and the rule, where Blizzard's own category header draws them;
 --   four UICheckButtonTemplate toggles: "Show ratings in chat" -> chatIcons, "Show notes in
 --     player tooltips" -> tooltipNotes, "Show notes in the Group Finder" -> lfgNotes, "Show
---     ratings in player lists" -> listMarkers (TASK-032); and a fifth, "Show the minimap button" ->
+--     ratings in player lists" -> listMarkers (TASK-032); "Ask to rate players who leave your group" ->
+--     askAfterGroup (1.2.0, TASK-051; Group.Refresh at once); and "Show the minimap button" ->
 --     minimapButton (1.1.0, TASK-047);
 --   "How ratings look": "Show icon" (the three status icons beside it) and "Show word", the
 --     last checked of the two disabled; the UIRadioButtonTemplate radios "Good / Neutral /
@@ -114,7 +115,7 @@ local GREY = { Util.rgb("7f7f7f") } -- DESIGN disabled-grey (DISABLED_FONT_COLOR
 local frame, categoryID, source
 local started, ready, pending = false, false, false
 local scroll, child, statusTop, boxesRoom
-local chat, tips, lfg, lists, minimap, showIcon, showWord, wordsDefault, wordsCustom, lookLabel
+local chat, tips, lfg, lists, ask, minimap, showIcon, showWord, wordsDefault, wordsCustom, lookLabel
 local boxes, hints, labels = {}, {}, {}
 local statusName, state, count, block, heading, about, button, reason, tour
 local importLabel, dropdown, help
@@ -239,6 +240,7 @@ local function paintControls()
   tips:SetChecked(Store.Setting("tooltipNotes") == true)
   lfg:SetChecked(Store.Setting("lfgNotes") == true)
   lists:SetChecked(Store.Setting("listMarkers") == true)
+  ask:SetChecked(Store.Setting("askAfterGroup") == true)
   minimap:SetChecked(Store.Setting("minimapButton") == true)
   local icon, word, custom = Marker.ShowIcon(), Marker.ShowWord(), Marker.WordSource() == "custom"
   local last, off = L["At least one of icon or word stays on."], L["Turn on Show word to choose the words."]
@@ -445,6 +447,11 @@ local toggleChat = Guard.Safe(function() toggle("chatIcons", chat) end)
 local toggleTips = Guard.Safe(function() toggle("tooltipNotes", tips) end)
 local toggleLfg = Guard.Safe(function() toggle("lfgNotes", lfg) end)
 local toggleLists = Guard.Safe(function() toggle("listMarkers", lists) end)
+-- 1.2.0 (TASK-051): the rate line; Group forgets or reads the party at once
+local toggleAsk = Guard.Safe(function()
+  toggle("askAfterGroup", ask)
+  ns.Group.Refresh()
+end)
 local toggleMinimap = Guard.Safe(function() toggle("minimapButton", minimap) end)
 local clickIcon = Guard.Safe(function() choose("markerShowIcon", not Marker.ShowIcon()) end)
 local clickWord = Guard.Safe(function() choose("markerShowWord", not Marker.ShowWord()) end)
@@ -654,6 +661,8 @@ local function build()
   lfg = row(checkbox("PlayerCodexSettingsGroupFinder", L["Show notes in the Group Finder"], LABEL_X, toggleLfg),
     LABEL_X, 0, CHECK_ROW)
   lists = row(checkbox("PlayerCodexSettingsLists", L["Show ratings in player lists"], LABEL_X, toggleLists),
+    LABEL_X, 0, CHECK_ROW)
+  ask = row(checkbox("PlayerCodexSettingsAskAfterGroup", L["Ask to rate players who leave your group"], LABEL_X, toggleAsk),
     LABEL_X, 0, CHECK_ROW)
   minimap = row(checkbox("PlayerCodexSettingsMinimap", L["Show the minimap button"], LABEL_X, toggleMinimap),
     LABEL_X, 0, CHECK_ROW)
