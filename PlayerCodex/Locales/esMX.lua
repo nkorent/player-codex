@@ -18,8 +18,8 @@ ns.Locale.register("esMX", {
     "%s no está cargado. Actívalo en Accesorios, escribe /reload y luego importa.",
   ["Added %s"] = "Agregada: %s",
   ["At least one of icon or word stays on."] = "El ícono o la palabra siempre se muestra.",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "Copia notas y valoraciones de otro accesorio de notas. Las notas que ya tienes en Player Codex nunca se sobrescriben.",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "Copia notas y valoraciones de otro accesorio de notas. Un jugador que ya tienes en Player Codex conserva tu nota, salvo que el accesorio lo valore peor: entonces te pregunta.",
   ["Import from other addons"] = "Importar de otros accesorios",
   ["Addon list on the minimap"] = "Lista de accesorios en el minimapa",
   ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =

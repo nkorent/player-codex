@@ -32,7 +32,10 @@ local UNITS = { "party1", "party2", "party3", "party4" }
 local EVENTS = { "GROUP_ROSTER_UPDATE", "GROUP_LEFT", "PLAYER_ENTERING_WORLD" }
 
 local announce
-local entered = false -- the first PLAYER_ENTERING_WORLD came: roster events before it read nothing
+local entered = false
+-- members() answers in these, refilled at each read: GroupWatch copies what it keeps, so a roster
+-- event makes no garbage (the owner, 2026-12-09: as little memory as it can).
+local answer, pool, NOBODY = {}, {}, {} -- the first PLAYER_ENTERING_WORLD came: roster events before it read nothing
 
 local function enabled() return Store.Setting("askAfterGroup") == true end
 
@@ -49,8 +52,13 @@ local function kind()
   return grouped and "party" or "none"
 end
 
-local function details(unit, name, second)
-  local d = { name = Names.Display(name, second) }
+local function details(i, unit, name, second)
+  local d = pool[i]
+  if d == nil then
+    d = {}
+    pool[i] = d
+  end
+  d.name, d.class, d.race, d.level, d.guild = Names.Display(name, second), nil, nil, nil, nil
   local okClass, _, classFile = pcall(UnitClass, unit)
   if okClass and Guard.CanRead(classFile) then d.class = classFile end
   local okRace, race = pcall(UnitRace, unit)
@@ -64,15 +72,16 @@ end
 
 -- The readable party ({ [key] = details }), or nil at the first unreadable name.
 local function members()
-  local out = {}
-  for _, unit in ipairs(UNITS) do
+  local out = answer
+  for k in pairs(out) do out[k] = nil end
+  for i, unit in ipairs(UNITS) do
     local name, second = UnitName(unit)
     if not Guard.CanRead(name) or not Guard.CanRead(second) then return nil end
     if type(name) == "string" and name ~= "" then
       local okPlayer, player = pcall(UnitIsPlayer, unit) -- a follower or a companion is no player
       if okPlayer and Guard.CanRead(player) and player == true then
         local key = Names.FromParts(name, second)
-        if key then out[key] = details(unit, name, second) end
+        if key then out[key] = details(i, unit, name, second) end
       end
     end
   end
@@ -82,7 +91,7 @@ end
 local function read()
   local k = kind()
   if k == nil then return end
-  local entries = GroupWatch.Roster(k, k == "party" and members() or {})
+  local entries = GroupWatch.Roster(k, k == "party" and members() or NOBODY)
   for _, e in ipairs(entries) do
     if announce then announce(e) end
   end

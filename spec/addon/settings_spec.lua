@@ -24,7 +24,7 @@ local LAST = "At least one of icon or word stays on."
 local OFF = "Turn on Show word to choose the words."
 local GENERIC = "Paused while Blizzard restricts addons."
 local IMPORT_PAUSED = "Paused while Blizzard restricts addons. Back when it ends."
-local ABOUT = "Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."
+local ABOUT = "Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."
 local HINT = "To import from other addons, they need to be active in the game during the import."
 
 local function bytes(r, g, b)
@@ -833,8 +833,8 @@ describe("SettingsPanel", function()
   end
   -- A source whose line can change: { line = ... }.
   local function liveSource(line)
-    local src = { line = line }
-    src.List = function() return { { id = "s", label = "Source", enabled = true } } end
+    local src = { line = line, listed = true }
+    src.List = function() return src.listed and { { id = "s", label = "Source", enabled = true } } or {} end
     src.State = function() return false, src.line, "negative" end
     src.Start = function() end
     return src
@@ -887,10 +887,11 @@ describe("SettingsPanel", function()
     it("SP-scroll a column taller than 601 shows the bar and the wheel scrolls it; it hides when the column fits again", function()
       load()
       local src = liveSource("x")
+      src.listed = false -- no source listed: no import block (1.3.0's seventh toggle makes the column with it taller than 601)
       ns.SettingsPanel.SetImportSource(src)
       show() -- the word boxes hidden (TASK-032; TASK-038's tour button makes the column with them taller than 601)
       assert.is_false(scroll().ScrollBar:IsShown())
-      src.line = LONG
+      src.listed, src.line = true, LONG
       ns.Store.Save("thrall doomhammer", {})
       fake.flush()
       local h = column():GetHeight()
@@ -903,7 +904,7 @@ describe("SettingsPanel", function()
       assert.near(before + math.min(30, h - CANVAS_H), top(chat()), 1e-6)
       fake.wheel(scroll(), 1)
       assert.near(0, scroll():GetVerticalScroll(), 1e-6)
-      src.line = "x"
+      src.listed = false
       ns.Store.Save("jaina proudmoore", {})
       fake.flush()
       assert.is_false(scroll().ScrollBar:IsShown())
@@ -1536,8 +1537,10 @@ describe("SettingsPanel", function()
       assert.equals(bottom(tips()), top(lfg()))
       assert.equals(bottom(lfg()), top(lists))
       local ask = fake.named("PlayerCodexSettingsAskAfterGroup") -- 1.2.0 (TASK-051)
+      local accept = fake.named("PlayerCodexSettingsAcceptShared") -- 1.3.0 (TASK-053)
       assert.equals(bottom(lists), top(ask))
-      assert.equals(bottom(ask), top(minimap))
+      assert.equals(bottom(ask), top(accept))
+      assert.equals(bottom(accept), top(minimap))
       assert.equals(bottom(minimap) - 16, top(look))
       assert.equals(bottom(look) - 4, top(iconBox()))
       assert.equals(bottom(iconBox()), top(wordBox()))
@@ -1730,20 +1733,22 @@ describe("SettingsPanel", function()
 
   describe("SW-toggle the fourth toggle (SET-002/003, SOC-001)", function()
     for _, c in ipairs({ "forever", "retail" }) do
-      it("SW-toggle six toggles top to bottom, chat, tooltips, Group Finder, player lists, the rate line, the minimap button, all on for a fresh store (" .. c .. ")", function()
+      it("SW-toggle seven toggles top to bottom, chat, tooltips, Group Finder, player lists, the rate line, shared notes, the minimap button, all on for a fresh store (" .. c .. ")", function()
         load({ client = c })
         show()
         local minimap = fake.named("PlayerCodexSettingsMinimap") -- 1.1.0 (TASK-047)
         local ask = fake.named("PlayerCodexSettingsAskAfterGroup") -- 1.2.0 (TASK-051)
+        local accept = fake.named("PlayerCodexSettingsAcceptShared") -- 1.3.0 (TASK-053)
         assert.equals("Ask to rate players who leave your group", ask.Text:GetText())
-        local order = { chat(), tips(), lfg(), lists(), ask, minimap }
+        assert.equals("Accept shared notes", accept.Text:GetText())
+        local order = { chat(), tips(), lfg(), lists(), ask, accept, minimap }
         for i, b in ipairs(order) do
           assert.is_true(b:GetChecked(), "toggle " .. i)
           assert.equals(16, inColumn(b))
           if i > 1 then assert.equals(bottom(order[i - 1]), top(b)) end -- check rows touch
         end
         assert.equals(bottom(minimap) - 16, top(fake.text("How ratings look")))
-        assert.equals(8, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
+        assert.equals(9, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
       end)
     end
 
@@ -1760,6 +1765,25 @@ describe("SettingsPanel", function()
       fake.click(lists())
       assert.is_true(ns.Store.Setting("listMarkers"))
       assert.is_true(lists():GetChecked())
+    end)
+
+    -- 1.3.0 (TASK-053): offers of shared notes, read by Share at each offer
+    it("SW-toggle PlayerCodexSettingsAcceptShared writes acceptShared only, at once, and survives a reload", function()
+      load()
+      show()
+      local accept = function() return fake.named("PlayerCodexSettingsAcceptShared") end
+      fake.click(accept())
+      assert.is_false(ns.Store.Setting("acceptShared"))
+      assert.is_false(accept():GetChecked())
+      for _, k in ipairs({ "chatIcons", "tooltipNotes", "lfgNotes", "listMarkers", "askAfterGroup", "minimapButton" }) do
+        assert.is_true(ns.Store.Setting(k), k)
+      end
+      load({ db = env.PlayerCodexDB })
+      show()
+      assert.is_false(accept():GetChecked())
+      fake.click(accept())
+      assert.is_true(ns.Store.Setting("acceptShared"))
+      assert.is_true(accept():GetChecked())
     end)
 
     -- 1.2.0 (TASK-051): the rate line's toggle tells Group at once (off: GroupWatch forgets everything)
@@ -1990,9 +2014,8 @@ describe("SettingsPanel", function()
 
     it("SW-height the bar follows: a column that crosses the canvas only with the boxes shows it with them, hides it without, scrolled back to the top", function()
       load()
-      -- 3 lines' worth: with TASK-038's tour button, 1.1.0's minimap row and 1.2.0's rate line row the
-      -- column then passes the canvas by less than three notches
-      ns.SettingsPanel.SetImportSource(newSource(false, ("Character Notes isn't loaded. "):rep(3), "negative"))
+      -- no import block: with TASK-038's tour button, 1.1.0's minimap row, 1.2.0's rate line row and 1.3.0's
+      -- shared notes row the column then passes the canvas by less than three notches (516, 612 with the boxes)
       show()
       assert.is_true(column():GetHeight() <= CANVAS_H)
       assert.is_false(scroll().ScrollBar:IsShown())

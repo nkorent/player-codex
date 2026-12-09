@@ -21,20 +21,25 @@ local _, ns = ...
 --       with rawget and next only (its addon's SavedVariables by rawget(_G, "<name>"), so no
 --       __index another addon put on _G runs), stops at MAX_READS, never errors and never writes
 --   Import.Plan(rows, counts, store, client) -> plan  pure: reads rows, counts and store.Get
---       only. plan = { found, toImport = { { key, name, status, comment, surnameless } },
+--       only. plan = { found, toImport = { { key, name, status, comment, surnameless, and the
+--       class, race, level and guild of a row's details table when readable (1.3.0: Share's) } },
+--       conflicts = { { key, name, mine = { status, comment }, theirs = { status, comment } } },
 --       skippedExisting, skippedDuplicates, skippedInvalid, skippedShared, skippedIgnored },
 --       found their sum. rows[1], rows[2], ... to the first nil, MAX_READS at most: a row that
 --       is no readable table, a name that is no readable string (colour codes out) of at most
 --       128 bytes, a second that is neither nil nor such a string, an unknown status or a
 --       comment that is neither nil nor a string is invalid, and so is a row Names keys
 --       nothing (Names.FromParts: Retail adds the player's realm to a realm-less name);
---       then duplicate (an earlier row's key, IMP-008), then existing (store.Get, IMP-007).
+--       then duplicate (an earlier row's key, IMP-008), then existing (store.Get): a row rating the
+--       player lower than the stored note (Import.RANK) is a conflict, the player's to decide on a
+--       page (1.3.0, TASK-053, the owner), any other is skipped (IMP-007).
 --       A comment is cut to COMMENT_RAW bytes, loses its colour codes and is cut to
 --       Store.MAX_COMMENT characters. A count
 --       is a readable whole number from 0 to MAX_READS, else 0. client is the table Read got
---   Import.Apply(plan, sourceId) -> imported | nil  Store.Save(key, { name, status, comment,
---       source = sourceId }) of each entry the codex still lacks; nil, writing nothing, while
---       restricted (IMP-003)
+--   Import.Apply(plan, sourceId[, mark]) -> imported | nil  Store.Save(key, { name, status, comment,
+--       class, race, level, guild, source = sourceId, from = mark.from, list = mark.list }) of each
+--       entry the codex still lacks (mark: a received list's, 1.3.0; the addons pass none); nil,
+--       writing nothing, while restricted (IMP-003)
 --   Import.Source = { List, State, Start }, Guard.Safe each, for SettingsPanel and
 --       ListWindow.SetImportSource (handed over at PLAYER_LOGIN)
 --     List() -> { { id, label, enabled, why } } in SOURCES order: enabled while not
@@ -63,6 +68,8 @@ local LONGEST_RAW = 8 * LONGEST -- bytes: a longer name part is unreadable befor
 local COMMENT_RAW = 8 * 4 * Store.MAX_COMMENT
 Import.LONGEST_RAW, Import.COMMENT_RAW = LONGEST_RAW, COMMENT_RAW
 local STATUSES = { positive = true, neutral = true, negative = true }
+-- 1.3.0 (TASK-053): a rating's rank; a row ranking lower than the stored note is a conflict.
+Import.RANK = { negative = 1, neutral = 2, positive = 3 }
 local COUNTS = { "invalid", "shared", "ignored" }
 local byId = {}
 
@@ -175,6 +182,23 @@ local function entryOf(row)
   return key, Names.Display(name, second), has, status, comment
 end
 
+-- 1.3.0 (TASK-053): a shared note's row.details (a readable table, only Share's rows have one: one
+-- rawget for the addons' rows): its class, race and guild (readable non-empty strings of at most
+-- LONGEST bytes) and level (a readable whole number from 1 to 1000) onto e; anything else left out.
+local DETAILS = { "class", "race", "guild" }
+local function details(row, e)
+  local d = rawget(row, "details")
+  if d == nil or not Guard.CanRead(d) or type(d) ~= "table" then return end
+  for _, field in ipairs(DETAILS) do
+    local v = rawget(d, field)
+    if Guard.CanRead(v) and type(v) == "string" and v ~= "" and #v <= LONGEST then e[field] = v end
+  end
+  local level = rawget(d, "level")
+  if Guard.CanRead(level) and type(level) == "number" and level % 1 == 0 and level >= 1 and level <= 1000 then
+    e.level = level
+  end
+end
+
 -- A source's own count: a readable whole number from 0 to MAX_READS, else 0.
 local function counted(counts, field)
   local n = Guard.CanRead(counts) and type(counts) == "table" and rawget(counts, field)
@@ -196,7 +220,7 @@ local function eachRow(rows, fn)
 end
 
 function Import.Plan(rows, counts, store, client)
-  local plan = { found = 0, toImport = {}, skippedExisting = 0, skippedDuplicates = 0,
+  local plan = { found = 0, toImport = {}, conflicts = {}, skippedExisting = 0, skippedDuplicates = 0,
     skippedInvalid = counted(counts, "invalid"), skippedShared = counted(counts, "shared"),
     skippedIgnored = counted(counts, "ignored") }
   local seen = {}
@@ -209,25 +233,36 @@ function Import.Plan(rows, counts, store, client)
       plan.skippedDuplicates = plan.skippedDuplicates + 1
     else
       seen[key] = true
-      if store.Get(key) ~= nil then
-        plan.skippedExisting = plan.skippedExisting + 1
+      local mine = store.Get(key)
+      if mine ~= nil then
+        local rank = Import.RANK[mine.status]
+        if rank and Import.RANK[status] < rank then
+          plan.conflicts[#plan.conflicts + 1] = { key = key, name = shown,
+            mine = { status = mine.status, comment = mine.comment }, theirs = { status = status, comment = comment } }
+        else
+          plan.skippedExisting = plan.skippedExisting + 1
+        end
       else
-        plan.toImport[#plan.toImport + 1] = { key = key, name = shown, status = status, comment = comment,
-          surnameless = not has }
+        local e = { key = key, name = shown, status = status, comment = comment, surnameless = not has }
+        details(row, e)
+        plan.toImport[#plan.toImport + 1] = e
       end
     end
   end)
-  plan.found = #plan.toImport + plan.skippedExisting + plan.skippedDuplicates + plan.skippedInvalid
+  plan.found = #plan.toImport + #plan.conflicts + plan.skippedExisting + plan.skippedDuplicates + plan.skippedInvalid
     + plan.skippedShared + plan.skippedIgnored
   return plan
 end
 
-function Import.Apply(plan, sourceId)
+function Import.Apply(plan, sourceId, mark)
   if Guard.IsChatLocked() then return nil end
+  local from, list
+  if type(mark) == "table" then from, list = mark.from, mark.list end
   local imported = 0
   for _, e in ipairs(plan.toImport) do
     if Store.Get(e.key) == nil
-      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = sourceId }) then
+      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, class = e.class, race = e.race,
+        level = e.level, guild = e.guild, source = sourceId, from = from, list = list }) then
       imported = imported + 1
     end
   end
@@ -303,13 +338,16 @@ local function start(id)
   local client = clientOf()
   local rows, counts = read(s, client)
   local plan = Import.Plan(rows, counts, Store, client)
-  if #plan.toImport == 0 then
+  if #plan.toImport == 0 and #plan.conflicts == 0 then
     if plan.found > 0 then ns.Dialogs.ImportNothing(plan) end
     return
   end
   ns.Dialogs.ConfirmImport(s.label, plan, function()
     local imported = Import.Apply(plan, s.id)
-    if imported then ns.Dialogs.ImportDone(imported, plan.found - imported) end
+    if not imported then return end
+    -- 1.3.0: the conflicts go to their pages (the preview gave the counts); else the summary
+    if #plan.conflicts > 0 then ns.Conflicts.Show(plan.conflicts, s.label)
+    else ns.Dialogs.ImportDone(imported, plan.found - imported) end
   end)
 end
 

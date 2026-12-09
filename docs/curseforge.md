@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 1.2.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 1.3.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 
 ## Summary (short description field)
 
@@ -52,7 +52,8 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 - **A short tour.** The first time you log in, and after an update until you have taken it or skipped it, a welcome card with two example notes offers an eight-step tour with "Back" and "Next": it opens each window for you, rings what to click and lets you practise a note without saving it. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`.
 - **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
 - **Rate your group.** When a party member leaves after 5 minutes together, or you remove someone from your party, a line in chat asks "Do you want to rate them?" with a [Rate] link. Nothing pops up on its own: the link opens the note window for one player, or a card for several who left in the last hour, where you pick each rating and click "Save". Not in raids, battlegrounds or arenas.
-- **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Show the minimap button" (Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
+- **Share your notes.** In the list of your notes, **Share…** sends the notes it shows to your party or to one player. Your party gets only an offer; each player who clicks View gets the notes by whisper, without the note about themselves. Offers come only from party members, friends and guild members. A player the receiver already has keeps their note, unless the sender rates them worse: then a page asks, one player at a time. A received list can be deleted at once. Both sides need Player Codex 1.3.0 or later.
+- **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Accept shared notes", "Show the minimap button" (Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
 - **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview that shows what will be imported and skipped. The addon must be loaded (enabled in the AddOns list) during the import.
   - **Character Notes:** ratings −1, 0 and +1 become negative, neutral and positive.
@@ -61,12 +62,12 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   - **Blacklist Warden:** every listed player is negative, with the reason and notes as the comment.
   - **Personal Player Notes:** every listed player is neutral, with the label and description as the comment.
 
-  Notes you already wrote in Player Codex are never overwritten.
+  A player you already have keeps your note, unless the addon rates them worse: then a page asks you, one player at a time.
 - **PvP-safe by design.** During PvP matches, dungeons, raids and boss encounters, Blizzard hides chat from all addons. Player Codex pauses quietly in chat, tooltips, the Group Finder and the player lists, and resumes on its own afterwards. You can still note a teammate from their portrait in the middle of a battleground.
 - **Looks like it belongs.** It uses Blizzard's own windows, buttons and tooltips, so it matches the game's look in both Forever and Retail.
 - **Color-blind friendly.** A rating is never color alone: each standing's icon has its own shape, and the word names it.
 - **11 languages.** It follows your game client's language: English, German, French, Spanish (EU and Latin America), Brazilian Portuguese, Italian, Russian, Korean, and Simplified and Traditional Chinese.
-- **Private.** Notes are saved account-wide on your own PC, shared by all your characters on that client. Nothing is ever sent to chat or to other players.
+- **Private.** Notes stay on your computer, saved account-wide and shared by all your characters on that client. Player Codex sends notes only when you share them, and only to the players you pick.
 - **Chat addons.** It works with Blizzard's chat, ElvUI (with its chat module on), Prat and Chattynator. In Glass the ratings show, but hovering a name shows no note, because Glass gives addons no way to react to hovering.
 
 ### Commands
@@ -97,6 +98,7 @@ The same steps import from iWillRemember, Global Ignore List, Blacklist Warden o
 - The guild list's compact view has no room for a marker; hovering the member still shows your note.
 - The import reads another addon's notes only while that addon is loaded; Character Notes' CSV export is not supported.
 - WoW Forever and Retail keep separate notes.
+- Sharing needs Player Codex 1.3.0 or later on both sides, and an offer reaches only players who take offers from you (party members, friends, guild members).
 
 ### Bugs and translations
 

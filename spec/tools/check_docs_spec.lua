@@ -614,7 +614,7 @@ describe("the release's docs", function()
       shown[#shown + 1] = w.Text:GetText()
     end
     shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
-    assert.equals(9, #shown) -- 1.1.0: "Show the minimap button"; 1.2.0: "Ask to rate players who leave your group"
+    assert.equals(10, #shown) -- 1.1.0: "Show the minimap button"; 1.2.0: "Ask to rate players who leave your group"; 1.3.0: "Accept shared notes"
     local named = {}
     for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
     assert.same(sorted(shown), sorted(named))
@@ -635,7 +635,7 @@ describe("the release's docs", function()
       assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
       stated = stated + 1
     end
-    assert.equals(8, stated) -- 1.1.0: the minimap button; 1.2.0: the rate line
+    assert.equals(9, stated) -- 1.1.0: the minimap button; 1.2.0: the rate line; 1.3.0: shared notes
     -- "Options, AddOns, <page>" and "Options > AddOns > <page>" lead to the page registered (1.0.1:
     -- ">" for the arrow the game's fonts lack, the docs as the addon's own text; an arrow left over
     -- is caught too)

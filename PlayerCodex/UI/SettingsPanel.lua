@@ -13,7 +13,8 @@ local _, ns = ...
 --   four UICheckButtonTemplate toggles: "Show ratings in chat" -> chatIcons, "Show notes in
 --     player tooltips" -> tooltipNotes, "Show notes in the Group Finder" -> lfgNotes, "Show
 --     ratings in player lists" -> listMarkers (TASK-032); "Ask to rate players who leave your group" ->
---     askAfterGroup (1.2.0, TASK-051; Group.Refresh at once); and "Show the minimap button" ->
+--     askAfterGroup (1.2.0, TASK-051; Group.Refresh at once); "Accept shared notes" -> acceptShared
+--     (1.3.0, TASK-053: offers of shared notes taken); and "Show the minimap button" ->
 --     minimapButton (1.1.0, TASK-047);
 --   "How ratings look": "Show icon" (the three status icons beside it) and "Show word", the
 --     last checked of the two disabled; the UIRadioButtonTemplate radios "Good / Neutral /
@@ -115,7 +116,7 @@ local GREY = { Util.rgb("7f7f7f") } -- DESIGN disabled-grey (DISABLED_FONT_COLOR
 local frame, categoryID, source
 local started, ready, pending = false, false, false
 local scroll, child, statusTop, boxesRoom
-local chat, tips, lfg, lists, ask, minimap, showIcon, showWord, wordsDefault, wordsCustom, lookLabel
+local chat, tips, lfg, lists, ask, accept, minimap, showIcon, showWord, wordsDefault, wordsCustom, lookLabel
 local boxes, hints, labels = {}, {}, {}
 local statusName, state, count, block, heading, about, button, reason, tour
 local importLabel, dropdown, help
@@ -241,6 +242,7 @@ local function paintControls()
   lfg:SetChecked(Store.Setting("lfgNotes") == true)
   lists:SetChecked(Store.Setting("listMarkers") == true)
   ask:SetChecked(Store.Setting("askAfterGroup") == true)
+  accept:SetChecked(Store.Setting("acceptShared") == true)
   minimap:SetChecked(Store.Setting("minimapButton") == true)
   local icon, word, custom = Marker.ShowIcon(), Marker.ShowWord(), Marker.WordSource() == "custom"
   local last, off = L["At least one of icon or word stays on."], L["Turn on Show word to choose the words."]
@@ -452,6 +454,8 @@ local toggleAsk = Guard.Safe(function()
   toggle("askAfterGroup", ask)
   ns.Group.Refresh()
 end)
+-- 1.3.0 (TASK-053): offers of shared notes; Share reads it at each offer
+local toggleAccept = Guard.Safe(function() toggle("acceptShared", accept) end)
 local toggleMinimap = Guard.Safe(function() toggle("minimapButton", minimap) end)
 local clickIcon = Guard.Safe(function() choose("markerShowIcon", not Marker.ShowIcon()) end)
 local clickWord = Guard.Safe(function() choose("markerShowWord", not Marker.ShowWord()) end)
@@ -603,7 +607,7 @@ local function buildImport()
   about:SetJustifyH("LEFT")
   about:SetWordWrap(true)
   about:SetTextColor(warmMuted())
-  about:SetText(L["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."])
+  about:SetText(L["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."])
   importLabel = fontString(block, "GameFontNormal")
   importLabel:SetWordWrap(false)
   importLabel:SetText(L["Import from"])
@@ -663,6 +667,8 @@ local function build()
   lists = row(checkbox("PlayerCodexSettingsLists", L["Show ratings in player lists"], LABEL_X, toggleLists),
     LABEL_X, 0, CHECK_ROW)
   ask = row(checkbox("PlayerCodexSettingsAskAfterGroup", L["Ask to rate players who leave your group"], LABEL_X, toggleAsk),
+    LABEL_X, 0, CHECK_ROW)
+  accept = row(checkbox("PlayerCodexSettingsAcceptShared", L["Accept shared notes"], LABEL_X, toggleAccept),
     LABEL_X, 0, CHECK_ROW)
   minimap = row(checkbox("PlayerCodexSettingsMinimap", L["Show the minimap button"], LABEL_X, toggleMinimap),
     LABEL_X, 0, CHECK_ROW)

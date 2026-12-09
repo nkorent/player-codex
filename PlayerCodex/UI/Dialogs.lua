@@ -15,7 +15,8 @@ local _, ns = ...
 --     shown      true when the client shows the popup (StaticPopup_Show gave a dialog)
 --   Dialogs.ConfirmImport(addon, plan, onConfirm) -> shown  (TASK-040: IMP-004, IMP-026)
 --       "Found %d notes in %s." (plan.found, the addon's name as given) / "%d will be imported."
---       (Lifted Green) / "%d you already have will be skipped." (Warm Muted, always), then one
+--       (Lifted Green) / "%d you already have will be skipped." (Warm Muted, always) / "%d you
+--       rate better: you choose." (Lifted Amber, only above 0; 1.3.0's conflicts), then one
 --       Warm Muted line per further reason above 0: duplicates, unreadable entries, other
 --       players, ignored players without a note   Import / Cancel
 --   Dialogs.ImportNothing(plan) -> shown
@@ -38,10 +39,29 @@ ns.Dialogs = Dialogs
 local Guard, Format, Icons, L, Locale = ns.Guard, ns.Format, ns.Icons, ns.L, ns.Locale
 local floor = math.floor
 
--- data is { confirm = fn }, a new table per popup.
+-- data is { confirm = fn[, cancel = fn] }, a new table per popup.
 local accept = Guard.Safe(function(_, data)
   if type(data) == "table" and type(data.confirm) == "function" then data.confirm() end
 end)
+local cancel = Guard.Safe(function(_, data)
+  if type(data) == "table" and type(data.cancel) == "function" then data.cancel() end
+end)
+
+-- 1.3.0 (TASK-053): the name typed in ShareWho's box, trimmed; nothing for an empty one.
+local function typed(dialog, data)
+  local box = dialog and dialog.GetEditBox and dialog:GetEditBox()
+  local text = box and box:GetText()
+  if not Guard.CanRead(text) or type(text) ~= "string" then return end
+  text = text:match("^%s*(.-)%s*$")
+  if text ~= "" and type(data) == "table" and type(data.confirm) == "function" then data.confirm(text) end
+end
+local whoAccept = Guard.Safe(function(dialog, data) typed(dialog, data) end)
+local whoEnter = Guard.Safe(function(box, data)
+  local dialog = box:GetParent()
+  typed(dialog, data)
+  dialog:Hide()
+end)
+local whoEscape = Guard.Safe(function(box) box:GetParent():Hide() end)
 
 local defined = false
 
@@ -78,6 +98,38 @@ local function define()
     hideOnEscape = true,
     whileDead = true,
   }
+  -- 1.3.0 (TASK-053): sharing. The name box: Share or Enter shares, Cancel or Esc closes.
+  StaticPopupDialogs.PLAYERCODEX_SHARE_WHO = {
+    text = "",
+    button1 = L["Share"],
+    button2 = L["Cancel"],
+    hasEditBox = true,
+    maxLetters = 64,
+    OnAccept = whoAccept,
+    EditBoxOnEnterPressed = whoEnter,
+    EditBoxOnEscapePressed = whoEscape,
+    hideOnEscape = true,
+    whileDead = true,
+  }
+  -- An offer: View, or Decline (Esc declines; so does a popup the client refuses or replaces).
+  StaticPopupDialogs.PLAYERCODEX_SHARE_OFFER = {
+    text = "",
+    button1 = L["View"],
+    button2 = L["Decline"],
+    OnAccept = accept,
+    OnCancel = cancel,
+    hideOnEscape = true,
+    whileDead = true,
+  }
+  -- The notes coming in: Cancel (or Esc) stops them; Share hides it when they are in.
+  StaticPopupDialogs.PLAYERCODEX_SHARE_RECEIVING = {
+    text = "",
+    button1 = L["Cancel"],
+    OnAccept = accept,
+    OnCancel = cancel,
+    hideOnEscape = true,
+    whileDead = true,
+  }
   defined = true
 end
 
@@ -86,9 +138,9 @@ local function shownName(name)
   return L["unknown"]
 end
 
-local function show(which, text, onConfirm)
+local function show(which, text, onConfirm, onCancel)
   define()
-  return StaticPopup_Show(which, text, nil, { confirm = onConfirm }) ~= nil
+  return StaticPopup_Show(which, text, nil, { confirm = onConfirm, cancel = onCancel }) ~= nil
 end
 
 function Dialogs.ConfirmDelete(name, onConfirm)
@@ -124,12 +176,21 @@ local function existingLine(plan)
   return Locale.plural(plan.skippedExisting, "%d you already have will be skipped.")
 end
 
-function Dialogs.ConfirmImport(addon, plan, onConfirm)
+-- 1.3.0 (TASK-053): the players the source rates worse than the codex does, in Lifted Amber.
+local function conflictLine(plan)
+  local n = type(plan.conflicts) == "table" and #plan.conflicts or 0
+  if n == 0 then return "" end
+  return "\n" .. colored(Locale.plural(n, "%d you rate better: you choose."), Icons.TextColor("neutral"))
+end
+
+function Dialogs.ConfirmImport(addon, plan, onConfirm, fromPlayer)
   local muted = Format.Colors.WarmMuted
   local count = #plan.toImport
-  return show("PLAYERCODEX_IMPORT", Locale.plural(plan.found, "Found %d notes in %s.", Locale.number(plan.found), addon)
+  local first = fromPlayer and Locale.plural(plan.found, "Found %d notes from %s.", Locale.number(plan.found), shownName(addon))
+    or Locale.plural(plan.found, "Found %d notes in %s.", Locale.number(plan.found), addon)
+  return show("PLAYERCODEX_IMPORT", first
     .. "\n" .. colored(Locale.plural(count, "%d will be imported."), Icons.TextColor("positive"))
-    .. "\n" .. colored(existingLine(plan), muted.r, muted.g, muted.b) .. reasons(plan), onConfirm)
+    .. "\n" .. colored(existingLine(plan), muted.r, muted.g, muted.b) .. conflictLine(plan) .. reasons(plan), onConfirm)
 end
 
 function Dialogs.ImportNothing(plan)
@@ -144,4 +205,31 @@ end
 function Dialogs.ImportDone(imported, skipped)
   return show("PLAYERCODEX_IMPORT_RESULT", Locale.plural(imported, "Imported %d notes.") .. "\n"
     .. Locale.plural(skipped, "Skipped %d."))
+end
+
+-- 1.3.0 (TASK-053): sharing.
+function Dialogs.ShareWho(count, onName)
+  return show("PLAYERCODEX_SHARE_WHO", Locale.plural(count, "Share %d notes with which player?", Locale.number(count)), onName)
+end
+
+function Dialogs.ShareOffer(sender, count, onView, onDecline)
+  return show("PLAYERCODEX_SHARE_OFFER",
+    Locale.plural(count, "%s shares %d notes with you.", shownName(sender), Locale.number(count)), onView, onDecline)
+end
+
+function Dialogs.ShareReceiving(sender, onCancel)
+  return show("PLAYERCODEX_SHARE_RECEIVING", Locale.format("Receiving notes from %s…", shownName(sender)), onCancel, onCancel)
+end
+
+function Dialogs.HideShareReceiving()
+  StaticPopup_Hide("PLAYERCODEX_SHARE_RECEIVING")
+end
+
+function Dialogs.ShareStopped(sender)
+  return show("PLAYERCODEX_IMPORT_RESULT", Locale.format("%s stopped sharing.", shownName(sender)))
+end
+
+function Dialogs.ConfirmDeleteList(from, day, count, onConfirm)
+  return show("PLAYERCODEX_DELETE_NOTE", Locale.plural(count, "Delete the %d notes you received from %s on %s?",
+    Locale.number(count), shownName(from), type(day) == "string" and day or ""), onConfirm)
 end

@@ -16,6 +16,54 @@ ns.Locale.register("koKR", {
   ["%d unreadable entries will be skipped."] = { other = "읽을 수 없는 항목 %d개는 건너뜁니다." },
   ["%d weeks ago"] = { other = "%d주 전" },
   ["%d will be imported."] = { other = "쪽지 %d개를 가져옵니다." },
+  -- 1.3.0 (TASK-053): the conflict rule and its pages
+  ["%d you rate better: you choose."] = { other = "더 좋게 평가한 %d명: 직접 선택하세요." },
+  ["You:"] = "나:",
+  ["%s:"] = "%s:",
+  ["Keep mine"] = "내 것 유지",
+  ["Take theirs"] = "상대 것 사용",
+  ["Rating"] = "평가",
+  ["Skip all"] = "모두 건너뛰기",
+  -- 1.3.0 (TASK-053): the sender's share line
+  ["%s declined."] = "%s 님이 거절했습니다.",
+  ["No answer from %s."] = "%s 님의 응답이 없습니다.",
+  ["No answer from your party."] = "파티의 응답이 없습니다.",
+  ["Offered to %s."] = "%s 님에게 제안했습니다.",
+  ["Offered to your party."] = "파티에 제안했습니다.",
+  ["Shared with %s."] = "%s 님과 공유했습니다.",
+  ["Sharing stopped: %s is offline."] = "공유 중단: %s 님이 접속을 종료했습니다.",
+  ["Sharing with %s: %d / %d"] = "%s 님과 공유 중: %d / %d",
+  -- 1.3.0 (TASK-053): the toggle and the news
+  ["Accept shared notes"] =
+    "공유된 쪽지 받기",
+  ["Share your notes"] =
+    "쪽지 공유",
+  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
+    "쪽지 목록에서 공유…를 누르면 표시된 쪽지를 파티나 플레이어에게 보냅니다. 받는 쪽이 받을지 정하며, 더 좋게 평가한 플레이어는 받는 쪽이 결정합니다.",
+  ["Imports ask first"] =
+    "가져오기 전에 확인",
+  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
+    "가져오기가 플레이어를 나보다 낮게 평가하면 플레이어마다 하나씩 확인을 요청합니다.",
+  -- 1.3.0 (TASK-053): Share..., its popups and the received lists
+  ["Share…"] = "공유…",
+  ["Share"] = "공유",
+  ["Party"] = "파티",
+  ["A player…"] = "플레이어…",
+  ["Not in a party."] = "파티에 속해 있지 않습니다.",
+  ["No notes to share."] = "공유할 쪽지가 없습니다.",
+  ["Only the first 500 are shared."] = "처음 500개만 공유됩니다.",
+  ["All notes"] = "모든 쪽지",
+  ["Delete these"] = "이 쪽지 삭제",
+  ["View"] = "보기",
+  ["Decline"] = "거절",
+  ["Receiving notes from %s…"] = "%s 님에게서 쪽지를 받는 중…",
+  ["%s stopped sharing."] = "%s 님이 공유를 중단했습니다.",
+  ["Found %d notes from %s."] = { other = "%2$s 님에게서 쪽지 %1$d개를 찾았습니다." },
+  ["Share %d notes with which player?"] = { other = "쪽지 %d개를 어느 플레이어와 공유하시겠습니까?" },
+  ["%s shares %d notes with you."] = { other = "%s 님이 쪽지 %d개를 공유합니다." },
+  ["Delete the %d notes you received from %s on %s?"] = { other = "%3$s에 %2$s 님에게서 받은 쪽지 %1$d개를 삭제하시겠습니까?" },
+  ["Share %d notes with:"] = { other = "쪽지 %d개 공유 대상:" },
+  ["%s, %s: %d notes"] = { other = "%s, %s: 쪽지 %d개" },
   ["%d you already have will be skipped."] = { other = "이미 있는 쪽지 %d개는 건너뜁니다." },
   ["%dd ago"] = { other = "%d일 전" },
   ["%dw ago"] = { other = "%d주 전" },
@@ -45,8 +93,8 @@ ns.Locale.register("koKR", {
   ["Client: %s (build %s, interface %s)"] = "클라이언트: %s (빌드 %s, 인터페이스 %s)",
   ["Codex Note"] = "도감 쪽지",
   ["Commands:"] = "명령어:",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "다른 쪽지 애드온의 쪽지와 평가를 복사합니다. Player Codex에 이미 있는 쪽지는 절대 덮어쓰지 않습니다.",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "다른 쪽지 애드온의 쪽지와 평가를 복사합니다. Player Codex에 이미 있는 플레이어는 쪽지를 유지하며, 애드온이 더 낮게 평가하면 확인을 요청합니다.",
   ["Dec@@short month name"] = "12월",
   ["Delete"] = "삭제",
   ["Delete note"] = "쪽지 삭제",

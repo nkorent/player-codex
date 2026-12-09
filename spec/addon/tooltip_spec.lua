@@ -203,6 +203,20 @@ describe("Tooltip", function()
     end)
   end)
 
+  -- The owner (2026-12-09): as little memory as it can. The post-call runs for every unit tooltip:
+  -- a player without a note makes no garbage.
+  it("makes no garbage for a player without a note", function()
+    load({ db = db({}) })
+    fake.recordCalls = false
+    local f, tip = postCall(), fake.tooltip
+    tip:SetOwner(env.UIParent, "ANCHOR_NONE")
+    tip:SetUnit("mouseover")
+    local data = tip.data
+    local alloc = require("spec.helpers.alloc")
+    local grown = alloc.grown(function() f(tip, data) end)
+    assert.is_true(grown < alloc.NONE, "grew " .. grown .. " KB")
+  end)
+
   describe("leaves the tooltip unchanged (TIP-003, TIP-004, SET-002)", function()
     it("with tooltip notes off, without reading the unit", function()
       load({ db = db({ ["thrall doomhammer"] = note("positive", "x") }, false) })

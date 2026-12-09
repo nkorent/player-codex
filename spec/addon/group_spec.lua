@@ -8,6 +8,7 @@
 local ui = require("spec.helpers.ui")
 local secret = require("spec.helpers.secret")
 local contained = require("spec.helpers.contained")
+local alloc = require("spec.helpers.alloc")
 
 local CLIENTS = { "forever", "retail" }
 
@@ -284,6 +285,29 @@ for _, c in ipairs(CLIENTS) do
         fake.fire("PLAYER_ENTERING_WORLD", true, false) -- a login: the group ended meanwhile
         group(9100, nil, {})
         assert.same({ KEY[c].thrall }, keys())
+      end)
+    end)
+
+    -- The owner (2026-12-09): the addon spends as little memory as it can. A roster event comes for
+    -- every change in the group: a steady party or a raid reads without making garbage.
+    describe("RG-alloc", function()
+      local function growth(event)
+        local frame = fake.findAll(function(f) return f.kind == "Frame" and f:IsEventRegistered("GROUP_ROSTER_UPDATE") end)[1]
+        local onEvent = frame:GetScript("OnEvent")
+        fake.recordCalls = false
+        return alloc.grown(function() onEvent(frame, event) end)
+      end
+
+      it("reads a steady party without garbage", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        local grown = growth("GROUP_ROSTER_UPDATE")
+        assert.is_true(grown < alloc.NONE, "grew " .. grown .. " KB")
+      end)
+
+      it("reads a raid without garbage", function()
+        group(1000, "raid", {})
+        local grown = growth("GROUP_ROSTER_UPDATE")
+        assert.is_true(grown < alloc.NONE, "grew " .. grown .. " KB")
       end)
     end)
 

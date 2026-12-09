@@ -215,6 +215,29 @@ for _, P in ipairs(layout.profiles()) do
         end
       end)
 
+      it("SH-widest the share popups carry their whole localized text and labels, no fixed height", function()
+        boot()
+        local Locale = ns.Locale
+        local name = "Verylongname Verylongsurnamexyz"
+        ns.Dialogs.ShareWho(500, function() end)
+        assert.equals(Locale.plural(500, "Share %d notes with which player?", Locale.number(500)), last().text)
+        assert.same({ L("Share"), L("Cancel") }, { last().button1, last().button2 })
+        ns.Dialogs.ShareOffer(name, 500, function() end, function() end)
+        assert.equals(Locale.plural(500, "%s shares %d notes with you.", name, Locale.number(500)), last().text)
+        assert.same({ L("View"), L("Decline") }, { last().button1, last().button2 })
+        ns.Dialogs.ShareReceiving(name, function() end)
+        assert.equals(Locale.format("Receiving notes from %s…", name), last().text)
+        assert.equals(L("Cancel"), last().button1)
+        ns.Dialogs.ConfirmDeleteList(name, "29 Nov", 500, function() end)
+        assert.equals(Locale.plural(500, "Delete the %d notes you received from %s on %s?", Locale.number(500), name,
+          "29 Nov"), last().text)
+        ns.Dialogs.ShareStopped(name)
+        assert.equals(Locale.format("%s stopped sharing.", name), last().text)
+        for _, which in ipairs({ "PLAYERCODEX_SHARE_WHO", "PLAYERCODEX_SHARE_OFFER", "PLAYERCODEX_SHARE_RECEIVING" }) do
+          assert.is_nil(fake.popupDialogs[which].height, which)
+        end
+      end)
+
       it("LD2 the import popups carry every localized line, no fixed height", function()
         boot()
         local Locale = ns.Locale
@@ -406,6 +429,52 @@ for _, P in ipairs(layout.profiles()) do
         fake.flush()
         assert.equals(L("Turn on a status filter to see notes."), f.Hint:GetText())
         fits(f)
+      end)
+
+      -- TASK-053 (1.3.0): the received lists' row and Share...
+      it("LL-received the received row with long senders: inside, apart, and the list under it", function()
+        local notes = many(6)
+        local i = 0
+        for _, n in pairs(notes) do
+          i = i + 1
+          n.source, n.from = "shared", "Verylongname Verylongsurnamexyz"
+          n.list = i % 2 == 0 and "aaaaaa-1795700000" or "bbbbbb-1795900000"
+        end
+        local f = openList({ notes = notes })
+        assert.is_true(f.Received:IsShown())
+        local root = fake.openDropdown(f.Received)
+        local picks = {}
+        for _, e in root:EnumerateElementDescriptions() do picks[#picks + 1] = e end
+        fake.clickMenu(picks[2])
+        fake.flush()
+        fits(f)
+        assert.same({}, layout.apart(fake, { f.Received, f.DeleteReceived }))
+        assert.is_true(within(fake, f.DeleteReceived, f), "Delete these outside the window")
+        assert.is_true(top(fake, f.Inset) <= bottom(fake, f.Received) - 9 + EPS, "the dropdown's art over the list")
+      end)
+
+      it("LL-share Share... beside Options and a long share line on the count: inside, apart, its tooltip fits", function()
+        local f = openList({ notes = many(3) })
+        ns.Share.Offer("Player01 Verylongsurnamexyzabc", { "player01 longsurname" })
+        fake.advance(0)
+        assert.not_equals(ns.Locale.plural(3, "%d notes"), f.Count:GetText())
+        fits(f)
+        assert.same({}, layout.apart(fake, { f.Count, f.Share, f.Options }))
+        fake.hover(f.Share)
+        assert.is_true(fake.tooltip.lines[1].wrap)
+        tooltipFits()
+      end)
+
+      it("LL-share the disabled Share... tooltips wrap within 268: no notes shown, locked", function()
+        local f = openList({ notes = many(3) })
+        for _, b in ipairs(f.Toggles) do fake.click(b) end
+        fake.flush()
+        fake.hover(f.Share)
+        assert.equals(L("No notes to share."), fake.tooltip.lines[1][1])
+        tooltipFits()
+        f = openList({ notes = many(3), lock = lockNamed })
+        fake.hover(f.Share)
+        tooltipFits()
       end)
 
       it("LL5 the disabled Options tooltip wraps within 268", function()
@@ -667,7 +736,7 @@ for _, P in ipairs(layout.profiles()) do
         for _, fs in ipairs(layout.texts(f)) do
           if fs:GetParent().kind == "CheckButton" then labels[#labels + 1] = fs end
         end
-        assert.equals(10, #labels) -- six toggles (1.1.0: the minimap button; 1.2.0: the rate line), Show icon, Show word and the two radios
+        assert.equals(11, #labels) -- seven toggles (1.1.0: the minimap button; 1.2.0: the rate line; 1.3.0: shared notes), Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
       end)
 
@@ -910,9 +979,9 @@ for _, P in ipairs(layout.profiles()) do
       -- texts: with the release's own news, and with three releases listed (the tallest card).
       -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; TASK-048: 1.1.1's two; the card also
       -- stays on the screen.
-      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.2.1's
-      -- one, 1.2.0's one, 1.1.2's one, 1.1.1's two and 1.1.0's two (1.0.0's five would pass it); with a
-      -- release of five more, 5 + 1 + 1 (1.1.2's one would pass it).
+      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.3.0's
+      -- two, 1.2.1's one, 1.2.0's one, 1.1.2's one and 1.1.1's two (1.1.0's two would pass it); with a
+      -- release of five more, 5 + 2 (1.2.1's one would pass it).
       local ITEMS = { [0] = 7, [1] = 7 }
       for _, extra in ipairs({ 0, 1 }) do
         it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
@@ -920,7 +989,7 @@ for _, P in ipairs(layout.profiles()) do
           d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
           boot({ db = d, login = false })
           for i = 1, extra do
-            local v = "1." .. (i + 2) .. ".0" -- after 1.2.1, with 1.0.0's five items
+            local v = "1." .. (i + 3) .. ".0" -- after 1.3.0, with 1.0.0's five items
             ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
           end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
@@ -955,6 +1024,34 @@ for _, P in ipairs(layout.profiles()) do
           end
         end)
       end
+    end)
+
+    -- CF-widest (TASK-053; DESIGN.md Conflict Page, LOC-006): a conflict page with the longest name
+    -- and comments: inside, apart, the comments cut at two lines, the buttons fitted, on the screen.
+    it("CF-widest a conflict page: inside, apart, the comments at two lines, the buttons fitted", function()
+      local long = ("Wwwwwwww "):rep(60)
+      boot({ db = db({ [KEY] = stored({ comment = long }, 3) }) })
+      assert.is_true(ns.Conflicts.Show({
+        { key = KEY, name = NOTE.name, mine = { status = "positive", comment = long }, theirs = { status = "negative", comment = long } },
+        { key = KEY, name = NOTE.name, mine = { status = "neutral", comment = "x" }, theirs = { status = "negative", comment = "y" } },
+      }, "The Longest Guild Namexy"))
+      local c = env.PlayerCodexConflicts
+      local cl, cb, cr, ct = fake.rect(c)
+      assert.equals(420, cr - cl)
+      assert.same({}, layout.inside(fake, c))
+      for _, l in ipairs({ c.Mine, c.Theirs }) do
+        assert.is_true(fake.textLayout(l.Comment).lines <= 2)
+        local lo, _, ro = fake.rect(l.Comment)
+        assert.is_true(lo >= cl + 20 - EPS and ro <= cr - 20 + EPS)
+      end
+      local parts = { c.Name, c.Mine.Label, c.Mine.Word, c.Mine.Comment, c.Theirs.Label, c.Theirs.Word, c.Theirs.Comment,
+        c.RatingLabel, c.NoteLabel, c.RatingMine, c.RatingTheirs, c.NoteMine, c.NoteTheirs, c.NextButton, c.SkipButton }
+      assert.same({}, layout.apart(fake, parts))
+      for _, b in ipairs({ c.NextButton, c.SkipButton }) do
+        assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9)
+      end
+      local sl, sb, sr, st = fake.rect(env.UIParent)
+      assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS)
     end)
 
     -- RC-widest (TASK-051; DESIGN.md Rate Card, LOC-006): the rate card with five rows of the
@@ -1195,7 +1292,14 @@ describe("English sizes", function()
     assert.equals(math.max(84, b:GetTextWidth() + 40), b:GetWidth())
     assert.equals(84, b:GetWidth())
     assert.near(right(fake, env.PlayerCodexSettingsImportHelp) + 12, left(fake, b), EPS)
-    assert.same({}, layout.inside(fake, fake.settings.current.frame))
+    -- 1.3.0's seventh toggle makes the English column scroll too (619 in a 601 canvas): the block is read
+    -- scrolled to the bottom, the rest at the top
+    local sc = env.PlayerCodexSettingsScroll
+    assert.is_true(sc:GetVerticalScrollRange() > 0)
+    sc:SetVerticalScroll(sc:GetVerticalScrollRange())
+    assert.same({}, layout.inside(fake, b:GetParent()))
+    sc:SetVerticalScroll(0)
+    assert.same({}, layout.inside(fake, fake.text("Show ratings in chat")))
   end)
 end)
 

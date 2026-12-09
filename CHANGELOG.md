@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.3.0, 2026-12-09
+
+Share your notes with your party or a player, and imports ask before they rate a player worse. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.2.1:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows this once. Receiving offers is on at once; turn it off with "Accept shared notes" in the settings.
+
+### New
+
+- **Share your notes.** In the list of your notes, **Share…** (next to Options) sends the notes the list shows, your search and filters applied, 500 at most.
+  - **Party:** one offer goes to your party (or your instance group), with no note in it. Each player who clicks View gets the notes by whisper, one after another, each without the note about themselves. The offer stands for 2 minutes.
+  - **A player…:** type a name; the offer goes by whisper, and the notes only after they accept.
+  - The line under the list says how it goes: "Sharing with Thrall: 120 / 340", "Shared with Thrall.", "Thrall declined.", "No answer from Thrall." It waits while Blizzard restricts addons and goes on after.
+- **Receiving.** An offer from a party member, a friend or a guild member you don't ignore shows "Mirelle shares 37 notes with you." with View and Decline (Esc declines). In combat it waits for the combat's end. View brings the notes, then the import preview: how many will be imported, skipped, and rated better by you. Import saves them as your own notes, with the sender's rating, note, class, race, level and guild.
+  - A player you already have keeps your note when the sender rates them the same or better. When the sender rates them worse, a page asks you, one player at a time: take their rating or keep yours, and apart from it, take their note or keep yours. "Next" goes on, "Skip all" keeps yours for the rest.
+  - **Received lists.** Under the search box, a dropdown picks a list you received ("Mirelle, 9 Dec: 30 notes") to show only its notes, and **Delete these** deletes them at once, after asking. A note you change is yours and stays.
+  - Offers from anyone else are dropped unseen. Turn receiving off with "Accept shared notes".
+
+### Changed
+
+- **Imports ask first.** Before, an import never touched a note you already had. Now a player you have stays as you rated them when the addon rates them the same or better, and when it rates them worse, the same pages ask you, one player at a time. This applies to Character Notes, iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes.
+- **Privacy.** Notes stay on your computer. Player Codex sends notes only when you share them, and only to the players you pick: no background traffic, nothing for players who did not accept.
+
+### Known issues
+
+- Sharing needs Player Codex 1.3.0 or later on both sides.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.2.1, 2026-12-09
 
 Rating the players who left your group: the note window for one, Save for several. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

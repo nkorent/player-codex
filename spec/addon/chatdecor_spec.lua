@@ -433,6 +433,40 @@ describe("ChatDecor", function()
   end)
 
   ---------------------------------------------------------------------------
+  -- The owner (2026-12-09): as little memory as it can. The filters run for every chat line: a line
+  -- from a noted sender, from a stranger, and a system line make no garbage (the decorated name is
+  -- the same string each time, which Lua keeps once).
+  describe("memory per line", function()
+    local alloc = require("spec.helpers.alloc")
+    local function growth(f)
+      fake.recordCalls = false
+      return alloc.grown(f)
+    end
+    local EXTRA, FRAME = {}, {}
+
+    for _, c in ipairs({ "forever", "retail" }) do
+      it("makes no garbage for a sender line, noted or not, on " .. c, function()
+        load(c)
+        local f = senderFilter()
+        for _, who in ipairs({ SENDER[c].positive, SENDER[c].none }) do
+          local grown = growth(function()
+            f("CHAT_MSG_SAY", who, "hello", who, "", "", "", "", 0, 0, "", 0, 7, "Player-1-00000001", 0, false, EXTRA)
+          end)
+          assert.is_true(grown < alloc.NONE, who .. " grew " .. grown .. " KB")
+        end
+      end)
+    end
+
+    it("makes no garbage for a system line it leaves alone", function()
+      load("forever")
+      local f = systemFilter()
+      local grown = growth(function()
+        f(FRAME, "CHAT_MSG_SYSTEM", "You are now Away: AFK", "", "", "", "", "", 0, 0, "", 0, 0, nil, 0, false)
+      end)
+      assert.is_true(grown < alloc.NONE, "grew " .. grown .. " KB")
+    end)
+  end)
+
   describe("Decorate (D5)", function()
     before_each(function() load("forever") end)
 

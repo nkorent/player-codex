@@ -8,7 +8,8 @@ One `PlayerCodexDB` per file, as the client would hand it back from
 | --- | --- |
 | `v0.lua` | unversioned (before the schema had a version): notes, part of the settings, no stamp |
 | `v1.lua` | version 1 (0.1.0 to 1.0.0), complete and well formed, stamped `forever`; Migrate's step 2 makes it `v2.lua` |
-| `v2.lua` | version 2 (1.0.1 on, TASK-046): `v1.lua` after step 2 (introSeen false once); Migrate leaves it as it is |
+| `v2.lua` | version 2 (1.0.1 to 1.2.1, TASK-046): `v1.lua` after step 2 (introSeen false once); Migrate's step 3 makes it `v3.lua` |
+| `v3.lua` | version 3 (1.3.0 on, TASK-053): `v2.lua` after step 3 (additive: the received lists' mark); Migrate leaves it as it is |
 | `malformed.lua` | version 1 with one fault per note (DATA-011) and entries that are not notes |
 | `newer.lua` | version 99, written by a later Player Codex, with fields this version does not know |
 | `corrupt.lua` | version 1 whose top-level fields have the wrong types |

@@ -183,7 +183,20 @@ local function allowedMenus(file, line)
   return not rest:find(word("ModifyMenu"))
 end
 
-local ALLOWED = { hook = allowedHooks, menu = allowedMenus }
+-- DR-018 (1.3.0, TASK-053): the share's addon messages, in Integrations/Share.lua only, and only as
+-- C_ChatInfo.SendAddonMessage(...) and C_ChatInfo.RegisterAddonMessagePrefix(...) calls; anything
+-- of the send rule left on the line (SendChatMessage, BNSendWhisper, a bare or aliased call) fails.
+local SEND_FILE = "PlayerCodex/Integrations/Share%.lua$"
+local SEND_FORMS = { "%f[%w_]C_ChatInfo%.SendAddonMessage%s*%(", "%f[%w_]C_ChatInfo%.RegisterAddonMessagePrefix%s*%(" }
+
+local function allowedSend(file, line)
+  if not file:find(SEND_FILE) then return false end
+  local rest = line
+  for _, form in ipairs(SEND_FORMS) do rest = rest:gsub(form, "") end
+  return not matchesRule(TEXT_RULES.send, rest)
+end
+
+local ALLOWED = { hook = allowedHooks, menu = allowedMenus, send = allowedSend }
 
 local function checkText(textLines, names, file, raw, out)
   for n, line in ipairs(textLines) do

@@ -43,7 +43,8 @@ end
 local M6 = { lfgNotes = true, markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
   markerWords = { positive = "", neutral = "", negative = "" }, listMarkers = true, introSeen = false,
   minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button
-  askAfterGroup = true, rateWatch = {} } -- 1.2.0 (TASK-051): the rate line on, GroupWatch's state
+  askAfterGroup = true, rateWatch = {}, -- 1.2.0 (TASK-051): the rate line on, GroupWatch's state
+  acceptShared = true } -- 1.3.0 (TASK-053): offers of shared notes taken
 local function settings(t)
   local out = deepcopy(M6)
   for k, v in pairs(t) do out[k] = v end
@@ -72,11 +73,11 @@ describe("Store", function()
 
   describe("Migrate", function()
     local function freshStore(client)
-      return { version = 2, client = client, notes = {}, settings = FRESH }
+      return { version = 3, client = client, notes = {}, settings = FRESH }
     end
 
     for _, case in ipairs({ { "nil", nil }, { "{}", {} }, { "42", 42 }, { '"x"', "x" }, { "true", true }, { "false", false } }) do
-      it("makes a fresh version 2 store of " .. case[1], function()
+      it("makes a fresh version 3 store of " .. case[1], function()
         local db, mismatch = Store.Migrate(case[2], "forever")
         assert.same(freshStore("forever"), db)
         assert.is_nil(mismatch)
@@ -90,24 +91,28 @@ describe("Store", function()
 
     it("upgrades the unversioned fixture", function()
       local db = Store.Migrate(fixture("v0"), "forever")
-      assert.equals(2, db.version)
+      assert.equals(3, db.version)
       assert.equals("forever", db.client)
       assert.same(fixture("v0").notes, db.notes)
       assert.same(settings({ chatIcons = false, tooltipNotes = true, windows = {} }), db.settings)
     end)
 
-    it("leaves the complete version 2 fixture exactly as it is", function()
-      assert.same(fixture("v2"), (Store.Migrate(fixture("v2"), "forever")))
+    it("leaves the complete version 3 fixture exactly as it is", function()
+      assert.same(fixture("v3"), (Store.Migrate(fixture("v3"), "forever")))
+    end)
+
+    it("upgrades the complete version 2 fixture to version 3, the rest as it was (step 3 is additive)", function()
+      assert.same(fixture("v3"), (Store.Migrate(fixture("v2"), "forever")))
     end)
 
     -- Step 2 (1.0.1, TASK-046, PRD-ONB-REQ-037): 1.0.0 recorded the tour as seen when the What's
     -- new card closed, so every store from before 1.0.1 has the tour not seen once.
     for _, seen in ipairs({ true, false }) do
-      it("step 2 upgrades the version 1 fixture with introSeen " .. tostring(seen) .. ": introSeen false, version 2, the rest as it was", function()
+      it("step 2 upgrades the version 1 fixture with introSeen " .. tostring(seen) .. ": introSeen false, version 3, the rest as it was", function()
         local t = fixture("v1")
         t.settings.introSeen = seen
         t.settings.newsSeen = "1.0.0"
-        local want = fixture("v2")
+        local want = fixture("v3")
         want.settings.newsSeen = "1.0.0"
         assert.same(want, (Store.Migrate(t, "forever")))
       end)
@@ -122,12 +127,12 @@ describe("Store", function()
     it("step 2 on a store whose settings are no table: no error, the defaults after it", function()
       for _, bad in ipairs({ 42, "x", true }) do
         local db = Store.Migrate({ version = 1, settings = bad }, "forever")
-        assert.equals(2, db.version)
+        assert.equals(3, db.version)
         assert.is_false(db.settings.introSeen)
       end
     end)
 
-    for _, name in ipairs({ "v0", "v1", "v2", "malformed", "newer", "corrupt" }) do
+    for _, name in ipairs({ "v0", "v1", "v2", "v3", "malformed", "newer", "corrupt" }) do
       it("is idempotent on the " .. name .. " fixture", function()
         local once, m1 = Store.Migrate(fixture(name), "forever")
         local snapshot = deepcopy(once)
@@ -152,13 +157,13 @@ describe("Store", function()
 
     describe("versions", function()
       for _, case in ipairs(UNVERSIONED) do
-        it("reads " .. case[1] .. " version as unversioned and makes it 2, keeping every note", function()
+        it("reads " .. case[1] .. " version as unversioned and makes it 3, keeping every note", function()
           local note = { name = "K", status = "negative", comment = "c", created = 1, updated = 2, source = "codex" }
           local finished, db = budget.within(function()
             return Store.Migrate({ version = case[2], notes = { k = deepcopy(note) } }, "forever")
           end)
           assert.is_true(finished)
-          assert.equals(2, db.version)
+          assert.equals(3, db.version)
           assert.same({ k = note }, db.notes)
         end)
       end
@@ -359,14 +364,14 @@ describe("Store", function()
       end
 
       it("reports no mismatch for a store stamped with the client", function()
-        local db, mismatch = Store.Migrate(fixture("v2"), "forever")
+        local db, mismatch = Store.Migrate(fixture("v3"), "forever")
         assert.equals("forever", db.client)
         assert.is_nil(mismatch)
       end)
 
       for _, pair in ipairs({ { "retail", "forever" }, { "forever", "retail" } }) do
         it("keeps a store stamped " .. pair[1] .. " on " .. pair[2] .. ", every note untouched, and reports the stamp", function()
-          local t = fixture("v2")
+          local t = fixture("v3")
           t.client = pair[1]
           local before = deepcopy(t)
           local db, mismatch = Store.Migrate(t, pair[2])
@@ -411,7 +416,7 @@ describe("Store", function()
 
   describe("Load", function()
     it("migrates, binds and returns the store and the mismatch", function()
-      local t = fixture("v2")
+      local t = fixture("v3")
       t.client = "retail"
       local db, mismatch = load(t)
       assert.is_true(rawequal(t, db))
@@ -441,7 +446,7 @@ describe("Store", function()
     end
 
     it("binds the store a second Load gives", function()
-      load(fixture("v2"))
+      load(fixture("v3"))
       load({ notes = { other = { name = "Other" } } })
       assert.is_nil(Store.Get("thrall doomhammer"))
       assert.equals("Other", Store.Get("other").name)
@@ -988,7 +993,7 @@ describe("Store", function()
     end
     -- the complete v1 fixture with listMarkers set to v (nil: absent, as in a 0.2.x store)
     local function stored(v)
-      local db = fixture("v2")
+      local db = fixture("v3")
       db.settings.listMarkers = v
       return db
     end
@@ -1001,7 +1006,7 @@ describe("Store", function()
 
     it("SW-store a 0.2.x store, without the key, gains true on its first load and keeps everything else", function()
       local db = load(stored(nil))
-      assert.same(fixture("v2"), db)
+      assert.same(fixture("v3"), db)
       assert.is_true(Store.Setting("listMarkers"))
     end)
 
@@ -1018,7 +1023,7 @@ describe("Store", function()
       { "a table", {} } }) do
       it("SW-store " .. bad[1] .. " is repaired to true, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v2"), db)
+        assert.same(fixture("v3"), db)
         assert.is_true(Store.Setting("listMarkers"))
       end)
     end
@@ -1057,7 +1062,7 @@ describe("Store", function()
   -- rule: false by default, so a 0.2.x store gains false and its player sees the card once.
   describe("OB-store introSeen", function()
     local function stored(v)
-      local db = fixture("v2")
+      local db = fixture("v3")
       db.settings.introSeen = v
       return db
     end
@@ -1070,7 +1075,7 @@ describe("Store", function()
 
     it("OB-store a 0.2.x store, without the key, gains false on its first load and keeps everything else", function()
       local db = load(stored(nil))
-      assert.same(fixture("v2"), db)
+      assert.same(fixture("v3"), db)
       assert.is_false(Store.Setting("introSeen"))
     end)
 
@@ -1087,7 +1092,7 @@ describe("Store", function()
       { "a table", {} } }) do
       it("OB-store " .. bad[1] .. " is repaired to false, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v2"), db)
+        assert.same(fixture("v3"), db)
         assert.is_false(Store.Setting("introSeen"))
       end)
     end
@@ -1109,7 +1114,7 @@ describe("Store", function()
   -- fresh store gets none, anything that is not a string is dropped.
   describe("WN-store newsSeen", function()
     local function stored(v)
-      local db = fixture("v2")
+      local db = fixture("v3")
       db.settings.newsSeen = v
       return db
     end
@@ -1118,8 +1123,8 @@ describe("Store", function()
       local db = load(nil)
       assert.is_nil(Store.Setting("newsSeen"))
       assert.is_nil(db.settings.newsSeen)
-      db = load(fixture("v2"))
-      assert.same(fixture("v2"), db)
+      db = load(fixture("v3"))
+      assert.same(fixture("v3"), db)
       assert.is_nil(Store.Setting("newsSeen"))
     end)
 
@@ -1135,7 +1140,7 @@ describe("Store", function()
     for _, bad in ipairs({ { "a boolean", true }, { "a number", 3 }, { "a table", { "0.3.0" } } }) do
       it("WN-store " .. bad[1] .. " is dropped, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v2"), db)
+        assert.same(fixture("v3"), db)
         assert.is_nil(Store.Setting("newsSeen"))
       end)
     end
@@ -1178,6 +1183,83 @@ describe("Store", function()
     end)
   end)
 
+  -- 1.3.0 (TASK-053; share-notes design): a received list's hidden mark on each note it added.
+  describe("ST3 the received lists' mark", function()
+    local function mark(list, from) return { status = "negative", source = "shared", list = list, from = from } end
+
+    it("ST3-step migrates a version 2 store to version 3 with its notes unchanged", function()
+      local v2 = fixture("v2")
+      local notes = deepcopy(v2.notes)
+      local db = Store.Migrate(v2, "forever")
+      assert.equals(3, db.version)
+      assert.same(notes, db.notes)
+    end)
+
+    it("ST3-mark keeps the list, the sender and the source a received note is saved with", function()
+      load({ version = 3, client = "forever", notes = {} })
+      assert.is_true(Store.Save("thrall", mark("abcdef-1000", "Mirelle")))
+      local n = Store.Get("thrall")
+      assert.equals("abcdef-1000", n.list)
+      assert.equals("Mirelle", n.from)
+      assert.equals("shared", n.source)
+    end)
+
+    it("ST3-clear drops the mark on a later save without a list; the source stays", function()
+      load({ version = 3, client = "forever", notes = {} })
+      Store.Save("thrall", mark("abcdef-1000", "Mirelle"))
+      Store.Save("thrall", { status = "positive" })
+      local n = Store.Get("thrall")
+      assert.is_nil(n.list)
+      assert.is_nil(n.from)
+      assert.equals("shared", n.source)
+      assert.equals("positive", n.status)
+    end)
+
+    it("ST3-lists gives each list still held, newest first, with its sender, day and count", function()
+      load({ version = 3, client = "forever", notes = {} })
+      clock = 1000
+      Store.Save("a", mark("aaaaaa-1000", "Mirelle"))
+      Store.Save("b", mark("aaaaaa-1000", "Mirelle"))
+      clock = 2000
+      Store.Save("c", mark("bbbbbb-2000", "Thrall"))
+      assert.same({ { list = "bbbbbb-2000", from = "Thrall", day = 2000, count = 1 },
+        { list = "aaaaaa-1000", from = "Mirelle", day = 1000, count = 2 } }, Store.Lists())
+      Store.Save("c", { status = "neutral" }) -- changed: no longer the list's
+      assert.same({ { list = "aaaaaa-1000", from = "Mirelle", day = 1000, count = 2 } }, Store.Lists())
+    end)
+
+    it("ST3-delete deletes exactly the list's untouched notes and gives their count", function()
+      load({ version = 3, client = "forever", notes = {} })
+      Store.Save("a", mark("aaaaaa-1000", "Mirelle"))
+      Store.Save("b", mark("aaaaaa-1000", "Mirelle"))
+      Store.Save("mine", { status = "positive" })
+      Store.Save("b", { comment = "My own words now." }) -- edited: kept
+      assert.equals(1, Store.DeleteList("aaaaaa-1000"))
+      assert.is_nil(Store.Get("a"))
+      assert.is_not_nil(Store.Get("b"))
+      assert.is_not_nil(Store.Get("mine"))
+      assert.equals(0, Store.DeleteList("aaaaaa-1000"))
+      assert.equals(0, Store.DeleteList(nil))
+      assert.same({}, Store.Lists())
+    end)
+
+    it("ST3-bad drops a mark that is too long or no text, on a save and on loading", function()
+      load({ version = 3, client = "forever", notes = {} })
+      Store.Save("a", mark(("x"):rep(33), "Mirelle"))
+      Store.Save("b", mark("abcdef-1000", ("y"):rep(65)))
+      Store.Save("c", mark(42, "Mirelle"))
+      for _, k in ipairs({ "a", "b", "c" }) do
+        assert.is_nil(Store.Get(k).list, k)
+        assert.is_nil(Store.Get(k).from, k)
+      end
+      local db = Store.Migrate({ version = 3, client = "forever", notes = {
+        d = { name = "d", status = "neutral", comment = "", created = 1, updated = 1, source = "shared", list = {}, from = "M" },
+      } }, "forever")
+      assert.is_nil(db.notes.d.list)
+      assert.is_nil(db.notes.d.from)
+    end)
+  end)
+
   describe("OnChange", function()
     local heard
     local function listener(name)
@@ -1185,7 +1267,7 @@ describe("Store", function()
     end
     before_each(function()
       heard = {}
-      load(fixture("v2"))
+      load(fixture("v3"))
     end)
 
     it("tells every subscriber, in order, about a save, a delete and a changed setting", function()

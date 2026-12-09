@@ -8617,6 +8617,28 @@ RL33 (Save stores the rows left alone), RL34 (Cancel saves), RL35 (Save keeps th
 survived the first spec and found a missing test ("leaves a noted player's row alone"). RL13, RL14
 and RL18 re-anchored on Save's code, DN16 and WN98 on 1.2.1: KILLED.
 
+## Mutants added by TASK-053 (1.3.0): share notes, the conflict rule, memory (ST3, CF, WR, SR, AM, SH, IM, HT, MEM, SU, AS, N13)
+
+Each family scoped to its specs, all KILLED:
+- ST301-ST306 (Store schema 3: the received list's mark, Lists, DeleteList); ST307 dropped as equivalent.
+- CF01-CF12 (the conflict rule in Import.Plan and the conflict pages).
+- WR01-WR15 (ShareWire; WR03's first draft was a Lua 5.1 syntax error, WR05 found a missing case, WR14 and WR15
+  pin the offer's count as an upper bound); the plan's SW prefix was taken by TASK-032's settings mutants.
+- SR01-SR03 (the send rule's one file, DR-018), AM01-AM09 (the addon-message, friend, guild and group fakes).
+- SH01-SH30 (Share: the self filter, trust, the bare name on the player's realm, the queue, pace, back-off, lock,
+  TTL, accept-once, the un-accepted id, the byte cap, the idle stop, the echo, the instance channel, the mark);
+  eight survived the first spec and found eight missing tests (a cross-realm bare name, a second offer kept to
+  show, the pace after the offer, the resume at the lock's end, an ACCEPT after the TTL while serving, a broken
+  copy stopping at once, a note about the receiver, the echo of a guild member's own offer).
+- IM01-IM04 (Plan's details and Apply's mark), HT01-HT03 (the harness's time: due order, GetTime following).
+- MEM01-MEM08 (no garbage on the hot paths). They survived under LuaJIT's compiler, which sinks a table that never
+  escapes; spec/helpers/alloc.lua turns the compiler off for the measurement (the game runs PUC Lua 5.1) and
+  then they are KILLED.
+- SU01-SU25 (the share UI and its popups; SU07 and SU23 found two missing tests), AS01-AS04 (the toggle),
+  N1301-N1302 (the news).
+Re-anchored on the new code and KILLED: TS01, CI36, CI41, CI42, IR18, CI61, IR41, NW178, LW143, CI48, CI85, IR29,
+WR05, WR06, WR13, GW07, GW11, GW14, DL21, DL22, DL25, DL26, CI97, F86, LW08, LW101, LY29, MR116, DN16.
+
 ## The full-catalog rerun after 1.1.2 (every entry, against the whole suite)
 
 Families were rerun when their files changed, never the whole catalog, so a spec trimmed for

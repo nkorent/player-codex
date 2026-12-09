@@ -41,6 +41,54 @@ ns.Locale.register("ruRU", {
     few = "Будут импортированы %d заметки.",
     many = "Будет импортировано %d заметок.",
   },
+  -- 1.3.0 (TASK-053): the conflict rule and its pages
+  ["%d you rate better: you choose."] = { one = "%d, которого вы оцениваете выше: решать вам.", few = "%d, которых вы оцениваете выше: решать вам.", many = "%d, которых вы оцениваете выше: решать вам." },
+  ["You:"] = "Вы:",
+  ["%s:"] = "%s:",
+  ["Keep mine"] = "Оставить мою",
+  ["Take theirs"] = "Взять чужую",
+  ["Rating"] = "Оценка",
+  ["Skip all"] = "Пропустить все",
+  -- 1.3.0 (TASK-053): the sender's share line
+  ["%s declined."] = "Отказ: %s.",
+  ["No answer from %s."] = "Нет ответа: %s.",
+  ["No answer from your party."] = "Нет ответа от группы.",
+  ["Offered to %s."] = "Предложено: %s.",
+  ["Offered to your party."] = "Предложено группе.",
+  ["Shared with %s."] = "Передано: %s.",
+  ["Sharing stopped: %s is offline."] = "Передача прервана: %s не в сети.",
+  ["Sharing with %s: %d / %d"] = "Передача: %s, %d / %d",
+  -- 1.3.0 (TASK-053): the toggle and the news
+  ["Accept shared notes"] =
+    "Принимать чужие заметки",
+  ["Share your notes"] =
+    "Делитесь заметками",
+  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
+    "В списке заметок кнопка «Поделиться…» отправляет показанные заметки вашей группе или игроку. Они сами решают, принять ли их; об игроке, которого они оценивают выше, решают они.",
+  ["Imports ask first"] =
+    "Импорт сначала спрашивает",
+  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
+    "Если импорт оценивает игрока хуже, чем вы, он спрашивает вас, по одному игроку.",
+  -- 1.3.0 (TASK-053): Share..., its popups and the received lists
+  ["Share…"] = "Поделиться…",
+  ["Share"] = "Поделиться",
+  ["Party"] = "Группа",
+  ["A player…"] = "Игроку…",
+  ["Not in a party."] = "Вы не в группе.",
+  ["No notes to share."] = "Нет заметок для отправки.",
+  ["Only the first 500 are shared."] = "Отправляются только первые 500.",
+  ["All notes"] = "Все заметки",
+  ["Delete these"] = "Удалить эти",
+  ["View"] = "Посмотреть",
+  ["Decline"] = "Отказаться",
+  ["Receiving notes from %s…"] = "Получение заметок от игрока %s…",
+  ["%s stopped sharing."] = "Передача от игрока %s прервана.",
+  ["Found %d notes from %s."] = { one = "Найдена %1$d заметка от игрока %2$s.", few = "Найдены %1$d заметки от игрока %2$s.", many = "Найдено %1$d заметок от игрока %2$s." },
+  ["Share %d notes with which player?"] = { one = "С каким игроком поделиться %d заметкой?", few = "С каким игроком поделиться %d заметками?", many = "С каким игроком поделиться %d заметками?" },
+  ["%s shares %d notes with you."] = { one = "Игрок %s делится с вами %d заметкой.", few = "Игрок %s делится с вами %d заметками.", many = "Игрок %s делится с вами %d заметками." },
+  ["Delete the %d notes you received from %s on %s?"] = { one = "Удалить %1$d заметку, полученную от игрока %2$s %3$s?", few = "Удалить %1$d заметки, полученные от игрока %2$s %3$s?", many = "Удалить %1$d заметок, полученных от игрока %2$s %3$s?" },
+  ["Share %d notes with:"] = { one = "Поделиться %d заметкой:", few = "Поделиться %d заметками:", many = "Поделиться %d заметками:" },
+  ["%s, %s: %d notes"] = { one = "%s, %s: %d заметка", few = "%s, %s: %d заметки", many = "%s, %s: %d заметок" },
   ["%d you already have will be skipped."] = {
     one = "Будет пропущена %d заметка, которая у вас уже есть.",
     few = "Будут пропущены %d заметки, которые у вас уже есть.",
@@ -76,8 +124,8 @@ ns.Locale.register("ruRU", {
   ["Client: %s (build %s, interface %s)"] = "Клиент: %s (сборка %s, интерфейс %s)",
   ["Codex Note"] = "Заметка в атласе",
   ["Commands:"] = "Команды:",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "Перенесите заметки и оценки из другой модификации заметок. Заметки, которые уже есть в Player Codex, никогда не перезаписываются.",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "Перенесите заметки и оценки из другой модификации заметок. У игрока, который уже есть в Player Codex, остается ваша заметка, если только модификация не оценивает его хуже: тогда она спросит вас.",
   ["Dec@@short month name"] = "дек.",
   ["Delete"] = "Удалить",
   ["Delete note"] = "Удалить заметку",

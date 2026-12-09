@@ -53,12 +53,19 @@ local IDLE = 0.55 -- an off toggle's vertex (Checked-Plate)
 local ICON_X, TEXT_X = 10, 34 -- a row's icon column, and where its name line and preview start after it
 local WORD_GAP = 4 -- between a row's rating word and its name
 local MARKER_KEYS = { markerShowIcon = true, markerShowWord = true, markerWordSource = true, markerWords = true }
+-- 1.3.0 (TASK-053): sharing and the received lists
+local MAX_SHARE = 500 -- Share sends the first 500
+local RECEIVED_W, RECEIVED_ROW = 180, 40 -- the received-lists dropdown, and the row it takes (its art reaches
+local ART_SIDE = 8 -- 7 above and 9 under its 25: 40 keeps it off the inset), and its art past each side
+local BUTTON_GAP = 8
 local GOLD_R, GOLD_G, GOLD_B = Util.rgb("ffd100") -- DESIGN gold (plates, washes)
 local AMBER_R, AMBER_G, AMBER_B = Util.rgb("eaab22") -- DESIGN status-neutral (the strip's tint)
 local GOLD, MUTED = "|cffffd100", "|cffa39b8f" -- gold and muted-warm, inline
 local NO_SURNAME = MUTED .. L["(no surname)"] .. "|r"
 
 local frame, search, scrollBox, source
+local lists, chosenList = {}, nil -- Store.Lists() at the snapshot; the received list the window shows (nil: all)
+local listsChanged = true -- the received menu is built again only then (a keystroke builds nothing)
 local notes, keys, shown = {}, {}, {} -- the Store.All() snapshot, its keys newest first, the filtered keys
 local folded = {} -- key -> { name, comment } folded for matching, filled as a search reaches the note
 local on = { positive = true, neutral = true, negative = true }
@@ -87,6 +94,13 @@ local function snapshot()
   notes, keys, folded = Store.All(), {}, {}
   for key in pairs(notes) do keys[#keys + 1] = key end
   table.sort(keys, newer)
+  lists = Store.Lists()
+  local still = false
+  for _, l in ipairs(lists) do
+    if l.list == chosenList then still = true end
+  end
+  if not still then chosenList = nil end
+  listsChanged = true
   stale = false
 end
 
@@ -116,7 +130,8 @@ local function filter()
   if not anyOn() then return end
   local find = needle()
   for _, key in ipairs(keys) do
-    if on[notes[key].status] then
+    local note = notes[key]
+    if on[note.status] and (chosenList == nil or note.list == chosenList) then
       if find == "" then
         shown[#shown + 1] = key
       else
@@ -325,6 +340,15 @@ local function layout(empty, paused)
   local top = empty and EMPTY_TOP or LIST_TOP
   search:SetShown(not empty)
   for _, b in ipairs(frame.Toggles) do b:SetShown(not empty) end
+  -- the received lists' row, under the search box while any list holds notes
+  local received = not empty and #lists > 0
+  frame.Received:SetShown(received)
+  frame.DeleteReceived:SetShown(received)
+  if received then
+    frame.Received:ClearAllPoints()
+    frame.Received:SetPoint("TOPLEFT", EDGE + ART_SIDE, -top)
+    top = top + RECEIVED_ROW
+  end
   frame.Strip:SetShown(paused)
   frame.Strip:SetPoint("TOPLEFT", EDGE, -top)
   frame.Strip:SetPoint("TOPRIGHT", -EDGE, -top)
@@ -348,17 +372,44 @@ local function layout(empty, paused)
   frame.Empty:SetShown(empty)
 end
 
+-- The count line: the share's line while it lasts (in its tone), else the count.
+local function paintCount()
+  local status = ns.Share and ns.Share.Status()
+  if status then
+    frame.Count:SetText(status.text)
+    if status.tone then frame.Count:SetTextColor(Icons.TextColor(status.tone))
+    else frame.Count:SetTextColor(color(Format.Colors.WarmMuted)) end
+    return
+  end
+  frame.Count:SetText(Locale.plural(#keys, "%d notes"))
+  frame.Count:SetTextColor(color(Format.Colors.WarmMuted))
+end
+
+local function paintShare(paused)
+  local busy = ns.Share ~= nil and ns.Share.Busy()
+  frame.Share:SetEnabled(not paused and not busy and #shown > 0)
+  frame.DeleteReceived:SetEnabled(chosenList ~= nil)
+  if listsChanged and frame.Received:IsShown() then
+    frame.Received:GenerateMenu()
+    listsChanged = false
+  end
+end
+
 local function render()
   if stale then snapshot() end
   local paused = Guard.IsChatLocked()
   local empty = #keys == 0
   if empty then refreshImport(paused) end -- the window's height counts the import line
   layout(empty, paused)
-  frame.Count:SetText(Locale.plural(#keys, "%d notes"))
+  paintCount()
   frame.Options:SetEnabled(not paused)
   frame.Hint:Hide()
-  if empty then return end
+  if empty then
+    shown = {}
+    return paintShare(paused)
+  end
   filter()
+  paintShare(paused)
   local retain = not refilter
   refilter = false
   scrollBox:SetDataProvider(CreateIndexRangeDataProvider(#shown), retain)
@@ -414,6 +465,68 @@ local startImport = Guard.Safe(function()
   if Guard.IsChatLocked() or not source then return end
   source.Start(firstId)
 end)
+
+-- 1.3.0 (TASK-053): Share... and its menu. The notes shown go (Share copies the first 500).
+local function offer(target)
+  ns.Share.Offer(target, shown)
+  schedule()
+end
+local onParty = Guard.Safe(function() offer("party") end)
+local onName = function(name) offer(name) end
+local onPlayer = Guard.Safe(function()
+  ns.Dialogs.ShareWho(math.min(#shown, MAX_SHARE), onName)
+end)
+local partyTip = Guard.Safe(function() GameTooltip:SetText(L["Not in a party."], 1, 1, 1, 1, true) end)
+local shareMenu = Guard.Safe(function(_, root)
+  local n = math.min(#shown, MAX_SHARE)
+  root:CreateTitle(Locale.plural(n, "Share %d notes with:", Locale.number(n)))
+  if #shown > MAX_SHARE then root:CreateTitle(L["Only the first 500 are shared."]) end
+  local grouped = IsInGroup()
+  grouped = Guard.CanRead(grouped) and grouped == true
+  local party = root:CreateButton(L["Party"], onParty)
+  party:SetEnabled(grouped)
+  if not grouped then party:SetTooltip(partyTip) end
+  root:CreateButton(L["A player…"], onPlayer)
+end)
+local onShare = Guard.Safe(function(b)
+  if not b:IsEnabled() or Guard.IsChatLocked() then return end
+  MenuUtil.CreateContextMenu(b, shareMenu)
+end)
+local onShareEnter = Guard.Safe(function(b)
+  if b:IsEnabled() then return end
+  local status = ns.Share and ns.Share.Busy() and ns.Share.Status()
+  if Guard.IsChatLocked() then tip(b, L["Paused while Blizzard restricts addons. Back when it ends."], true)
+  elseif status then tip(b, status.text, true)
+  else tip(b, L["No notes to share."], true) end
+end)
+
+-- The received lists' dropdown: All notes, then each list (the sender escaped, the day, the count).
+local isChosen = Guard.Safe(function(data) return data == chosenList end)
+local onChoose = Guard.Safe(function(data)
+  chosenList = data
+  schedule(true)
+end)
+local receivedMenu = Guard.Safe(function(_, root)
+  root:CreateRadio(L["All notes"], isChosen, onChoose, nil)
+  local now = time()
+  for _, l in ipairs(lists) do
+    root:CreateRadio(Locale.plural(l.count, "%s, %s: %d notes", Format.Escape(l.from), Format.Date(l.day, now) or "",
+      Locale.number(l.count)), isChosen, onChoose, l.list)
+  end
+end)
+local onDeleteReceived = Guard.Safe(function()
+  local chosen
+  for _, l in ipairs(lists) do
+    if l.list == chosenList then chosen = l end
+  end
+  if not chosen then return end
+  ns.Dialogs.ConfirmDeleteList(chosen.from, Format.Date(chosen.day, time()) or "", chosen.count, function()
+    Store.DeleteList(chosen.list)
+    chosenList = nil
+    schedule(true)
+  end)
+end)
+local onShareChange = function() schedule() end
 
 function ListWindow.SetImportSource(s)
   if source or type(s) ~= "table" or type(s.List) ~= "function" or type(s.State) ~= "function"
@@ -554,6 +667,26 @@ local function build()
   frame.Options:SetScript("OnClick", openOptions)
   frame.Options:SetScript("OnEnter", onOptionsEnter)
   frame.Options:SetScript("OnLeave", onTipLeave)
+  -- 1.3.0 (TASK-053): Share..., 8 left of Options; the count line stops 8 short of it, on one line
+  frame.Share = button(frame, L["Share…"], MIN_BUTTON)
+  frame.Share:SetPoint("BOTTOMRIGHT", frame.Options, "BOTTOMLEFT", -BUTTON_GAP, 0)
+  frame.Share:SetMotionScriptsWhileDisabled(true)
+  frame.Share:SetScript("OnClick", onShare)
+  frame.Share:SetScript("OnEnter", onShareEnter)
+  frame.Share:SetScript("OnLeave", onTipLeave)
+  frame.Count:SetPoint("RIGHT", frame.Share, "LEFT", -BUTTON_GAP, 0)
+  frame.Count:SetJustifyH("LEFT")
+  frame.Count:SetWordWrap(false)
+  -- the received lists' row (layout shows it and places it)
+  frame.Received = CreateFrame("DropdownButton", nil, frame, "WowStyle1DropdownTemplate") -- no global name
+  frame.Received:SetWidth(RECEIVED_W)
+  frame.Received:SetupMenu(receivedMenu)
+  frame.Received:Hide()
+  frame.DeleteReceived = button(frame, L["Delete these"], MIN_BUTTON)
+  frame.DeleteReceived:SetPoint("LEFT", frame.Received, "RIGHT", ART_SIDE + BUTTON_GAP, 0)
+  frame.DeleteReceived:SetScript("OnClick", onDeleteReceived)
+  frame.DeleteReceived:Hide()
+  if ns.Share then ns.Share.OnChange(onShareChange) end
 
   Store.OnChange(onStore)
   Guard.OnChange(onGuard)

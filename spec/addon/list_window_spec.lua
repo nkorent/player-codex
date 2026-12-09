@@ -19,8 +19,9 @@ local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
 
 local FILES = ui.filesBefore("Core/Init.lua")
-for _, f in ipairs({ "Core/Init.lua", "Integrations/Slash.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua",
-  "UI/Hairline.lua", "UI/NoteWindow.lua", "UI/SettingsPanel.lua", "UI/ListWindow.lua" }) do
+for _, f in ipairs({ "Core/Init.lua", "Core/ShareWire.lua", "Integrations/Slash.lua", "Integrations/Share.lua",
+  "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua", "UI/NoteWindow.lua", "UI/SettingsPanel.lua",
+  "UI/ListWindow.lua" }) do
   FILES[#FILES + 1] = f
 end
 
@@ -251,7 +252,10 @@ describe("ListWindow", function()
       only(box(), inset, "TOPLEFT")
       assert.same({ { "TOPLEFT", box(), "TOPRIGHT", 3, -6 }, { "BOTTOMLEFT", box(), "BOTTOMRIGHT", 3, 6 } }, f.Bar.points)
       only(f.Hint, inset, "CENTER")
-      only(f.Count, f, "BOTTOMLEFT", "BOTTOMLEFT", 16, 13)
+      -- 1.3.0: the count line stops 8 short of Share... (one line), Share 8 left of Options
+      assert.same({ { "BOTTOMLEFT", f, "BOTTOMLEFT", 16, 13 }, { "RIGHT", f.Share, "LEFT", -8, 0 } }, f.Count.points)
+      only(f.Share, f.Options, "BOTTOMRIGHT", "BOTTOMLEFT", -8, 0)
+      only(f.DeleteReceived, f.Received, "LEFT", "RIGHT", 16, 0)
       only(f.Options, f, "BOTTOMRIGHT", "BOTTOMRIGHT", -12, 9)
       assert.is_true(rawequal(rows()[1].Wash.allPoints, rows()[1])) -- the hover wash covers the row
       span(rows()[1].Wash, rows()[1], "TOPLEFT", "BOTTOMRIGHT")
@@ -1304,6 +1308,219 @@ describe("ListWindow", function()
       local before = settingsCalls()
       fake.click(frame().Options)
       assert.equals(before, settingsCalls())
+    end)
+  end)
+
+  ---------------------------------------------------------------------------
+  -- TASK-053 (1.3.0): sharing from the list window, and the received lists.
+  describe("SH sharing", function()
+    local AMBER = token("status-neutral-text")
+    local NEWEST = { "jaina proudmoore", "thrall doomhammer", "rexxar misha", "ysolde" }
+    local function inParty()
+      fake.units.party1 = { name = "Garrosh", second = "Hellscream", player = true }
+      fake.group = { kind = "party", units = { "party1" } }
+    end
+    local function menu() return fake.contextMenus[#fake.contextMenus].root end
+    local function elements(root)
+      local out = {}
+      for _, e in root:EnumerateElementDescriptions() do out[#out + 1] = e end
+      return out
+    end
+    local function texts(root)
+      local out = {}
+      for _, e in ipairs(elements(root)) do out[#out + 1] = e.text end
+      return out
+    end
+
+    it("SH-button sits 8 left of Options, enabled while notes show; disabled locked, empty or busy, with reasons", function()
+      open()
+      local b = frame().Share
+      assert.equals("UIPanelButtonTemplate", b.template)
+      assert.equals("Share…", b:GetText())
+      assert.is_true(b:GetWidth() >= 84)
+      assert.same({ "BOTTOMRIGHT", frame().Options, "BOTTOMLEFT", -8, 0 }, b.points[1])
+      assert.is_true(b:IsEnabled())
+      lock()
+      assert.is_false(b:IsEnabled())
+      fake.hover(b)
+      assert.equals(PAUSED, tipText())
+      fake.hover(nil)
+      unlock()
+      assert.is_true(b:IsEnabled())
+      for _, t in ipairs(frame().Toggles) do fake.click(t) end
+      fake.flush()
+      assert.is_false(b:IsEnabled())
+      fake.hover(b)
+      assert.equals("No notes to share.", tipText())
+      fake.hover(nil)
+      for _, t in ipairs(frame().Toggles) do fake.click(t) end
+      fake.flush()
+      ns.Share.Offer("Garrosh Hellscream", NEWEST)
+      fake.advance(0)
+      assert.is_false(b:IsEnabled())
+      fake.hover(b)
+      assert.equals("Offered to Garrosh Hellscream.", tipText())
+    end)
+
+    it("SH-menu offers the notes shown to the party or a player; Party waits for a party", function()
+      open()
+      local offer = ui.spy(ns.Share, "Offer", function() return "abcdef" end)
+      fake.click(frame().Share)
+      assert.same({ "Share 4 notes with:", "Party", "A player…" }, texts(menu()))
+      local party = elements(menu())[2]
+      assert.equals("title", elements(menu())[1].kind)
+      assert.is_false(party:IsEnabled())
+      fake.hoverMenu(party)
+      assert.equals("Not in a party.", tipText())
+      inParty()
+      fake.click(frame().Share)
+      party = elements(menu())[2]
+      assert.is_true(party:IsEnabled())
+      fake.clickMenu(party)
+      assert.same({ "party", NEWEST }, { offer.calls[1][1], offer.calls[1][2] })
+      fake.click(frame().Share)
+      fake.clickMenu(elements(menu())[3])
+      local p = popup()
+      assert.equals("PLAYERCODEX_SHARE_WHO", p.which)
+      assert.equals("Share 4 notes with which player?", p.text)
+      fake.typePopup(p, "Garrosh Hellscream")
+      fake.clickPopup(p, 1)
+      assert.same({ "Garrosh Hellscream", NEWEST }, { offer.calls[2][1], offer.calls[2][2] })
+      typeSearch("rend")
+      fake.flush()
+      fake.click(frame().Share)
+      assert.equals("Share 1 note with:", texts(menu())[1])
+      fake.clickMenu(elements(menu())[2])
+      assert.same({ "thrall doomhammer" }, offer.calls[3][2])
+    end)
+
+    it("SH-menu says only the first 500 go when more show", function()
+      boot({ notes = many(600) })
+      open()
+      fake.click(frame().Share)
+      assert.same({ "Share 500 notes with:", "Only the first 500 are shared.", "Party", "A player…" }, texts(menu()))
+    end)
+
+    it("SH-line the count line shows the share's line in its tone, then the count again", function()
+      open()
+      inParty()
+      fake.click(frame().Share)
+      fake.clickMenu(elements(menu())[2])
+      fake.advance(0)
+      local c = frame().Count
+      assert.equals("Offered to your party.", c:GetText())
+      assert.same(token("muted-warm"), textColor(c))
+      fake.advance(120)
+      assert.equals("No answer from your party.", c:GetText())
+      assert.same(AMBER, textColor(c))
+      fake.advance(10)
+      assert.equals("4 notes", c:GetText())
+      assert.same(token("muted-warm"), textColor(c))
+    end)
+
+    describe("SH-received", function()
+      local MIRELLE, GARROSH = "aaaaaa-1795700000", "bbbbbb-1795900000"
+      local function received()
+        local n = four()
+        n["thrall doomhammer"].list, n["thrall doomhammer"].from = MIRELLE, "Mirelle-ArgentDawn"
+        n["rexxar misha"].list, n["rexxar misha"].from = MIRELLE, "Mirelle-ArgentDawn"
+        n["ysolde"].list, n["ysolde"].from = GARROSH, "Garrosh"
+        n["thrall doomhammer"].source, n["rexxar misha"].source, n["ysolde"].source = "shared", "shared", "shared"
+        -- a list's day is when its notes came: Mirelle's 3 days ago (26 Nov), Garrosh's today (29 Nov)
+        n["thrall doomhammer"].created, n["rexxar misha"].created, n["ysolde"].created = NOW - 3 * DAY, NOW - 3 * DAY, NOW
+        return n
+      end
+
+      it("shows no row without a received list", function()
+        open()
+        assert.is_false(frame().Received:IsShown())
+        assert.is_false(frame().DeleteReceived:IsShown())
+        assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -60 }, frame().Inset.points[1])
+      end)
+
+      it("lists All notes, then each list newest first; a pick filters; Delete these asks, deletes, and the row goes", function()
+        boot({ db = { version = 3, client = "forever", notes = received() } })
+        open()
+        local dd, del = frame().Received, frame().DeleteReceived
+        assert.is_true(dd:IsShown())
+        assert.equals("WowStyle1DropdownTemplate", dd.template)
+        assert.equals(180, dd:GetWidth())
+        assert.equals("Delete these", del:GetText())
+        assert.is_false(del:IsEnabled())
+        assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -100 }, frame().Inset.points[1])
+        local root = fake.openDropdown(dd)
+        assert.same({ "All notes", "Garrosh, 29 Nov: 1 note", "Mirelle-ArgentDawn, 26 Nov: 2 notes" }, texts(root))
+        assert.is_true(elements(root)[1]:IsSelected())
+        fake.clickMenu(elements(root)[3])
+        fake.flush()
+        assert.same({ "thrall doomhammer", "rexxar misha" }, keys())
+        assert.is_true(del:IsEnabled())
+        fake.click(del)
+        local p = popup()
+        assert.equals("Delete the 2 notes you received from Mirelle-ArgentDawn on 26 Nov?", p.text)
+        fake.clickPopup(p, 1)
+        fake.flush()
+        assert.is_nil(ns.Store.Get("thrall doomhammer"))
+        assert.is_nil(ns.Store.Get("rexxar misha"))
+        assert.same({ "jaina proudmoore", "ysolde" }, keys())
+        assert.is_true(dd:IsShown())
+        assert.is_false(del:IsEnabled())
+        root = fake.openDropdown(dd)
+        assert.same({ "All notes", "Garrosh, 29 Nov: 1 note" }, texts(root))
+        fake.clickMenu(elements(root)[2])
+        fake.flush()
+        fake.click(del)
+        fake.clickPopup(popup(), 1)
+        fake.flush()
+        assert.is_false(dd:IsShown())
+        assert.is_false(del:IsShown())
+        assert.same({ "jaina proudmoore" }, keys())
+        assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -60 }, frame().Inset.points[1])
+      end)
+
+      it("goes back to all notes when the chosen list empties another way (its note edited, so yours)", function()
+        boot({ db = { version = 3, client = "forever", notes = received() } })
+        open()
+        local root = fake.openDropdown(frame().Received)
+        local picks = {}
+        for _, e in root:EnumerateElementDescriptions() do picks[#picks + 1] = e end
+        fake.clickMenu(picks[2]) -- Garrosh's list: Ysolde alone
+        fake.flush()
+        assert.same({ "ysolde" }, keys())
+        ns.Store.Save("ysolde", { comment = "Mine now." })
+        fake.flush()
+        assert.same({ "jaina proudmoore", "ysolde", "thrall doomhammer", "rexxar misha" }, keys()) -- saved now, as Jaina
+        assert.is_false(frame().DeleteReceived:IsEnabled())
+      end)
+
+      -- The owner (2026-12-09): as little memory as it can. Typing in the search box builds no new menu.
+      it("builds the received menu again only when the lists change, not per keystroke", function()
+        boot({ db = { version = 3, client = "forever", notes = received() } })
+        open()
+        local gen = ui.spy(frame().Received, "GenerateMenu")
+        typeSearch("r")
+        fake.flush()
+        typeSearch("re")
+        fake.flush()
+        assert.equals(0, gen.n)
+        ns.Store.Save("ysolde", { comment = "Mine now." }) -- Garrosh's list goes
+        fake.flush()
+        assert.equals(1, gen.n)
+      end)
+
+      it("Delete these with All notes chosen does nothing, and Cancel deletes nothing", function()
+        boot({ db = { version = 3, client = "forever", notes = received() } })
+        open()
+        fake.click(frame().DeleteReceived)
+        assert.is_nil(popup())
+        local root = fake.openDropdown(frame().Received)
+        fake.clickMenu(elements(root)[2])
+        fake.flush()
+        fake.click(frame().DeleteReceived)
+        fake.clickPopup(popup(), 2)
+        fake.flush()
+        assert.is_table(ns.Store.Get("ysolde"))
+      end)
     end)
   end)
 

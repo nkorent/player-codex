@@ -28,6 +28,54 @@ ns.Locale.register("itIT", {
   },
   ["%d weeks ago"] = { one = "%d settimana fa", other = "%d settimane fa" },
   ["%d will be imported."] = { one = "Verrà importata %d nota.", other = "Verranno importate %d note." },
+  -- 1.3.0 (TASK-053): the conflict rule and its pages
+  ["%d you rate better: you choose."] = { one = "%d che valuti meglio: scegli tu.", other = "%d che valuti meglio: scegli tu." },
+  ["You:"] = "Tu:",
+  ["%s:"] = "%s:",
+  ["Keep mine"] = "Tieni la mia",
+  ["Take theirs"] = "Prendi la sua",
+  ["Rating"] = "Valutazione",
+  ["Skip all"] = "Salta tutti",
+  -- 1.3.0 (TASK-053): the sender's share line
+  ["%s declined."] = "%s ha rifiutato.",
+  ["No answer from %s."] = "Nessuna risposta da %s.",
+  ["No answer from your party."] = "Nessuna risposta dal tuo gruppo.",
+  ["Offered to %s."] = "Offerto a %s.",
+  ["Offered to your party."] = "Offerto al tuo gruppo.",
+  ["Shared with %s."] = "Condiviso con %s.",
+  ["Sharing stopped: %s is offline."] = "Condivisione interrotta: %s si è disconnesso.",
+  ["Sharing with %s: %d / %d"] = "Condivisione con %s: %d / %d",
+  -- 1.3.0 (TASK-053): the toggle and the news
+  ["Accept shared notes"] =
+    "Accetta note condivise",
+  ["Share your notes"] =
+    "Condividi le tue note",
+  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
+    "Nell'elenco delle note, Condividi… invia le note mostrate al tuo gruppo o a un giocatore. Sono loro a scegliere se accettarle; su un giocatore che valutano meglio decidono loro.",
+  ["Imports ask first"] =
+    "Le importazioni chiedono prima",
+  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
+    "Quando un'importazione valuta un giocatore peggio di te, ti chiede, un giocatore alla volta.",
+  -- 1.3.0 (TASK-053): Share..., its popups and the received lists
+  ["Share…"] = "Condividi…",
+  ["Share"] = "Condividi",
+  ["Party"] = "Gruppo",
+  ["A player…"] = "Un giocatore…",
+  ["Not in a party."] = "Non sei in un gruppo.",
+  ["No notes to share."] = "Nessuna nota da condividere.",
+  ["Only the first 500 are shared."] = "Vengono condivise solo le prime 500.",
+  ["All notes"] = "Tutte le note",
+  ["Delete these"] = "Elimina queste",
+  ["View"] = "Mostra",
+  ["Decline"] = "Rifiuta",
+  ["Receiving notes from %s…"] = "Ricezione delle note di %s…",
+  ["%s stopped sharing."] = "%s ha smesso di condividere.",
+  ["Found %d notes from %s."] = { one = "%d nota trovata da %s.", other = "%d note trovate da %s." },
+  ["Share %d notes with which player?"] = { one = "Con quale giocatore vuoi condividere %d nota?", other = "Con quale giocatore vuoi condividere %d note?" },
+  ["%s shares %d notes with you."] = { one = "%s condivide %d nota con te.", other = "%s condivide %d note con te." },
+  ["Delete the %d notes you received from %s on %s?"] = { one = "Eliminare la %1$d nota ricevuta da %2$s il %3$s?", other = "Eliminare le %1$d note ricevute da %2$s il %3$s?" },
+  ["Share %d notes with:"] = { one = "Condividi %d nota con:", other = "Condividi %d note con:" },
+  ["%s, %s: %d notes"] = { one = "%s, %s: %d nota", other = "%s, %s: %d note" },
   ["%d you already have will be skipped."] = {
     one = "Verrà saltata %d nota che hai già.",
     other = "Verranno saltate %d note che hai già.",
@@ -61,8 +109,8 @@ ns.Locale.register("itIT", {
   ["Client: %s (build %s, interface %s)"] = "Client: %s (build %s, interfaccia %s)",
   ["Codex Note"] = "Nota del diario",
   ["Commands:"] = "Comandi:",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "Copia note e valutazioni da un altro add-on di note. Le note che hai già in Player Codex non vengono mai sovrascritte.",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "Copia note e valutazioni da un altro add-on di note. Un giocatore che hai già in Player Codex mantiene la tua nota, a meno che l'add-on non lo valuti peggio: allora ti chiede.",
   ["Dec@@short month name"] = "dic",
   ["Delete"] = "Elimina",
   ["Delete note"] = "Elimina nota",

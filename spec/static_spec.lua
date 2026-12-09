@@ -491,7 +491,7 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.equals(30, n) -- TASK-051: the rate line's toggle; TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
+    assert.equals(31, n) -- TASK-053: the shared notes' toggle; TASK-051: the rate line's toggle; TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
     -- TASK-038: the tour button's click and the canvas's combat OnEvent; TASK-040: askList at file load
     -- and the three per-entry menu callbacks, built once per source
   end)
@@ -652,6 +652,44 @@ describe("Group Finder", function()
       assert.same({ 1 }, hooks("PlayerCodex/Integrations/Tooltip.lua", 'hooksecurefunc("LFGBrowseSearchEntry_Update", f)\n'))
       assert.same({ 1 }, hooks("PlayerCodex/Integrations/GroupFinderX/A.lua", 'hooksecurefunc("LFGListSearchEntry_Update", f)\n'))
     end)
+  end)
+end)
+
+-- TASK-053 (DR-018, 1.3.0): sharing sends addon messages from one file only: Integrations/Share.lua may
+-- call C_ChatInfo.SendAddonMessage and C_ChatInfo.RegisterAddonMessagePrefix; chat (SendChatMessage)
+-- and Battle.net whispers stay banned everywhere.
+describe("the send rule", function()
+  local root
+  before_each(function() root = shell.tmpdir() end)
+  after_each(function() shell.rm(root) end)
+  local function sends(rel, src)
+    shell.write(root .. "/" .. rel, src)
+    local out = {}
+    for _, v in ipairs(rules.checkFile(root .. "/" .. rel)) do
+      if v.rule == "send" then out[#out + 1] = v.line end
+    end
+    return out
+  end
+  local SHARE = "PlayerCodex/Integrations/Share.lua"
+
+  it("SH-rule passes the two addon-message calls in Share.lua", function()
+    assert.same({}, sends(SHARE, table.concat({
+      'C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)',
+      'local result = C_ChatInfo.SendAddonMessage(PREFIX, text, "WHISPER", target)',
+      'C_ChatInfo.SendAddonMessage( PREFIX, text, channel)',
+    }, "\n") .. "\n"))
+  end)
+
+  it("SH-rule fails them anywhere else, and chat, a bare call or Battle.net whispers in Share.lua too", function()
+    assert.same({ 1, 2 }, sends("PlayerCodex/Integrations/Group.lua",
+      'C_ChatInfo.SendAddonMessage(P, t, "PARTY")\nC_ChatInfo.RegisterAddonMessagePrefix(P)\n'))
+    assert.same({ 1, 2, 3, 4, 5 }, sends(SHARE, table.concat({
+      'SendChatMessage("hi", "PARTY")',
+      'C_ChatInfo.SendChatMessage("hi")',
+      'SendAddonMessage(P, t, "PARTY")',
+      'BNSendWhisper(id, "x")',
+      'local send = C_ChatInfo.SendAddonMessage',
+    }, "\n") .. "\n"))
   end)
 end)
 

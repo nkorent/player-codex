@@ -28,6 +28,8 @@
 --                               { owner, root } (TASK-034)
 --   fake.units[token]           the units the unit APIs answer for (see Units below)
 --   fake.group, fake.uninvited  the player's group and the kicks (see The group below)
+--   fake.prefixes, fake.addonSent, fake.chatLockdown, fake.addonResult, fake.receiveAddon,
+--   fake.ignored, fake.friends, fake.guildMembers  addon messages, friends and the guild (TASK-053)
 --   fake.settings               { categories = { cat... }, added = { cat... },
 --                                 opened = { cat... }, panel, canvas, current,
 --                                 open(), select(cat), close() } (the Settings section)
@@ -88,7 +90,7 @@ local function copy(list)
   return out
 end
 
-local POPUP_SCRIPTS = { "OnAccept", "OnCancel", "OnShow" }
+local POPUP_SCRIPTS = { "OnAccept", "OnCancel", "OnShow", "OnHide", "EditBoxOnEnterPressed", "EditBoxOnEscapePressed" }
 
 -- A table whose every assignment calls check(key, value) first; returns the proxy
 -- and its backing store.
@@ -127,9 +129,10 @@ function M.install(g, fake, client)
   fake.global = fake.global or function() return nil end
   fake.reportError = fake.reportError or function(e) error(e, 0) end
 
+  -- fake.recordCalls = false stops the record (an allocation test measures the addon, not the fake).
   local function api(name, fn)
     return function(...)
-      fake.apiCalls[#fake.apiCalls + 1] = { name, ... }
+      if fake.recordCalls ~= false then fake.apiCalls[#fake.apiCalls + 1] = { name, ... } end
       return fn(...)
     end
   end
@@ -148,6 +151,10 @@ function M.install(g, fake, client)
   g.Enum = g.Enum or {}
   g.Enum.AddOnRestrictionType = { Combat = 0, Encounter = 1, ChallengeMode = 2, PvPMatch = 3, Map = 4, Chat = 5 }
   g.Enum.AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2 }
+  -- TASK-053: ChatConstantsDocumentation.lua:146-165 (Forever = live)
+  g.Enum.SendAddonMessageResult = { Success = 0, InvalidPrefix = 1, InvalidMessage = 2, AddonMessageThrottle = 3,
+    InvalidChatType = 4, NotInGroup = 5, TargetRequired = 6, InvalidChannel = 7, ChannelThrottle = 8, GeneralError = 9,
+    NotInGuild = 10, AddOnMessageLockdown = 11, TargetOffline = 12 }
   g.Enum.TooltipDataType = { Item = 0, Spell = 1, Unit = 2 }
 
   -- RestrictedActionsDocumentation.lua:58: false during the state-changed dispatch.
@@ -803,12 +810,83 @@ function M.install(g, fake, client)
   -------------------------------------------------------------------------
   fake.group = nil
   fake.uninvited = {}
-  g.IsInGroup = api("IsInGroup", function() return fake.group ~= nil and fake.group.kind ~= nil end)
+  -- IsInGroup(category): LE_PARTY_CATEGORY_INSTANCE (2) asks for an instance group (fake.group.instance),
+  -- LE_PARTY_CATEGORY_HOME (1) or none for any group (TASK-053)
+  g.LE_PARTY_CATEGORY_HOME, g.LE_PARTY_CATEGORY_INSTANCE = 1, 2
+  g.IsInGroup = api("IsInGroup", function(category)
+    if not (fake.group and fake.group.kind) then return false end
+    if category == 2 then return fake.group.instance == true end
+    return true
+  end)
   g.IsInRaid = api("IsInRaid", function() return fake.group ~= nil and fake.group.kind == "raid" end)
   g.GetNumGroupMembers = api("GetNumGroupMembers", function()
     if not (fake.group and fake.group.kind) then return 0 end
     return #(fake.group.units or {}) + 1
   end)
+  -- UnitInParty(unit): a party token in the group, or a member's name ("Name" or "Name-Second").
+  g.UnitInParty = api("UnitInParty", function(unit)
+    if not (fake.group and fake.group.kind) or type(unit) ~= "string" then return false end
+    for _, token in ipairs(fake.group.units or {}) do
+      local u = fake.units[token]
+      if token == unit then return u ~= nil end
+      if u and (unit == u.name or (u.second and unit == u.name .. "-" .. u.second)) then return true end
+    end
+    return false
+  end)
+
+  -------------------------------------------------------------------------
+  -- Addon messages, friends and the guild (TASK-053; Forever = live).
+  --   C_ChatInfo.RegisterAddonMessagePrefix(p) (ChatInfoDocumentation.lua:469-482): fake.prefixes[p] =
+  --     true, 0 (success)
+  --   C_ChatInfo.SendAddonMessage(prefix, text, chatType, target) (:516-533) -> Enum.SendAddonMessageResult:
+  --     AddOnMessageLockdown while fake.chatLockdown (InChatMessagingLockdown, :293-301); InvalidMessage
+  --     over 255 bytes; TargetRequired for a WHISPER without a target; NotInGroup for PARTY,
+  --     INSTANCE_CHAT or RAID out of a group; else fake.addonResult (a value, or a function of the
+  --     arguments) or Success. Only a Success is sent: { prefix, text, chatType, target } in fake.addonSent
+  --   fake.receiveAddon(prefix, text, channel, sender)  fires CHAT_MSG_ADDON(prefix, text, channel,
+  --     sender, target, zoneChannelID, localID, name, instanceID) for a registered prefix only
+  --   C_FriendList.IsIgnored(name) and GetFriendInfo(name) (FriendListDocumentation.lua) from
+  --     fake.ignored and fake.friends; C_GuildInfo.MemberExistsByName(name) (GuildInfoDocumentation.lua:
+  --     236-244) from fake.guildMembers
+  -------------------------------------------------------------------------
+  fake.prefixes, fake.addonSent, fake.chatLockdown, fake.addonResult = {}, {}, false, nil
+  fake.ignored, fake.friends, fake.guildMembers = {}, {}, {}
+  local GROUP_CHATS = { PARTY = true, INSTANCE_CHAT = true, RAID = true }
+  g.C_ChatInfo = g.C_ChatInfo or {}
+  g.C_ChatInfo.RegisterAddonMessagePrefix = api("C_ChatInfo.RegisterAddonMessagePrefix", function(prefix)
+    fake.prefixes[prefix] = true
+    return 0
+  end)
+  g.C_ChatInfo.InChatMessagingLockdown = api("C_ChatInfo.InChatMessagingLockdown", function()
+    return fake.chatLockdown == true
+  end)
+  g.C_ChatInfo.SendAddonMessage = api("C_ChatInfo.SendAddonMessage", function(prefix, text, chatType, target)
+    local R = g.Enum.SendAddonMessageResult
+    if fake.chatLockdown then return R.AddOnMessageLockdown end
+    if type(text) ~= "string" or #text > 255 then return R.InvalidMessage end
+    if chatType == "WHISPER" and (type(target) ~= "string" or target == "") then return R.TargetRequired end
+    if GROUP_CHATS[chatType] and not (fake.group and fake.group.kind) then return R.NotInGroup end
+    local result = fake.addonResult
+    if type(result) == "function" then result = result(prefix, text, chatType, target) end
+    if result == nil then result = R.Success end
+    if result == R.Success then fake.addonSent[#fake.addonSent + 1] = { prefix, text, chatType, target } end
+    return result
+  end)
+  function fake.receiveAddon(prefix, text, channel, sender)
+    if not fake.prefixes[prefix] then return end
+    fake.fire("CHAT_MSG_ADDON", prefix, text, channel, sender, "", 0, 0, "", 0)
+  end
+  g.C_FriendList = g.C_FriendList or {}
+  g.C_FriendList.IsIgnored = api("C_FriendList.IsIgnored", function(name) return fake.ignored[name] == true end)
+  g.C_FriendList.GetFriendInfo = api("C_FriendList.GetFriendInfo", function(name)
+    if fake.friends[name] then return { name = name, connected = true } end
+    return nil
+  end)
+  g.C_GuildInfo = g.C_GuildInfo or {}
+  g.C_GuildInfo.MemberExistsByName = api("C_GuildInfo.MemberExistsByName", function(name)
+    return fake.guildMembers[name] == true
+  end)
+
   g.C_PartyInfo = g.C_PartyInfo or {}
   g.C_PartyInfo.UninviteUnit = api("C_PartyInfo.UninviteUnit", function(name, reason, exact)
     fake.uninvited[#fake.uninvited + 1] = { name, reason, exact }
@@ -1005,6 +1083,24 @@ function M.install(g, fake, client)
       text = dialog.text == "" and text1 or dialog.text:format(text1, text2), button1 = dialog.button1,
       button2 = dialog.button2, hideOnEscape = dialog.hideOnEscape,
     }
+    -- TASK-053: a dialog with hasEditBox has an edit box (GameDialog.lua:574-576 GetEditBox, :243);
+    -- fake.typePopup(popup, s) types s into it
+    if dialog.hasEditBox then
+      local box = { text = "" }
+      function box:GetText() return self.text end
+      function box:SetText(t) self.text = t end
+      function box:GetParent() return popup end
+      popup.EditBox = box
+      function popup:GetEditBox() return self.EditBox end
+    end
+    -- dialog:Hide() (StaticPopup_OnHide: the dialog's OnHide, no OnCancel)
+    function popup:Hide()
+      if not self.shown then return end
+      self.shown = false
+      local d = fake.popupDialogs[self.which]
+      if d and d.OnHide then d.OnHide(self, self.data) end
+    end
+    function popup:IsShown() return self.shown end
     fake.popups[#fake.popups + 1] = popup
     return popup
   end)
@@ -1031,6 +1127,25 @@ function M.install(g, fake, client)
     if hide then popup.shown = false end
   end
   function fake.clickPopup(popup, index) securecall(onClick, popup, index) end
+  function fake.typePopup(popup, text)
+    assert(popup.EditBox, "fake.typePopup: the popup has no edit box")
+    popup.EditBox:SetText(text)
+  end
+  -- Enter in the edit box: StaticPopupEditBoxMixin:OnEnterPressed (SharedTemplates.lua:44-56):
+  -- the dialog's EditBoxOnEnterPressed(editBox, data), as the edit box's script.
+  function fake.enterPopup(popup)
+    assert(popup.EditBox, "fake.enterPopup: the popup has no edit box")
+    local d = fake.popupDialogs[popup.which]
+    if popup.shown and d and d.EditBoxOnEnterPressed then securecall(d.EditBoxOnEnterPressed, popup.EditBox, popup.data) end
+  end
+  -- StaticPopup_Hide(which, data) (StaticPopup.lua:450-462): each shown popup of which (and data,
+  -- when given), newest first, hides.
+  g.StaticPopup_Hide = api("StaticPopup_Hide", function(which, data)
+    for i = #fake.popups, 1, -1 do
+      local p = fake.popups[i]
+      if p.shown and p.which == which and (data == nil or data == p.data) then p:Hide() end
+    end
+  end)
 
   -- The whole handler runs through securecallfunction (Blizzard_GameMenuEsc.lua:99-107):
   -- an OnCancel that throws stops it there and closes nothing more.

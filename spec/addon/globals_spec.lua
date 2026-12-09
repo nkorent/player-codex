@@ -522,6 +522,7 @@ describe("global hygiene", function()
       PlayerCodexSettingsLists = true, PlayerCodexSettingsListsText = true,
       PlayerCodexSettingsMinimap = true, PlayerCodexSettingsMinimapText = true, -- 1.1.0 (TASK-047)
       PlayerCodexSettingsAskAfterGroup = true, PlayerCodexSettingsAskAfterGroupText = true, -- 1.2.0 (TASK-051)
+      PlayerCodexSettingsAcceptShared = true, PlayerCodexSettingsAcceptSharedText = true, -- 1.3.0 (TASK-053)
       PlayerCodexSettingsShowIcon = true, PlayerCodexSettingsShowIconText = true,
       PlayerCodexSettingsShowWord = true, PlayerCodexSettingsShowWordText = true,
       PlayerCodexSettingsWordsDefault = true, PlayerCodexSettingsWordsDefaultText = true,
@@ -602,7 +603,7 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)
     env.SlashCmdList.PLAYERCODEX("news")
     fake.escape()
-    assert.equals("1.2.1", ns.Store.Setting("newsSeen"))
+    assert.equals("1.3.0", ns.Store.Setting("newsSeen"))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexWhatsNew = true,

@@ -14,6 +14,7 @@ local _, ns = ...
 --                  markerWords = { positive = "", neutral = "", negative = "" },
 --                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent,
 --                  askAfterGroup = true, rateWatch = {} (GroupWatch's state, 1.2.0),
+--                  acceptShared = true (offers of shared notes taken, 1.3.0),
 --                  minimapButton = true, minimapAngle = 200 } }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
@@ -62,16 +63,20 @@ ns.Store = Store
 
 local Guard, Format = ns.Guard, ns.Format
 
-Store.VERSION = 2
+Store.VERSION = 3
 Store.STEPS = {}
 Store.STEPS[2] = function(store)
   if type(store.settings) == "table" then store.settings.introSeen = false end
 end
+-- Step 3 (1.3.0, TASK-053): the received lists' mark (note fields from and list, source "shared");
+-- additive, no older note has either field, and repair vets them.
+Store.STEPS[3] = function() end
+Store.MAX_LIST, Store.MAX_FROM = 32, 64 -- bytes of a list's id and a sender's name
 Store.MAX_COMMENT = 1000
 
 local STATUSES = { positive = true, neutral = true, negative = true }
 local SOURCES = { codex = true, characternotes = true, iwillremember = true, globalignorelist = true,
-  blacklistwarden = true, personalplayernotes = true }
+  blacklistwarden = true, personalplayernotes = true, shared = true }
 local CLIENTS = { forever = true, retail = true }
 local DEFAULTS = {
   chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
@@ -81,6 +86,7 @@ local DEFAULTS = {
   introSeen = false,
   minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button, shown, its place in degrees
   askAfterGroup = true, rateWatch = {}, -- 1.2.0 (TASK-051): the rate line on; GroupWatch's own state (it vets it)
+  acceptShared = true, -- 1.3.0 (TASK-053): offers of shared notes are taken (from party, friends and guild)
 }
 local OPTIONAL = { newsSeen = "string" } -- settings without a default: that type or absent
 local WORDS = { "positive", "neutral", "negative" } -- the keys of markerWords
@@ -116,6 +122,15 @@ local function copy(default)
   return out
 end
 
+-- A received list's mark: both a list id and a sender, each readable text within its bound, or neither.
+local function markOf(list, from)
+  if type(list) == "string" and list ~= "" and #list <= Store.MAX_LIST
+    and type(from) == "string" and from ~= "" and #from <= Store.MAX_FROM then
+    return list, from
+  end
+  return nil, nil
+end
+
 local function repair(key, note)
   if not STATUSES[note.status] then note.status = "neutral" end
   if type(note.comment) ~= "string" then note.comment = "" end
@@ -123,6 +138,7 @@ local function repair(key, note)
   if not SOURCES[note.source] then note.source = "codex" end
   if not finite(note.created) then note.created = 0 end
   if not finite(note.updated) then note.updated = 0 end
+  note.list, note.from = markOf(note.list, note.from)
 end
 
 function Store.Migrate(store, client)
@@ -241,9 +257,49 @@ function Store.Save(key, fields)
       if value ~= nil then note[field] = value end
     end
   end
+  -- the mark only from a save that brings it (a received list); any other save makes the note yours
+  local list, from = fields.list, fields.from
+  if not canRead(list) or not canRead(from) then list, from = nil, nil end
+  note.list, note.from = markOf(list, from)
   note.updated = t
   notify("save", key)
   return true
+end
+
+-- The received lists still holding notes: { list, from, day (the earliest created), count },
+-- newest day first (then by id).
+function Store.Lists()
+  local byList, out = {}, {}
+  if db == nil then return out end
+  for key, note in pairs(db.notes) do
+    if type(key) == "string" and type(note) == "table" and type(note.list) == "string" then
+      local l = byList[note.list]
+      if not l then
+        l = { list = note.list, from = note.from, day = note.created, count = 0 }
+        byList[note.list] = l
+        out[#out + 1] = l
+      end
+      l.count = l.count + 1
+      if note.created < l.day then l.day = note.created end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.day ~= b.day then return a.day > b.day end
+    return a.list < b.list
+  end)
+  return out
+end
+
+-- Deletes every note carrying list's mark; the number deleted.
+function Store.DeleteList(list)
+  if not db or not canRead(list) or type(list) ~= "string" or list == "" then return 0 end
+  local keys = {}
+  for key, note in pairs(db.notes) do
+    if type(key) == "string" and type(note) == "table" and note.list == list then keys[#keys + 1] = key end
+  end
+  table.sort(keys)
+  for _, key in ipairs(keys) do Store.Delete(key) end
+  return #keys
 end
 
 function Store.Delete(key)

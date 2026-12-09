@@ -57,6 +57,7 @@ Locale.ENGLISH_PLURALS = {
   ["%d will be imported."] = { one = "%d will be imported.", other = "%d will be imported." },
   ["%d you already have will be skipped."] = { one = "%d you already have will be skipped.",
     other = "%d you already have will be skipped." },
+  ["%d you rate better: you choose."] = { one = "%d you rate better: you choose.", other = "%d you rate better: you choose." },
   ["Nothing new to import. All %d notes are already in your codex."] = {
     one = "Nothing new to import. Your %d note is already in your codex.",
     other = "Nothing new to import. All %d notes are already in your codex." },
@@ -70,6 +71,15 @@ Locale.ENGLISH_PLURALS = {
   ["%d ignored players without a note will be skipped."] = { one = "%d ignored player without a note will be skipped.",
     other = "%d ignored players without a note will be skipped." },
   ["and %d more"] = { one = "and %d more", other = "and %d more" },
+  -- 1.3.0 (TASK-053): sharing
+  ["Found %d notes from %s."] = { one = "Found %d note from %s.", other = "Found %d notes from %s." },
+  ["Share %d notes with which player?"] = { one = "Share %d note with which player?",
+    other = "Share %d notes with which player?" },
+  ["%s shares %d notes with you."] = { one = "%s shares %d note with you.", other = "%s shares %d notes with you." },
+  ["Delete the %d notes you received from %s on %s?"] = { one = "Delete the %d note you received from %s on %s?",
+    other = "Delete the %d notes you received from %s on %s?" },
+  ["Share %d notes with:"] = { one = "Share %d note with:", other = "Share %d notes with:" },
+  ["%s, %s: %d notes"] = { one = "%s, %s: %d note", other = "%s, %s: %d notes" },
 }
 
 local translations = {}

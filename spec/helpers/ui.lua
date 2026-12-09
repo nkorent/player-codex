@@ -103,6 +103,8 @@
 --                 or off (inactive, then the event), in the client's order
 --   flush()       runs queued C_Timer callbacks (in queue order, whatever their delay:
 --                 the real After(0) fires on the next frame, a longer delay later)
+--   now, advance(s)  GetTime()'s value (seconds, from 1000), and the time moved on by s: each
+--                 C_Timer callback runs once its delay has passed, in due order (TASK-053)
 --   timerDelays   the delay of every C_Timer.After call, in call order (After refuses a
 --                 callback that is no function, as the client does)
 --   combat(bool)  the InCombatLockdown result
@@ -2079,16 +2081,43 @@ function ui.load(opts)
       error(where .. ": handler is not a Guard.Safe wrapper (strict_safe)", 3)
     end
   end
-  local after = env.C_Timer.After
   fake.timerDelays = {}
+  -- TASK-053: the timers keep their due time. GetTime() reads fake.now (seconds, starting at 1000);
+  -- fake.advance(s) moves it and runs each callback once its delay has passed, in due order (then
+  -- queue order), one queued meanwhile included when it comes due in the window; flush() runs every
+  -- queued callback in queue order, whatever its delay (as before).
+  local timers, timerSeq = {}, 0
+  fake.now = 1000
+  env.GetTime = function() return fake.now end
   -- C_Timer.After(seconds, callback): neither may be nil (UITimerDocumentation.lua:11-19,
   -- Forever and live); the C side refuses a callback that is no function.
   env.C_Timer = { After = function(delay, fn)
     if type(fn) ~= "function" then error("C_Timer.After: callback must be a function", 2) end
     fake.timerDelays[#fake.timerDelays + 1] = delay
     fake.requireWrapped("C_Timer.After", fn)
-    return after(delay, fn)
+    timerSeq = timerSeq + 1
+    timers[#timers + 1] = { due = fake.now + (tonumber(delay) or 0), seq = timerSeq, fn = fn }
   end }
+  env.flush = function()
+    while #timers > 0 do table.remove(timers, 1).fn() end
+  end
+  function fake.advance(seconds)
+    local target = fake.now + seconds
+    while true do
+      local best
+      for i, t in ipairs(timers) do
+        if t.due <= target + 1e-9 and (best == nil or t.due < timers[best].due
+          or (t.due == timers[best].due and t.seq < timers[best].seq)) then
+          best = i
+        end
+      end
+      if best == nil then break end
+      local t = table.remove(timers, best)
+      if t.due > fake.now then fake.now = t.due end
+      t.fn()
+    end
+    fake.now = target
+  end
   for k, fn in pairs(opts.wrap or {}) do env[k] = fn(env[k]) end
   for _, k in ipairs(opts.without or {}) do env[k] = nil end
   for _, t in ipairs(opts.withoutTemplates or {}) do fake.missingTemplates[t] = true end

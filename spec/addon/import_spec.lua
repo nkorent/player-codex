@@ -598,6 +598,91 @@ describe("Import", function()
     end)
   end)
 
+  -- 1.3.0 (TASK-053; the owner): a player the codex has is skipped when the source rates them the
+  -- same or better, and becomes a conflict, the player's to decide, when it rates them worse.
+  describe("CF the conflict rule", function()
+    local AMBER = design.color("status-neutral-text")
+    local function amber(s) return "|cff" .. AMBER .. s .. "|r" end
+    local CLIENT = { id = "retail", surnames = false }
+    local function storeWith(notes)
+      return { Get = function(k) return notes[k] end }
+    end
+
+    it("CF-plan a worse rating is a conflict; the same or better is skipped", function()
+      load({})
+      local notes = {
+        ["thrall-argentdawn"] = note("positive", "Healed us."),
+        ["jaina-argentdawn"] = note("negative", "Ninja."),
+        ["anduin-argentdawn"] = note("neutral", "Fine."),
+      }
+      local p = ns.Import.Plan({
+        { name = "Thrall", status = "negative", comment = "Ninja-looted." },
+        { name = "Jaina", status = "positive", comment = "Nice." },
+        { name = "Anduin", status = "neutral", comment = "Same." },
+        { name = "Garrosh", status = "negative" },
+      }, {}, storeWith(notes), CLIENT)
+      assert.same({ { key = "thrall-argentdawn", name = "Thrall-ArgentDawn",
+        mine = { status = "positive", comment = "Healed us." }, theirs = { status = "negative", comment = "Ninja-looted." } } },
+        p.conflicts)
+      assert.equals(2, p.skippedExisting)
+      assert.equals(1, #p.toImport)
+      assert.equals(4, p.found)
+      assert.same({ negative = 1, neutral = 2, positive = 3 }, ns.Import.RANK)
+    end)
+
+    -- TASK-053 (1.3.0): a shared note brings its class, race, level and guild, and a received list
+    -- marks what it adds (Store's from and list); the addons' rows have none of these.
+    it("SH-plan carries a row's details (class, race, level, guild) when readable, and drops bad ones", function()
+      load({})
+      local p = ns.Import.Plan({
+        { name = "Thrall", status = "negative", details = { class = "SHAMAN", race = "Orc", level = 60, guild = "Horde Elite" } },
+        { name = "Jaina", status = "neutral", details = { class = 7, race = ("R"):rep(200), level = 1.5, guild = "" } },
+        { name = "Anduin", status = "positive" },
+      }, {}, storeWith({}), CLIENT)
+      assert.same({ key = "thrall-argentdawn", name = "Thrall-ArgentDawn", status = "negative", comment = "",
+        surnameless = false, class = "SHAMAN", race = "Orc", level = 60, guild = "Horde Elite" }, p.toImport[1])
+      assert.same({ key = "jaina-argentdawn", name = "Jaina-ArgentDawn", status = "neutral", comment = "",
+        surnameless = false }, p.toImport[2])
+      assert.same({ key = "anduin-argentdawn", name = "Anduin-ArgentDawn", status = "positive", comment = "",
+        surnameless = false }, p.toImport[3])
+    end)
+
+    it("SH-apply saves the details and the list's mark with the source; without a mark, none", function()
+      load({})
+      local p = ns.Import.Plan({ { name = "Thrall", status = "negative", comment = "Ninja.", details = { class = "SHAMAN",
+        race = "Orc", level = 60, guild = "Horde Elite" } } }, {}, ns.Store, CLIENT)
+      assert.equals(1, ns.Import.Apply(p, "shared", { from = "Mirelle-ArgentDawn", list = "abcdef-1234" }))
+      local n = ns.Store.Get("thrall-argentdawn")
+      assert.same({ "shared", "Mirelle-ArgentDawn", "abcdef-1234", "SHAMAN", "Orc", 60, "Horde Elite", "Ninja." },
+        { n.source, n.from, n.list, n.class, n.race, n.level, n.guild, n.comment })
+      local q = ns.Import.Plan({ { name = "Jaina", status = "neutral" } }, {}, ns.Store, CLIENT)
+      assert.equals(1, ns.Import.Apply(q, "characternotes"))
+      local j = ns.Store.Get("jaina-argentdawn")
+      assert.same({ "characternotes" }, { j.source, j.from, j.list })
+    end)
+
+    it("CF-confirm the preview adds the conflicts in Lifted Amber after the skipped line", function()
+      load({ cn = one("Kazzak", { Thrall = "x" }, { Thrall = -1 }), notes = { ["thrall-kazzak"] = note("positive", "mine") } })
+      start()
+      assert.equals("PLAYERCODEX_IMPORT", last().which)
+      assert.same({ "Found 1 note in Character Notes.", green("0 will be imported."),
+        muted("0 you already have will be skipped."), amber("1 you rate better: you choose.") }, lines(last()))
+    end)
+
+    it("CF-flow Import with conflicts opens the conflict pages with the addon's name", function()
+      load({ cn = one("Kazzak", { Thrall = "x", Jaina = "y" }, { Thrall = -1, Jaina = -1 }), notes = { ["thrall-kazzak"] = note("positive", "mine") } })
+      local shown = {}
+      ns.Conflicts = { Show = function(list, label) shown[#shown + 1] = { list = list, label = label } return true end }
+      start()
+      fake.clickPopup(last(), 1)
+      assert.equals(1, #shown)
+      assert.equals("Character Notes", shown[1].label)
+      assert.equals("thrall-kazzak", shown[1].list[1].key)
+      assert.equals("negative", ns.Store.Get("jaina-kazzak").status) -- the new one imported
+      assert.equals("positive", ns.Store.Get("thrall-kazzak").status) -- the conflict untouched until a page decides
+    end)
+  end)
+
   describe("plan rules", function()
     it("PL1 notes and ratings meet per name; -1/0/1 map to negative/neutral/positive (IMP-006)", function()
       local cn = one("Kazzak", { A = "a", B = "b", C = "c", D = "d" }, { A = -1, B = 0, C = 1, E = 1 })
@@ -1447,7 +1532,7 @@ describe("Import", function()
       show()
       local b = block()
       assert.same({ "Import from other addons", "GameFontHighlight" }, { b.Heading:GetText(), b.Heading:GetFontObject() })
-      assert.same({ "Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten.",
+      assert.same({ "Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you.",
         "GameFontHighlightSmall" }, { b.About:GetText(), b.About:GetFontObject() })
       assert.same(token("muted-warm"), bytes(b.About.textColor))
       assert.same({ "Import from", "GameFontNormal" }, { b.Label:GetText(), b.Label:GetFontObject() })

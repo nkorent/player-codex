@@ -70,6 +70,24 @@ describe("purity", function()
     assert.same({ "CreateFrame", "GameTooltip", "UIParent" }, clientReads("PlayerCodex/UI/RateCard.lua"))
   end)
 
+  -- TASK-053: the conflict pages build through Welcome (Welcome.Card, Text, Button).
+  it("Conflicts reads exactly CreateFrame and UIParent, besides Lua's own", function()
+    assert.same({ "CreateFrame", "UIParent" }, clientReads("PlayerCodex/UI/Conflicts.lua"))
+  end)
+
+  -- TASK-053: Share is the one file that sends (DR-018); it reads the chat, group, friend and guild
+  -- APIs and nothing else.
+  it("Share reads exactly its addon-message, group, friend and guild APIs", function()
+    assert.same({ "C_ChatInfo", "C_FriendList", "C_GuildInfo", "C_Timer", "CreateFrame", "Enum", "GetTime",
+      "InCombatLockdown", "IsInGroup", "IsInRaid", "LE_PARTY_CATEGORY_INSTANCE", "UnitName", "time" },
+      clientReads("PlayerCodex/Integrations/Share.lua"))
+  end)
+
+  -- TASK-053: the share's messages are pure core.
+  it("ShareWire reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/ShareWire.lua"))
+  end)
+
   it("Marker reads no global but Lua's own (MK-pure)", function()
     assert.same({}, clientReads("PlayerCodex/Core/Marker.lua"))
   end)
@@ -232,7 +250,8 @@ describe("purity", function()
   end)
 
   it("Dialogs reads exactly the StaticPopup globals, besides Lua's own", function()
-    assert.same({ "StaticPopupDialogs", "StaticPopup_Show" }, clientReads("PlayerCodex/UI/Dialogs.lua"))
+    -- 1.3.0 (TASK-053): StaticPopup_Hide closes the receiving popup when the notes are in
+    assert.same({ "StaticPopupDialogs", "StaticPopup_Hide", "StaticPopup_Show" }, clientReads("PlayerCodex/UI/Dialogs.lua"))
   end)
 
   it("Slash reads exactly InCombatLockdown, SlashCmdList and print, besides Lua's own", function()
@@ -290,8 +309,9 @@ describe("purity", function()
   end)
 
   it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()
+    -- 1.3.0 (TASK-053): IsInGroup for the share menu's Party, MenuUtil for that menu
     assert.same({ "C_Timer", "CreateFrame", "CreateIndexRangeDataProvider", "CreateScrollBoxListLinearView",
-      "GameTooltip", "ScrollUtil", "Settings", "UIParent", "UISpecialFrames", "time" },
+      "GameTooltip", "IsInGroup", "MenuUtil", "ScrollUtil", "Settings", "UIParent", "UISpecialFrames", "time" },
       clientReads("PlayerCodex/UI/ListWindow.lua"))
   end)
 

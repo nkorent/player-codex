@@ -16,6 +16,54 @@ ns.Locale.register("zhTW", {
   ["%d unreadable entries will be skipped."] = { other = "將略過%d則無法讀取的項目。" },
   ["%d weeks ago"] = { other = "%d週以前" },
   ["%d will be imported."] = { other = "將匯入%d則註記。" },
+  -- 1.3.0 (TASK-053): the conflict rule and its pages
+  ["%d you rate better: you choose."] = { other = "你評價更高的%d人：由你選擇。" },
+  ["You:"] = "你：",
+  ["%s:"] = "%s：",
+  ["Keep mine"] = "保留我的",
+  ["Take theirs"] = "採用對方的",
+  ["Rating"] = "評價",
+  ["Skip all"] = "全部跳過",
+  -- 1.3.0 (TASK-053): the sender's share line
+  ["%s declined."] = "%s 拒絕了。",
+  ["No answer from %s."] = "%s 沒有回應。",
+  ["No answer from your party."] = "隊伍沒有回應。",
+  ["Offered to %s."] = "已向 %s 發出分享。",
+  ["Offered to your party."] = "已向隊伍發出分享。",
+  ["Shared with %s."] = "已與 %s 分享。",
+  ["Sharing stopped: %s is offline."] = "分享中止：%s 已離線。",
+  ["Sharing with %s: %d / %d"] = "正在與 %s 分享：%d / %d",
+  -- 1.3.0 (TASK-053): the toggle and the news
+  ["Accept shared notes"] =
+    "接受分享的註記",
+  ["Share your notes"] =
+    "分享你的註記",
+  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
+    "在註記列表中，分享…會把顯示的註記傳給你的隊伍或一位玩家。對方決定是否接收；對方評價更好的玩家由對方決定。",
+  ["Imports ask first"] =
+    "匯入會先詢問",
+  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
+    "匯入對某位玩家的評價比你的更差時，會逐一詢問你。",
+  -- 1.3.0 (TASK-053): Share..., its popups and the received lists
+  ["Share…"] = "分享…",
+  ["Share"] = "分享",
+  ["Party"] = "隊伍",
+  ["A player…"] = "指定玩家…",
+  ["Not in a party."] = "你不在隊伍中。",
+  ["No notes to share."] = "沒有可分享的註記。",
+  ["Only the first 500 are shared."] = "只會分享前500則。",
+  ["All notes"] = "全部註記",
+  ["Delete these"] = "刪除這些",
+  ["View"] = "查看",
+  ["Decline"] = "拒絕",
+  ["Receiving notes from %s…"] = "正在接收%s的註記…",
+  ["%s stopped sharing."] = "%s已停止分享。",
+  ["Found %d notes from %s."] = { other = "找到來自%2$s的%1$d則註記。" },
+  ["Share %d notes with which player?"] = { other = "要與哪位玩家分享%d則註記？" },
+  ["%s shares %d notes with you."] = { other = "%s要與你分享%d則註記。" },
+  ["Delete the %d notes you received from %s on %s?"] = { other = "刪除%3$s從%2$s收到的%1$d則註記嗎？" },
+  ["Share %d notes with:"] = { other = "分享%d則註記給：" },
+  ["%s, %s: %d notes"] = { other = "%s，%s：%d則註記" },
   ["%d you already have will be skipped."] = { other = "將略過%d則你已有的註記。" },
   ["%dd ago"] = { other = "%d天前" },
   ["%dw ago"] = { other = "%d週前" },
@@ -44,8 +92,8 @@ ns.Locale.register("zhTW", {
   ["Client: %s (build %s, interface %s)"] = "用戶端：%s（組建 %s，介面 %s）",
   ["Codex Note"] = "手冊註記",
   ["Commands:"] = "指令：",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "從其他註記插件複製註記與評價。Player Codex中已有的註記絕不會被覆寫。",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "從其他註記插件複製註記與評價。Player Codex中已有的玩家會保留你的註記，除非插件給的評價更差：這時會詢問你。",
   ["Dec@@short month name"] = "12月",
   ["Delete"] = "刪除",
   ["Delete note"] = "刪除註記",

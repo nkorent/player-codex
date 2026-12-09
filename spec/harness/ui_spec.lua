@@ -729,6 +729,44 @@ describe("API fakes", function()
     assert.same({}, fake.timerDelays)
   end)
 
+  -- TASK-053: time for timers. GetTime() (UtilDocumentation: seconds since the client started, a float)
+  -- reads fake.now; fake.advance(s) moves it and runs each C_Timer callback whose delay has passed, in
+  -- the order they come due (then queue order), including one queued meanwhile that comes due in the
+  -- window. flush() still runs everything queued, whatever the delay.
+  it("advance runs timers as they come due, and GetTime follows", function()
+    local ran = {}
+    local start = env.GetTime()
+    env.C_Timer.After(2, function() ran[#ran + 1] = "two" end)
+    env.C_Timer.After(0.25, function()
+      ran[#ran + 1] = "quarter@" .. (env.GetTime() - start)
+      env.C_Timer.After(0.25, function() ran[#ran + 1] = "half@" .. (env.GetTime() - start) end)
+    end)
+    fake.advance(0.2)
+    assert.same({}, ran)
+    fake.advance(0.3)
+    assert.same({ "quarter@0.25", "half@0.5" }, ran)
+    assert.equals(start + 0.5, env.GetTime())
+    fake.advance(1.5)
+    assert.same({ "quarter@0.25", "half@0.5", "two" }, ran)
+  end)
+
+  it("advance runs the timers due in one step in due order, not queue order", function()
+    local ran = {}
+    env.C_Timer.After(2, function() ran[#ran + 1] = "late" end)
+    env.C_Timer.After(1, function() ran[#ran + 1] = "early" end)
+    fake.advance(3)
+    assert.same({ "early", "late" }, ran)
+  end)
+
+  it("flush still runs every queued timer at once, and advance then finds none", function()
+    local ran = 0
+    env.C_Timer.After(100, function() ran = ran + 1 end)
+    env.flush()
+    assert.equals(1, ran)
+    fake.advance(200)
+    assert.equals(1, ran)
+  end)
+
   it("define each tooltip data type it has with its recorded value", function()
     assert.is_number(env.Enum.TooltipDataType.Unit)
     for name, value in pairs(env.Enum.TooltipDataType) do
@@ -932,6 +970,112 @@ describe("API fakes", function()
       env.EventRegistry:RegisterCallback("SetItemRef", function() seen = seen + 1 end, "me")
       assert.is_false(fake.clickLink("player:Thrall", "|Hplayer:Thrall|h[Thrall]|h", "LeftButton"))
       assert.equals(0, seen)
+    end)
+  end)
+
+  -- TASK-053: addon messages (ChatInfoDocumentation.lua:469-482 RegisterAddonMessagePrefix, :516-533
+  -- SendAddonMessage, :293-301 InChatMessagingLockdown; the results ChatConstantsDocumentation.lua:146-165),
+  -- friends, ignores and the guild (FriendListDocumentation.lua IsIgnored, GetFriendInfo;
+  -- GuildInfoDocumentation.lua:236-244 MemberExistsByName), UnitInParty by name, and a popup's edit box
+  -- (GameDialog.lua:574-576 GetEditBox).
+  describe("addon messages", function()
+    it("records a sent message and answers Success", function()
+      local R = env.Enum.SendAddonMessageResult
+      assert.equals(0, env.C_ChatInfo.RegisterAddonMessagePrefix("PlayerCodex"))
+      assert.is_true(fake.prefixes.PlayerCodex)
+      assert.equals(R.Success, env.C_ChatInfo.SendAddonMessage("PlayerCodex", "hi", "WHISPER", "Thrall"))
+      assert.same({ { "PlayerCodex", "hi", "WHISPER", "Thrall" } }, fake.addonSent)
+    end)
+
+    it("refuses a message over 255 bytes, a whisper without a target, a party message out of a group", function()
+      local R = env.Enum.SendAddonMessageResult
+      assert.equals(R.InvalidMessage, env.C_ChatInfo.SendAddonMessage("P", ("x"):rep(256), "WHISPER", "T"))
+      assert.equals(R.TargetRequired, env.C_ChatInfo.SendAddonMessage("P", "x", "WHISPER"))
+      assert.equals(R.NotInGroup, env.C_ChatInfo.SendAddonMessage("P", "x", "PARTY"))
+      assert.same({}, fake.addonSent)
+    end)
+
+    it("refuses everything while chat messaging is locked down, and answers a set result", function()
+      local R = env.Enum.SendAddonMessageResult
+      fake.chatLockdown = true
+      assert.is_true(env.C_ChatInfo.InChatMessagingLockdown())
+      assert.equals(R.AddOnMessageLockdown, env.C_ChatInfo.SendAddonMessage("P", "x", "WHISPER", "T"))
+      fake.chatLockdown = false
+      fake.addonResult = R.AddonMessageThrottle
+      assert.equals(R.AddonMessageThrottle, env.C_ChatInfo.SendAddonMessage("P", "x", "WHISPER", "T"))
+      fake.addonResult = function(_, text) return text == "y" and R.TargetOffline or R.Success end
+      assert.equals(R.TargetOffline, env.C_ChatInfo.SendAddonMessage("P", "y", "WHISPER", "T"))
+      assert.same({}, fake.addonSent) -- a refused message is not sent
+    end)
+
+    it("delivers a received message to CHAT_MSG_ADDON for a registered prefix only", function()
+      local got = {}
+      listener("CHAT_MSG_ADDON", function(_, _, ...) got[#got + 1] = { ... } end)
+      fake.receiveAddon("PlayerCodex", "hi", "WHISPER", "Thrall-ArgentDawn")
+      assert.same({}, got)
+      env.C_ChatInfo.RegisterAddonMessagePrefix("PlayerCodex")
+      fake.receiveAddon("PlayerCodex", "hi", "WHISPER", "Thrall-ArgentDawn")
+      assert.equals(1, #got)
+      assert.same({ "PlayerCodex", "hi", "WHISPER", "Thrall-ArgentDawn" }, { got[1][1], got[1][2], got[1][3], got[1][4] })
+    end)
+
+    it("answers ignores, friends and guild members from the fake's lists", function()
+      fake.ignored = { Garrosh = true }
+      fake.friends = { Jaina = true }
+      fake.guildMembers = { Anduin = true }
+      assert.is_true(env.C_FriendList.IsIgnored("Garrosh"))
+      assert.is_false(env.C_FriendList.IsIgnored("Jaina"))
+      assert.equals("Jaina", env.C_FriendList.GetFriendInfo("Jaina").name)
+      assert.is_nil(env.C_FriendList.GetFriendInfo("Garrosh"))
+      assert.is_true(env.C_GuildInfo.MemberExistsByName("Anduin"))
+      assert.is_false(env.C_GuildInfo.MemberExistsByName("Jaina"))
+    end)
+
+    it("answers UnitInParty for a party member's token or name, and the instance group's category", function()
+      fake.units.party1 = { name = "Thrall", second = "Kazzak", player = true }
+      fake.group = { kind = "party", units = { "party1" }, instance = true }
+      assert.is_true(env.UnitInParty("party1"))
+      assert.is_true(env.UnitInParty("Thrall-Kazzak"))
+      assert.is_true(env.UnitInParty("Thrall"))
+      assert.is_false(env.UnitInParty("Jaina"))
+      assert.is_true(env.IsInGroup(env.LE_PARTY_CATEGORY_INSTANCE))
+      fake.group.instance = nil
+      assert.is_false(env.IsInGroup(env.LE_PARTY_CATEGORY_INSTANCE))
+      assert.is_true(env.IsInGroup(env.LE_PARTY_CATEGORY_HOME))
+    end)
+
+    it("presses Enter in a popup's edit box through EditBoxOnEnterPressed, and hides popups by which", function()
+      local got
+      env.StaticPopupDialogs.TEST_ENTER = { text = "Who?", button1 = "OK", hasEditBox = true,
+        EditBoxOnEnterPressed = function(box, data)
+          got = { box:GetText(), data }
+          box:GetParent():Hide()
+        end }
+      local popup = env.StaticPopup_Show("TEST_ENTER", nil, nil, "d")
+      fake.typePopup(popup, "Jaina")
+      fake.enterPopup(popup)
+      assert.same({ "Jaina", "d" }, got)
+      assert.is_false(popup.shown)
+      local hidden = 0
+      env.StaticPopupDialogs.TEST_HIDE = { text = "x", button1 = "OK", OnHide = function() hidden = hidden + 1 end,
+        OnCancel = function() error("no cancel on a hide") end }
+      local a = env.StaticPopup_Show("TEST_HIDE")
+      env.StaticPopup_Hide("TEST_HIDE")
+      assert.is_false(a.shown)
+      assert.equals(1, hidden)
+      env.StaticPopup_Hide("TEST_HIDE") -- none shown: nothing
+      assert.equals(1, hidden)
+    end)
+
+    it("gives a popup with hasEditBox an edit box the player types into", function()
+      local typed
+      env.StaticPopupDialogs.TEST_EDIT = { text = "Who?", button1 = "OK", button2 = "Cancel", hasEditBox = true,
+        OnAccept = function(dialog) typed = dialog:GetEditBox():GetText() end }
+      local popup = env.StaticPopup_Show("TEST_EDIT")
+      assert.equals("", popup:GetEditBox():GetText())
+      fake.typePopup(popup, "Thrall")
+      fake.clickPopup(popup, 1)
+      assert.equals("Thrall", typed)
     end)
   end)
 

@@ -79,6 +79,15 @@ News.RELEASES = {
         text = L["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] },
     }
   end },
+  -- 1.3.0: share notes with the party or a player; imports ask before rating a player worse (TASK-053)
+  { version = "1.3.0", items = function()
+    return {
+      { title = L["Share your notes"],
+        text = L["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] },
+      { title = L["Imports ask first"],
+        text = L["When an import rates a player worse than you do, it asks you, one player at a time."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

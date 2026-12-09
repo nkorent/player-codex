@@ -172,7 +172,7 @@ describe("Locale wiring", function()
     -- TASK-048: 1.1.1's news on the Addon Compartment and button collectors
     ["Addon list on the minimap"] = "accesorios",
     ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] = "accesorios",
-    ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] = "accesorio",
+    ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] = "accesorio",
     ["To import from other addons, they need to be active in the game during the import."] = "accesorios",
     ["Mythic+ dungeon"] = "calabozo mítico+",
     ["Paused while Blizzard restricts addons."] = "accesorios",

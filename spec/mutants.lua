@@ -3736,18 +3736,22 @@ end]==] },
     old = [==[  show(key, context)
   return true]==], new = [==[  show(key, context)
   return false]==] },
-  { id = "NW178", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before Dialogs (re-anchored TASK-030)",
+  { id = "NW178", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before Dialogs (re-anchored TASK-030, TASK-053)",
     old = [==[UI\Dialogs.lua
 UI\WindowPosition.lua
+UI\Conflicts.lua
 UI\Hairline.lua
 UI\NoteWindow.lua]==], new = [==[UI\WindowPosition.lua
+UI\Conflicts.lua
 UI\Hairline.lua
 UI\NoteWindow.lua
 UI\Dialogs.lua]==] },
-  { id = "LW143", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before WindowPosition (re-anchored TASK-030)",
+  { id = "LW143", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = "the TOC loads NoteWindow before WindowPosition (re-anchored TASK-030, TASK-053)",
     old = [==[UI\WindowPosition.lua
+UI\Conflicts.lua
 UI\Hairline.lua
-UI\NoteWindow.lua]==], new = [==[UI\Hairline.lua
+UI\NoteWindow.lua]==], new = [==[UI\Conflicts.lua
+UI\Hairline.lua
 UI\NoteWindow.lua
 UI\WindowPosition.lua]==] },
 
@@ -3848,15 +3852,15 @@ UI\WindowPosition.lua]==] },
 end]==], new = [==[  return "?"
 end]==] },
   { id = "DL21", file = "PlayerCodex/UI/Dialogs.lua", desc = "the callback is passed as the data itself",
-    old = [==[{ confirm = onConfirm }]==], new = [==[onConfirm]==] },
+    old = [==[{ confirm = onConfirm, cancel = onCancel }]==], new = [==[onConfirm]==] },
   { id = "DL22", file = "PlayerCodex/UI/Dialogs.lua", desc = "shown is inverted",
-    old = [==[{ confirm = onConfirm }) ~= nil]==], new = [==[{ confirm = onConfirm }) == nil]==] },
+    old = [==[{ confirm = onConfirm, cancel = onCancel }) ~= nil]==], new = [==[{ confirm = onConfirm, cancel = onCancel }) == nil]==] },
   { id = "DL23", file = "PlayerCodex/UI/Dialogs.lua", desc = "the Delete message is not localized",
     old = [==[Locale.format("Delete your note on %s?", shownName(name))]==], new = [==[("Delete your note on %s?"):format(shownName(name))]==] },
   { id = "DL24", file = "PlayerCodex/UI/Dialogs.lua", desc = "the Discard message is not localized",
     old = [==[Locale.format("Discard your unsaved changes to %s?", shownName(name))]==], new = [==[("Discard your unsaved changes to %s?"):format(shownName(name))]==] },
   { id = "DL25", file = "PlayerCodex/UI/Dialogs.lua", desc = "ConfirmDelete shows the Discard popup",
-    old = [==[  return show("PLAYERCODEX_DELETE_NOTE",]==], new = [==[  return show("PLAYERCODEX_DISCARD_CHANGES",]==] },
+    old = [==[  return show("PLAYERCODEX_DELETE_NOTE", Locale.format("Delete your note on %s?"]==], new = [==[  return show("PLAYERCODEX_DISCARD_CHANGES", Locale.format("Delete your note on %s?"]==] },
 
   { id = "FM98", file = "PlayerCodex/Core/Format.lua", desc = "Unescape returns the text as it is",
     old = [==[  return (text:gsub("||", "|"))]==], new = [==[  return text]==] },
@@ -3968,13 +3972,13 @@ end]==] },
     old = [==[  w[key] = { point = point, relativePoint = relativePoint, x = x, y = y }]==], new = [==[  w[key] = { point = point, relativePoint = point, x = x, y = y }]==] },
   -- TASK-007 executor probes that SURVIVED (killed by DG14, HF30, HF31, HF32, HF33).
   { id = "DL26", file = "PlayerCodex/UI/Dialogs.lua", desc = "the confirm data is shared between popups (a Delete confirm runs the Discard callback)",
-    old = [==[local function show(which, text, onConfirm)]==], new = [==[local shared = {}
-local function show(which, text, onConfirm)
+    old = [==[local function show(which, text, onConfirm, onCancel)]==], new = [==[local shared = {}
+local function show(which, text, onConfirm, onCancel)
   shared.confirm = onConfirm
   define()
   return StaticPopup_Show(which, text, nil, shared) ~= nil
 end
-local function unused(which, text, onConfirm)]==] },
+local function unused(which, text, onConfirm, onCancel)]==] },
   { id = "F83", file = "spec/helpers/apis.lua", desc = "a popup's text drops its second argument",
     old = [==[dialog.text:format(text1, text2)]==], new = [==[dialog.text:format(text1)]==] },
   { id = "F84", file = "spec/helpers/ui.lua", desc = "capLetters counts the last continuation byte (0xBF) as a letter",
@@ -3982,7 +3986,9 @@ local function unused(which, text, onConfirm)]==] },
   { id = "F85", file = "spec/helpers/ui.lua", desc = "Escape reaches a focused edit box in a hidden frame",
     old = [==[w.kind == "EditBox" and w.focused and w:IsVisible()]==], new = [==[w.kind == "EditBox" and w.focused]==] },
   { id = "F86", file = "spec/helpers/apis.lua", desc = "Esc cancels the popups oldest first",
-    old = [==[    for i = #fake.popups, 1, -1 do]==], new = [==[    for i = 1, #fake.popups do]==] },
+    old = [==[    for i = #fake.popups, 1, -1 do
+      local popup = fake.popups[i]]==], new = [==[    for i = 1, #fake.popups do
+      local popup = fake.popups[i]]==] },
   -- TASK-007 validation (test-quality review, iteration 1): the four survivors of its fresh
   -- mutants. NW191-NW197 are unpinned behaviour (specs added: NK10-NK14, NV6, NV7, NP2/NP7);
   -- NW198-NW203 guard the fix for the escaped-length defect (NC10-NC15); F87-F92 prove the
@@ -5132,7 +5138,7 @@ end)]==], new = [==[end)]==] },
   { id = "LW05", file = "PlayerCodex/UI/ListWindow.lua", desc = "needle: the box text is not vetted", old = [==[  if not Guard.CanRead(text) or type(text) ~= "string" then return "" end]==], new = [==[  if type(text) ~= "string" then return "" end]==] },
   { id = "LW06", file = "PlayerCodex/UI/ListWindow.lua", desc = "needle: not folded", old = [==[  return Util.fold(Util.trim(text))]==], new = [==[  return Util.trim(text)]==] },
   { id = "LW07", file = "PlayerCodex/UI/ListWindow.lua", desc = "needle: not trimmed", old = [==[  return Util.fold(Util.trim(text))]==], new = [==[  return Util.fold(text)]==] },
-  { id = "LW08", file = "PlayerCodex/UI/ListWindow.lua", desc = "filter: status toggles ignored", old = [==[    if on[notes[key].status] then]==], new = [==[    if true then]==] },
+  { id = "LW08", file = "PlayerCodex/UI/ListWindow.lua", desc = "filter: status toggles ignored", old = [==[    if on[note.status] and (chosenList == nil or note.list == chosenList) then]==], new = [==[    if chosenList == nil or note.list == chosenList then]==] },
   { id = "LW09", file = "PlayerCodex/UI/ListWindow.lua", desc = "filter: names not searched", old = [==[        if text.name:find(find, 1, true) or text.comment:find(find, 1, true) then]==], new = [==[        if text.comment:find(find, 1, true) then]==] },
   { id = "LW10", file = "PlayerCodex/UI/ListWindow.lua", desc = "filter: comments not searched", old = [==[        if text.name:find(find, 1, true) or text.comment:find(find, 1, true) then]==], new = [==[        if text.name:find(find, 1, true) then]==] },
   { id = "LW11", file = "PlayerCodex/UI/ListWindow.lua", desc = "filter: the comment search is a pattern", old = [==[text.comment:find(find, 1, true)]==], new = [==[text.comment:find(find)]==] },
@@ -5265,8 +5271,15 @@ end]==] },
   { id = "LW100", file = "PlayerCodex/UI/ListWindow.lua", desc = "flush renders while hidden", old = [==[  if frame:IsShown() then render() end]==], new = [==[  render()]==] },
   { id = "LW101", file = "PlayerCodex/UI/ListWindow.lua", desc = "render: the empty state falls through to the filter (no-match hint over it) (re-anchored TASK-020)",
     old = [==[  frame.Hint:Hide()
-  if empty then return end
+  if empty then
+    shown = {}
+    return paintShare(paused)
+  end
 ]==], new = [==[  frame.Hint:Hide()
+  if empty then
+    shown = {}
+    paintShare(paused)
+  end
 ]==] },
   { id = "LW102", file = "PlayerCodex/UI/ListWindow.lua", desc = "search: every note folded again on every keystroke (no cache)", old = [==[  local text = folded[key]
   if not text then]==], new = [==[  local text = nil
@@ -5430,15 +5443,15 @@ end]==] },
   { id = "CI33", file = "PlayerCodex/Core/Import.lua", desc = "keyOf: shown without the bucket's realm",
     old = [==[  return key, Names.Display(name, second), has]==], new = [==[  return key, Names.Display(name), has]==] },
   { id = "CI36", file = "PlayerCodex/Core/Import.lua", desc = "Plan: found not counted",
-    old = [==[  plan.found = #plan.toImport + plan.skippedExisting + plan.skippedDuplicates + plan.skippedInvalid]==], new = [==[  plan.found = #plan.toImport]==] },
+    old = [==[  plan.found = #plan.toImport + #plan.conflicts + plan.skippedExisting + plan.skippedDuplicates + plan.skippedInvalid]==], new = [==[  plan.found = #plan.toImport]==] },
   { id = "CI37", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "Plan: a note needs both text and a rating",
     old = [==[    if comment == nil and status == nil then]==], new = [==[    if comment == nil or status == nil then]==] },
   { id = "CI40", file = "PlayerCodex/Core/Import.lua", desc = "Plan: duplicates are not detected (IMP-008)",
     old = [==[    elseif seen[key] then]==], new = [==[    elseif false then]==] },
   { id = "CI41", file = "PlayerCodex/Core/Import.lua", desc = "Plan: asks the bound Store, not the store it is given",
-    old = [==[      if store.Get(key) ~= nil then]==], new = [==[      if Store.Get(key) ~= nil then]==] },
+    old = [==[      local mine = store.Get(key)]==], new = [==[      local mine = Store.Get(key)]==] },
   { id = "CI42", file = "PlayerCodex/Core/Import.lua", desc = "Plan: existing notes are planned (IMP-007)",
-    old = [==[      if store.Get(key) ~= nil then]==], new = [==[      if false then]==] },
+    old = [==[      if mine ~= nil then]==], new = [==[      if false then]==] },
   { id = "CI43", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "Plan: a note without a rating is positive (IMP-006)",
     old = [==[status = status or "neutral",]==], new = [==[status = status or "positive",]==] },
   { id = "CI44", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a rating alone has no comment string",
@@ -5454,7 +5467,7 @@ end]==] },
     old = [==[    if Store.Get(e.key) == nil
       and Store.Save(]==], new = [==[    if Store.Save(]==] },
   { id = "CI48", file = "PlayerCodex/Core/Import.lua", desc = "Apply: stored as the codex's own (DATA-008)",
-    old = [==[comment = e.comment, source = sourceId }) then]==], new = [==[comment = e.comment, source = "codex" }) then]==] },
+    old = [==[level = e.level, guild = e.guild, source = sourceId, from = from, list = list }) then]==], new = [==[level = e.level, guild = e.guild, source = "codex", from = from, list = list }) then]==] },
   { id = "CI49", file = "PlayerCodex/Core/Import.lua", desc = "Apply: the name is not stored",
     old = [==[{ name = e.name, status = e.status,]==], new = [==[{ status = e.status,]==] },
   { id = "CI50", file = "PlayerCodex/Core/Import.lua", desc = "Apply: imported notes are not counted",
@@ -5476,7 +5489,7 @@ end]==] },
   { id = "CI60", file = "PlayerCodex/Core/Import.lua", desc = "confirm: the summary's skipped count from the plan, not the import",
     old = [==[ns.Dialogs.ImportDone(imported, plan.found - imported)]==], new = [==[ns.Dialogs.ImportDone(imported, plan.found - count)]==] },
   { id = "CI61", file = "PlayerCodex/Core/Import.lua", desc = "confirm: a summary while locked",
-    old = [==[    if imported then ns.Dialogs.ImportDone(]==], new = [==[    if true then ns.Dialogs.ImportDone(]==] },
+    old = [==[    if not imported then return end]==], new = [==[    if false then return end]==] },
   { id = "CI62", file = "PlayerCodex/Core/Import.lua", desc = "Source: a failing State enables the button",
     old = [==[State = Guard.Safe(state, false)]==], new = [==[State = Guard.Safe(state, true)]==] },
   { id = "CI63", file = "PlayerCodex/Core/Import.lua", desc = "Source: Start unwrapped (DR-005)",
@@ -5556,10 +5569,12 @@ end]==] },
   return others]==] },
   { id = "CI85", file = "PlayerCodex/Core/Import.lua", desc = "Apply: counts a save the store refused",
     old = [==[    if Store.Get(e.key) == nil
-      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = sourceId }) then
+      and Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, class = e.class, race = e.race,
+        level = e.level, guild = e.guild, source = sourceId, from = from, list = list }) then
       imported = imported + 1
     end]==], new = [==[    if Store.Get(e.key) == nil then
-      Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, source = sourceId })
+      Store.Save(e.key, { name = e.name, status = e.status, comment = e.comment, class = e.class, race = e.race,
+        level = e.level, guild = e.guild, source = sourceId, from = from, list = list })
       imported = imported + 1
     end]==] },
   { id = "CI86", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "keyOf: a written realm of periods counts as a realm (the player's, not the bucket's)",
@@ -5597,7 +5612,7 @@ end]==] },
     old = [==[    local comment, status = textOf(note), statusOf(rating)]==], new = [==[    local comment = textOf(note)
     local status = (note == nil or comment ~= nil) and statusOf(rating) or nil]==] },
   { id = "CI97", file = "PlayerCodex/UI/Dialogs.lua", desc = "ConfirmImport: returns nothing, not whether the popup showed",
-    old = [==[  return show("PLAYERCODEX_IMPORT", Locale.plural(plan.found,]==], new = [==[  show("PLAYERCODEX_IMPORT", Locale.plural(plan.found,]==] },
+    old = [==[  return show("PLAYERCODEX_IMPORT", first]==], new = [==[  show("PLAYERCODEX_IMPORT", first]==] },
   { id = "CI98", file = "PlayerCodex/UI/Dialogs.lua", desc = "ImportNothing: returns nothing, not whether the popup showed",
     old = [==[    return show("PLAYERCODEX_IMPORT_RESULT",
       Locale.plural(plan.found, "Nothing new]==], new = [==[    show("PLAYERCODEX_IMPORT_RESULT",
@@ -5695,7 +5710,7 @@ end]==] },
   { id = "LY28", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the import area only as wide as the copy",
     old = [==[  area:SetSize(WIDTH - 2 * EDGE - 28, 26)]==], new = [==[  area:SetSize(280, 26)]==] },
   { id = "LY29", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the disabled Options tooltip does not wrap",
-    old = [==[tip(b, L["Paused while Blizzard restricts addons. Back when it ends."], true)]==], new = [==[tip(b, L["Paused while Blizzard restricts addons. Back when it ends."])]==] },
+    old = [==[  if not b:IsEnabled() then tip(b, L["Paused while Blizzard restricts addons. Back when it ends."], true) end]==], new = [==[  if not b:IsEnabled() then tip(b, L["Paused while Blizzard restricts addons. Back when it ends."]) end]==] },
   { id = "LY30", file = "PlayerCodex/UI/ListWindow.lua", desc = "list: the import area refreshed after the layout (the window does not count its line)",
     old = [==[  if empty then refreshImport(paused) end -- the window's height counts the import line
   layout(empty, paused)
@@ -6284,8 +6299,8 @@ end]==] },
   { id = "MR114", file = "PlayerCodex/UI/ListWindow.lua", desc = "store: an open toggle tooltip keeps the old word", old = [==[      if GameTooltip:IsShown() and GameTooltip:IsOwned(b) then toggleTip(b) end]==], new = [==[      if false then toggleTip(b) end]==] },
   { id = "MR115", file = "PlayerCodex/UI/ListWindow.lua", desc = "store: every toggle takes the tooltip (owned or not)", old = [==[      if GameTooltip:IsShown() and GameTooltip:IsOwned(b) then toggleTip(b) end]==], new = [==[      toggleTip(b)]==] },
   { id = "MR116", file = "PlayerCodex/UI/ListWindow.lua", desc = "MARKER_KEYS: the custom words are not one", old = [==[markerWordSource = true, markerWords = true }
-local GOLD_R]==], new = [==[markerWordSource = true }
-local GOLD_R]==] },
+-- 1.3.0 (TASK-053): sharing and the received lists]==], new = [==[markerWordSource = true }
+-- 1.3.0 (TASK-053): sharing and the received lists]==] },
   { id = "MR117", file = "PlayerCodex/UI/ListWindow.lua", desc = "strip: the 0.1 copy", old = [==[Locale.format("Chat ratings paused: %s. Back when it ends.", name)]==], new = [==[Locale.format("Chat icons paused: %s. Back when it ends.", name)]==] },
   { id = "MR118", file = "PlayerCodex/UI/NoteWindow.lua", desc = "labels: the status labels whatever the choices (MARK-022)", old = [==[local function label(status) return Format.Escape(Marker.Word(status)) end]==], new = [==[local function label(status) return L[({ positive = "Positive", neutral = "Neutral", negative = "Negative" })[status]] end]==] },
   { id = "MR119", file = "PlayerCodex/UI/NoteWindow.lua", desc = "labels: the word unescaped (MARK-012)", old = [==[local function label(status) return Format.Escape(Marker.Word(status)) end]==], new = [==[local function label(status) return Marker.Word(status) end]==] },
@@ -7646,7 +7661,7 @@ end]==] },
   else
     comment = ""]==] },
   { id = "IR17", file = "PlayerCodex/Core/Import.lua", desc = "Plan: a duplicate key is imported again (IMP-008)", old = [==[    elseif seen[key] then]==], new = [==[    elseif false then]==] },
-  { id = "IR18", file = "PlayerCodex/Core/Import.lua", desc = "Plan: an existing note is planned over (IMP-007)", old = [==[      if store.Get(key) ~= nil then]==], new = [==[      if false then]==] },
+  { id = "IR18", file = "PlayerCodex/Core/Import.lua", desc = "Plan: an existing note is planned over (IMP-007)", old = [==[      if mine ~= nil then]==], new = [==[      if false then]==] },
   { id = "IR19", file = "PlayerCodex/Core/Import.lua", desc = "Plan: found leaves out the shared count", old = [==[    + plan.skippedShared + plan.skippedIgnored]==], new = [==[    + plan.skippedIgnored]==] },
   { id = "IR20", file = "PlayerCodex/Core/Import.lua", desc = "Plan: the source's shared count is dropped", old = [==[skippedShared = counted(counts, "shared"),]==], new = [==[skippedShared = 0,]==] },
   { id = "IR21", file = "PlayerCodex/Core/Import.lua", desc = "Plan: the source's ignored count is dropped", old = [==[    skippedIgnored = counted(counts, "ignored") }]==], new = [==[    skippedIgnored = 0 }]==] },
@@ -7659,7 +7674,7 @@ end]==] },
   { id = "IR26", file = "PlayerCodex/Core/Import.lua", desc = "eachRow: rows read by a plain index (a metamethod runs)", old = [==[    local row = rawget(rows, i)]==], new = [==[    local row = rows[i]]==] },
   { id = "IR27", file = "PlayerCodex/Core/Import.lua", desc = "eachRow: an unreadable row ends the list", old = [==[    if Guard.CanRead(row) and row == nil then return end]==], new = [==[    if not Guard.CanRead(row) or row == nil then return end]==] },
   { id = "IR28", file = "PlayerCodex/Core/Import.lua", desc = "Apply: writes while restricted (IMP-003)", old = [==[  if Guard.IsChatLocked() then return nil end]==], new = [==[]==] },
-  { id = "IR29", file = "PlayerCodex/Core/Import.lua", desc = "Apply: every note saved as Character Notes' (IMP-027)", old = [==[comment = e.comment, source = sourceId }) then]==], new = [==[comment = e.comment, source = "characternotes" }) then]==] },
+  { id = "IR29", file = "PlayerCodex/Core/Import.lua", desc = "Apply: every note saved as Character Notes' (IMP-027)", old = [==[level = e.level, guild = e.guild, source = sourceId, from = from, list = list }) then]==], new = [==[level = e.level, guild = e.guild, source = "characternotes", from = from, list = list }) then]==] },
   { id = "IR30", file = "PlayerCodex/Core/Import.lua", desc = "loaded: the answer is not vetted (DR-010)", old = [==[  return ok and Guard.CanRead(on) and on == true]==], new = [==[  return ok and on == true]==] },
   { id = "IR31", file = "PlayerCodex/Core/Import.lua", desc = "loaded: any truthy answer counts", old = [==[  return ok and Guard.CanRead(on) and on == true]==], new = [==[  return ok and Guard.CanRead(on) and on ~= nil and on ~= false]==] },
   { id = "IR32", file = "PlayerCodex/Core/Import.lua", desc = "availability: the lock is not a reason", old = [==[  if locked then return false, L["Paused while Blizzard restricts addons. Back when it ends."] end]==], new = [==[]==] },
@@ -7672,7 +7687,7 @@ end]==] },
   { id = "IR39", file = "PlayerCodex/Core/Import.lua", desc = "state: reads while restricted (SAFE-009)", old = [==[  if Guard.IsChatLocked() then return false end
   local s = byId[id]]==], new = [==[  local s = byId[id]]==] },
   { id = "IR40", file = "PlayerCodex/Core/Import.lua", desc = "start: a disabled source is read and previewed", old = [==[  if s == nil or not availability(s, false) then return end]==], new = [==[  if s == nil then return end]==] },
-  { id = "IR41", file = "PlayerCodex/Core/Import.lua", desc = "start: previews with nothing new", old = [==[  if #plan.toImport == 0 then]==], new = [==[  if false then]==] },
+  { id = "IR41", file = "PlayerCodex/Core/Import.lua", desc = "start: previews with nothing new", old = [==[  if #plan.toImport == 0 and #plan.conflicts == 0 then]==], new = [==[  if false then]==] },
   { id = "IR42", file = "PlayerCodex/Core/Import.lua", desc = "foundOf: the source's counts left out (State disagrees with Plan)", old = [==[  for _, field in ipairs(COUNTS) do found = found + counted(counts, field) end]==], new = [==[]==] },
   { id = "IR43", file = "PlayerCodex/Core/Import.lua", desc = "clientOf: Forever taken for Retail", old = [==[  return { id = Client.IS_FOREVER and "forever" or "retail", surnames = Client.UsesSurnames() }]==], new = [==[  return { id = "retail", surnames = Client.UsesSurnames() }]==] },
   { id = "IR44", file = "PlayerCodex/Core/Importers/CharacterNotes.lua", desc = "secondOf: a Forever bucket becomes a surname (IMP-009)", old = [==[  if surnames or type(name) ~= "string" or hasRealm(name) then return nil end]==], new = [==[  if type(name) ~= "string" or hasRealm(name) then return nil end]==] },
@@ -8723,7 +8738,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.2.1]==], new = [==[## Version: 1.2.0]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.3.0]==], new = [==[## Version: 1.2.1]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8828,7 +8843,7 @@ Core\Importers\GlobalIgnoreList.lua
   { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news line writes the shared Addons, not Accesorios]==], old = [==[Personal Player Notes: Opciones > Accesorios > Player Codex > Importar de.]==], new = [==[Personal Player Notes: Opciones > Addons > Player Codex > Importar de.]==] },
   { id = "DQ23", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: iWillRemember is not a name]==], old = [==["Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex",]==], new = [==["Blacklist Warden", "/charactercodex", "Player Codex",]==] },
   -- TASK-046 (1.0.1): the tour for everyone who has not taken it (TS)
-  { id = "TS01", file = "PlayerCodex/Core/Store.lua", desc = [==[schema version stays 1 (step 2 never runs)]==], old = [==[Store.VERSION = 2]==], new = [==[Store.VERSION = 1]==] },
+  { id = "TS01", file = "PlayerCodex/Core/Store.lua", desc = [==[schema version stays 1 (steps 2 and 3 never run)]==], old = [==[Store.VERSION = 3]==], new = [==[Store.VERSION = 1]==] },
   { id = "TS02", file = "PlayerCodex/Core/Store.lua", desc = [==[step 2 keeps introSeen (1.0.0's Okay still counts as the tour)]==], old = [==[then store.settings.introSeen = false end]==], new = [==[then store.settings.introSeen = store.settings.introSeen end]==] },
   { id = "TS03", file = "PlayerCodex/Core/Store.lua", desc = [==[step 2 indexes settings that are no table]==], old = [==[  if type(store.settings) == "table" then store.settings.introSeen = false end]==], new = [==[  if true then store.settings.introSeen = false end]==] },
   { id = "TS04", file = "PlayerCodex/UI/Tour.lua", desc = [==[the welcome card again only without notes (1.0.0's choice)]==], old = [==[  if Store.Setting("introSeen") == false then
@@ -8958,20 +8973,20 @@ local function meta(env) metas[env] = metas[env] or getmetatable(env) return met
   { id = "GW05", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the card's rows uncapped]==], old = [==[    if #rows >= GroupWatch.MAX_ROWS then break end
 ]==], new = [==[]==] },
   { id = "GW06", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the other rows oldest first]==], old = [==[    if a.e.at ~= b.e.at then return a.e.at > b.e.at end]==], new = [==[    if a.e.at ~= b.e.at then return a.e.at < b.e.at end]==] },
-  { id = "GW07", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a player who left while names were hidden timed from now, not from when last seen]==], old = [==[      left(key, m, hidden and m.seen or t, t, out)
-      current[key] = nil]==], new = [==[      left(key, m, t, t, out)
+  { id = "GW07", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a player who left while names were hidden timed from now, not from when last seen]==], old = [==[      out = left(key, m, hidden and m.seen or t, t, out)
+      current[key] = nil]==], new = [==[      out = left(key, m, t, t, out)
       current[key] = nil]==] },
   { id = "GW08", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a new session keeps the roster]==], old = [==[function GroupWatch.NewSession()
   drop()]==], new = [==[function GroupWatch.NewSession()]==] },
   { id = "GW09", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[lines older than an hour kept]==], old = [==[    if t - lines[i].at >= GroupWatch.QUIET then table.remove(lines, i) end]==], new = [==[    if false then table.remove(lines, i) end]==] },
   { id = "GW10", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a saved member with a bad time kept]==], old = [==[    if type(key) ~= "string" or type(m) ~= "table" or not isTime(m.since) or not isTime(m.seen) then]==], new = [==[    if type(key) ~= "string" or type(m) ~= "table" then]==] },
-  { id = "GW11", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a leaver stays on the roster (a return keeps the first clock)]==], old = [==[      left(key, m, hidden and m.seen or t, t, out)
-      current[key] = nil]==], new = [==[      left(key, m, hidden and m.seen or t, t, out)]==] },
+  { id = "GW11", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a leaver stays on the roster (a return keeps the first clock)]==], old = [==[      out = left(key, m, hidden and m.seen or t, t, out)
+      current[key] = nil]==], new = [==[      out = left(key, m, hidden and m.seen or t, t, out)]==] },
   { id = "GW12", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the clicked player listed twice]==], old = [==[    if e.key ~= key then others[#others + 1] = { e = e, i = i } end]==], new = [==[    others[#others + 1] = { e = e, i = i }]==] },
   { id = "GW13", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a member's details not refreshed while they stay]==], old = [==[      for _, f in ipairs(DETAILS) do m[f] = details[f] end
     end]==], new = [==[      if m.since == t then for _, f in ipairs(DETAILS) do m[f] = details[f] end end
     end]==] },
-  { id = "GW14", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the group's end ignores the hidden names' last sighting]==], old = [==[    for key, m in pairs(current) do left(key, m, hidden and m.seen or t, t, out) end]==], new = [==[    for key, m in pairs(current) do left(key, m, t, t, out) end]==] },
+  { id = "GW14", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the group's end ignores the hidden names' last sighting]==], old = [==[    for key, m in pairs(current) do out = left(key, m, hidden and m.seen or t, t, out) end]==], new = [==[    for key, m in pairs(current) do out = left(key, m, t, t, out) end]==] },
   { id = "GW15", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[Reset keeps the lines]==], old = [==[  local lines = state.lines
   for i = #lines, 1, -1 do lines[i] = nil end
   hidden = false
@@ -9068,4 +9083,218 @@ end]==] },
   { id = "RL36", file = "PlayerCodex/UI/RateCard.lua", desc = [==[the card stays shown when the note window opens for one player]==], old = [==[  if frame then frame:Hide() end
   local context = {}]==], new = [==[  local context = {}]==] },
   { id = "RL37", file = "PlayerCodex/UI/RateCard.lua", desc = [==[Save left of Cancel]==], old = [==[  cancel:SetPoint("BOTTOMRIGHT", save, "BOTTOMLEFT", -PART_GAP, 0)]==], new = [==[  cancel:SetPoint("BOTTOMRIGHT", save, "BOTTOMLEFT", -PART_GAP - 200, 0)]==] },
+  -- TASK-053 (1.3.0) Task 1: Store schema 3, the received lists' mark.
+  { id = "ST301", file = "PlayerCodex/Core/Store.lua", desc = [==[a plain save keeps a received list's mark]==], old = [==[  note.list, note.from = markOf(list, from)
+  note.updated = t]==], new = [==[  if list then note.list, note.from = markOf(list, from) end
+  note.updated = t]==] },
+  { id = "ST302", file = "PlayerCodex/Core/Store.lua", desc = [==[the received lists oldest first]==], old = [==[    if a.day ~= b.day then return a.day > b.day end]==], new = [==[    if a.day ~= b.day then return a.day < b.day end]==] },
+  { id = "ST303", file = "PlayerCodex/Core/Store.lua", desc = [==[Delete these deletes every received note, edited ones too]==], old = [==[    if type(key) == "string" and type(note) == "table" and note.list == list then keys[#keys + 1] = key end]==], new = [==[    if type(key) == "string" and type(note) == "table" and note.source == "shared" then keys[#keys + 1] = key end]==] },
+  { id = "ST304", file = "PlayerCodex/Core/Store.lua", desc = [==[the schema stays at version 2]==], old = [==[Store.VERSION = 3]==], new = [==[Store.VERSION = 2]==] },
+  { id = "ST305", file = "PlayerCodex/Core/Store.lua", desc = [==[a list id of any length kept]==], old = [==[  if type(list) == "string" and list ~= "" and #list <= Store.MAX_LIST]==], new = [==[  if type(list) == "string" and list ~= ""]==] },
+  { id = "ST306", file = "PlayerCodex/Core/Store.lua", desc = [==[a loaded note's mark not vetted]==], old = [==[  note.list, note.from = markOf(note.list, note.from)
+end]==], new = [==[end]==] },
+  -- TASK-053 (1.3.0) Task 2: the conflict rule and its pages.
+  { id = "CF01", file = "PlayerCodex/Core/Import.lua", desc = [==[a better rating made a conflict, a worse one skipped]==], old = [==[        if rank and Import.RANK[status] < rank then]==], new = [==[        if rank and Import.RANK[status] > rank then]==] },
+  { id = "CF02", file = "PlayerCodex/Core/Import.lua", desc = [==[an equal rating made a conflict]==], old = [==[        if rank and Import.RANK[status] < rank then]==], new = [==[        if rank and Import.RANK[status] <= rank then]==] },
+  { id = "CF03", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[Next writes my values back when nothing was taken]==], old = [==[    if next(fields) then Store.Save(c.key, fields) end]==], new = [==[    if next(fields) then Store.Save(c.key, fields) else Store.Save(c.key, { status = c.mine.status, comment = c.mine.comment }) end]==] },
+  { id = "CF04", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[Skip all applies the page]==], old = [==[  frame.SkipButton = ns.Welcome.Button(frame, L["Skip all"], onClose)]==], new = [==[  frame.SkipButton = ns.Welcome.Button(frame, L["Skip all"], onNext)]==] },
+  { id = "CF05", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[the page counter off by one]==], old = [==[  frame.Counter:SetText(("%d / %d"):format(index, #pages))]==], new = [==[  frame.Counter:SetText(("%d / %d"):format(index - 1, #pages))]==] },
+  { id = "CF06", file = "PlayerCodex/Core/Import.lua", desc = [==[nothing new but conflicts reports nothing to import]==], old = [==[  if #plan.toImport == 0 and #plan.conflicts == 0 then]==], new = [==[  if #plan.toImport == 0 then]==] },
+  { id = "CF07", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the preview leaves out the conflicts]==], old = [==[  if n == 0 then return "" end
+]==], new = [==[  if n >= 0 then return "" end
+]==] },
+  { id = "CF08", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[a page keeps the last page's choices]==], old = [==[  choose(frame.RatingMine, frame.RatingTheirs, false)
+  choose(frame.NoteMine, frame.NoteTheirs, false)]==], new = [==[  choose(frame.NoteMine, frame.NoteTheirs, false)]==] },
+  { id = "CF09", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[a player deleted meanwhile is written back]==], old = [==[  if Store.Get(c.key) ~= nil then
+    local fields = {}]==], new = [==[  if true then
+    local fields = {}]==] },
+  { id = "CF10", file = "PlayerCodex/Core/Import.lua", desc = [==[the conflicts' pages never open after an import]==], old = [==[    if #plan.conflicts > 0 then ns.Conflicts.Show(plan.conflicts, s.label)]==], new = [==[    if false then ns.Conflicts.Show(plan.conflicts, s.label)]==] },
+  { id = "CF11", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[a long comment not cut at two lines]==], old = [==[  l.Comment:SetMaxLines(2)
+]==], new = [==[]==] },
+  { id = "CF12", file = "PlayerCodex/UI/Conflicts.lua", desc = [==[a radio pair not exclusive]==], old = [==[  mine:SetChecked(not takeTheirs)
+]==], new = [==[]==] },
+  -- TASK-053 (1.3.0) Task 4: the share's messages, ShareWire.
+  { id = "WR01", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[escape: the tab before the backslash (a tab's escape doubled)]==], old = [==[  return (tostring(s):gsub("\\", "\\\\"):gsub("\t", "\\t"):gsub("\n", "\\n"))]==], new = [==[  return (tostring(s):gsub("\t", "\\t"):gsub("\\", "\\\\"):gsub("\n", "\\n"))]==] },
+  { id = "WR02", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a message over 255 bytes encoded]==], old = [==[  if #text > ShareWire.MAX_MESSAGE then return nil end
+]==], new = [==[]==] },
+  { id = "WR03", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a slice cut inside a character]==], old = [==[      if b < 0x80 or b >= 0xC0 then break end -- the next byte starts a character]==], new = [==[      if true then break end]==] },
+  { id = "WR04", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a repeated part counted again]==], old = [==[  if p.pieces[i] ~= nil then return nil end
+]==], new = [==[]==] },
+  { id = "WR05", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a note past the total taken]==], old = [==[  local n = whole(fields[1], 1, total)]==], new = [==[  local n = whole(fields[1], 1, 1e9)]==] },
+  { id = "WR06", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a second note n taken]==], old = [==[  if not n or self.got[n] then return self:fail() end]==], new = [==[  if not n then return self:fail() end]==] },
+  { id = "WR07", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a status that is none taken]==], old = [==[      if not STATUSES[v] then return nil end
+]==], new = [==[]==] },
+  { id = "WR08", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a name of any length taken]==], old = [==[      if #v > LIMITS[k] then return nil end
+]==], new = [==[]==] },
+  { id = "WR09", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[another id's message taken]==], old = [==[  if self.broken or type(msg) ~= "table" or msg.id ~= self.id then return self:fail() end]==], new = [==[  if self.broken or type(msg) ~= "table" then return self:fail() end]==] },
+  { id = "WR10", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a part index past its count taken]==], old = [==[  local i = k and whole(f[2], 1, k)]==], new = [==[  local i = k and whole(f[2], 1, MAX_PARTS)]==] },
+  { id = "WR11", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[another version decoded]==], old = [==[  if head[1] ~= ShareWire.VERSION or COUNTS[head[2]] == nil or not (head[3] or ""):match("^%l%l%l%l%l%l$") then]==], new = [==[  if COUNTS[head[2]] == nil or not (head[3] or ""):match("^%l%l%l%l%l%l$") then]==] },
+  { id = "WR12", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[the wrong number of fields decoded]==], old = [==[      if #fields ~= count then return nil end
+]==], new = [==[]==] },
+  { id = "WR13", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[done before every note arrived]==], old = [==[  return not self.broken and self.total ~= nil and self.count == self.total]==], new = [==[  return not self.broken and self.total ~= nil and self.count >= self.total - 1]==] },
+  { id = "WR14", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a total past the offer's count taken]==], old = [==[  local total = whole(fields[2], 1, self.most)]==], new = [==[  local total = whole(fields[2], 1, 1e9)]==] },
+  { id = "WR15", file = "PlayerCodex/Core/ShareWire.lua", desc = [==[a total unlike the first note's taken]==], old = [==[  if not total or (self.total ~= nil and total ~= self.total) then return self:fail() end]==], new = [==[  if not total then return self:fail() end]==] },
+  -- TASK-053 (1.3.0) Task 3: the send allowance (DR-018) and the addon-message fakes.
+  { id = "SR01", file = "spec/helpers/static_rules.lua", desc = [==[the send allowance in any file]==], old = [==[  if not file:find(SEND_FILE) then return false end
+]==], new = [==[]==] },
+  { id = "SR02", file = "spec/helpers/static_rules.lua", desc = [==[the send allowance passes anything on the line]==], old = [==[  return not matchesRule(TEXT_RULES.send, rest)]==], new = [==[  return true]==] },
+  { id = "SR03", file = "spec/helpers/static_rules.lua", desc = [==[the send allowance never applied]==], old = [==[local ALLOWED = { hook = allowedHooks, menu = allowedMenus, send = allowedSend }]==], new = [==[local ALLOWED = { hook = allowedHooks, menu = allowedMenus }]==] },
+  { id = "AM01", file = "spec/helpers/apis.lua", desc = [==[SendAddonMessage sends while locked down]==], old = [==[    if fake.chatLockdown then return R.AddOnMessageLockdown end
+]==], new = [==[]==] },
+  { id = "AM02", file = "spec/helpers/apis.lua", desc = [==[SendAddonMessage sends over 255 bytes]==], old = [==[    if type(text) ~= "string" or #text > 255 then return R.InvalidMessage end]==], new = [==[    if type(text) ~= "string" then return R.InvalidMessage end]==] },
+  { id = "AM03", file = "spec/helpers/apis.lua", desc = [==[SendAddonMessage whispers without a target]==], old = [==[    if chatType == "WHISPER" and (type(target) ~= "string" or target == "") then return R.TargetRequired end
+]==], new = [==[]==] },
+  { id = "AM04", file = "spec/helpers/apis.lua", desc = [==[SendAddonMessage sends to a party out of a group]==], old = [==[    if GROUP_CHATS[chatType] and not (fake.group and fake.group.kind) then return R.NotInGroup end
+]==], new = [==[]==] },
+  { id = "AM05", file = "spec/helpers/apis.lua", desc = [==[SendAddonMessage records a refused message]==], old = [==[    if result == R.Success then fake.addonSent[#fake.addonSent + 1] = { prefix, text, chatType, target } end]==], new = [==[    fake.addonSent[#fake.addonSent + 1] = { prefix, text, chatType, target }]==] },
+  { id = "AM06", file = "spec/helpers/apis.lua", desc = [==[a received message delivered for any prefix]==], old = [==[    if not fake.prefixes[prefix] then return end
+]==], new = [==[]==] },
+  { id = "AM07", file = "spec/helpers/apis.lua", desc = [==[IsInGroup(INSTANCE) true for any group]==], old = [==[    if category == 2 then return fake.group.instance == true end
+]==], new = [==[]==] },
+  { id = "AM08", file = "spec/helpers/apis.lua", desc = [==[UnitInParty true for any name]==], old = [==[      if u and (unit == u.name or (u.second and unit == u.name .. "-" .. u.second)) then return true end]==], new = [==[      if u then return true end]==] },
+  { id = "AM09", file = "spec/helpers/apis.lua", desc = [==[IsIgnored true for anyone]==], old = [==[g.C_FriendList.IsIgnored = api("C_FriendList.IsIgnored", function(name) return fake.ignored[name] == true end)]==], new = [==[g.C_FriendList.IsIgnored = api("C_FriendList.IsIgnored", function(name) return true end)]==] },
+  -- TASK-053 (1.3.0) Task 5: Share, the integration.
+  { id = "HT01", file = "spec/helpers/ui.lua", desc = [==[advance runs a callback before it is due]==], old = [==[        if t.due <= target + 1e-9 and (best == nil or t.due < timers[best].due]==], new = [==[        if (best == nil or t.due < timers[best].due]==] },
+  { id = "HT02", file = "spec/helpers/ui.lua", desc = [==[advance leaves GetTime behind]==], old = [==[      if t.due > fake.now then fake.now = t.due end
+]==], new = [==[]==] },
+  { id = "HT03", file = "spec/helpers/ui.lua", desc = [==[advance runs timers in queue order, not due order]==], old = [==[        if t.due <= target + 1e-9 and (best == nil or t.due < timers[best].due
+          or (t.due == timers[best].due and t.seq < timers[best].seq)) then]==], new = [==[        if t.due <= target + 1e-9 and best == nil then]==] },
+  { id = "IM01", file = "PlayerCodex/Core/Import.lua", desc = [==[details: a row's details never read]==], old = [==[  if d == nil or not Guard.CanRead(d) or type(d) ~= "table" then return end]==], new = [==[  if true then return end]==] },
+  { id = "IM02", file = "PlayerCodex/Core/Import.lua", desc = [==[details: a text of any length kept]==], old = [==[    if Guard.CanRead(v) and type(v) == "string" and v ~= "" and #v <= LONGEST then e[field] = v end]==], new = [==[    if Guard.CanRead(v) and v ~= "" then e[field] = v end]==] },
+  { id = "IM03", file = "PlayerCodex/Core/Import.lua", desc = [==[details: a level that is no whole number kept]==], old = [==[  if Guard.CanRead(level) and type(level) == "number" and level % 1 == 0 and level >= 1 and level <= 1000 then]==], new = [==[  if Guard.CanRead(level) and type(level) == "number" then]==] },
+  { id = "IM04", file = "PlayerCodex/Core/Import.lua", desc = [==[Apply: the mark never saved]==], old = [==[  if type(mark) == "table" then from, list = mark.from, mark.list end
+]==], new = [==[]==] },
+  { id = "SH01", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the acceptor's own note sent]==], old = [==[    if n.key ~= a.key then copy[#copy + 1] = n end]==], new = [==[    copy[#copy + 1] = n]==] },
+  { id = "SH02", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an ignored player trusted]==], old = [==[  if ignored(a) or (b and ignored(b)) then return false end
+]==], new = [==[]==] },
+  { id = "SH03", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an ignored bare name trusted]==], old = [==[  if ignored(a) or (b and ignored(b)) then return false end]==], new = [==[  if ignored(a) then return false end]==] },
+  { id = "SH04", file = "PlayerCodex/Integrations/Share.lua", desc = [==[a stranger trusted]==], old = [==[  return inGroup(key) or friend(a) or guild(a) or (b ~= nil and (friend(b) or guild(b)))]==], new = [==[  return true]==] },
+  { id = "SH05", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the bare name never asked]==], old = [==[  if bare and Names.Key(bare) == key then return who, bare end
+]==], new = [==[]==] },
+  { id = "SH06", file = "PlayerCodex/Integrations/Share.lua", desc = [==[a bare name of another realm asked]==], old = [==[  if bare and Names.Key(bare) == key then return who, bare end]==], new = [==[  if bare then return who, bare end]==] },
+  { id = "SH07", file = "PlayerCodex/Integrations/Share.lua", desc = [==[acceptShared ignored]==], old = [==[  if not count or Store.Setting("acceptShared") ~= true or from(key) or #waiting >= MAX_WAITING then return end]==], new = [==[  if not count or from(key) or #waiting >= MAX_WAITING then return end]==] },
+  { id = "SH08", file = "PlayerCodex/Integrations/Share.lua", desc = [==[no cap on waiting offers]==], old = [==[  if not count or Store.Setting("acceptShared") ~= true or from(key) or #waiting >= MAX_WAITING then return end]==], new = [==[  if not count or Store.Setting("acceptShared") ~= true or from(key) then return end]==] },
+  { id = "SH09", file = "PlayerCodex/Integrations/Share.lua", desc = [==[a second offer from one player taken]==], old = [==[  if not count or Store.Setting("acceptShared") ~= true or from(key) or #waiting >= MAX_WAITING then return end]==], new = [==[  if not count or Store.Setting("acceptShared") ~= true or #waiting >= MAX_WAITING then return end]==] },
+  { id = "SH10", file = "PlayerCodex/Integrations/Share.lua", desc = [==[a throttled message dropped]==], old = [==[  elseif r == R.AddonMessageThrottle or r == R.ChannelThrottle or r == R.AddOnMessageLockdown then]==], new = [==[  elseif r == R.ChannelThrottle or r == R.AddOnMessageLockdown then]==] },
+  { id = "SH11", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the backoff is the pace]==], old = [==[local PACE, BACKOFF, OFFER_TTL, IDLE = 4, 2, 120, 60]==], new = [==[local PACE, BACKOFF, OFFER_TTL, IDLE = 4, 0.25, 120, 60]==] },
+  { id = "SH12", file = "PlayerCodex/Integrations/Share.lua", desc = [==[no pace]==], old = [==[  if wait > 1e-6 then return schedule(s, wait) end
+]==], new = [==[]==] },
+  { id = "SH13", file = "PlayerCodex/Integrations/Share.lua", desc = [==[sent while locked]==], old = [==[  if locked() then return schedule(s, BACKOFF) end
+]==], new = [==[]==] },
+  { id = "SH14", file = "PlayerCodex/Integrations/Share.lua", desc = [==[no resume on the lock's end]==], old = [==[  if out ~= nil then resume(out) end
+]==], new = [==[]==] },
+  { id = "SH15", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the offer never expires]==], old = [==[  C_Timer.After(OFFER_TTL, Guard.Safe(function() expire(s) end))
+]==], new = [==[]==] },
+  { id = "SH16", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an ACCEPT after the offer closed served]==], old = [==[  if not s.open or s.answered[key] then return false end]==], new = [==[  if s.answered[key] then return false end]==] },
+  { id = "SH17", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an acceptor served twice]==], old = [==[  if not s.open or s.answered[key] then return false end]==], new = [==[  if not s.open then return false end]==] },
+  { id = "SH18", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an ACCEPT from outside the party served]==], old = [==[    if not inGroup(key) then return false end
+]==], new = [==[]==] },
+  { id = "SH19", file = "PlayerCodex/Integrations/Share.lua", desc = [==[a note for an id not accepted taken]==], old = [==[  if r == nil or msg.id ~= r.id or key ~= r.key then return end
+  r.heard = GetTime()]==], new = [==[  if r == nil then return end
+  r.heard = GetTime()]==] },
+  { id = "SH20", file = "PlayerCodex/Integrations/Share.lua", desc = [==[a broken copy kept]==], old = [==[  if note == false then return stopped(r) end
+]==], new = [==[]==] },
+  { id = "SH21", file = "PlayerCodex/Integrations/Share.lua", desc = [==[no byte cap]==], old = [==[  if r.bytes > MAX_BYTES then return stopped(r) end
+]==], new = [==[]==] },
+  { id = "SH22", file = "PlayerCodex/Integrations/Share.lua", desc = [==[no idle stop]==], old = [==[  if left <= 1e-6 then return stopped(r) end]==], new = [==[  if left <= 1e-6 then return end]==] },
+  { id = "SH23", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the receiver's own note imported]==], old = [==[    if Names.Key(n.name) ~= me then]==], new = [==[    if true then]==] },
+  { id = "SH24", file = "PlayerCodex/Integrations/Share.lua", desc = [==[another addon's message decoded first]==], old = [==[  if not Guard.CanRead(prefix) or prefix ~= PREFIX then return end
+  if not Guard.CanReadAll(text, channel, sender) or type(text) ~= "string" or type(sender) ~= "string" then return end]==], new = [==[  if not Guard.CanReadAll(text, channel, sender) or type(text) ~= "string" or type(sender) ~= "string" then return end
+  ShareWire.Decode(text)
+  if not Guard.CanRead(prefix) or prefix ~= PREFIX then return end]==] },
+  { id = "SH25", file = "PlayerCodex/Integrations/Share.lua", desc = [==[its own echo taken]==], old = [==[  if key == nil or key == myKey() then return end]==], new = [==[  if key == nil then return end]==] },
+  { id = "SH26", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the instance channel never used]==], old = [==[    s.channel = instance and "INSTANCE_CHAT" or "PARTY"]==], new = [==[    s.channel = "PARTY"]==] },
+  { id = "SH27", file = "PlayerCodex/Integrations/Share.lua", desc = [==[no mark on the import]==], old = [==[    local imported = Import.Apply(plan, "shared", { from = r.who, list = r.id .. "-" .. time() })]==], new = [==[    local imported = Import.Apply(plan, "shared")]==] },
+  { id = "SH28", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an offer shown in combat]==], old = [==[  if shown or inn or locked() or readable(InCombatLockdown()) ~= false then return end]==], new = [==[  if shown or inn or locked() then return end]==] },
+  { id = "SH29", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an expired offer shown]==], old = [==[    if GetTime() - o.at <= OFFER_TTL then]==], new = [==[    if true then]==] },
+  { id = "SH30", file = "PlayerCodex/Integrations/Share.lua", desc = [==[500 notes not capped]==], old = [==[    if #notes >= MAX_NOTES then break end
+]==], new = [==[]==] },
+  -- TASK-053 (1.3.0), the owner (2026-12-09): no garbage on the hot paths.
+  { id = "MEM01", file = "PlayerCodex/Integrations/ChatDecor.lua", desc = [==[a table per chat line]==], old = [==[  return ChatDecor.DecorateSender(decoratedName, (select(2, ...)))]==], new = [==[  return ChatDecor.DecorateSender(({ decoratedName })[1], (select(2, ...)))]==] },
+  { id = "MEM02", file = "PlayerCodex/Integrations/ChatDecor.lua", desc = [==[a table per system line]==], old = [==[  return false, ChatDecor.RewriteSystem(msg), ...]==], new = [==[  return false, ChatDecor.RewriteSystem(({ msg })[1]), ...]==] },
+  { id = "MEM03", file = "PlayerCodex/Integrations/Tooltip.lua", desc = [==[a table per unit tooltip]==], old = [==[  if not Store.Setting("tooltipNotes") then return end]==], new = [==[  if not Store.Setting(({ "tooltipNotes" })[1]) then return end]==] },
+  { id = "MEM04", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a new answer table per roster read]==], old = [==[  local out = answer
+]==], new = [==[  local out = {}
+]==] },
+  { id = "MEM05", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a new details table per member per read]==], old = [==[  local d = pool[i]
+  if d == nil then]==], new = [==[  local d = nil
+  if d == nil then]==] },
+  { id = "MEM06", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[a new list per Roster]==], old = [==[  local t, out = now(), NONE]==], new = [==[  local t, out = now(), {}]==] },
+  { id = "MEM07", file = "PlayerCodex/Core/GroupWatch.lua", desc = [==[the raid's members and kicks made anew per event]==], old = [==[local function drop()
+  clear(state.members)
+  clear(state.kicks)
+end]==], new = [==[local function drop()
+  state.members, state.kicks = {}, {}
+end]==] },
+  { id = "MEM08", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a new empty table for a raid's read]==], old = [==[  local entries = GroupWatch.Roster(k, k == "party" and members() or NOBODY)]==], new = [==[  local entries = GroupWatch.Roster(k, k == "party" and members() or {})]==] },
+  -- TASK-053 (1.3.0) Task 6: the share UI.
+  { id = "SU01", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Party enabled outside a party]==], old = [==[  party:SetEnabled(grouped)]==], new = [==[  party:SetEnabled(true)]==] },
+  { id = "SU02", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Party's reason never shown]==], old = [==[  if not grouped then party:SetTooltip(partyTip) end
+]==], new = [==[]==] },
+  { id = "SU03", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Delete these deletes without asking]==], old = [==[  ns.Dialogs.ConfirmDeleteList(chosen.from, Format.Date(chosen.day, time()) or "", chosen.count, function()
+    Store.DeleteList(chosen.list)]==], new = [==[  do
+    Store.DeleteList(chosen.list)]==] },
+  { id = "SU04", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the received row shown with no list]==], old = [==[  local received = not empty and #lists > 0]==], new = [==[  local received = not empty]==] },
+  { id = "SU05", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the list rows not moved under the received row]==], old = [==[    top = top + RECEIVED_ROW
+]==], new = [==[]==] },
+  { id = "SU06", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[a chosen list never filters]==], old = [==[    if on[note.status] and (chosenList == nil or note.list == chosenList) then]==], new = [==[    if on[note.status] then]==] },
+  { id = "SU07", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[a deleted list stays chosen]==], old = [==[  if not still then chosenList = nil end
+]==], new = [==[]==] },
+  { id = "SU08", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Share enabled while locked]==], old = [==[  frame.Share:SetEnabled(not paused and not busy and #shown > 0)]==], new = [==[  frame.Share:SetEnabled(not busy and #shown > 0)]==] },
+  { id = "SU09", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Share enabled while a share runs]==], old = [==[  frame.Share:SetEnabled(not paused and not busy and #shown > 0)]==], new = [==[  frame.Share:SetEnabled(not paused and #shown > 0)]==] },
+  { id = "SU10", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Share enabled with no note shown]==], old = [==[  frame.Share:SetEnabled(not paused and not busy and #shown > 0)]==], new = [==[  frame.Share:SetEnabled(not paused and not busy)]==] },
+  { id = "SU11", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the share's line never shown]==], old = [==[  local status = ns.Share and ns.Share.Status()
+  if status then]==], new = [==[  local status = nil
+  if status then]==] },
+  { id = "SU12", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the share's line not in its tone]==], old = [==[    if status.tone then frame.Count:SetTextColor(Icons.TextColor(status.tone))]==], new = [==[    if false then frame.Count:SetTextColor(Icons.TextColor(status.tone))]==] },
+  { id = "SU13", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[more than 500 shown, no word of it]==], old = [==[  if #shown > MAX_SHARE then root:CreateTitle(L["Only the first 500 are shared."]) end
+]==], new = [==[]==] },
+  { id = "SU14", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Delete these enabled with All notes]==], old = [==[  frame.DeleteReceived:SetEnabled(chosenList ~= nil)]==], new = [==[  frame.DeleteReceived:SetEnabled(true)]==] },
+  { id = "SU15", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[an offer's Esc or Decline never declines]==], old = [==[    button2 = L["Decline"],
+    OnAccept = accept,
+    OnCancel = cancel,]==], new = [==[    button2 = L["Decline"],
+    OnAccept = accept,]==] },
+  { id = "SU16", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[an empty name shared]==], old = [==[  if text ~= "" and type(data) == "table" and type(data.confirm) == "function" then data.confirm(text) end]==], new = [==[  if type(data) == "table" and type(data.confirm) == "function" then data.confirm(text) end]==] },
+  { id = "SU17", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the name not trimmed]==], old = [==[  text = text:match("^%s*(.-)%s*$")
+]==], new = [==[]==] },
+  { id = "SU18", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[Enter leaves the name box open]==], old = [==[  typed(dialog, data)
+  dialog:Hide()
+end)]==], new = [==[  typed(dialog, data)
+end)]==] },
+  { id = "SU19", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the receiving popup's Esc never cancels]==], old = [==[    button1 = L["Cancel"],
+    OnAccept = accept,
+    OnCancel = cancel,]==], new = [==[    button1 = L["Cancel"],
+    OnAccept = accept,]==] },
+  { id = "SU20", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the sender's name not escaped in an offer]==], old = [==[    Locale.plural(count, "%s shares %d notes with you.", shownName(sender), Locale.number(count)), onView, onDecline)]==], new = [==[    Locale.plural(count, "%s shares %d notes with you.", sender, Locale.number(count)), onView, onDecline)]==] },
+  { id = "SU21", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[a player's preview reads like an addon's]==], old = [==[  local first = fromPlayer and Locale.plural(plan.found, "Found %d notes from %s.", Locale.number(plan.found), shownName(addon))]==], new = [==[  local first = false and Locale.plural(plan.found, "Found %d notes from %s.", Locale.number(plan.found), shownName(addon))]==] },
+  { id = "SU22", file = "PlayerCodex/Integrations/Share.lua", desc = [==[the last line never cleared]==], old = [==[    line = nil
+    if subscriber then subscriber() end
+  end))]==], new = [==[    if subscriber then subscriber() end
+  end))]==] },
+  { id = "SU23", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an old share's hold clears a new line]==], old = [==[    if line ~= held or busy(out) then return end]==], new = [==[    if busy(out) then return end]==] },
+  { id = "SU24", file = "PlayerCodex/Integrations/Share.lua", desc = [==[an expired offer still accepted]==], old = [==[  if GetTime() - o.at > OFFER_TTL then return showNext() end -- the sender takes no ACCEPT by now
+]==], new = [==[]==] },
+  { id = "SU25", file = "PlayerCodex/Integrations/Share.lua", desc = [==[Busy always false]==], old = [==[function Share.Busy()
+  return busy(out)
+end]==], new = [==[function Share.Busy()
+  return false
+end]==] },
+  -- TASK-053 (1.3.0) Task 7: the shared notes toggle and the 1.3.0 news.
+  { id = "AS01", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the shared notes toggle writes another setting]==], old = [==[local toggleAccept = Guard.Safe(function() toggle("acceptShared", accept) end)]==], new = [==[local toggleAccept = Guard.Safe(function() toggle("askAfterGroup", accept) end)]==] },
+  { id = "AS02", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the shared notes toggle never shows the stored state]==], old = [==[  accept:SetChecked(Store.Setting("acceptShared") == true)
+]==], new = [==[]==] },
+  { id = "AS03", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the shared notes row under the minimap row]==], old = [==[  accept = row(checkbox("PlayerCodexSettingsAcceptShared", L["Accept shared notes"], LABEL_X, toggleAccept),
+    LABEL_X, 0, CHECK_ROW)
+  minimap = row(checkbox("PlayerCodexSettingsMinimap", L["Show the minimap button"], LABEL_X, toggleMinimap),
+    LABEL_X, 0, CHECK_ROW)]==], new = [==[  minimap = row(checkbox("PlayerCodexSettingsMinimap", L["Show the minimap button"], LABEL_X, toggleMinimap),
+    LABEL_X, 0, CHECK_ROW)
+  accept = row(checkbox("PlayerCodexSettingsAcceptShared", L["Accept shared notes"], LABEL_X, toggleAccept),
+    LABEL_X, 0, CHECK_ROW)]==] },
+  { id = "AS04", file = "PlayerCodex/Core/Store.lua", desc = [==[acceptShared off by default]==], old = [==[  acceptShared = true, -- 1.3.0]==], new = [==[  acceptShared = false, -- 1.3.0]==] },
+  { id = "N1301", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news without its second item]==], old = [==[      { title = L["Imports ask first"],
+        text = L["When an import rates a player worse than you do, it asks you, one player at a time."] },
+]==], new = [==[]==] },
+  { id = "N1302", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news listed as 1.2.2]==], old = [==[  { version = "1.3.0", items = function()]==], new = [==[  { version = "1.2.2", items = function()]==] },
+  -- TASK-053 final review: the received menu only when the lists change.
+  { id = "MEM09", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the received menu built again on every pass]==], old = [==[  if listsChanged and frame.Received:IsShown() then]==], new = [==[  if frame.Received:IsShown() then]==] },
 }

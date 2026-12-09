@@ -29,6 +29,54 @@ ns.Locale.register("deDE", {
   },
   ["%d weeks ago"] = { one = "vor %d Woche", other = "vor %d Wochen" },
   ["%d will be imported."] = { one = "%d Notiz wird importiert.", other = "%d Notizen werden importiert." },
+  -- 1.3.0 (TASK-053): the conflict rule and its pages
+  ["%d you rate better: you choose."] = { one = "%d, den Ihr besser bewertet: Ihr entscheidet.", other = "%d, die Ihr besser bewertet: Ihr entscheidet." },
+  ["You:"] = "Ihr:",
+  ["%s:"] = "%s:",
+  ["Keep mine"] = "Meine behalten",
+  ["Take theirs"] = "Ihre übernehmen",
+  ["Rating"] = "Bewertung",
+  ["Skip all"] = "Alle überspringen",
+  -- 1.3.0 (TASK-053): the sender's share line
+  ["%s declined."] = "%s hat abgelehnt.",
+  ["No answer from %s."] = "Keine Antwort von %s.",
+  ["No answer from your party."] = "Keine Antwort aus Eurer Gruppe.",
+  ["Offered to %s."] = "Angebot an %s gesendet.",
+  ["Offered to your party."] = "Angebot an Eure Gruppe gesendet.",
+  ["Shared with %s."] = "Mit %s geteilt.",
+  ["Sharing stopped: %s is offline."] = "Teilen gestoppt: %s ist nicht mehr online.",
+  ["Sharing with %s: %d / %d"] = "Teile mit %s: %d / %d",
+  -- 1.3.0 (TASK-053): the toggle and the news
+  ["Accept shared notes"] =
+    "Geteilte Notizen annehmen",
+  ["Share your notes"] =
+    "Teilt Eure Notizen",
+  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
+    "In der Notizliste schickt Teilen… die angezeigten Notizen an Eure Gruppe oder einen Spieler. Sie entscheiden, ob sie sie annehmen; über einen Spieler, den sie besser bewerten, entscheiden sie selbst.",
+  ["Imports ask first"] =
+    "Importieren fragt zuerst",
+  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
+    "Bewertet ein importiertes Addon einen Spieler schlechter als Ihr, werdet Ihr gefragt, einen Spieler nach dem anderen.",
+  -- 1.3.0 (TASK-053): Share..., its popups and the received lists
+  ["Share…"] = "Teilen…",
+  ["Share"] = "Teilen",
+  ["Party"] = "Gruppe",
+  ["A player…"] = "Einem Spieler…",
+  ["Not in a party."] = "Ihr seid in keiner Gruppe.",
+  ["No notes to share."] = "Keine Notizen zum Teilen.",
+  ["Only the first 500 are shared."] = "Nur die ersten 500 werden geteilt.",
+  ["All notes"] = "Alle Notizen",
+  ["Delete these"] = "Diese löschen",
+  ["View"] = "Ansehen",
+  ["Decline"] = "Ablehnen",
+  ["Receiving notes from %s…"] = "Empfange Notizen von %s…",
+  ["%s stopped sharing."] = "%s teilt nicht mehr.",
+  ["Found %d notes from %s."] = { one = "%d Notiz von %s gefunden.", other = "%d Notizen von %s gefunden." },
+  ["Share %d notes with which player?"] = { one = "Mit welchem Spieler wollt Ihr %d Notiz teilen?", other = "Mit welchem Spieler wollt Ihr %d Notizen teilen?" },
+  ["%s shares %d notes with you."] = { one = "%s teilt %d Notiz mit Euch.", other = "%s teilt %d Notizen mit Euch." },
+  ["Delete the %d notes you received from %s on %s?"] = { one = "Die %1$d Notiz löschen, die Ihr am %3$s von %2$s erhalten habt?", other = "Die %1$d Notizen löschen, die Ihr am %3$s von %2$s erhalten habt?" },
+  ["Share %d notes with:"] = { one = "%d Notiz teilen mit:", other = "%d Notizen teilen mit:" },
+  ["%s, %s: %d notes"] = { one = "%s, %s: %d Notiz", other = "%s, %s: %d Notizen" },
   ["%d you already have will be skipped."] = {
     one = "%d bereits vorhandene Notiz wird übersprungen.",
     other = "%d bereits vorhandene Notizen werden übersprungen.",
@@ -62,8 +110,8 @@ ns.Locale.register("deDE", {
   ["Client: %s (build %s, interface %s)"] = "Client: %s (Build %s, Interface %s)",
   ["Codex Note"] = "Kodex-Notiz",
   ["Commands:"] = "Befehle:",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "Übernehmt Notizen und Bewertungen aus einem anderen Notiz-Addon. Notizen, die Ihr bereits in Player Codex habt, werden nie überschrieben.",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "Übernehmt Notizen und Bewertungen aus einem anderen Notiz-Addon. Ein Spieler, den Ihr bereits in Player Codex habt, behält Eure Notiz, außer das Addon bewertet ihn schlechter: dann fragt es Euch.",
   ["Dec@@short month name"] = "Dez.",
   ["Delete"] = "Löschen",
   ["Delete note"] = "Notiz löschen",

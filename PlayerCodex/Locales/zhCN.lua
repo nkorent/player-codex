@@ -16,6 +16,54 @@ ns.Locale.register("zhCN", {
   ["%d unreadable entries will be skipped."] = { other = "将跳过%d条无法读取的条目。" },
   ["%d weeks ago"] = { other = "%d周前" },
   ["%d will be imported."] = { other = "将导入%d条备注。" },
+  -- 1.3.0 (TASK-053): the conflict rule and its pages
+  ["%d you rate better: you choose."] = { other = "你评价更高的%d人：由你选择。" },
+  ["You:"] = "你：",
+  ["%s:"] = "%s：",
+  ["Keep mine"] = "保留我的",
+  ["Take theirs"] = "采用对方的",
+  ["Rating"] = "评价",
+  ["Skip all"] = "全部跳过",
+  -- 1.3.0 (TASK-053): the sender's share line
+  ["%s declined."] = "%s 拒绝了。",
+  ["No answer from %s."] = "%s 没有回应。",
+  ["No answer from your party."] = "队伍没有回应。",
+  ["Offered to %s."] = "已向 %s 发出分享。",
+  ["Offered to your party."] = "已向队伍发出分享。",
+  ["Shared with %s."] = "已与 %s 分享。",
+  ["Sharing stopped: %s is offline."] = "分享中止：%s 已离线。",
+  ["Sharing with %s: %d / %d"] = "正在与 %s 分享：%d / %d",
+  -- 1.3.0 (TASK-053): the toggle and the news
+  ["Accept shared notes"] =
+    "接受分享的备注",
+  ["Share your notes"] =
+    "分享你的备注",
+  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
+    "在备注列表中，分享…会把显示的备注发给你的队伍或一位玩家。对方决定是否接收；对方评价更好的玩家由对方决定。",
+  ["Imports ask first"] =
+    "导入会先询问",
+  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
+    "导入对某位玩家的评级比你的更差时，会逐个询问你。",
+  -- 1.3.0 (TASK-053): Share..., its popups and the received lists
+  ["Share…"] = "分享…",
+  ["Share"] = "分享",
+  ["Party"] = "队伍",
+  ["A player…"] = "指定玩家…",
+  ["Not in a party."] = "你不在队伍中。",
+  ["No notes to share."] = "没有可分享的备注。",
+  ["Only the first 500 are shared."] = "只会分享前500条。",
+  ["All notes"] = "全部备注",
+  ["Delete these"] = "删除这些",
+  ["View"] = "查看",
+  ["Decline"] = "拒绝",
+  ["Receiving notes from %s…"] = "正在接收%s的备注…",
+  ["%s stopped sharing."] = "%s已停止分享。",
+  ["Found %d notes from %s."] = { other = "找到来自%2$s的%1$d条备注。" },
+  ["Share %d notes with which player?"] = { other = "要与哪位玩家分享%d条备注？" },
+  ["%s shares %d notes with you."] = { other = "%s要与你分享%d条备注。" },
+  ["Delete the %d notes you received from %s on %s?"] = { other = "删除%3$s从%2$s收到的%1$d条备注吗？" },
+  ["Share %d notes with:"] = { other = "分享%d条备注给：" },
+  ["%s, %s: %d notes"] = { other = "%s，%s：%d条备注" },
   ["%d you already have will be skipped."] = { other = "将跳过%d条你已有的备注。" },
   ["%dd ago"] = { other = "%d天前" },
   ["%dw ago"] = { other = "%d周前" },
@@ -44,8 +92,8 @@ ns.Locale.register("zhCN", {
   ["Client: %s (build %s, interface %s)"] = "客户端：%s（版本号 %s，界面 %s）",
   ["Codex Note"] = "手册备注",
   ["Commands:"] = "命令：",
-  ["Copy notes and ratings from another notes addon. Notes you already have in Player Codex are never overwritten."] =
-    "从其他备注插件复制备注和评级。Player Codex中已有的备注绝不会被覆盖。",
+  ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
+    "从其他备注插件复制备注和评级。Player Codex中已有的玩家会保留你的备注，除非插件给的评级更差：这时会询问你。",
   ["Dec@@short month name"] = "12月",
   ["Delete"] = "删除",
   ["Delete note"] = "删除备注",

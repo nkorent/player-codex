@@ -22,7 +22,7 @@
 ## Notes-zhCN: 为玩家评级并记录备注。在聊天中，他们的名字旁会显示状态。
 ## Notes-zhTW: 為玩家評價並記下註記。在對話中，名稱旁會顯示其狀態。
 ## IconTexture: Interface\AddOns\PlayerCodex\Media\Logo
-## Version: 1.2.1
+## Version: 1.3.0
 ## SavedVariables: PlayerCodexDB
 ## OptionalDeps: CharacterNotes
 
@@ -57,6 +57,7 @@ Core\Importers\iWillRemember.lua
 Core\Importers\GlobalIgnoreList.lua
 Core\Importers\BlacklistWarden.lua
 Core\Importers\PersonalPlayerNotes.lua
+Core\ShareWire.lua
 
 # Integrations
 Integrations\ChatDecor.lua
@@ -79,12 +80,14 @@ Integrations\Lists\Who.lua
 Integrations\Lists\RecentAllies.lua
 Integrations\Lists\Guild.lua
 Integrations\Group.lua
+Integrations\Share.lua
 
 # UI
 UI\MarkerSlot.lua
 UI\NoteTooltip.lua
 UI\Dialogs.lua
 UI\WindowPosition.lua
+UI\Conflicts.lua
 UI\Hairline.lua
 UI\NoteWindow.lua
 UI\RateLine.lua

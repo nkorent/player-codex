@@ -8,7 +8,8 @@ local _, ns = ...
 --       written in place, so the clocks and lines survive /reload; content of the wrong shape
 --       (a time that is no number from 0 up, a key that is no string) is dropped. A state that
 --       is no table: a table of GroupWatch's own
---   GroupWatch.Roster(kind, members) -> { entry, ... }  the players to announce now.
+--   GroupWatch.Roster(kind, members) -> { entry, ... }  the players to announce now (no one: a shared
+--       empty list, read only).
 --       kind "party": members ({ [key] = { name, class, race, level, guild } }, the readable
 --         party without yourself) replace the roster: a new key starts its clock, a key that
 --         is gone has left. members nil (names unreadable): the last roster stays, and a
@@ -96,6 +97,10 @@ local function entry(key, m, t)
 end
 
 -- key's member m has left, last there at leftAt: announced or not.
+-- The answer of a Roster that announces no one: one shared empty list (callers only read it), so a
+-- roster event makes no garbage (the owner, 2026-12-09: as little memory as it can).
+local NONE = {}
+
 local function left(key, m, leftAt, t, out)
   local kick = state.kicks[key]
   state.kicks[key] = nil
@@ -104,16 +109,24 @@ local function left(key, m, leftAt, t, out)
   if (together or kicked) and not quiet(key, t) then
     local e = entry(key, m, t)
     state.lines[#state.lines + 1] = e
+    if out == NONE then out = {} end
     out[#out + 1] = e
   end
+  return out
 end
 
+local function clear(t)
+  for k in pairs(t) do t[k] = nil end
+end
+
+-- The members and kicks emptied in place (a raid's every roster event comes here).
 local function drop()
-  state.members, state.kicks = {}, {}
+  clear(state.members)
+  clear(state.kicks)
 end
 
 function GroupWatch.Roster(kind, members)
-  local t, out = now(), {}
+  local t, out = now(), NONE
   prune(t)
   if kind == "raid" then
     drop()
@@ -122,7 +135,7 @@ function GroupWatch.Roster(kind, members)
   end
   local current = state.members
   if kind == "none" then
-    for key, m in pairs(current) do left(key, m, hidden and m.seen or t, t, out) end
+    for key, m in pairs(current) do out = left(key, m, hidden and m.seen or t, t, out) end
     drop()
     hidden = false
     return out
@@ -133,7 +146,7 @@ function GroupWatch.Roster(kind, members)
   end
   for key, m in pairs(current) do
     if members[key] == nil then
-      left(key, m, hidden and m.seen or t, t, out)
+      out = left(key, m, hidden and m.seen or t, t, out)
       current[key] = nil
     end
   end

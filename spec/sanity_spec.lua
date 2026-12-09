@@ -14,7 +14,7 @@ end)
 describe("the addon TOC", function()
   it("parses and has the expected metadata", function()
     local t = toc.parse("PlayerCodex/PlayerCodex_Mainline.toc")
-    assert.equals("1.2.1", t.meta.Version)
+    assert.equals("1.3.0", t.meta.Version)
     assert.equals("PlayerCodexDB", t.meta.SavedVariables)
   end)
 
@@ -39,7 +39,7 @@ describe("toc.check on a broken tree", function()
     "## Title: Player Codex",
     "## Notes: Rate players.",
     "## IconTexture: Interface\\Icons\\INV_Misc_Book_09",
-    "## Version: 1.2.1",
+    "## Version: 1.3.0",
     "## SavedVariables: PlayerCodexDB",
     "## OptionalDeps: CharacterNotes",
     "",
@@ -108,7 +108,7 @@ describe("toc.check on a broken tree", function()
       return (text:gsub("120105, 120107, 16001", "120105, 120107"))
     end },
     { "a wrong version", "Version", function(_, text)
-      return (text:gsub("1%.2%.1", "0.1.0"))
+      return (text:gsub("1%.3%.0", "0.1.0"))
     end },
     { "a wrong SavedVariables", "SavedVariables", function(_, text)
       return (text:gsub("PlayerCodexDB", "CodexDB"))
