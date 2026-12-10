@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.3.1, 2026-12-10
+
+See every note an import brings before you take it, one line to rate the whole party you leave, and no rate line for players you already rated. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.3.0:** nothing to do. Your notes and settings carry over. At your first login a What's new card shows these changes once.
+
+### Changed
+
+- **The import preview lists the notes.**
+  - Before: View on a shared list, or Import in the settings, showed a small popup with numbers only ("Found 37 notes from Mirelle. 30 will be imported.").
+  - Now: a window opens with the same numbers at the top and, under them, every note that will be imported: its standing, the name in its class colour and the start of the note. It scrolls through a long list. Cancel and Import are at the bottom, Import on the far right. Cancel, the close button and Esc import nothing.
+  - With nothing new but players you rate better, the list says "Nothing new to import." and Import goes on to the conflict pages, as before.
+- **No rate line for players you already rated.**
+  - Before: anyone who left your party after 5 minutes, or whom you kicked, got the line "Thrall left your party. Do you want to rate them?" with its [Rate] link.
+  - Now: a player you already have a note on gets no line, and is not on the rate card either. A player without a note still gets it. The note is checked when they leave.
+- **One line for the party you leave.**
+  - Before: when you left a party (or were removed, or it disbanded), each member got a line of their own, up to four at once.
+  - Now: one line, "You left your party. Do you want to rate them?" with a [Rate] link. It opens the rate card with everyone who was in the party, sorted by name: players who joined a minute ago too, and players you rated, who show their rating so you can change it. With one other player it opens the note window. The line comes only when someone in the party is new to rate; the last three parties' links work.
+
+### Known issues
+
+- Sharing needs Player Codex 1.3.0 or later on both sides.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.3.0, 2026-12-09
 
 Share your notes with your party or a player, and imports ask before they rate a player worse. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

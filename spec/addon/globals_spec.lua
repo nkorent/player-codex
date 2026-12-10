@@ -7,6 +7,7 @@ local classes = require("spec.helpers.classes")
 local guard_ring = require("spec.helpers.guard_ring")
 local shell = require("spec.helpers.shell")
 local ui = require("spec.helpers.ui")
+local previewHelper = require("spec.helpers.preview")
 
 local CORE = ui.filesBefore("Core/Init.lua")
 CORE[#CORE + 1] = "Core/Init.lua"
@@ -454,6 +455,11 @@ describe("global hygiene", function()
       PlayerCodexListWindowSearchSearchIcon = true, PlayerCodexListWindowSearchClearButton = true }, written)
   end)
 
+  -- 1.3.1 (TASK-054): the import preview is a window with its own names (ButtonFrameTemplate's).
+  local PREVIEW_WRITES = { "PlayerCodexDB", "PlayerCodexImportPreview", "PlayerCodexImportPreviewCloseButton",
+    "PlayerCodexImportPreviewInset" }
+  local function sorted(t) table.sort(t) return t end
+
   -- TASK-015: the core, Import and Dialogs (Slash's login write is its own case); TASK-040: the
   -- Character Notes source and a source registered later, listed, counted and imported.
   it("creates none while Import counts, previews, imports and reports", function()
@@ -462,6 +468,7 @@ describe("global hygiene", function()
     files[#files + 1] = "Core/Import.lua"
     files[#files + 1] = "Core/Importers/CharacterNotes.lua"
     files[#files + 1] = "UI/Dialogs.lua"
+    for _, f in ipairs(previewHelper.FILES) do files[#files + 1] = f end
     local cn = { realm = { Kazzak = { notes = { Thrall = "x", Jaina = "y" }, ratings = { Thrall = 1 } } } }
     local ns, env, fake = ui.load({ client = "retail", files = files, db = { version = 1, client = "retail", notes = {} },
       globals = { CharacterNotesDB = cn } })
@@ -472,23 +479,21 @@ describe("global hygiene", function()
     assert.equals(2, #ns.Import.Source.List())
     assert.is_true((ns.Import.Source.State("characternotes")))
     ns.Import.Source.Start("characternotes")
-    local shown = fake.shownPopups()
-    fake.clickPopup(shown[#shown], 1)
+    previewHelper.click(fake, previewHelper.last(env, fake), 1)
     ns.Import.Source.Start("characternotes")
     ns.Import.Source.Start("x")
-    shown = fake.shownPopups()
-    fake.clickPopup(shown[#shown], 1)
+    previewHelper.click(fake, previewHelper.last(env, fake), 1)
     assert.equals(3, ns.Store.Count())
     ns.Store.Delete("anduin-kazzak")
     assert.equals(2, ns.Store.Count())
-    assert.same({ "PlayerCodexDB" }, addon.writes(env))
+    assert.same(sorted(PREVIEW_WRITES), sorted(addon.writes(env)))
     assert.same({}, addon.leaks(env))
     local popups = {}
     for which in pairs(fake.popupDialogs) do
       if which:find("IMPORT") then popups[#popups + 1] = which end
     end
     table.sort(popups)
-    assert.same({ "PLAYERCODEX_IMPORT", "PLAYERCODEX_IMPORT_RESULT" }, popups)
+    assert.same({ "PLAYERCODEX_IMPORT_RESULT" }, popups)
   end)
 
   -- TASK-014: the settings panel through the Settings fake (Blizzard_SettingsPanel.lua).
@@ -568,6 +573,7 @@ describe("global hygiene", function()
     for i, f in ipairs(CORE) do files[i] = f end
     for _, f in ipairs({ "Core/Import.lua", "Core/Importers/CharacterNotes.lua", "Core/Importers/iWillRemember.lua",
       "Core/Importers/GlobalIgnoreList.lua", "UI/Dialogs.lua" }) do files[#files + 1] = f end
+    for _, f in ipairs(previewHelper.FILES) do files[#files + 1] = f end
     local db = iwr.note(iwr.note({}, "Garrosh Hellscream", { rating = -6, note = "x" }), "Jaina Proudmoore",
       { rating = 3, author = iwr.author("Someone Else") })
     local settings = { MyCharacters = { [iwr.ME] = true } }
@@ -586,11 +592,10 @@ describe("global hygiene", function()
       assert.is_true(ns.Import.Source.List()[id == "iwillremember" and 2 or 3].enabled)
       assert.is_true((ns.Import.Source.State(id)))
       ns.Import.Source.Start(id)
-      local shown = fake.shownPopups()
-      fake.clickPopup(shown[#shown], 1)
+      previewHelper.click(fake, previewHelper.last(env, fake), 1)
     end
     assert.equals(3, ns.Store.Count())
-    assert.same({ "PlayerCodexDB" }, addon.writes(env))
+    assert.same(sorted(PREVIEW_WRITES), sorted(addon.writes(env)))
     assert.same({}, addon.leaks(env))
     assert.same(before, copy({ db, settings, gdb }))
   end)
@@ -603,7 +608,7 @@ describe("global hygiene", function()
     fake.click(env.PlayerCodexWhatsNew.OkayButton)
     env.SlashCmdList.PLAYERCODEX("news")
     fake.escape()
-    assert.equals("1.3.0", ns.Store.Setting("newsSeen"))
+    assert.equals("1.3.1", ns.Store.Setting("newsSeen"))
     local written = {}
     for _, name in ipairs(addon.writes(env)) do written[name] = true end
     assert.same({ PlayerCodexDB = true, SLASH_PLAYERCODEX1 = true, PlayerCodexMinimapButton = true, PlayerCodexWhatsNew = true,
@@ -645,6 +650,7 @@ describe("global hygiene", function()
         for _, f in ipairs({ "Core/Import.lua", "Core/Importers/CharacterNotes.lua", "Core/Importers/iWillRemember.lua",
           "Core/Importers/GlobalIgnoreList.lua", "Core/Importers/BlacklistWarden.lua",
           "Core/Importers/PersonalPlayerNotes.lua", "UI/Dialogs.lua" }) do files[#files + 1] = f end
+        for _, f in ipairs(previewHelper.FILES) do files[#files + 1] = f end
         local data = require("spec.helpers.importers." .. helper)[c]()
         local function copy(v)
           if type(v) ~= "table" then return v end
@@ -658,10 +664,9 @@ describe("global hygiene", function()
         fake.addons[folder] = true
         assert.is_true((ns.Import.Source.State(id)))
         ns.Import.Source.Start(id)
-        local shown = fake.shownPopups()
-        fake.clickPopup(shown[#shown], 1)
+        previewHelper.click(fake, previewHelper.last(env, fake), 1)
         assert.is_true(ns.Store.Count() > 0)
-        assert.same({ "PlayerCodexDB" }, addon.writes(env))
+        assert.same(sorted(PREVIEW_WRITES), sorted(addon.writes(env)))
         assert.same({}, addon.leaks(env))
         assert.same(before, copy(data))
       end)

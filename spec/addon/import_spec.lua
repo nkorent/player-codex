@@ -33,10 +33,10 @@ local function files(...)
   for _, f in ipairs({ ... }) do out[#out + 1] = f end
   return out
 end
-local FILES = files("UI/Dialogs.lua", "UI/SettingsPanel.lua")
+local FILES = files("UI/Dialogs.lua", "UI/SettingsPanel.lua", "UI/WindowPosition.lua", "UI/ImportPreview.lua")
 -- The empty list's host: the list window and what it opens (the TOC's order).
 local LIST = files("Integrations/Slash.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua",
-  "UI/NoteWindow.lua", "UI/SettingsPanel.lua", "UI/ListWindow.lua")
+  "UI/NoteWindow.lua", "UI/SettingsPanel.lua", "UI/ListWindow.lua", "UI/ImportPreview.lua")
 local NOT_LOADED = "Character Notes isn't loaded. Enable it in the AddOns list, type /reload, then import."
 local HINT = "To import from other addons, they need to be active in the game during the import."
 local IMPORTERS = { "CharacterNotes", "iWillRemember", "GlobalIgnoreList", "BlacklistWarden", "PersonalPlayerNotes" }
@@ -90,7 +90,22 @@ describe("Import", function()
   end
   local function lock() fake.changeRestriction(T.PvPMatch, true); fake.flush() end
   local function unlock() fake.changeRestriction(T.PvPMatch, false); fake.flush() end
-  local function last() local shown = fake.shownPopups(); return shown[#shown] end
+  -- 1.3.1 (TASK-054): the preview is a window (UI/ImportPreview.lua), read here as the popup it was:
+  -- which "PLAYERCODEX_IMPORT", its summary as the text; click(p, 1) Import, click(p, 2) Cancel.
+  local function preview()
+    local f = env.PlayerCodexImportPreview
+    if f and f:IsShown() then return { which = "PLAYERCODEX_IMPORT", text = f.Summary:GetText(), frame = f } end
+  end
+  local function last()
+    local p = preview()
+    if p then return p end
+    local shown = fake.shownPopups()
+    return shown[#shown]
+  end
+  local function click(p, i)
+    if p.frame then fake.click(i == 1 and p.frame.ImportButton or p.frame.CancelButton)
+    else fake.clickPopup(p, i) end
+  end
   local function lines(p)
     local out = {}
     for line in (p.text .. "\n"):gmatch("([^\n]*)\n") do out[#out + 1] = line end
@@ -141,7 +156,7 @@ describe("Import", function()
       assert.equals("PLAYERCODEX_IMPORT", p.which)
       assert.same({ "Found 42 notes in Character Notes.", green("39 will be imported."),
         muted("3 you already have will be skipped.") }, lines(p))
-      fake.clickPopup(p, 1)
+      click(p, 1)
       assert.equals(42, ns.Store.Count())
       for _, key in ipairs(EXISTING) do assert.same(before[key], ns.Store.Get(key)) end
       local done = last()
@@ -152,7 +167,7 @@ describe("Import", function()
     it("AC2 stores each import with its name, status, comment, time and source", function()
       load({ cn = fixture("retail42"), notes = existing() })
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       local S = ns.Store
       assert.same({ name = "Aerin-Kazzak", status = "neutral", comment = "Note on Aerin.", created = NOW,
         updated = NOW, source = "characternotes" }, S.Get("aerin-kazzak"))
@@ -170,7 +185,7 @@ describe("Import", function()
     it("RR1 imports nothing and says so with the found count", function()
       load({ cn = fixture("retail42"), notes = existing() })
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       local saved = deepcopy(db())
       local saves = ui.spy(ns.Store, "Save")
       start()
@@ -213,7 +228,7 @@ describe("Import", function()
       start()
       assert.same({ "Found 5 notes in Character Notes.", green("2 will be imported."),
         muted("0 you already have will be skipped."), muted("3 unreadable entries will be skipped.") }, lines(last()))
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals("ok", ns.Store.Get("thrall-kazzak").comment)
       assert.equals("positive", ns.Store.Get("rexxar-kazzak").status)
       assert.equals(2, ns.Store.Count())
@@ -246,7 +261,7 @@ describe("Import", function()
       assert.same({ "rexxar-kazzak=positive:", "uther-kazzak=negative:", "valeera-kazzak=neutral:" }, listed(p))
       assert.equals(3, found(cn))
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.same({ name = "Rexxar-Kazzak", status = "positive", comment = "", created = NOW, updated = NOW,
         source = "characternotes" }, ns.Store.Get("rexxar-kazzak"))
       assert.equals(3, ns.Store.Count())
@@ -329,12 +344,14 @@ describe("Import", function()
       local before = deepcopy(db())
       start()
       assert.same(before, db())
-      fake.clickPopup(last(), 2)
+      click(last(), 2)
+      assert.is_nil(preview())
       start()
-      assert.is_true(fake.escapePopups())
+      assert.equals("window", fake.escape())
+      assert.is_nil(preview())
       assert.same(before, db())
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(7, ns.Store.Count())
     end)
 
@@ -342,7 +359,7 @@ describe("Import", function()
       load({ cn = one("Kazzak", { Thrall = "a", Jaina = "b" }) })
       start()
       ns.Store.Save("thrall-kazzak", { status = "negative", comment = "mine" })
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       local kept = ns.Store.Get("thrall-kazzak")
       assert.same({ "mine", "codex", "negative" }, { kept.comment, kept.source, kept.status })
       assert.equals("b", ns.Store.Get("jaina-kazzak").comment)
@@ -354,7 +371,7 @@ describe("Import", function()
       local before = deepcopy(db())
       start()
       lock()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.same(before, db())
       assert.same({}, fake.shownPopups())
       assert.is_nil(ns.Import.Apply(plan(env.CharacterNotesDB)))
@@ -447,8 +464,8 @@ describe("Import", function()
       load({ cn = fixture("retail") })
       start()
       local p = last()
-      contained.assert_contained(function() fake.clickPopup(p, 1) end, opts({ { ns.Store, "Save" } }))
-      assert.is_false(p.shown)
+      contained.assert_contained(function() click(p, 1) end, opts({ { ns.Store, "Save" } }))
+      assert.is_false(p.frame:IsShown())
       assert.same({}, fake.shownPopups())
     end)
 
@@ -476,7 +493,7 @@ describe("Import", function()
       load({ cn = fixture("retail") })
       start()
       ns.Dialogs.ImportDone(1, 0)
-      assert.is_true(ns.Guard.IsWrapped(fake.popupDialogs.PLAYERCODEX_IMPORT.OnAccept))
+      assert.is_true(ns.Guard.IsWrapped(last().frame.ImportButton:GetScript("OnClick")))
       assert.is_true(ns.Guard.IsWrapped(ns.Import.Source.List))
       assert.is_true(ns.Guard.IsWrapped(ns.Import.Source.State))
       assert.is_true(ns.Guard.IsWrapped(ns.Import.Source.Start))
@@ -493,11 +510,8 @@ describe("Import", function()
       start()
       local p = last()
       assert.equals("PLAYERCODEX_IMPORT", p.which)
-      local dialog = fake.popupDialogs.PLAYERCODEX_IMPORT
-      assert.equals("", dialog.text)
-      assert.same({ "Import", "Cancel" }, { dialog.button1, dialog.button2 })
-      assert.is_true(dialog.hideOnEscape)
-      assert.is_true(dialog.whileDead)
+      -- 1.3.1: a window (UI/ImportPreview.lua): Cancel, then Import on the right; Esc closes it
+      assert.same({ "Import", "Cancel" }, { p.frame.ImportButton:GetText(), p.frame.CancelButton:GetText() })
       assert.same({ "Found 10 notes in Character Notes.", green("6 will be imported."),
         muted("1 you already have will be skipped."), muted("2 duplicates will be skipped."),
         muted("1 unreadable entry will be skipped.") }, lines(p))
@@ -517,8 +531,8 @@ describe("Import", function()
       start()
       assert.same({ "Character Notes: 10 Notizen.", green("7 werden importiert."), muted("0 vorhanden (alle)."),
         muted("2 Duplikate."), muted("1 unlesbar.") }, lines(last()))
-      local dialog = fake.popupDialogs.PLAYERCODEX_IMPORT
-      assert.same({ "Importieren", "Abbrechen" }, { dialog.button1, dialog.button2 })
+      local f = last().frame
+      assert.same({ "Importieren", "Abbrechen" }, { f.ImportButton:GetText(), f.CancelButton:GetText() })
     end)
 
     it("PV3 every line says its meaning without colour", function()
@@ -562,7 +576,7 @@ describe("Import", function()
       load({ cn = one("Kazzak", { Thrall = "x", Jaina = "y" }), notes = { ["thrall-kazzak"] = note("neutral", "") } })
       fake.dead = true
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       local p = last()
       assert.equals("PLAYERCODEX_IMPORT_RESULT", p.which)
       assert.same({ "Imported 1 note.", skipped(1) }, lines(p))
@@ -587,7 +601,7 @@ describe("Import", function()
     it("SU1 Forever: the summary counts imported and skipped, with Okay alone", function()
       load({ client = "forever", cn = fixture("forever") })
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       local p = last()
       assert.equals("PLAYERCODEX_IMPORT_RESULT", p.which)
       assert.same({ "Imported 7 notes.", skipped(3) }, lines(p))
@@ -674,7 +688,7 @@ describe("Import", function()
       local shown = {}
       ns.Conflicts = { Show = function(list, label) shown[#shown + 1] = { list = list, label = label } return true end }
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(1, #shown)
       assert.equals("Character Notes", shown[1].label)
       assert.equals("thrall-kazzak", shown[1].list[1].key)
@@ -822,7 +836,7 @@ describe("Import", function()
       fake.fire("ADDON_LOADED", "PlayerCodex", false)
       fake.fire("PLAYER_LOGIN")
       start()
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals("y", ns.Store.Get("ysolde-kazzak").comment)
       assert.equals(1, ns.Store.Count())
     end)
@@ -857,7 +871,8 @@ describe("Import", function()
     -- Character Notes source's Read.
     local function spies()
       local s = { CanRead = ui.spy(ns.Guard, "CanRead") }
-      for _, mod in ipairs({ { "Names", ns.Names }, { "Store", ns.Store }, { "Dialogs", ns.Dialogs } }) do
+      for _, mod in ipairs({ { "Names", ns.Names }, { "Store", ns.Store }, { "Dialogs", ns.Dialogs },
+        { "ImportPreview", ns.ImportPreview } }) do
         local keys = {}
         for k, v in pairs(mod[2]) do if type(v) == "function" then keys[#keys + 1] = k end end
         for _, k in ipairs(keys) do s[mod[1] .. "." .. k] = ui.spy(mod[2], k) end
@@ -905,7 +920,7 @@ describe("Import", function()
       start()
       assert.equals(2, s.Read.n) -- State, then Start: each reads at the time it is asked
       assert.equals(1, s["Import.Plan"].n)
-      assert.equals(1, s["Dialogs.ConfirmImport"].n)
+      assert.equals(1, s["ImportPreview.Show"].n)
       assert.is_true(s.CanRead.n > 0)
       assert.is_true(n[1] >= 2)
     end)
@@ -1279,7 +1294,7 @@ describe("Import", function()
       source("b", { label = "B", read = rows({ name = "Thrall", second = "Kazzak", status = "positive", comment = "from b" }) })
       fake.addons.a, fake.addons.b = true, true
       ns.Import.Source.Start("a")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       ns.Import.Source.Start("b")
       assert.equals("Nothing new to import. Your 1 note is already in your codex.", last().text)
       assert.same({ "from a", "negative" }, { ns.Store.Get("thrall-kazzak").comment, ns.Store.Get("thrall-kazzak").status })
@@ -1660,13 +1675,12 @@ describe("Import", function()
 
     it("IR-preview-1 the addon in the first line, then imported, existing and one Warm Muted line per further reason", function()
       load({ cn = fixture("retail") })
-      assert.is_true(ns.Dialogs.ConfirmImport("Blacklist Warden", full(), function() end))
+      assert.is_true(ns.ImportPreview.Show("Blacklist Warden", full(), function() end))
       assert.same({ "Found 20 notes in Blacklist Warden.", green("5 will be imported."),
         muted("4 you already have will be skipped."), muted("3 duplicates will be skipped."),
         muted("2 unreadable entries will be skipped."), muted("1 from another player will be skipped."),
         muted("5 ignored players without a note will be skipped.") }, lines(last()))
-      ui.spy(env, "StaticPopup_Show", function() return nil end)
-      assert.is_false(ns.Dialogs.ConfirmImport("Blacklist Warden", full(), function() end))
+      assert.equals(last().text, ns.Dialogs.ImportSummary("Blacklist Warden", full()))
     end)
 
     it("IR-preview-2 a reason at 0 has no line; the existing line always shows", function()
@@ -1674,12 +1688,12 @@ describe("Import", function()
       local REASONS = { { "duplicates", "duplicates will be skipped." }, { "invalid", "unreadable entries will be skipped." },
         { "shared", "from other players will be skipped." }, { "ignored", "ignored players without a note will be skipped." } }
       for _, r in ipairs(REASONS) do
-        ns.Dialogs.ConfirmImport("X", full({ [r[1]] = 0 }), function() end)
+        ns.ImportPreview.Show("X", full({ [r[1]] = 0 }), function() end)
         local text = last().text
         assert.is_nil(text:find(r[2], 1, true), r[1])
         assert.equals(6, #lines(last()))
       end
-      ns.Dialogs.ConfirmImport("X", full({ existing = 0, duplicates = 0, invalid = 0, shared = 0, ignored = 0 }), function() end)
+      ns.ImportPreview.Show("X", full({ existing = 0, duplicates = 0, invalid = 0, shared = 0, ignored = 0 }), function() end)
       assert.same({ "Found 20 notes in X.", green("5 will be imported."), muted("0 you already have will be skipped.") }, lines(last()))
     end)
 
@@ -1689,10 +1703,10 @@ describe("Import", function()
       fake.addons.x = true
       fake.dead = true
       ns.Import.Source.Start("x")
-      local dialog = fake.popupDialogs.PLAYERCODEX_IMPORT
-      assert.same({ "Import", "Cancel", true, true }, { dialog.button1, dialog.button2, dialog.hideOnEscape, dialog.whileDead })
+      local f = last().frame
+      assert.same({ "Import", "Cancel" }, { f.ImportButton:GetText(), f.CancelButton:GetText() })
       local applied = ui.spy(ns.Import, "Apply")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.same({ "x" }, { applied.calls[1][2] })
       assert.equals(1, ns.Store.Count())
     end)
@@ -1752,7 +1766,7 @@ describe("Import", function()
         read = rows({ name = "Thrall", second = "Kazzak", status = "positive" }) })
       fake.addons.iWillRemember = true
       ns.Import.Source.Start("iwillremember")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals("iwillremember", ns.Store.Get("thrall-kazzak").source)
       for i, id in ipairs({ "globalignorelist", "blacklistwarden", "personalplayernotes" }) do
         local key = "p" .. i .. "-kazzak"
@@ -1903,7 +1917,7 @@ describe("Import", function()
       load({ cn = fixture("retail"), files = LIST })
       openList()
       fake.click(area().Button)
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       fake.flush()
       assert.same({ "Imported 7 notes.", skipped(3) }, lines(last()))
       assert.is_false(fake.visible(window().Empty))
@@ -2071,7 +2085,7 @@ describe("Import", function()
       start()
       assert.equals("Found 4 notes in Character Notes.", lines(last())[1])
       assert.same(before, deepcopy(cn))
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(4, ns.Store.Count())
       assert.same(before, deepcopy(cn))
       assert.equals(0, wrote)

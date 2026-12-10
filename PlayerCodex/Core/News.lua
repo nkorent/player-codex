@@ -88,6 +88,18 @@ News.RELEASES = {
         text = L["When an import rates a player worse than you do, it asks you, one player at a time."] },
     }
   end },
+  -- 1.3.1: the import preview lists the notes; no rate line for a player the codex has; one line for the
+  -- party you leave (TASK-054)
+  { version = "1.3.1", items = function()
+    return {
+      { title = L["See what comes in"],
+        text = L["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] },
+      { title = L["Quiet for rated players"],
+        text = L["When a player you already have a note on leaves your party, no line in chat asks to rate them."] },
+      { title = L["Rate the whole party"],
+        text = L["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

@@ -33,15 +33,18 @@ local DISPLAY = {
 
 for _, c in ipairs({ "forever", "retail" }) do
   describe("RateLine (" .. c .. ")", function()
-    local ns, env, fake, clock, opened
+    local ns, env, fake, clock, opened, parties
     local P = people(c)
 
     local function boot(locale)
       clock = 1000
       ns, env, fake = ui.load({ client = c, locale = locale, globals = { time = function() return clock end },
         db = { version = 2, client = c, notes = {}, settings = { introSeen = true, newsSeen = "9.9.9" } } })
-      opened = {}
-      ns.RateCard = { Open = function(key) opened[#opened + 1] = key return true end } -- the card, stubbed
+      opened, parties = {}, {}
+      ns.RateCard = { -- the card, stubbed
+        Open = function(key) opened[#opened + 1] = key return true end,
+        OpenParty = function(id) parties[#parties + 1] = id return true end,
+      }
       fake.fire("PLAYER_ENTERING_WORLD", false, true) -- Group reads once the world is entered
     end
     local function group(at, kind, members)
@@ -73,13 +76,35 @@ for _, c in ipairs({ "forever", "retail" }) do
         } }, fake.chat)
       end)
 
-      it("prints one line for each player when the group ends", function()
+      -- 1.3.1 (TASK-054; the owner, 2026-12-10: "kada izades iz partija ti, da ti se pojavi poruka s
+      -- linkom u chatu da rateas party"): one line for the party, its link naming the party.
+      it("prints one line for the party when the group ends for you", function()
         group(1000, "party", { P.thrall, P.jaina, P.garrosh })
         group(1400, nil, {})
-        assert.equals(3, #fake.chat)
-        local found = {}
-        for _, line in ipairs(fake.chat) do found[line.text:match("rate:([^|]+)|h")] = true end
-        assert.same({ [KEY[c].thrall] = true, [KEY[c].jaina] = true, [KEY[c].garrosh] = true }, found)
+        local info = env.ChatTypeInfo.SYSTEM
+        assert.same({ {
+          frame = env.ChatFrame1,
+          text = "Player Codex: You left your party. Do you want to rate them? |c" .. LINK_BLUE
+            .. "|Haddon:PlayerCodex:rateparty:1|h[Rate]|h|r",
+          r = info.r, g = info.g, b = info.b, id = info.id,
+        } }, fake.chat)
+      end)
+
+      it("numbers the next party's link", function()
+        group(1000, "party", { P.thrall })
+        group(1400, nil, {})
+        group(2000, "party", { P.jaina })
+        group(2400, nil, {})
+        assert.equals(2, #fake.chat)
+        assert.truthy(fake.chat[2].text:find("|Haddon:PlayerCodex:rateparty:2|h", 1, true))
+      end)
+
+      it("prints the party line in the player's language", function()
+        boot("deDE")
+        group(1000, "party", { P.thrall })
+        group(1400, nil, {})
+        assert.truthy(fake.chat[1].text:find("Ihr habt Eure Gruppe verlassen. Möchtet Ihr die Spieler bewerten?", 1, true))
+        assert.truthy(fake.chat[1].text:find("|h[Bewerten]|h", 1, true))
       end)
 
       it("names a player of unknown class in white", function()
@@ -113,6 +138,16 @@ for _, c in ipairs({ "forever", "retail" }) do
         assert.same({ KEY[c].thrall }, opened)
       end)
 
+      it("opens the party's card for the party line's link", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1400, nil, {})
+        local text = fake.chat[1].text
+        local data, shown = text:match("|H(.-)|h(.-)|h")
+        assert.is_true(fake.clickLink(data, "|H" .. data .. "|h" .. shown .. "|h", "LeftButton"))
+        assert.same({ 1 }, parties)
+        assert.same({}, opened)
+      end)
+
       it("opens it while Blizzard restricts addons", function()
         fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
         fake.flush()
@@ -126,12 +161,16 @@ for _, c in ipairs({ "forever", "retail" }) do
       it("ignores other addons' links and malformed ones, and other callbacks still run", function()
         local others = 0
         env.EventRegistry:RegisterCallback("SetItemRef", ns.Guard.Safe(function() others = others + 1 end), "other")
-        for _, data in ipairs({ "addon:OtherAddon:rate:x", "addon:PlayerCodex:rate:", "addon:PlayerCodex:note:x",
-          "addon:PlayerCodex", "addon:playercodex:rate:x" }) do
+        local links = { "addon:OtherAddon:rate:x", "addon:PlayerCodex:rate:", "addon:PlayerCodex:note:x",
+          "addon:PlayerCodex", "addon:playercodex:rate:x", "addon:PlayerCodex:rateparty:", "addon:PlayerCodex:rateparty:x",
+          "addon:PlayerCodex:rateparty:1x", "addon:PlayerCodex:rateparty:-1", "addon:OtherAddon:rateparty:1",
+          "addon:PlayerCodex:rateparty:1.5" }
+        for _, data in ipairs(links) do
           fake.clickLink(data, "[x]", "LeftButton")
         end
         assert.same({}, opened)
-        assert.equals(5, others)
+        assert.same({}, parties)
+        assert.equals(#links, others)
         assert.same({}, env.errors)
       end)
 
@@ -145,6 +184,14 @@ for _, c in ipairs({ "forever", "retail" }) do
         fake.clickLink(link(KEY[c].thrall), "[Rate]", "LeftButton")
         assert.same({}, env.errors)
       end)
+    end)
+
+    it("RL-parse reads a party link's number, and no key from it", function()
+      assert.equals(12, ns.RateLine.PartyOf("addon:PlayerCodex:rateparty:12"))
+      assert.is_nil(ns.RateLine.KeyOf("addon:PlayerCodex:rateparty:12"))
+      assert.is_nil(ns.RateLine.PartyOf("addon:PlayerCodex:rate:12"))
+      assert.is_nil(ns.RateLine.PartyOf(secret.new("string")))
+      assert.is_nil(ns.RateLine.PartyOf(12))
     end)
 
     if c == "forever" then

@@ -44,6 +44,24 @@ ns.Locale.register("zhTW", {
     "匯入會先詢問",
   ["When an import rates a player worse than you do, it asks you, one player at a time."] =
     "匯入對某位玩家的評價比你的更差時，會逐一詢問你。",
+  -- 1.3.1 (TASK-054): the news
+  ["See what comes in"] =
+    "匯入前先檢視",
+  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
+    "匯入或分享的清單儲存任何內容之前，會有一個視窗列出它帶來的每則註記，可選擇取消或匯入。",
+  ["Quiet for rated players"] =
+    "已評價的玩家不再提示",
+  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
+    "已有註記的玩家離開隊伍時，對話中不再出現詢問評價的提示行。",
+  -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
+  ["You left your party. Do you want to rate them?"] =
+    "你離開了隊伍。要評價隊伍中的玩家嗎？",
+  ["Rate the players from your party?"] =
+    "要評價你隊伍中的玩家嗎？",
+  ["Rate the whole party"] =
+    "評價整個隊伍",
+  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
+    "你離開隊伍時，對話中會出現一行詢問是否評價，點擊[評價]會開啟一張卡片，列出隊伍中的所有人。",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "分享…",
   ["Share"] = "分享",

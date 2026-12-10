@@ -38,32 +38,39 @@ local TEXTS_120 = { "When someone leaves your party after 5 minutes, or you remo
 -- The 1.2.1 news (TASK-052).
 local TITLES_121 = { "Rate with Save" }
 local TEXTS_121 = { "[Rate] for one player opens the note window. For several, pick each rating, then click Save." }
--- The 1.3.0 news (TASK-053): the newest release, so the card's own (Latest) and first in every list.
--- The tests' made-up releases are 1.4.0 and later.
-local TITLES = { "Share your notes", "Imports ask first" }
-local TEXTS = {
+-- The 1.3.0 news (TASK-053).
+local TITLES_130 = { "Share your notes", "Imports ask first" }
+local TEXTS_130 = {
   "In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide.",
   "When an import rates a player worse than you do, it asks you, one player at a time.",
 }
+-- The 1.3.1 news (TASK-054): the newest release, so the card's own (Latest) and first in every list.
+-- The tests' made-up releases are 1.4.0 and later.
+local TITLES = { "See what comes in", "Quiet for rated players", "Rate the whole party" }
+local TEXTS = {
+  "Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import.",
+  "When a player you already have a note on leaves your party, no line in chat asks to rate them.",
+  "When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it.",
+}
 -- Every listed release's titles, the newest release first.
-local ALL = { TITLES[1], TITLES[2], TITLES_121[1], TITLES_120[1], TITLES_112[1], TITLES_111[1], TITLES_111[2],
-  TITLES_110[1], TITLES_110[2] }
+local ALL = { TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
+  TITLES_111[1], TITLES_111[2], TITLES_110[1], TITLES_110[2] }
 for _, t in ipairs(TITLES_100) do ALL[#ALL + 1] = t end
-local ALL_TEXTS = { TEXTS[1], TEXTS[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1], TEXTS_111[1], TEXTS_111[2],
-  TEXTS_110[1], TEXTS_110[2] }
+local ALL_TEXTS = { TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
+  TEXTS_111[1], TEXTS_111[2], TEXTS_110[1], TEXTS_110[2] }
 for _, t in ipairs(TEXTS_100) do ALL_TEXTS[#ALL_TEXTS + 1] = t end
 -- What the login's card shows to an account that saw no news (1.1.1, TASK-048): whole releases, the
--- newest first, within News.MAX_ITEMS (7): 1.3.0's two, 1.2.1's one, 1.2.0's one, 1.1.2's one and
--- 1.1.1's two; 1.1.0's two would pass it.
-local SHOWN = { TITLES[1], TITLES[2], TITLES_121[1], TITLES_120[1], TITLES_112[1], TITLES_111[1], TITLES_111[2] }
-local SHOWN_TEXTS = { TEXTS[1], TEXTS[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1], TEXTS_111[1], TEXTS_111[2] }
+-- newest first, within News.MAX_ITEMS (7): 1.3.1's three, 1.3.0's two, 1.2.1's one and 1.2.0's one;
+-- 1.1.2's one would pass it.
+local SHOWN = { TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1] }
+local SHOWN_TEXTS = { TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1] }
 -- A release's title, then every listed release's.
 local function withAll(first)
   local out = { first }
   for _, t in ipairs(ALL) do out[#out + 1] = t end
   return out
 end
-local CURRENT = "1.3.0"
+local CURRENT = "1.3.1"
 local KEY = "thrall doomhammer"
 local NOTE = { name = "Thrall Doomhammer", status = "positive", comment = "Healed us.", created = 1, updated = 1,
   source = "codex" }
@@ -171,9 +178,10 @@ describe("What's new", function()
       skip()
       assert.is_true(shown(card()))
       local titles = drawn()
-      -- 1.1.1: the cap (News.MAX_ITEMS, whole releases): 1.4.0's one, 1.3.0's two, 1.2.1's, 1.2.0's and
-      -- 1.1.2's one each; 1.1.1's two would pass seven
-      assert.same({ "Title 1.4.0", TITLES[1], TITLES[2], TITLES_121[1], TITLES_120[1], TITLES_112[1] }, titles)
+      -- 1.1.1: the cap (News.MAX_ITEMS, whole releases): 1.4.0's one, 1.3.1's three, 1.3.0's two and
+      -- 1.2.1's one; 1.2.0's one would pass seven
+      assert.same({ "Title 1.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1] },
+        titles)
     end)
 
     it("WN-auto an upgrader's welcome Skip records introSeen, the What's new card's Okay newsSeen; the next login shows nothing", function()
@@ -203,9 +211,9 @@ describe("What's new", function()
     it("WN-auto the tour seen, newsSeen older than the current version: only the news after it", function()
       bootWith(store(true, true, "1.0.0"), { "1.4.0", "1.5.0" })
       enterWorld()
-      -- the cap: 1.5.0's and 1.4.0's one each, 1.3.0's two, 1.2.1's, 1.2.0's and 1.1.2's one each are
-      -- seven; 1.1.1's two would pass it
-      assert.same({ "Title 1.5.0", "Title 1.4.0", TITLES[1], TITLES[2], TITLES_121[1], TITLES_120[1], TITLES_112[1] },
+      -- the cap: 1.5.0's and 1.4.0's one each, 1.3.1's three and 1.3.0's two are seven; 1.2.1's one
+      -- would pass it
+      assert.same({ "Title 1.5.0", "Title 1.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] },
         (drawn()))
       assert.equals("1.5.0", ns.News.Current())
       fake.click(card().OkayButton)
@@ -533,7 +541,7 @@ describe("What's new", function()
       local c = card()
       assert.equals("What's new in Player Codex", c.Heading:GetText())
       assert.equals("GameFontNormalLarge", c.Heading:GetFontObject())
-      assert.equals("Version 1.3.0", c.Version:GetText())
+      assert.equals("Version 1.3.1", c.Version:GetText())
       assert.equals("GameFontDisableSmall", c.Version:GetFontObject())
       local titles, texts = drawn()
       assert.same(SHOWN, titles) -- no newsSeen: the newest releases' news that fit, the newest first

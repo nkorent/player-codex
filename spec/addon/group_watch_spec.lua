@@ -102,13 +102,18 @@ describe("GroupWatch", function()
   end)
 
   describe("GW-end the group ends", function()
-    it("announces each member over 5 minutes, not the newcomer", function()
+    -- 1.3.1 (TASK-054; the owner, 2026-12-10: "kada izades iz partija ti, da ti se pojavi poruka s
+    -- linkom u chatu da rateas party"): one party record, not a line per member.
+    it("announces the party once, every member in it sorted by name, the newcomer too", function()
       party(1000, { thrall = THRALL, jaina = JAINA })
       party(1200, { thrall = THRALL, jaina = JAINA, anduin = ANDUIN })
       t = 1400
       local out = GW.Roster("none", {})
-      table.sort(out, function(a, b) return a.key < b.key end)
-      assert.same({ "jaina", "thrall" }, keys(out))
+      assert.equals(1, #out)
+      assert.equals(1, out[1].party)
+      assert.equals(1400, out[1].at)
+      assert.is_nil(out[1].key)
+      assert.same({ "anduin", "jaina", "thrall" }, keys(out[1].members))
     end)
 
     it("starts afresh after the end", function()
@@ -194,7 +199,7 @@ describe("GroupWatch", function()
       t = 1500
       GW.Roster("party", nil)
       t = 1600
-      assert.same({ "thrall" }, keys(GW.Roster("none", nil)))
+      assert.same({ "thrall" }, keys(GW.Roster("none", nil)[1].members))
     end)
   end)
 
@@ -215,6 +220,183 @@ describe("GroupWatch", function()
       party(1300, {})
       party(4600, { thrall = THRALL })
       assert.same({ "thrall" }, keys(party(4900, {})))
+    end)
+  end)
+
+  -- 1.3.1 (TASK-054; the owner, 2026-12-10: "ako iz partija izade netko tko je vec rated - za njega
+  -- ne treba ispisivati nista u chatu"): a player the codex has, when they leave, gets no line.
+  describe("GW-known a player the codex has", function()
+    local function bootKnown(known)
+      ns = ui.load({ files = FILES })
+      GW = ns.GroupWatch
+      state = {}
+      GW.Init({ now = function() return t end, state = state, known = known })
+    end
+
+    it("RW-known announces no one the codex has, and leaves them off the card", function()
+      bootKnown(function(key) return key == "thrall" end)
+      party(1000, { thrall = THRALL, jaina = JAINA })
+      assert.same({ "jaina" }, keys(party(1300, {})))
+      t = 1400
+      assert.same({ "jaina" }, keys(GW.Rows("jaina")))
+      assert.same({ "thrall", "jaina" }, keys(GW.Rows("thrall")))
+      assert.is_nil(GW.Rows("thrall")[1].name)
+    end)
+
+    it("RW-known-kick announces no one the codex has, kicked by you", function()
+      bootKnown(function(key) return key == "thrall" end)
+      party(1000, { thrall = THRALL })
+      t = 1010
+      GW.Kicked("thrall")
+      assert.same({}, party(1040, {}))
+      assert.same({}, state.kicks)
+    end)
+
+    it("asks when they leave: a player rated after leaving keeps the line", function()
+      local rated = {}
+      bootKnown(function(key) return rated[key] == true end)
+      party(1000, { thrall = THRALL })
+      assert.same({ "thrall" }, keys(party(1300, {})))
+      rated.thrall = true
+      t = 1400
+      assert.same({ "thrall" }, keys(GW.Rows("thrall")))
+    end)
+
+    it("knows no one when known is no function", function()
+      bootKnown({})
+      party(1000, { thrall = THRALL })
+      assert.same({ "thrall" }, keys(party(1300, {})))
+    end)
+  end)
+
+  -- 1.3.1 (TASK-054): the group ends for you (you leave, you are removed, it disbands): one record
+  -- for the party, { party = id, at, members }, announced when one member would have had a line of
+  -- their own; the card lists every member (GroupWatch.Party).
+  describe("GW-party the party you leave", function()
+    local function bootKnown(known)
+      ns = ui.load({ files = FILES })
+      GW = ns.GroupWatch
+      state = {}
+      GW.Init({ now = function() return t end, state = state, known = known })
+    end
+    local function leave(at)
+      t = at
+      return GW.Roster("none", {})
+    end
+
+    it("keeps each member's details captured in the party", function()
+      party(1000, { thrall = THRALL })
+      local members = leave(1300)[1].members
+      assert.same({ { key = "thrall", name = "Thrall", class = "SHAMAN", race = "Orc", level = 60, guild = "Horde", at = 1300 } },
+        members)
+      assert.same(members, GW.Party(1))
+    end)
+
+    it("announces nothing when no member was there 5 minutes, and keeps no party", function()
+      party(1000, { thrall = THRALL, jaina = JAINA })
+      assert.same({}, leave(1299))
+      assert.is_nil(GW.Party(1))
+      assert.same({}, state.parties)
+    end)
+
+    it("counts a member you kicked just before you left", function()
+      party(1000, { thrall = THRALL, jaina = JAINA })
+      t = 1010
+      GW.Kicked("thrall")
+      assert.same({ "jaina", "thrall" }, keys(leave(1020)[1].members))
+    end)
+
+    it("lists a member the codex has when another one is new to rate", function()
+      bootKnown(function(key) return key == "thrall" end)
+      party(1000, { thrall = THRALL, jaina = JAINA })
+      assert.same({ "jaina", "thrall" }, keys(leave(1300)[1].members))
+    end)
+
+    it("announces nothing when the codex has every member", function()
+      bootKnown(function() return true end)
+      party(1000, { thrall = THRALL, jaina = JAINA })
+      assert.same({}, leave(1300))
+    end)
+
+    it("announces nothing when every member had a line in the last hour", function()
+      party(1000, { thrall = THRALL })
+      party(1300, {}) -- Thrall's own line
+      party(1400, { thrall = THRALL })
+      assert.same({}, leave(1800))
+    end)
+
+    it("counts the members it asks about as asked: no line of their own in the hour", function()
+      party(1000, { thrall = THRALL, jaina = JAINA })
+      party(1200, { thrall = THRALL, jaina = JAINA, anduin = ANDUIN })
+      leave(1400)
+      assert.same({ "thrall", "jaina" }, keys(GW.Rows("thrall")))
+      party(1500, { thrall = THRALL, anduin = ANDUIN })
+      assert.same({ "anduin" }, keys(party(1900, {})))
+    end)
+
+    it("sorts by the name, not the key, ignoring case; a member with no name by the key", function()
+      party(1000, { k1 = { name = "bram" }, k2 = { name = "Aldo" }, k3 = { name = "Cid" }, w = {} })
+      assert.same({ "k2", "k1", "k3", "w" }, keys(leave(1300)[1].members))
+    end)
+
+    it("sorts members of one name by the key", function()
+      party(1000, { d = { name = "Thrall" }, b = { name = "thrall" }, a = { name = "THRALL" }, c = { name = "Thrall" } })
+      assert.same({ "a", "b", "c", "d" }, keys(leave(1300)[1].members))
+    end)
+
+    it("gives nil for a party it does not keep or an id that is no number", function()
+      party(1000, { thrall = THRALL })
+      leave(1300)
+      assert.is_nil(GW.Party(2))
+      assert.is_nil(GW.Party("1"))
+      assert.is_nil(GW.Party(nil))
+    end)
+
+    it("prints nothing when you were alone in the party", function()
+      t = 1000
+      assert.same({}, GW.Roster("none", {}))
+      assert.same({}, state.parties)
+    end)
+  end)
+
+  describe("GW-parties three kept parties", function()
+    local function end_(at, key)
+      party(at, { [key] = { name = key } })
+      t = at + 300
+      return GW.Roster("none", {})[1].party
+    end
+
+    it("drops the oldest party at the fourth", function()
+      assert.equals(1, end_(1000, "a"))
+      assert.equals(2, end_(2000, "b"))
+      assert.equals(3, end_(3000, "c"))
+      assert.equals(4, end_(4000, "d"))
+      assert.is_nil(GW.Party(1))
+      assert.same({ "b" }, keys(GW.Party(2)))
+      assert.same({ "d" }, keys(GW.Party(4)))
+      assert.equals(3, #state.parties)
+    end)
+
+    it("keeps them past the hour", function()
+      end_(1000, "a")
+      t = 9000
+      GW.Rows("a") -- prunes the lines
+      assert.same({ "a" }, keys(GW.Party(1)))
+    end)
+
+    it("keeps them across a reload and a new session, and goes on numbering", function()
+      end_(1000, "a")
+      boot(state)
+      GW.NewSession()
+      assert.same({ "a" }, keys(GW.Party(1)))
+      assert.equals(2, end_(2000, "b"))
+    end)
+
+    it("forgets them on a reset", function()
+      end_(1000, "a")
+      GW.Reset()
+      assert.is_nil(GW.Party(1))
+      assert.equals(1, end_(2000, "b"))
     end)
   end)
 
@@ -298,6 +480,37 @@ describe("GroupWatch", function()
       boot(saved)
       assert.same({ "jaina" }, keys(GW.Rows("jaina")))
       assert.same({ "thrall" }, keys(party(1000, {})))
+    end)
+
+    it("drops saved parties of the wrong shape, and members that are no entry", function()
+      local saved = { parties = {
+        "x",
+        { party = "1", at = 5, members = {} },
+        { party = 2, at = -1, members = {} },
+        { party = 3, at = 5, members = "m" },
+        { party = 1.5, at = 5, members = {} },
+        { party = 4, at = 900, members = { { key = "jaina", name = "Jaina" }, "y", { key = 7 }, { name = "x" } } },
+      } }
+      boot(saved)
+      assert.same({ { key = "jaina", name = "Jaina" } }, GW.Party(4))
+      assert.equals(1, #saved.parties)
+      party(1000, { thrall = THRALL })
+      t = 1300
+      assert.equals(5, GW.Roster("none", {})[1].party)
+    end)
+
+    it("keeps only the last three of more saved parties", function()
+      local saved = { parties = {} }
+      for i = 1, 5 do saved.parties[i] = { party = i, at = i, members = { { key = "p" .. i } } } end
+      boot(saved)
+      assert.is_nil(GW.Party(2))
+      assert.same({ "p3" }, keys(GW.Party(3)))
+      assert.same({ "p5" }, keys(GW.Party(5)))
+    end)
+
+    it("starts with no parties from a parties field that is no table", function()
+      boot({ parties = 3 })
+      assert.is_nil(GW.Party(1))
     end)
 
     it("works on a state that is not a table", function()

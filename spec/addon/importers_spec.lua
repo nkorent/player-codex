@@ -6,6 +6,7 @@ local budget = require("spec.helpers.budget")
 local design = require("spec.helpers.design")
 local secret = require("spec.helpers.secret")
 local ui = require("spec.helpers.ui")
+local previewHelper = require("spec.helpers.preview")
 
 describe("TASK-041: iWillRemember and Global Ignore List", function()
   local iwr = require("spec.helpers.importers.iwillremember")
@@ -15,6 +16,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
     "Core/Importers/iWillRemember.lua", "Core/Importers/GlobalIgnoreList.lua", "UI/Dialogs.lua" }) do
     FILES[#FILES + 1] = f
   end
+  for _, f in ipairs(previewHelper.FILES) do FILES[#FILES + 1] = f end
   local NOT_HERE = "%s isn't available on this version of the game."
   local NOT_LOADED = "%s isn't loaded. Enable it in the AddOns list, type /reload, then import."
   local MUTED = design.color("muted-warm")
@@ -81,7 +83,8 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
     table.sort(out)
     return out
   end
-  local function last() local shown = fake.shownPopups(); return shown[#shown] end
+  local function last() return previewHelper.last(env, fake) end
+  local function click(p, i) previewHelper.click(fake, p, i) end
   local function lines(p)
     local out = {}
     for line in (p.text .. "\n"):gmatch("([^\n]*)\n") do out[#out + 1] = line end
@@ -242,7 +245,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
       for i = 1, 4 do iwr.note(db, "Pal" .. i .. " Stone", { rating = i }) end
       load({ iwr = db, settings = mine() })
       ns.Import.Source.Start("iwillremember")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(4, ns.Store.Count())
       local before = rawcopy(env.PlayerCodexDB)
       assert.same({ 4, 0, 4, 0, 0, 0, 0 }, tally(plan("iwillremember")))
@@ -277,7 +280,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
         "rp stone=neutral:", "twice stone=positive:pve", "varian wrynn=positive:normal" }, listed(p))
       ns.Import.Source.Start("iwillremember")
       assert.equals("Found 8 notes in iWillRemember.", lines(last())[1])
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(6, ns.Store.Count())
       assert.equals("iwillremember", ns.Store.Get("varian wrynn").source)
     end)
@@ -294,7 +297,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
       end)())
       iwr.activate(env, stores, iwr.HARDCORE)
       ns.Import.Source.Start("iwillremember")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals("negative", ns.Store.Get("both stone").status)
     end)
 
@@ -614,7 +617,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
         assert.same({ 4, 1, 0, 0, 1, 2, 0 }, tally(p))
         local done2 = budget.within(function()
           ns.Import.Source.Start("iwillremember")
-          fake.clickPopup(last(), 1)
+          click(last(), 1)
         end, 1e6)
         assert.is_true(done2)
         assert.equals(1, ns.Store.Count())
@@ -669,7 +672,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
         end
         local done2 = budget.within(function()
           ns.Import.Source.Start("iwillremember")
-          fake.clickPopup(last(), 1)
+          click(last(), 1)
         end, 1e6)
         assert.is_true(done2)
         assert.equals(2, ns.Store.Count())
@@ -777,14 +780,14 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
       local l = lines(last())
       assert.equals("Found 4 notes in Global Ignore List.", l[1])
       assert.equals(muted("1 ignored player without a note will be skipped."), l[#l])
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals("globalignorelist", ns.Store.Get("spam bot").source)
     end)
 
     it("GIL-map-3 a second run imports 0", function()
       load({ gil = sample() })
       ns.Import.Source.Start("globalignorelist")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       local before = rawcopy(env.PlayerCodexDB)
       assert.same({ 4, 0, 3, 0, 0, 0, 1 }, tally(plan("globalignorelist")))
       ns.Import.Source.Start("globalignorelist")
@@ -988,7 +991,7 @@ describe("TASK-041: iWillRemember and Global Ignore List", function()
         assert.same({ 5, 3, 0, 0, 1, 0, 1 }, tally(p))
         local done2 = budget.within(function()
           ns.Import.Source.Start("globalignorelist")
-          fake.clickPopup(last(), 1)
+          click(last(), 1)
         end, 1e6)
         assert.is_true(done2)
         assert.equals(3, ns.Store.Count())
@@ -1041,6 +1044,7 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
     if f == "Core/Import.lua" or f:find("^Core/Importers/") then FILES[#FILES + 1] = f end
   end
   FILES[#FILES + 1] = "UI/Dialogs.lua"
+  for _, f in ipairs(previewHelper.FILES) do FILES[#FILES + 1] = f end
   local NOW = 1764000000
   local NOT_LOADED = "%s isn't loaded. Enable it in the AddOns list, type /reload, then import."
   local PAUSED = "Paused while Blizzard restricts addons. Back when it ends."
@@ -1089,7 +1093,8 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
     for i, r in ipairs(rows) do out[i] = r.name end
     return out
   end
-  local function last() local shown = fake.shownPopups(); return shown[#shown] end
+  local function last() return previewHelper.last(env, fake) end
+  local function click(p, i) previewHelper.click(fake, p, i) end
   local function assertNoError()
     assert.same({}, ns.Guard.Errors())
     assert.same({}, env.errors)
@@ -1146,7 +1151,7 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
     assert.is_true(#rows > 0)
     assert.is_true(rawsame(before, env[global]))
     ns.Import.Source.Start(id)
-    fake.clickPopup(last(), 1)
+    click(last(), 1)
     assert.is_true(ns.Store.Count() > 0)
     assert.is_true(rawsame(before, env[global]))
   end
@@ -1226,7 +1231,7 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
       local preview = last()
       assert.equals("PLAYERCODEX_IMPORT", preview.which)
       assert.equals("Found 5 notes in Blacklist Warden.", preview.text:match("^[^\n]*"))
-      fake.clickPopup(preview, 1)
+      click(preview, 1)
       assert.equals(5, ns.Store.Count())
       assert.same({ name = "Thrall-ArgentDawn", status = "negative", comment = "Toxic: Ninja-looted the chest.",
         created = NOW, updated = NOW, source = "blacklistwarden" }, ns.Store.Get("thrall-argentdawn"))
@@ -1288,7 +1293,7 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
       load({ client = "forever", regional = false, blw = blw.forever() })
       assert.is_false(ns.Client.UsesSurnames())
       ns.Import.Source.Start("blacklistwarden")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(2, ns.Store.Count())
       assert.equals("Arthas-Menethil", ns.Store.Get("arthas-menethil").name)
       assert.equals("negative", ns.Store.Get("arthas-menethil").status)
@@ -1490,7 +1495,7 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
       ns.Import.Source.Start("personalplayernotes")
       local preview = last()
       assert.equals("Found 5 notes in Personal Player Notes.", preview.text:match("^[^\n]*"))
-      fake.clickPopup(preview, 1)
+      click(preview, 1)
       assert.equals(4, ns.Store.Count())
       assert.same({ name = "Garrosh-Kazzak", status = "neutral", comment = "Ninja: Rolled need on everything",
         created = NOW, updated = NOW, source = "personalplayernotes" }, ns.Store.Get("garrosh-kazzak"))
@@ -1545,7 +1550,7 @@ describe("Blacklist Warden and Personal Player Notes sources (TASK-042)", functi
         ppn.player(3, "Durotan", "", 1, "c"), ppn.player(4, "Eitrigg", "ArgentDawn", 1, "d") } } }) })
       assert.is_false(ns.Client.UsesSurnames())
       ns.Import.Source.Start("personalplayernotes")
-      fake.clickPopup(last(), 1)
+      click(last(), 1)
       assert.equals(4, ns.Store.Count())
       assert.equals("Anduin-Forever", ns.Store.Get("anduin-forever").name)
       assert.equals("a", ns.Store.Get("anduin-forever").comment)
@@ -1804,6 +1809,7 @@ describe("TASK-045: small fixes before 1.0.0", function()
     if f == "Core/Import.lua" or f:find("^Core/Importers/") then FILES[#FILES + 1] = f end
   end
   FILES[#FILES + 1] = "UI/Dialogs.lua"
+  for _, f in ipairs(previewHelper.FILES) do FILES[#FILES + 1] = f end
   local NOW = 1764000000
   local IDS = { "characternotes", "iwillremember", "globalignorelist", "blacklistwarden", "personalplayernotes" }
 

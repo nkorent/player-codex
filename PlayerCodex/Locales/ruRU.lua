@@ -69,6 +69,24 @@ ns.Locale.register("ruRU", {
     "Импорт сначала спрашивает",
   ["When an import rates a player worse than you do, it asks you, one player at a time."] =
     "Если импорт оценивает игрока хуже, чем вы, он спрашивает вас, по одному игроку.",
+  -- 1.3.1 (TASK-054): the news
+  ["See what comes in"] =
+    "Смотрите, что приходит",
+  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
+    "Прежде чем импорт или общий список что-то сохранит, окно покажет каждую заметку, с кнопками «Отмена» и «Импорт».",
+  ["Quiet for rated players"] =
+    "Тишина для оценённых игроков",
+  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
+    "Когда игрок, о котором у вас уже есть заметка, покидает группу, строка в чате не предлагает его оценить.",
+  -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
+  ["You left your party. Do you want to rate them?"] =
+    "Вы покинули группу. Хотите оценить её игроков?",
+  ["Rate the players from your party?"] =
+    "Оценить игроков вашей группы?",
+  ["Rate the whole party"] =
+    "Оцените всю группу",
+  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
+    "Когда вы покидаете группу, строка в чате предлагает её оценить, а [Оценить] открывает карточку со всеми, кто в ней был.",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "Поделиться…",
   ["Share"] = "Поделиться",

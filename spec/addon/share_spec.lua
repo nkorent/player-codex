@@ -8,7 +8,7 @@
 --   resent after BACKOFF (2 s) when throttled, paused while chat is locked; Share.Status() the line.
 --   Receiver: an OFFER from a party member, friend or guild member, not ignored, with acceptShared on,
 --   waits in line (3 at most, out of combat, OFFER_TTL) for Dialogs.ShareOffer; View sends ACCEPT,
---   the notes go to ShareWire's Assembler, then the import preview (Dialogs.ConfirmImport with the
+--   the notes go to ShareWire's Assembler, then the import preview (ImportPreview.Show since 1.3.1, with the
 --   sender's name), Import.Apply with the list's mark and the conflict pages. Anything wrong drops
 --   the transfer without an error; 60 s of silence stops it (Dialogs.ShareStopped).
 -- Task 6 builds the popups: here Dialogs' share functions are spies.
@@ -40,7 +40,7 @@ describe("Share", function()
     c.receiving = ui.spy(c.ns.Dialogs, "ShareReceiving", function() return true end)
     c.hidden = ui.spy(c.ns.Dialogs, "HideShareReceiving", function() end)
     c.stopped = ui.spy(c.ns.Dialogs, "ShareStopped", function() return true end)
-    c.confirm = ui.spy(c.ns.Dialogs, "ConfirmImport", function() return true end)
+    c.confirm = ui.spy(c.ns.ImportPreview, "Show", function() return true end)
     c.conflicts = ui.spy(c.ns.Conflicts, "Show", function() return true end)
     clients[#clients + 1] = c
     return c

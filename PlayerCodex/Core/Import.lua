@@ -51,7 +51,8 @@ local _, ns = ...
 --       found > 0
 --     Start(id)  restricted, unknown or disabled: nothing. Else the source read now
 --       (IMP-018) and planned: nothing found, nothing shown; nothing new, Dialogs.ImportNothing
---       (plan); else Dialogs.ConfirmImport(label, plan, onConfirm), onConfirm Apply(plan, id),
+--       (plan); else ImportPreview.Show(label, plan, onConfirm) (1.3.1: the notes listed; before, the
+--       Dialogs.ConfirmImport popup), onConfirm Apply(plan, id),
 --       then Dialogs.ImportDone(imported, found - imported)
 local Import = {}
 ns.Import = Import
@@ -342,7 +343,7 @@ local function start(id)
     if plan.found > 0 then ns.Dialogs.ImportNothing(plan) end
     return
   end
-  ns.Dialogs.ConfirmImport(s.label, plan, function()
+  ns.ImportPreview.Show(s.label, plan, function()
     local imported = Import.Apply(plan, s.id)
     if not imported then return end
     -- 1.3.0: the conflicts go to their pages (the preview gave the counts); else the summary

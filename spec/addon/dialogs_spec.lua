@@ -131,8 +131,8 @@ describe("Dialogs", function()
     for i = 1, n do p.toImport[i] = { key = "k" .. i } end
     return p
   end
+  -- 1.3.1 (TASK-054): the preview is a window (UI/ImportPreview.lua); Dialogs keeps its summary text.
   local IMPORT_POPUPS = {
-    { "ConfirmImport", function() return D.ConfirmImport("Character Notes", plan(2), function() end) end },
     { "ImportNothing", function() return D.ImportNothing(plan(0)) end },
     { "ImportDone", function() return D.ImportDone(2, 1) end },
   }
@@ -145,17 +145,23 @@ describe("Dialogs", function()
     end)
   end
 
-  it("DG12b defines the import popups once, on their first use", function()
-    assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT)
+  it("DG12b defines the import report once, on its first use; no import popup since 1.3.1", function()
     assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT)
     D.ImportNothing(plan(0))
-    local confirm, result = fake.popupDialogs.PLAYERCODEX_IMPORT, fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT
-    assert.is_table(confirm)
+    local result = fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT
     assert.is_table(result)
-    D.ConfirmImport("Character Notes", plan(1), function() end)
     D.ImportDone(1, 0)
-    assert.equals(confirm, fake.popupDialogs.PLAYERCODEX_IMPORT)
     assert.equals(result, fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT)
+    assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT)
+    assert.is_nil(D.ConfirmImport)
+  end)
+
+  it("DG16 ImportSummary gives the preview's lines and shows no popup", function()
+    local text = D.ImportSummary("Character Notes", plan(2))
+    assert.equals("Found 3 notes in Character Notes.", text:match("^[^\n]+"))
+    assert.truthy(text:find("2 will be imported.", 1, true))
+    assert.truthy(text:find("1 you already have will be skipped.", 1, true))
+    assert.same({}, fake.shownPopups())
   end)
 
   it("DG12 defines both popups once, on first use", function()
@@ -274,13 +280,11 @@ describe("Dialogs", function()
       assert.equals("Delete the 1 note you received from Mirelle on 9 Dec?", last().text)
     end)
 
-    it("ConfirmImport from a player reads Found %d notes from %s.", function()
+    it("ImportSummary from a player reads Found %d notes from %s.", function()
       local plan = { found = 3, toImport = { {}, {} }, conflicts = { {} }, skippedExisting = 0, skippedDuplicates = 0,
         skippedInvalid = 0, skippedShared = 0, skippedIgnored = 0 }
-      D.ConfirmImport("Mirelle", plan, function() end, true)
-      assert.equals("Found 3 notes from Mirelle.", last().text:match("^[^\n]+"))
-      D.ConfirmImport("Character Notes", plan, function() end)
-      assert.equals("Found 3 notes in Character Notes.", last().text:match("^[^\n]+"))
+      assert.equals("Found 3 notes from Mirelle.", D.ImportSummary("Mirelle", plan, true):match("^[^\n]+"))
+      assert.equals("Found 3 notes in Character Notes.", D.ImportSummary("Character Notes", plan):match("^[^\n]+"))
     end)
   end)
 end)

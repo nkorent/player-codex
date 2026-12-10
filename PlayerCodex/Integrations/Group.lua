@@ -4,13 +4,13 @@ local _, ns = ...
 -- amended): the party read on the client's group events and handed to GroupWatch, and the post-hook
 -- on the game's kick. Nothing touches the game at file load.
 --   Init.Register("Group"): at PLAYER_LOGIN GroupWatch.Init({ now = time, state =
---     Store.Setting("rateWatch") }), one frame for GROUP_ROSTER_UPDATE, GROUP_LEFT and
+--     Store.Setting("rateWatch"), known = a note in Store (1.3.1) }), one frame for GROUP_ROSTER_UPDATE, GROUP_LEFT and
 --     PLAYER_ENTERING_WORLD, and hooksecurefunc(C_PartyInfo, "UninviteUnit", onKick) when that is a
 --     function (both clients have it: PartyInfoDocumentation.lua:596-607; every kick calls it:
 --     UnitPopupSharedButtonMixins.lua:620-624, 896, SlashCommands.lua:875, and the deprecated
 --     UninviteUnit global, Deprecated_PartyInfo.lua:36-37)
---   Group.Announce(fn)  fn(entry) for each player GroupWatch announces (RateLine); one subscriber,
---     under its own Guard.Safe
+--   Group.Announce(fn)  fn(entry) for each player GroupWatch announces, and for the party record it
+--     announces when the group ends for you (1.3.1) (RateLine); one subscriber, under its own Guard.Safe
 --   Group.Refresh()  the setting changed: off, GroupWatch.Reset(); on, the party read now
 -- While Store.Setting("askAfterGroup") is on, each event reads, in this order: the kind ("raid"
 -- in a raid, a battleground or an arena; "none" out of a group; else "party"; an unreadable answer,
@@ -38,6 +38,8 @@ local entered = false
 local answer, pool, NOBODY = {}, {}, {} -- the first PLAYER_ENTERING_WORLD came: roster events before it read nothing
 
 local function enabled() return Store.Setting("askAfterGroup") == true end
+-- 1.3.1 (TASK-054): a player the codex has gets no rate line (GroupWatch asks when they leave).
+local function known(key) return Store.Get(key) ~= nil end
 
 -- "raid", "none", "party", or nil when the client's answer is unreadable.
 local function kind()
@@ -122,7 +124,7 @@ Group.Refresh = Guard.Safe(function()
 end)
 
 ns.Init.Register("Group", function()
-  GroupWatch.Init({ now = time, state = Store.Setting("rateWatch") })
+  GroupWatch.Init({ now = time, state = Store.Setting("rateWatch"), known = known })
   local frame = CreateFrame("Frame")
   for _, event in ipairs(EVENTS) do frame:RegisterEvent(event) end
   frame:SetScript("OnEvent", onEvent)

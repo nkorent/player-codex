@@ -39,7 +39,7 @@ for _, c in ipairs(CLIENTS) do
       local s = { introSeen = true, newsSeen = "9.9.9" }
       for k, v in pairs(settings or {}) do s[k] = v end
       ns, env, fake = ui.load({ client = c, login = opts.login, globals = { time = function() return clock end },
-        db = { version = 2, client = c, notes = {}, settings = s } })
+        db = { version = 2, client = c, notes = opts.notes or {}, settings = s } })
       announced = {}
       ns.Group.Announce(function(entry) announced[#announced + 1] = entry end)
       -- the world entered (as after a /reload): Group reads from then on
@@ -62,6 +62,13 @@ for _, c in ipairs(CLIENTS) do
     local function keys()
       local out = {}
       for i, e in ipairs(announced) do out[i] = e.key end
+      return out
+    end
+    -- The keys of the one party record announced.
+    local function members()
+      assert.equals(1, #announced)
+      local out = {}
+      for i, e in ipairs(announced[1].members) do out[i] = e.key end
       return out
     end
 
@@ -96,13 +103,15 @@ for _, c in ipairs(CLIENTS) do
         assert.same({}, announced)
       end)
 
-      it("ends the group on GROUP_LEFT: every member over 5 minutes", function()
+      -- 1.3.1 (TASK-054): the group ending for you announces one record for the party.
+      it("ends the group on GROUP_LEFT: one party record with every member, by name", function()
         group(1000, "party", { P.thrall, P.jaina })
         group(1400, nil, {})
-        table.sort(announced, function(a, b) return a.key < b.key end)
-        local want = { KEY[c].jaina, KEY[c].thrall }
-        table.sort(want)
-        assert.same(want, keys())
+        assert.equals(1, #announced)
+        assert.equals(1, announced[1].party)
+        assert.same({ KEY[c].jaina, KEY[c].thrall }, members())
+        assert.equals(DISPLAY[c], announced[1].members[2].name)
+        assert.same(announced[1].members, ns.GroupWatch.Party(1))
       end)
 
       it("leaves out details it cannot read", function()
@@ -113,6 +122,32 @@ for _, c in ipairs(CLIENTS) do
         assert.is_nil(announced[1].class)
         assert.is_nil(announced[1].guild)
         assert.equals("Orc", announced[1].race)
+      end)
+    end)
+
+    -- 1.3.1 (TASK-054): a player the codex has, when they leave, gets no line.
+    describe("RG-known", function()
+      it("announces no one with a note, and the others as before", function()
+        boot(nil, { notes = { [KEY[c].thrall] = { name = DISPLAY[c], status = "positive", comment = "",
+          created = 1, updated = 1 } } })
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1300, "party", {})
+        assert.same({ KEY[c].jaina }, keys())
+      end)
+
+      it("announces the party you leave when one member has no note, with every member", function()
+        boot(nil, { notes = { [KEY[c].thrall] = { name = DISPLAY[c], status = "positive", comment = "",
+          created = 1, updated = 1 } } })
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1300, nil, {})
+        assert.same({ KEY[c].jaina, KEY[c].thrall }, members())
+      end)
+
+      it("asks the store when they leave: a note saved in the party silences the line", function()
+        group(1000, "party", { P.thrall })
+        ns.Store.Save(KEY[c].thrall, { status = "negative" })
+        group(1300, nil, {})
+        assert.same({}, announced)
       end)
     end)
 
@@ -266,7 +301,7 @@ for _, c in ipairs(CLIENTS) do
         local brann = { guid = "Creature-0-1", name = "Brann", player = false, level = 80 }
         group(1000, "party", { P.thrall, brann })
         group(1400, nil, {})
-        assert.same({ KEY[c].thrall }, keys())
+        assert.same({ KEY[c].thrall }, members())
       end)
     end)
 
@@ -304,6 +339,12 @@ for _, c in ipairs(CLIENTS) do
         assert.is_true(grown < alloc.NONE, "grew " .. grown .. " KB")
       end)
 
+      it("reads no group without garbage", function()
+        group(1000, nil, {})
+        local grown = growth("GROUP_ROSTER_UPDATE")
+        assert.is_true(grown < alloc.NONE, "grew " .. grown .. " KB")
+      end)
+
       it("reads a raid without garbage", function()
         group(1000, "raid", {})
         local grown = growth("GROUP_ROSTER_UPDATE")
@@ -327,7 +368,7 @@ for _, c in ipairs(CLIENTS) do
         end)
         group(1000, "party", { P.thrall, P.jaina })
         require("spec.helpers.guard_ring").allow()
-        group(1400, nil, {})
+        group(1400, "party", {})
         assert.equals(2, #seen) -- the first, recorded before it failed, and the second
       end)
 

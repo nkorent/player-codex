@@ -13,12 +13,13 @@ local _, ns = ...
 --                runs on Cancel / Keep editing, on Esc, or when the client refuses the
 --                popup or replaces it with a newer one of the same kind
 --     shown      true when the client shows the popup (StaticPopup_Show gave a dialog)
---   Dialogs.ConfirmImport(addon, plan, onConfirm) -> shown  (TASK-040: IMP-004, IMP-026)
---       "Found %d notes in %s." (plan.found, the addon's name as given) / "%d will be imported."
---       (Lifted Green) / "%d you already have will be skipped." (Warm Muted, always) / "%d you
---       rate better: you choose." (Lifted Amber, only above 0; 1.3.0's conflicts), then one
---       Warm Muted line per further reason above 0: duplicates, unreadable entries, other
---       players, ignored players without a note   Import / Cancel
+--   Dialogs.ImportSummary(label, plan, fromPlayer) -> text  (TASK-040: IMP-004, IMP-026; the import
+--       preview's summary since 1.3.1, TASK-054: ImportPreview shows it over the notes)
+--       "Found %d notes in %s." (plan.found, the addon's name as given; fromPlayer: "Found %d notes
+--       from %s.", the sender's name escaped) / "%d will be imported." (Lifted Green) / "%d you
+--       already have will be skipped." (Warm Muted, always) / "%d you rate better: you choose."
+--       (Lifted Amber, only above 0; 1.3.0's conflicts), then one Warm Muted line per further
+--       reason above 0: duplicates, unreadable entries, other players, ignored players without a note
 --   Dialogs.ImportNothing(plan) -> shown
 --       every skipped note one the codex has: "Nothing new to import. All %d notes are already
 --       in your codex."; else "Nothing new to import." and a Warm Muted line per reason above 0
@@ -79,14 +80,6 @@ local function define()
     text = "",
     button1 = L["Discard"],
     button2 = L["Keep editing"],
-    OnAccept = accept,
-    hideOnEscape = true,
-    whileDead = true,
-  }
-  StaticPopupDialogs.PLAYERCODEX_IMPORT = {
-    text = "",
-    button1 = L["Import"],
-    button2 = L["Cancel"],
     OnAccept = accept,
     hideOnEscape = true,
     whileDead = true,
@@ -183,14 +176,14 @@ local function conflictLine(plan)
   return "\n" .. colored(Locale.plural(n, "%d you rate better: you choose."), Icons.TextColor("neutral"))
 end
 
-function Dialogs.ConfirmImport(addon, plan, onConfirm, fromPlayer)
+function Dialogs.ImportSummary(label, plan, fromPlayer)
   local muted = Format.Colors.WarmMuted
   local count = #plan.toImport
-  local first = fromPlayer and Locale.plural(plan.found, "Found %d notes from %s.", Locale.number(plan.found), shownName(addon))
-    or Locale.plural(plan.found, "Found %d notes in %s.", Locale.number(plan.found), addon)
-  return show("PLAYERCODEX_IMPORT", first
+  local first = fromPlayer and Locale.plural(plan.found, "Found %d notes from %s.", Locale.number(plan.found), shownName(label))
+    or Locale.plural(plan.found, "Found %d notes in %s.", Locale.number(plan.found), label)
+  return first
     .. "\n" .. colored(Locale.plural(count, "%d will be imported."), Icons.TextColor("positive"))
-    .. "\n" .. colored(existingLine(plan), muted.r, muted.g, muted.b) .. conflictLine(plan) .. reasons(plan), onConfirm)
+    .. "\n" .. colored(existingLine(plan), muted.r, muted.g, muted.b) .. conflictLine(plan) .. reasons(plan)
 end
 
 function Dialogs.ImportNothing(plan)

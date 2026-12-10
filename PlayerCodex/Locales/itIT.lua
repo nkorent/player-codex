@@ -56,6 +56,24 @@ ns.Locale.register("itIT", {
     "Le importazioni chiedono prima",
   ["When an import rates a player worse than you do, it asks you, one player at a time."] =
     "Quando un'importazione valuta un giocatore peggio di te, ti chiede, un giocatore alla volta.",
+  -- 1.3.1 (TASK-054): the news
+  ["See what comes in"] =
+    "Guarda cosa arriva",
+  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
+    "Prima che un'importazione o una lista condivisa salvi qualcosa, una finestra mostra ogni nota che porta, con Annulla e Importa.",
+  ["Quiet for rated players"] =
+    "Silenzio per i giocatori valutati",
+  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
+    "Quando un giocatore su cui hai già una nota lascia il tuo gruppo, nessuna riga in chat ti chiede di valutarlo.",
+  -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
+  ["You left your party. Do you want to rate them?"] =
+    "Hai lasciato il tuo gruppo. Vuoi valutarne i giocatori?",
+  ["Rate the players from your party?"] =
+    "Valutare i giocatori del tuo gruppo?",
+  ["Rate the whole party"] =
+    "Valuta tutto il gruppo",
+  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
+    "Quando lasci un gruppo, una riga in chat ti chiede di valutarlo, e [Valuta] apre una scheda con tutti quelli che ne facevano parte.",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "Condividi…",
   ["Share"] = "Condividi",

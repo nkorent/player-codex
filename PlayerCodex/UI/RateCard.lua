@@ -11,6 +11,11 @@ local _, ns = ...
 --       the note window for them with the captured details (NoteWindow.Open's result; a card still
 --       shown hides); several draw the card afresh: key's row first, then the others who got a line
 --       in the last hour, newest first, MAX_ROWS at most. false for a key that is no text
+--   RateCard.OpenParty(id) -> opened  1.3.1 (TASK-054; the owner, 2026-12-10: "kad kliknes ti se otvara
+--       window sa svima koji su bili s tobom u partiju iz kojeg si izasao ... taj window imas vec, pa
+--       reusaj"): the party line's link. GroupWatch.Party(id): every member of the party you left,
+--       sorted by name, under "Rate the players from your party?"; one member opens the note window
+--       as above; false, nothing opened, for a party GroupWatch no longer keeps
 --   RateCard.Hide()  hides it
 -- A row: the name (the entry's, else its note's, else the key) in its class colour, cut on one
 -- line; under it the note window's details line (Format.Details) in Warm Muted; the three status
@@ -169,7 +174,6 @@ local function build()
   end))
   heading = ns.Welcome.Text(frame, "GameFontNormal", WIDTH - HEADING_X - EDGE)
   heading:SetPoint("TOPLEFT", HEADING_X, HEADING_Y)
-  heading:SetText(L["Rate the players who left your group?"])
   frame.Heading = heading
   frame.Rows = {}
   for i = 1, GroupWatch.MAX_ROWS do frame.Rows[i] = newRow() end
@@ -224,16 +228,29 @@ local function openNote(e)
   return ns.NoteWindow.Open(e.key, context)
 end
 
-function RateCard.Open(key)
-  if not Guard.CanRead(key) or type(key) ~= "string" or key == "" then return false end
-  local entries = GroupWatch.Rows(key)
-  if #entries == 1 then return openNote(entries[1]) end
+-- The card drawn afresh for entries (two or more) under text.
+local function show(entries, text)
   if not frame then build() end
+  heading:SetText(text)
   render(entries)
   WindowPosition.Restore(frame, "RateCard", "TOP", UIParent, "TOP", 0, FIRST_Y)
   frame:Show()
   frame:Raise()
   return true
+end
+
+function RateCard.Open(key)
+  if not Guard.CanRead(key) or type(key) ~= "string" or key == "" then return false end
+  local entries = GroupWatch.Rows(key)
+  if #entries == 1 then return openNote(entries[1]) end
+  return show(entries, L["Rate the players who left your group?"])
+end
+
+function RateCard.OpenParty(id)
+  local members = GroupWatch.Party(id)
+  if members == nil or #members == 0 then return false end
+  if #members == 1 then return openNote(members[1]) end
+  return show(members, L["Rate the players from your party?"])
 end
 
 function RateCard.Hide()

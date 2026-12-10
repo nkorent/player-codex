@@ -44,6 +44,24 @@ ns.Locale.register("koKR", {
     "가져오기 전에 확인",
   ["When an import rates a player worse than you do, it asks you, one player at a time."] =
     "가져오기가 플레이어를 나보다 낮게 평가하면 플레이어마다 하나씩 확인을 요청합니다.",
+  -- 1.3.1 (TASK-054): the news
+  ["See what comes in"] =
+    "가져올 내용 확인",
+  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
+    "가져오기나 공유된 목록이 무엇이든 저장하기 전에, 창에 들어올 모든 쪽지가 표시되며 취소 또는 가져오기를 선택할 수 있습니다.",
+  ["Quiet for rated players"] =
+    "평가한 플레이어는 조용히",
+  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
+    "이미 쪽지가 있는 플레이어가 파티를 떠나면 대화창에 평가를 묻는 줄이 나오지 않습니다.",
+  -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
+  ["You left your party. Do you want to rate them?"] =
+    "파티를 떠났습니다. 파티원을 평가하시겠습니까?",
+  ["Rate the players from your party?"] =
+    "파티원을 평가하시겠습니까?",
+  ["Rate the whole party"] =
+    "파티 전체 평가",
+  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
+    "파티를 떠나면 대화창에 평가를 묻는 줄 하나가 나오고, [평가]를 누르면 함께 있던 모두가 담긴 카드가 열립니다.",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "공유…",
   ["Share"] = "공유",

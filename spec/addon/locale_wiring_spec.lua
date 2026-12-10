@@ -366,18 +366,22 @@ describe("Locale on each client", function()
         fake.settings.select(fake.settings.added[1])
         collect()
         fake.click(fake.named("PlayerCodexSettingsImport"))
-        local confirm = popup()
-        assert.equals(T["Import"], confirm.button1)
-        assert.equals(T["Cancel"], confirm.button2)
-        assert.matches(ns.Locale.plural(10, "Found %d notes in %s.", ns.Locale.number(10), "Character Notes"), confirm.text, 1, true)
-        fake.clickPopup(confirm, 1)
+        -- 1.3.1 (TASK-054): the preview is a window listing the notes
+        local confirm = env.PlayerCodexImportPreview
+        assert.is_true(confirm:IsShown())
+        assert.equals(T["Import"], confirm.ImportButton:GetText())
+        assert.equals(T["Cancel"], confirm.CancelButton:GetText())
+        assert.matches(ns.Locale.plural(10, "Found %d notes in %s.", ns.Locale.number(10), "Character Notes"),
+          confirm.Summary:GetText(), 1, true)
+        collect()
+        fake.click(confirm.ImportButton)
         local done = popup()
         assert.equals(T["Okay"], done.button1)
         assert.matches(plural(T, client, 7, "Imported %d notes."), done.text, 1, true)
         for _, n in ipairs({ 1, 5 }) do
           local p = { found = n, toImport = { {} }, skippedExisting = n, skippedDuplicates = n, skippedInvalid = n,
             skippedShared = n, skippedIgnored = n }
-          ns.Dialogs.ConfirmImport("Character Notes", p, function() end)
+          add(ns.Dialogs.ImportSummary("Character Notes", p))
           ns.Dialogs.ImportNothing(p)
           ns.Dialogs.ImportNothing({ found = n, toImport = {}, skippedExisting = n, skippedDuplicates = 0,
             skippedInvalid = 0, skippedShared = 0, skippedIgnored = 0 })

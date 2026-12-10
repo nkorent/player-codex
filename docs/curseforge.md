@@ -1,6 +1,8 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description. Checked against the 1.3.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.3.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+>
+> The pictures are `docs/images/*.png`, seven of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
 
 ## Summary (short description field)
 
@@ -8,11 +10,15 @@ Remember every player you meet: rate them, write a note, see it in chat, in the 
 
 ## Description
 
+![Player Codex](https://media.forgecdn.net/attachments/2374/101/banner-png.png)
+
 **Player Codex** is your personal notebook on other players.
 
 Right-click any player and choose **Codex Note**. Pick their standing (**positive**, **neutral** or **negative**) and write a few lines about them. From then on, their rating sits next to their name in chat (a small status icon, a word, or both) and shows in the Group Finder, the Who list, Recent Allies and your guild's member list too. Hover the name to read your note. New to it? A short tour shows you the way the first time you log in.
 
 Built from the ground up for Blizzard's new addon restrictions. **No Lua errors in battlegrounds, arenas, dungeons or raids.**
+
+![Ratings in chat, and your note when you hover a name](https://media.forgecdn.net/attachments/2374/99/chat-png.png)
 
 ### Supported game versions
 
@@ -30,6 +36,9 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 
   It is added at the end of the menu and never breaks Blizzard's own entries, so *Copy Character Name* keeps working.
 - **A quick note window.** Three status icons and a multi-line note. Enter starts a new line. Up to 1000 characters. Close it with unsaved changes and it asks before discarding them.
+
+![Right-click a player, choose Codex Note, pick a standing and write a note](https://media.forgecdn.net/attachments/2374/100/codex-note-png.png)
+
 - **Codex Note in the Group Finder's right-click menus.**
   - **WoW Forever:** right-click a listing in the LFG browse list.
   - **Retail:** right-click a Premade Groups search result, or an applicant to your own listing.
@@ -42,6 +51,9 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   - **Your guild's member list:** the status icon alone as the marker, between the class icon and the name.
 
   Hover a noted player's row to read your note. Turn it off with "Show ratings in player lists".
+
+![Ratings in the Who list on WoW Forever and on Retail](https://media.forgecdn.net/attachments/2374/95/player-lists-png.png)
+
 - **Notes in tooltips.** Mouse over a noted player to see their standing and note in the unit tooltip.
 - **How ratings look.** Show the icon, the word or both: tick "Show icon" (on by default), "Show word", or both. The words are "Good / Neutral / Bad", in green, amber and red and translated into every language, or "My own words": one word per standing, up to 12 letters. The choice applies everywhere a rating shows: chat, tooltips, your codex, the right-click entry, the Group Finder and the player lists (the guild list shows the icon alone). The three word boxes show only while "My own words" is chosen.
 - **Notes in the Group Finder.**
@@ -51,11 +63,22 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   Turn it off with "Show notes in the Group Finder". Player Codex never hides, sorts or declines anyone.
 - **A short tour.** The first time you log in, and after an update until you have taken it or skipped it, a welcome card with two example notes offers an eight-step tour with "Back" and "Next": it opens each window for you, rings what to click and lets you practise a note without saving it. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`.
 - **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
-- **Rate your group.** When a party member leaves after 5 minutes together, or you remove someone from your party, a line in chat asks "Do you want to rate them?" with a [Rate] link. Nothing pops up on its own: the link opens the note window for one player, or a card for several who left in the last hour, where you pick each rating and click "Save". Not in raids, battlegrounds or arenas.
+- **Rate your group.** When a party member you have no note on leaves after 5 minutes together, or you remove such a player from your party, a line in chat asks "Do you want to rate them?" with a [Rate] link. When you leave the party yourself, one line asks "You left your party. Do you want to rate them?", and its [Rate] opens a card with everyone who was in the party; players you already rated show their rating, so you can change it. Nothing pops up on its own: the link opens the note window for one player, or the card for several, where you pick each rating and click "Save". Not in raids, battlegrounds or arenas.
+
+![Leave a party: one line in chat, and its [Rate] opens a card with everyone who was in it](https://media.forgecdn.net/attachments/2374/97/rate-party-png.png)
+
 - **Share your notes.** In the list of your notes, **Share…** sends the notes it shows to your party or to one player. Your party gets only an offer; each player who clicks View gets the notes by whisper, without the note about themselves. Offers come only from party members, friends and guild members. A player the receiver already has keeps their note, unless the sender rates them worse: then a page asks, one player at a time. A received list can be deleted at once. Both sides need Player Codex 1.3.0 or later.
+
+  Before a shared list or an import saves anything, a window lists every note it brings, with "Cancel" and "Import".
+
+![The import preview: every note that comes in, with Cancel and Import](https://media.forgecdn.net/attachments/2374/96/import-preview-png.png)
+
 - **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Accept shared notes", "Show the minimap button" (Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
-- **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview that shows what will be imported and skipped. The addon must be loaded (enabled in the AddOns list) during the import.
+
+![Your codex: search and filter every note](https://media.forgecdn.net/attachments/2374/98/codex-list-png.png)
+
+- **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview that lists every note that will be imported and counts what will be skipped. The addon must be loaded (enabled in the AddOns list) during the import.
   - **Character Notes:** ratings −1, 0 and +1 become negative, neutral and positive.
   - **iWillRemember:** a rating below 0 is negative, 0 neutral, above 0 positive; notes other players shared into it are skipped.
   - **Global Ignore List:** kill-on-sight notes and ignored players with a note are negative, other notes neutral; ignored players without a note are skipped.

@@ -192,8 +192,7 @@ for _, P in ipairs(layout.profiles()) do
         local shown = fake.shownPopups()
         return shown[#shown]
       end
-      local NAMES = { "PLAYERCODEX_DELETE_NOTE", "PLAYERCODEX_DISCARD_CHANGES", "PLAYERCODEX_IMPORT",
-        "PLAYERCODEX_IMPORT_RESULT" }
+      local NAMES = { "PLAYERCODEX_DELETE_NOTE", "PLAYERCODEX_DISCARD_CHANGES", "PLAYERCODEX_IMPORT_RESULT" }
 
       -- The client lays out a popup's text, buttons and size (GameDialog.lua:619-728): the
       -- addon's part is the whole localized message and labels, and no fixed height, which
@@ -238,19 +237,22 @@ for _, P in ipairs(layout.profiles()) do
         end
       end)
 
-      it("LD2 the import popups carry every localized line, no fixed height", function()
+      -- 1.3.1 (TASK-054): the preview is a window (UI/ImportPreview.lua); its summary carries the lines.
+      it("LD2 the import preview and reports carry every localized line, no fixed height", function()
         boot()
         local Locale = ns.Locale
         local plan = { found = 42, toImport = {}, skippedExisting = 3, skippedDuplicates = 0, skippedInvalid = 0,
           skippedShared = 0, skippedIgnored = 0 }
-        for i = 1, 39 do plan.toImport[i] = {} end
-        ns.Dialogs.ConfirmImport("Character Notes", plan, function() end)
-        local p = last()
-        local shown = lines(p.text)
+        for i = 1, 39 do plan.toImport[i] = { key = "k" .. i, name = "K" .. i, status = "neutral", comment = "" } end
+        ns.ImportPreview.Show("Character Notes", plan, function() end)
+        local f = env.PlayerCodexImportPreview
+        local shown = lines(f.Summary:GetText())
         assert.same({ Locale.plural(42, "Found %d notes in %s.", Locale.number(42), "Character Notes"),
           Locale.plural(39, "%d will be imported."), Locale.plural(3, "%d you already have will be skipped.") },
           { shown[1], plain(shown[2]), plain(shown[3]) })
-        assert.same({ L("Import"), L("Cancel") }, { p.button1, p.button2 })
+        assert.same({ L("Import"), L("Cancel") }, { f.ImportButton:GetText(), f.CancelButton:GetText() })
+        fake.click(f.CancelButton)
+        local p
         plan.toImport, plan.skippedExisting = {}, 42
         ns.Dialogs.ImportNothing(plan)
         assert.same({ Locale.plural(42, "Nothing new to import. All %d notes are already in your codex.") },
@@ -260,7 +262,6 @@ for _, P in ipairs(layout.profiles()) do
         assert.same({ Locale.plural(39, "Imported %d notes."), Locale.plural(3, "Skipped %d.") }, lines(p.text))
         assert.equals(L("Okay"), p.button1)
         assert.is_nil(p.button2)
-        assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT.height)
         assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT_RESULT.height)
       end)
     end)
@@ -816,27 +817,30 @@ for _, P in ipairs(layout.profiles()) do
         fake.hover(nil)
       end)
 
-      it("IR-widest the preview with five reasons and the longest name: no fixed height, every line wraps at 290, the buttons fit 340", function()
+      -- 1.3.1 (TASK-054): the preview is a window: its summary wraps at 339 beside the portrait, the
+      -- list starts under it with at least three rows, and Cancel and Import fit beside the count area.
+      it("IR-widest the preview with five reasons and the longest name: every line wraps at 339, three rows stay, the buttons fit", function()
         boot({ db = db() })
         local plan = { found = 1400, toImport = {}, skippedExisting = 200, skippedDuplicates = 300, skippedInvalid = 400,
           skippedShared = 250, skippedIgnored = 150 }
-        for i = 1, 100 do plan.toImport[i] = {} end
-        ns.Dialogs.ConfirmImport("Personal Player Notes", plan, function() end)
-        local popups = fake.shownPopups()
-        local p = popups[#popups]
-        assert.is_nil(fake.popupDialogs.PLAYERCODEX_IMPORT.height) -- the client grows it (GameDialog.lua:690-692)
-        local shown = lines(p.text)
+        for i = 1, 100 do plan.toImport[i] = { key = "k" .. i, name = "K" .. i, status = "neutral", comment = "" } end
+        ns.ImportPreview.Show("Personal Player Notes", plan, function() end)
+        local f = env.PlayerCodexImportPreview
+        local shown = lines(f.Summary:GetText())
         assert.equals(7, #shown)
         local size, rows = text.size("GameFontHighlight", fake.locale), 0
         for _, line in ipairs(shown) do
-          assert.is_true(text.unbreakable(plain(line), size) <= 290 + EPS, plain(line)) -- nothing clipped
-          rows = rows + #text.lines(plain(line), size, 290)
+          assert.is_true(text.unbreakable(plain(line), size) <= 339 + EPS, plain(line)) -- nothing clipped
+          rows = rows + #text.lines(plain(line), size, 339)
         end
         assert.is_true(rows > 3)
         assert.is_truthy(shown[1]:find("Personal Player Notes", 1, true))
-        local width = 0
-        for _, label in ipairs({ p.button1, p.button2 }) do width = width + math.max(120, text.width(label, size) + 20) end
-        assert.is_true(width + 10 <= 340)
+        -- the inset starts under the summary and keeps three 38-high rows
+        local _, _, _, _, insetY = f.Inset:GetPoint()
+        assert.is_true(-insetY >= 31 + f.Summary:GetStringHeight() + 6 - EPS)
+        assert.is_true(f.Inset:GetHeight() >= 3 * 38, tostring(f.Inset:GetHeight()))
+        -- Cancel and Import fit in the window, right of the portrait's column
+        assert.is_true(12 + f.ImportButton:GetWidth() + 8 + f.CancelButton:GetWidth() <= 420 - 60 + EPS)
       end)
 
       -- OB-settings-layout (TASK-038; SET-018, DESIGN.md Settings Column): "Show the tour" at
@@ -979,10 +983,10 @@ for _, P in ipairs(layout.profiles()) do
       -- texts: with the release's own news, and with three releases listed (the tallest card).
       -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; TASK-048: 1.1.1's two; the card also
       -- stays on the screen.
-      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.3.0's
-      -- two, 1.2.1's one, 1.2.0's one, 1.1.2's one and 1.1.1's two (1.1.0's two would pass it); with a
-      -- release of five more, 5 + 2 (1.2.1's one would pass it).
-      local ITEMS = { [0] = 7, [1] = 7 }
+      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.3.1's
+      -- three, 1.3.0's two, 1.2.1's one and 1.2.0's one (1.1.2's one would pass it); with a release of
+      -- five more, its five alone (1.3.1's three would pass it).
+      local ITEMS = { [0] = 7, [1] = 5 }
       for _, extra in ipairs({ 0, 1 }) do
         it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
           local d = db()
@@ -1103,6 +1107,39 @@ for _, P in ipairs(layout.profiles()) do
       local sl, sb, sr, st = fake.rect(env.UIParent)
       assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS,
         ("the card %.1f high leaves the %.1f-high screen"):format(ct - cb, st - sb))
+    end)
+
+    -- RC-party-widest (TASK-054, 1.3.1): the party card, four members of the longest names, under its
+    -- own heading: the heading in the column, wrapped if it must, apart from the rows under it.
+    it("RC-party-widest the party card with four rows: the heading in the column, apart from the rows", function()
+      boot({ db = db() })
+      local members = {}
+      for i = 1, 4 do
+        members["p" .. i] = { name = ("W"):rep(12) .. " " .. ("W"):rep(11) .. i, class = "WARRIOR",
+          race = "Highmountain Tauren", level = 60, guild = "The Longest Guild Namexy" }
+      end
+      ns.GroupWatch.Roster("party", members)
+      ns.GroupWatch.Kicked("p1")
+      assert.equals(1, ns.GroupWatch.Roster("none", {})[1].party)
+      assert.is_true(ns.RateCard.OpenParty(1))
+      local c = env.PlayerCodexRateCard
+      local cl, cb, cr, ct = fake.rect(c)
+      assert.same({}, layout.inside(fake, c))
+      local hl, _, hr = fake.rect(c.Heading)
+      assert.is_true(hr <= cr - 20 + EPS and hl >= cl + 20 - EPS, c.Heading:GetText() .. " leaves the column")
+      local parts = { c.Heading, c.CancelButton, c.SaveButton }
+      local rows = 0
+      for _, row in ipairs(c.Rows) do
+        if row:IsShown() then
+          rows = rows + 1
+          parts[#parts + 1] = row.Name
+          parts[#parts + 1] = row.NoteButton
+        end
+      end
+      assert.equals(4, rows)
+      assert.same({}, layout.apart(fake, parts))
+      local sl, sb, sr, st = fake.rect(env.UIParent)
+      assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS)
     end)
   end)
 end

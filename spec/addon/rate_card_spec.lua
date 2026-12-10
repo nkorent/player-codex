@@ -148,6 +148,92 @@ for _, c in ipairs({ "forever", "retail" }) do
       end)
     end)
 
+    -- 1.3.1 (TASK-054; the owner, 2026-12-10: "kad kliknes ti se otvara window sa svima koji su bili s
+    -- tobom u partiju iz kojeg si izasao ... taj window imas vec, pa reusaj"): the party line's link
+    -- opens the same card with every member of the party you left.
+    describe("RC-party", function()
+      -- The party with who at at - 400, then left by you at at; its id.
+      local function leave(at, ...)
+        local members = {}
+        for _, who in ipairs({ ... }) do
+          local details = {}
+          for k, v in pairs(who) do if k ~= "key" then details[k] = v end end
+          members[who.key] = details
+        end
+        clock = at - 400
+        ns.GroupWatch.Roster("party", members)
+        clock = at
+        local out = ns.GroupWatch.Roster("none", {})
+        return out[1] and out[1].party
+      end
+
+      it("shows every member, by name, under the party's heading", function()
+        local id = leave(1400, P.thrall, P.jaina)
+        assert.is_true(ns.RateCard.OpenParty(id))
+        assert.is_true(card():IsShown())
+        assert.equals("Rate the players from your party?", card().Heading:GetText())
+        local rows = shownRows()
+        assert.equals(2, #rows)
+        assert.equals(P.jaina.name, rows[1].Name:GetText())
+        assert.equals("Level 58 Mage", rows[1].Details:GetText())
+        near(MAGE, rgb(rows[1].Name))
+        assert.equals(P.thrall.name, rows[2].Name:GetText())
+        assert.equals("Level 60 Orc Shaman · <Horde Elite>", rows[2].Details:GetText())
+      end)
+
+      it("shows a member you have rated with their standing, and saves a change with the details", function()
+        boot({ [P.thrall.key] = { name = P.thrall.name, status = "negative", comment = "Ninja.", created = 1, updated = 1,
+          source = "codex" } })
+        local id = leave(1400, P.thrall, P.jaina)
+        ns.RateCard.OpenParty(id)
+        local rows = shownRows()
+        assert.equals("negative", selected(rows[2]))
+        assert.is_nil(selected(rows[1]))
+        fake.click(rows[1].Statuses[1])
+        fake.click(rows[2].Statuses[2])
+        fake.click(card().SaveButton)
+        assert.equals("positive", ns.Store.Get(P.jaina.key).status)
+        assert.equals("MAGE", ns.Store.Get(P.jaina.key).class)
+        assert.equals("neutral", ns.Store.Get(P.thrall.key).status)
+        assert.equals("Ninja.", ns.Store.Get(P.thrall.key).comment)
+      end)
+
+      it("opens the note window for a party of one other player", function()
+        local id = leave(1400, P.thrall)
+        local spy = ui.spy(ns.NoteWindow, "Open")
+        assert.is_true(ns.RateCard.OpenParty(id))
+        assert.equals(1, spy.n)
+        assert.equals(P.thrall.key, spy.calls[1][1])
+        assert.same({ name = P.thrall.name, class = "SHAMAN", race = "Orc", level = 60, guild = "Horde Elite" }, spy.calls[1][2])
+        assert.is_nil(card())
+      end)
+
+      it("opens nothing for a party it does not keep", function()
+        assert.is_false(ns.RateCard.OpenParty(1))
+        assert.is_false(ns.RateCard.OpenParty(nil))
+        assert.is_nil(card())
+      end)
+
+      it("puts the heading back for a player's link", function()
+        local id = leave(1400, P.thrall, P.jaina)
+        ns.RateCard.OpenParty(id)
+        ns.RateCard.Open(P.thrall.key)
+        assert.equals("Rate the players who left your group?", card().Heading:GetText())
+      end)
+
+      it("redraws a card shown for a player with the party", function()
+        announce(P.thrall, 1300)
+        announce(P.jaina, 1700)
+        ns.RateCard.Open(P.jaina.key)
+        local id = leave(2400, { key = "anduin", name = "Anduin" }, { key = "bolvar", name = "Bolvar" },
+          { key = "cairne", name = "Cairne" })
+        ns.RateCard.OpenParty(id)
+        local rows = shownRows()
+        assert.same({ "Anduin", "Bolvar", "Cairne" }, { rows[1].Name:GetText(), rows[2].Name:GetText(), rows[3].Name:GetText() })
+        assert.equals(3, #rows)
+      end)
+    end)
+
     describe("RC-rate", function()
       it("chooses a standing on a click and saves it, with the captured details, only on Save", function()
         announce(P.thrall, 1300)

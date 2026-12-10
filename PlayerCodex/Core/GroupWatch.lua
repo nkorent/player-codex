@@ -4,29 +4,40 @@ local _, ns = ...
 -- who gets a rate line when they leave your party. Pure: no WoW API, no global; the clock is
 -- opts.now. Group.lua reads the roster and the kicks and hands them here; RateLine prints
 -- what Roster returns; RateCard shows Rows.
---   GroupWatch.Init({ now = fn, state = tbl })  state is Store.Setting("rateWatch"), read and
---       written in place, so the clocks and lines survive /reload; content of the wrong shape
+--   GroupWatch.Init({ now = fn, state = tbl, known = fn })  state is Store.Setting("rateWatch"), read
+--       and written in place, so the clocks and lines survive /reload; content of the wrong shape
 --       (a time that is no number from 0 up, a key that is no string) is dropped. A state that
---       is no table: a table of GroupWatch's own
+--       is no table: a table of GroupWatch's own. known(key) -> true for a player the codex has
+--       (1.3.1, TASK-054): asked when they leave; no function, no one is known
 --   GroupWatch.Roster(kind, members) -> { entry, ... }  the players to announce now (no one: a shared
 --       empty list, read only).
 --       kind "party": members ({ [key] = { name, class, race, level, guild } }, the readable
 --         party without yourself) replace the roster: a new key starts its clock, a key that
 --         is gone has left. members nil (names unreadable): the last roster stays, and a
 --         player found gone once names are readable again left when last seen
---       kind "none" (no group): every tracked member has left
+--       kind "none" (no group: you left, were removed, or it disbanded; 1.3.1, TASK-054, the owner,
+--         2026-12-10: "kada izades iz partija ti, da ti se pojavi poruka s linkom u chatu da rateas
+--         party"): every tracked member has left, and one record is announced for them all,
+--         { party = id, at, members = { entry, ... } } (the members sorted by name, ignoring case,
+--         then by key), when one member would have had a line of their own (the rule below; those
+--         members count as asked: their entries join the lines). Every member is on it, the
+--         newcomer and a player the codex has too. Kept for Party, the last MAX_PARTIES
 --       kind "raid" (a raid, a battleground or an arena): the roster and kicks are dropped,
 --         nothing is announced
 --     A leaver is announced when the two of you were together MIN_TOGETHER seconds or more,
---     or you kicked them within KICK_WINDOW seconds, and they had no line in the last QUIET
---     seconds. entry = { key, name, class, race, level, guild, at }, kept for Rows
+--     or you kicked them within KICK_WINDOW seconds, they had no line in the last QUIET
+--     seconds, and known(key) is not true (the owner, 2026-12-10: "ako iz partija izade netko tko
+--     je vec rated - za njega ne treba ispisivati nista u chatu"; no line, so not on the card
+--     either). entry = { key, name, class, race, level, guild, at }, kept for Rows
+--   GroupWatch.Party(id) -> { entry, ... } | nil  a kept party's members (read only); nil for a party
+--       not kept (MAX_PARTIES newer ones ended since, or a Reset) or an id that is no number
 --   GroupWatch.Kicked(key)  a kick by you (the post-hook on C_PartyInfo.UninviteUnit)
 --   GroupWatch.Rows(key) -> { entry, ... }  the card's rows: key's own entry (or { key = key })
 --       first, then the other lines of the last QUIET seconds, newest first, MAX_ROWS at most;
 --       older lines are dropped
 --   GroupWatch.NewSession()  a login (not a /reload): the roster and kicks are dropped, so a
---       group that ended while you were away prints nothing; the lines stay
---   GroupWatch.Reset()  the setting turned off: roster, kicks and lines dropped
+--       group that ended while you were away prints nothing; the lines and parties stay
+--   GroupWatch.Reset()  the setting turned off: roster, kicks, lines and parties dropped
 local GroupWatch = {}
 ns.GroupWatch = GroupWatch
 
@@ -34,14 +45,18 @@ GroupWatch.MIN_TOGETHER = 300 -- 5 minutes in the party together
 GroupWatch.KICK_WINDOW = 120 -- long enough for a Dungeon Finder kick vote
 GroupWatch.QUIET = 3600 -- one line per player per hour
 GroupWatch.MAX_ROWS = 5
+GroupWatch.MAX_PARTIES = 3 -- the parties whose link still opens the card
 
 local DETAILS = { "name", "class", "race", "level", "guild" }
 
 local now = function() return 0 end
-local state = { members = {}, kicks = {}, lines = {} }
+local function nobody() return false end
+local known = nobody
+local state = { members = {}, kicks = {}, lines = {}, parties = {} }
 local hidden = false -- names were unreadable at the last Roster
 
 local function isTime(v) return type(v) == "number" and v >= 0 and v == v and v < math.huge end
+local function isId(v) return isTime(v) and v >= 1 and v % 1 == 0 end
 
 -- t when it is a table, else a new one in place of the field.
 local function field(s, name)
@@ -65,11 +80,25 @@ local function repair(s)
   end
   for i = #lines, 1, -1 do lines[i] = nil end
   for i, e in ipairs(good) do lines[i] = e end
+  local parties, kept = field(s, "parties"), {}
+  for _, p in ipairs(parties) do
+    if type(p) == "table" and isId(p.party) and isTime(p.at) and type(p.members) == "table" then
+      local members = {}
+      for _, e in ipairs(p.members) do
+        if type(e) == "table" and type(e.key) == "string" then members[#members + 1] = e end
+      end
+      p.members = members
+      kept[#kept + 1] = p
+    end
+  end
+  for i = #parties, 1, -1 do parties[i] = nil end
+  for i = math.max(1, #kept - GroupWatch.MAX_PARTIES + 1), #kept do parties[#parties + 1] = kept[i] end
 end
 
 function GroupWatch.Init(opts)
   if type(opts) ~= "table" or type(opts.now) ~= "function" then return false end
   now = opts.now
+  known = type(opts.known) == "function" and opts.known or nobody
   state = type(opts.state) == "table" and opts.state or {}
   repair(state)
   hidden = false
@@ -101,18 +130,57 @@ end
 -- roster event makes no garbage (the owner, 2026-12-09: as little memory as it can).
 local NONE = {}
 
-local function left(key, m, leftAt, t, out)
+-- Whether key's member m, gone at leftAt, gets a line of their own; their kick is used up.
+local function due(key, m, leftAt, t)
   local kick = state.kicks[key]
   state.kicks[key] = nil
   local together = leftAt - m.since >= GroupWatch.MIN_TOGETHER
   local kicked = kick ~= nil and t - kick <= GroupWatch.KICK_WINDOW
-  if (together or kicked) and not quiet(key, t) then
+  return (together or kicked) and not quiet(key, t) and known(key) ~= true
+end
+
+local function left(key, m, leftAt, t, out)
+  if due(key, m, leftAt, t) then
     local e = entry(key, m, t)
     state.lines[#state.lines + 1] = e
     if out == NONE then out = {} end
     out[#out + 1] = e
   end
   return out
+end
+
+local function sortName(e)
+  local n = type(e.name) == "string" and e.name or e.key
+  return n:lower()
+end
+
+local function byName(a, b)
+  local x, y = sortName(a), sortName(b)
+  if x ~= y then return x < y end
+  return a.key < b.key
+end
+
+-- The group ended for you at t: one record for its members when one of them is due, else NONE.
+-- Nothing is made while no member is tracked (a roster event out of a group).
+local function ended(current, t)
+  if next(current) == nil then return NONE end
+  local members, asked = {}, false
+  for key, m in pairs(current) do
+    local e = entry(key, m, t)
+    members[#members + 1] = e
+    if due(key, m, hidden and m.seen or t, t) then
+      state.lines[#state.lines + 1] = e
+      asked = true
+    end
+  end
+  if not asked then return NONE end
+  table.sort(members, byName)
+  local parties = state.parties
+  local last = parties[#parties]
+  local p = { party = last and last.party + 1 or 1, at = t, members = members }
+  parties[#parties + 1] = p
+  while #parties > GroupWatch.MAX_PARTIES do table.remove(parties, 1) end
+  return { p }
 end
 
 local function clear(t)
@@ -135,7 +203,7 @@ function GroupWatch.Roster(kind, members)
   end
   local current = state.members
   if kind == "none" then
-    for key, m in pairs(current) do out = left(key, m, hidden and m.seen or t, t, out) end
+    out = ended(current, t)
     drop()
     hidden = false
     return out
@@ -163,6 +231,13 @@ function GroupWatch.Roster(kind, members)
   end
   hidden = false
   return out
+end
+
+function GroupWatch.Party(id)
+  for _, p in ipairs(state.parties) do
+    if p.party == id then return p.members end
+  end
+  return nil
 end
 
 function GroupWatch.Kicked(key)
@@ -203,5 +278,7 @@ function GroupWatch.Reset()
   drop()
   local lines = state.lines
   for i = #lines, 1, -1 do lines[i] = nil end
+  local parties = state.parties
+  for i = #parties, 1, -1 do parties[i] = nil end
   hidden = false
 end

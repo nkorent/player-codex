@@ -8639,6 +8639,34 @@ Each family scoped to its specs, all KILLED:
 Re-anchored on the new code and KILLED: TS01, CI36, CI41, CI42, IR18, CI61, IR41, NW178, LW143, CI48, CI85, IR29,
 WR05, WR06, WR13, GW07, GW11, GW14, DL21, DL22, DL25, DL26, CI97, F86, LW08, LW101, LY29, MR116, DN16.
 
+## Mutants added by TASK-054 (1.3.1): the import preview window, no rate line for a rated player, the party you leave (RQ, IP, N131, PT)
+
+Each family scoped to its specs, all KILLED:
+- RQ01-RQ03 (GroupWatch's `known`, Group's Store lookup, a known player's kick dropped).
+- IP01-IP18 (the preview window: the hide's release, the buttons' order, Esc, the row's cut, escape, class colour,
+  "(no surname)", the marker settings, the hint, the summary's height over the list, its place, a plan with no
+  list); the plan's IP02 ("a second preview keeps the first's import") was equivalent (Show hides first, and the
+  hide clears the import) and became "hiding keeps the import"; IP18 found a missing case (a plan without a list).
+- N1311-N1312 (the 1.3.1 news).
+Retargeted from the removed `PLAYERCODEX_IMPORT` popup to the window and KILLED: CI71 (the Import button's label),
+CI72 (Import runs nothing), CI97 (Show's result); CI73's anchor now falls on the discard popup's `whileDead` (KILLED).
+Re-anchored and KILLED: NW178, LW143 (the TOC with `UI\ImportPreview.lua`), LY16, IR54, SU21 (Dialogs'
+`ImportSummary`), GW03 (GroupWatch's `known`), DN16 (TOC 1.3.1), DQ07 (README's import line).
+
+Then the party you leave (the owner, 2026-12-10, in the same 1.3.1), scoped to group_watch, group, rate_line,
+rate_card (and news for N1313), all KILLED:
+- PT01-PT29 (GroupWatch's party record: announced only with a member due, the due members counted as asked,
+  sorted by name ignoring case then by key, numbered on, the last three kept and the oldest dropped, no list
+  out of a group, `Party`'s lookup, `Reset`, the saved parties vetted and trimmed to the newest three; RateLine's
+  party line, its link, its translation, `PartyOf`'s whole-number tail and secret check, the click; RateCard's
+  `OpenParty`: its heading, the player's heading put back, one member's note window, a party not kept). The
+  first run of PT05 (case) and PT06 (a name tie) SURVIVED: the test's names sorted the same either way. Two
+  tests now tell them apart (bram / Aldo / Cid; four of one name).
+- N1313 (the third 1.3.1 news item).
+Re-anchored and KILLED: GW03, GW14, GW15, RQ01, RQ03 (GroupWatch's `due`), RL07, RL08, RL10, RL11, RL12
+(RateLine's `link` and the click's two prefixes). The first draft numbered the new family RP01-RP29, which
+the Retail Group Finder already uses: renamed PT before any result was kept.
+
 ## The full-catalog rerun after 1.1.2 (every entry, against the whole suite)
 
 Families were rerun when their files changed, never the whole catalog, so a spec trimmed for

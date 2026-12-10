@@ -37,7 +37,8 @@ local _, ns = ...
 --   ACCEPT, shows Dialogs.ShareReceiving(name, onCancel) and runs ShareWire's Assembler on the offer's
 --   NOTE and PART messages from that sender (another id or sender: dropped). When the copy is whole
 --   (or END 0 comes for an empty one): Dialogs.HideShareReceiving, then rows to Import.Plan (a note keyed
---   as the player left out), then Dialogs.ConfirmImport(name, plan, onImport, true) (or ImportNothing);
+--   as the player left out), then ImportPreview.Show(name, plan, onImport, true), the notes listed
+--   (1.3.1; before, the Dialogs.ConfirmImport popup), or Dialogs.ImportNothing;
 --   onImport Import.Apply(plan, "shared", { from = sender, list = id .. "-" .. time() }), then
 --   Conflicts.Show(conflicts, name) or Dialogs.ImportDone. A broken copy (the Assembler's false, an END
 --   that does not match, over MAX_BYTES), the sender's CANCEL or IDLE (60 s) without a message (the
@@ -402,7 +403,7 @@ local function complete(r)
     if plan.found > 0 then dialog("ImportNothing", plan) end
     return showNext()
   end
-  dialog("ConfirmImport", r.label, plan, Guard.Safe(function()
+  ns.ImportPreview.Show(r.label, plan, Guard.Safe(function()
     local imported = Import.Apply(plan, "shared", { from = r.who, list = r.id .. "-" .. time() })
     if not imported then return end
     if #plan.conflicts > 0 then ns.Conflicts.Show(plan.conflicts, r.label)
