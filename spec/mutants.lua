@@ -8525,14 +8525,13 @@ end]==] },
   { id = "WN05", file = "PlayerCodex/Core/News.lua", desc = [==[News: Compare of a malformed side gives 0]==], old = [==[  if not (x and y) then return nil end]==], new = [==[  if not (x and y) then return 0 end]==] },
   { id = "WN06", file = "PlayerCodex/Core/News.lua", desc = [==[News: Compare reads the major number only]==], old = [==[  for i = 1, 3 do]==], new = [==[  for i = 1, 1 do]==] },
   { id = "WN07", file = "PlayerCodex/Core/News.lua", desc = [==[News: Current is the first entry's version]==], old = [==[  return News.RELEASES[#News.RELEASES].version]==], new = [==[  return News.RELEASES[1].version]==] },
-  { id = "WN08", file = "PlayerCodex/Core/News.lua", desc = [==[News: Latest is the first entry's news]==], old = [==[  return News.RELEASES[#News.RELEASES].items()]==], new = [==[  return News.RELEASES[1].items()]==] },
-  { id = "WN09", file = "PlayerCodex/Core/News.lua", desc = [==[News: a malformed seen is not read as never seen (nothing shows)]==], old = [==[  if parse(seen) == nil then seen = nil end
-]==], new = [==[]==] },
+  { id = "WN08", file = "PlayerCodex/Core/News.lua", desc = [==[News: Latest is the news after the first release]==], old = [==[  local before = News.RELEASES[#News.RELEASES - 1]]==], new = [==[  local before = News.RELEASES[1]]==] },
+  { id = "WN09", file = "PlayerCodex/Core/News.lua", desc = [==[News: a malformed seen is not read as never seen (nothing shows)]==], old = [==[  local floor = parse(seen) and seen or nil]==], new = [==[  local floor = seen]==] },
   { id = "WN10", file = "PlayerCodex/Core/News.lua", desc = [==[News: Since lists the oldest release first]==], old = [==[  for i = #News.RELEASES, 1, -1 do]==], new = [==[  for i = 1, #News.RELEASES do]==] },
-  { id = "WN11", file = "PlayerCodex/Core/News.lua", desc = [==[News: Since includes the seen version itself]==], old = [==[News.Compare(release.version, seen) == 1]==], new = [==[News.Compare(release.version, seen) ~= -1]==] },
-  { id = "WN12", file = "PlayerCodex/Core/News.lua", desc = [==[News: Since ignores seen]==], old = [==[    if seen == nil or News.Compare(release.version, seen) == 1 then]==], new = [==[    if true then]==] },
-  { id = "WN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: 0.3.0 without the tour item]==], old = [==[      { title = L["A short tour"],
-        text = L["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] },
+  { id = "WN11", file = "PlayerCodex/Core/News.lua", desc = [==[News: Since includes the seen version itself]==], old = [==[News.Compare(release.version, floor) == 1]==], new = [==[News.Compare(release.version, floor) ~= -1]==] },
+  { id = "WN12", file = "PlayerCodex/Core/News.lua", desc = [==[News: Since ignores seen]==], old = [==[    if floor == nil or News.Compare(release.version, floor) == 1 then]==], new = [==[    if true then]==] },
+  { id = "WN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: 0.3.0 without the tour item]==], old = [==[      { title = L["A short tour of Player Codex"],
+        text = L["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] },
 ]==], new = [==[]==] },
   { id = "WN14", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: Migrate keeps a newsSeen that is no string]==], old = [==[    if type(settings[name]) ~= kind then settings[name] = nil end
 ]==], new = [==[]==] },
@@ -8540,7 +8539,7 @@ end]==] },
   { id = "WN16", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: SetSetting stores a newsSeen of any type]==], old = [==[  if OPTIONAL[name] then return canRead(v) and type(v) == OPTIONAL[name] end]==], new = [==[  if OPTIONAL[name] then return canRead(v) end]==] },
   { id = "WN17", file = "PlayerCodex/Core/Store.lua", desc = [==[Store: Setting does not read newsSeen]==], old = [==[  if not db or (DEFAULTS[name] == nil and OPTIONAL[name] == nil) then return nil end]==], new = [==[  if not db or DEFAULTS[name] == nil then return nil end]==] },
   { id = "WN22", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an empty card when there is no news]==], old = [==[  if #news > 0 then WhatsNew.Show(news) end]==], new = [==[  WhatsNew.Show(news)]==] },
-  { id = "WN23", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: newsSeen not read (every news every login)]==], old = [==[News.Since(Store.Setting("newsSeen"), News.MAX_ITEMS)]==], new = [==[News.Since(nil, News.MAX_ITEMS)]==] },
+  { id = "WN23", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: newsSeen not read (every news every login)]==], old = [==[News.Since(Store.Setting("newsSeen"))]==], new = [==[News.Since(nil)]==] },
   { id = "WN25", file = "PlayerCodex/UI/Tour.lua", desc = [==[resume: the What's new card a restriction hid in combat never returns]==], old = [==[  WhatsNew.Restore()
 ]==], new = [==[]==] },
   { id = "WN26", file = "PlayerCodex/UI/Tour.lua", desc = [==[combat: the What's new card keeps the mouse]==], old = [==[    WhatsNew.SetMouse(false)
@@ -8634,12 +8633,12 @@ end]==] },
     items[i].Text:Hide()
 ]==], new = [==[]==] },
   { id = "WN53", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the version line is not the current version]==], old = [==[Locale.format("Version %s", News.Current())]==], new = [==[Locale.format("Version %s", "0.2.1")]==] },
-  { id = "WN54", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: a guide line over its title]==], old = [==[    y = y - fs.Title:GetStringHeight() - TITLE_GAP]==], new = [==[    y = y - TITLE_GAP]==] },
-  { id = "WN55", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: no room for the buttons]==], old = [==[  frame:SetHeight(-y + LAYOUT.BUTTON_H + LAYOUT.BUTTON_EDGE)]==], new = [==[  frame:SetHeight(-y)]==] },
-  { id = "WN56", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the items start beside the portrait ring]==], old = [==[  local y = math.min(LAYOUT.TOP,]==], new = [==[  local y = math.max(LAYOUT.TOP,]==] },
+  { id = "WN54", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: a line's own height not counted (each line over the one before)]==], old = [==[  return y - fs:GetStringHeight() - gap]==], new = [==[  return y - gap]==] },
+  { id = "WN55", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: no room for the buttons]==], old = [==[  frame:SetHeight(top + shown + below)]==], new = [==[  frame:SetHeight(top + shown)]==] },
+  { id = "WN56", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the items start beside the portrait ring]==], old = [==[  local top = -math.min(LAYOUT.TOP,]==], new = [==[  local top = -math.max(LAYOUT.TOP,]==] },
   { id = "WN57", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: a long heading's wrap is not counted (items over the version)]==], old = [==[    LAYOUT.HEADING_Y - heading:GetStringHeight() - VERSION_GAP - version:GetStringHeight() - LAYOUT.BLOCK_GAP)]==], new = [==[    LAYOUT.HEADING_Y - LAYOUT.BLOCK_GAP)]==] },
   { id = "WN58", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the heading in GameFontNormal]==], old = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge",]==], new = [==[  heading = Welcome.Text(frame, "GameFontNormal",]==] },
-  { id = "WN59", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item titles in white]==], old = [==[    items[i] = { Title = Welcome.Text(frame, "GameFontNormal", LAYOUT.COLUMN),]==], new = [==[    items[i] = { Title = Welcome.Text(frame, "GameFontHighlight", LAYOUT.COLUMN),]==] },
+  { id = "WN59", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item titles in white]==], old = [==[    items[i] = { Title = Welcome.Text(content, "GameFontNormal", COLUMN),]==], new = [==[    items[i] = { Title = Welcome.Text(content, "GameFontHighlight", COLUMN),]==] },
   { id = "WN60", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: Show the tour left of Okay]==], old = [==[  tour:SetPoint("BOTTOMRIGHT", -LAYOUT.BUTTON_EDGE, LAYOUT.BUTTON_EDGE)
   local okay = Welcome.Button(frame, L["Okay"], onOkay)
   okay:SetPoint("BOTTOMRIGHT", tour, "BOTTOMLEFT", -LAYOUT.BUTTON_GAP, 0)]==], new = [==[  local okay = Welcome.Button(frame, L["Okay"], onOkay)
@@ -8663,12 +8662,12 @@ end]==] },
   { id = "WN72", file = "PlayerCodex/UI/Welcome.lua", desc = [==[Welcome.Card: the card's width not 360]==], old = [==[  card:SetWidth(WIDTH)]==], new = [==[  card:SetWidth(WIDTH + 40)]==] },
   { id = "WN73", file = "PlayerCodex/UI/Tour.lua", desc = [==[one note still counts as a new player (probe Q01)]==], old = [==[Store.Count() == 0]==], new = [==[Store.Count() <= 1]==] },
   { id = "WN74", file = "PlayerCodex/Core/Store.lua", desc = [==[Migrate drops a valid newsSeen (probe Q03)]==], old = [==[    if type(settings[name]) ~= kind then settings[name] = nil end]==], new = [==[    if type(settings[name]) == kind then settings[name] = nil end]==] },
-  { id = "WN75", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the guide line shows the title (probe Q04)]==], old = [==[    fs.Text:SetText(entry.text)]==], new = [==[    fs.Text:SetText(entry.title)]==] },
+  { id = "WN75", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the guide text shows the title (probe Q04)]==], old = [==[    y = place(fs.Text, entry.text, y, ITEM_GAP)]==], new = [==[    y = place(fs.Text, entry.title, y, ITEM_GAP)]==] },
   { id = "WN76", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[the word is new (probe Q05)]==], old = [==[local NEWS = "news"]==], new = [==[local NEWS = "new"]==] },
   { id = "WN80", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[Show the tour records a fixed version (probe Q10)]==], old = [==[  Store.SetSetting("newsSeen", News.Current())
   ns.Tour.Start()]==], new = [==[  Store.SetSetting("newsSeen", "0.3.0")
   ns.Tour.Start()]==] },
-  { id = "WN81", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the item gap dropped (items touch) (probe Q11)]==], old = [==[    y = y - fs.Text:GetStringHeight() - ITEM_GAP]==], new = [==[    y = y - fs.Text:GetStringHeight()]==] },
+  { id = "WN81", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the item gap dropped (items touch) (probe Q11)]==], old = [==[    y = place(fs.Text, entry.text, y, ITEM_GAP)]==], new = [==[    y = place(fs.Text, entry.text, y, 0)]==] },
   { id = "WN82", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the welcome card hidden, but the What's new card not drawn afresh on a second Show (probe Q12)]==], old = [==[  Welcome.Hide()
   show()]==], new = [==[  Welcome.Hide()
   if not frame:IsShown() then show() end]==] },
@@ -8678,25 +8677,20 @@ end]==] },
 ]==], new = [==[  if Store.Setting("introSeen") == false and Store.Setting("newsSeen") == nil then
 ]==] },
   { id = "WN86", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: an upgrader who saw some news never sees newer news (review probe R4)]==], old = [==[  if #news > 0 then WhatsNew.Show(news) end]==], new = [==[  if #news > 0 and Store.Setting("newsSeen") == nil then WhatsNew.Show(news) end]==] },
-  { id = "WN87", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item gap counted into the bottom padding (review probe R3)]==], old = [==[  y = y + ITEM_GAP - LAYOUT.BLOCK_GAP]==], new = [==[  y = y - LAYOUT.BLOCK_GAP]==] },
+  { id = "WN87", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the last item's gap counted into the column (review probe R3)]==], old = [==[  local total = math.max(0, -y - ITEM_GAP)]==], new = [==[  local total = math.max(0, -y)]==] },
   { id = "WN88", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew.Show draws in combat, a battleground or an arena]==], old = [==[  if not ns.Tour.CanShowCard() then return end -- never in combat, a battleground or an arena
 ]==], new = [==[]==] },
   { id = "WN89", file = "PlayerCodex/Integrations/Slash.lua", desc = [==[Slash news: no battleground reason (shows nothing, says nothing)]==], old = [==[  if not ns.Tour.CanShowCard() then return say(L["Paused in battlegrounds and arenas. Back when you leave."]) end
 ]==], new = [==[]==] },
-  { id = "WN90", file = "PlayerCodex/Core/News.lua", desc = [==[News: 0.3.0 without the PvP item]==], old = [==[      { title = L["Ratings during PvP"],
-        text = L["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] },
+  { id = "WN90", file = "PlayerCodex/Core/News.lua", desc = [==[News: 0.3.0 without the PvP item]==], old = [==[      { title = L["Ratings pause during PvP"],
+        text = L["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] },
 ]==], new = [==[]==] },
-  { id = "WN91", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the heading wraps wider than the column (only a long translation shows it)]==], old = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge", LAYOUT.WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE)]==], new = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge", LAYOUT.WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE + 60)]==] },
-  { id = "WN92", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item titles wrap wider than the column (only a long translation shows it)]==], old = [==[    items[i] = { Title = Welcome.Text(frame, "GameFontNormal", LAYOUT.COLUMN),]==], new = [==[    items[i] = { Title = Welcome.Text(frame, "GameFontNormal", LAYOUT.COLUMN + 60),]==] },
+  { id = "WN91", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the heading wraps wider than the column (only a long translation shows it)]==], old = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge", WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE)]==], new = [==[  heading = Welcome.Text(frame, "GameFontNormalLarge", WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE + 60)]==] },
+  { id = "WN92", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[WhatsNew: the item titles wrap wider than the column (only a long translation shows it)]==], old = [==[    items[i] = { Title = Welcome.Text(content, "GameFontNormal", COLUMN),]==], new = [==[    items[i] = { Title = Welcome.Text(content, "GameFontNormal", COLUMN + 60),]==] },
   -- TASK-048 (1.1.1): every release has news; the login's card lists whole releases within News.MAX_ITEMS.
-  { id = "WN93", file = "PlayerCodex/UI/Tour.lua", desc = [==[auto-show: the news uncapped (a card taller than the screen)]==], old = [==[News.Since(Store.Setting("newsSeen"), News.MAX_ITEMS)]==], new = [==[News.Since(Store.Setting("newsSeen"))]==] },
-  { id = "WN94", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the cap ignored]==], old = [==[      if max and #out > 0 and #out + #items > max then break end
-]==], new = [==[]==] },
-  { id = "WN95", file = "PlayerCodex/Core/News.lua", desc = [==[Since: a release that passes the cap still listed]==], old = [==[#out + #items > max then break end]==], new = [==[#out > max then break end]==] },
-  { id = "WN96", file = "PlayerCodex/Core/News.lua", desc = [==[Since: the newest release dropped when it alone passes the cap]==], old = [==[if max and #out > 0 and]==], new = [==[if max and]==] },
-  { id = "WN97", file = "PlayerCodex/Core/News.lua", desc = [==[the cap of 9: the card leaves a 768-high screen in CJK]==], old = [==[News.MAX_ITEMS = 7]==], new = [==[News.MAX_ITEMS = 9]==] },
   { id = "WN98", file = "PlayerCodex/Core/News.lua", desc = [==[a release without its news: the last entry is not the TOC's version]==], old = [==[{ version = "1.2.1", items = function()]==], new = [==[{ version = "1.1.9", items = function()]==] },
-  { id = "WN99", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the 1.1.1 news title left in English]==], old = [==[  ["Save on the right"] = "Speichern jetzt rechts",
+  { id = "WN99", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the 1.1.1 news title left in English]==], old = [==[  ["Save is now on the right"] =
+    "Speichern steht jetzt rechts",
 ]==], new = [==[]==] },
   { id = "RA99", file = "PlayerCodex/Integrations/Lists/RecentAllies.lua", desc = [==[lineIntact: the line's x offset is not compared (an addon moved it sideways alone; fresh probe P5)]==], old = [==[relPoint == "BOTTOMLEFT" and near(x, r.ix - r.lineShift)
     and near(y, r.iy)]==], new = [==[relPoint == "BOTTOMLEFT"
@@ -8727,14 +8721,14 @@ end]==] },
   { id = "DN04", file = "README.md", desc = [==[README: the Retail applicant's right-click entry is not named]==], old = [==[on Retail, right-click a Premade Groups search result or an applicant to your own listing.]==], new = [==[on Retail, right-click a Premade Groups search result.]==] },
   { id = "DN05", file = "docs/curseforge.md", desc = [==[curseforge.md: the Forever browse list's right-click entry is not named]==], old = [==[  - **WoW Forever:** right-click a listing in the LFG browse list.]==], new = [==[  - **WoW Forever:** right-click a listing.]==] },
   { id = "DN06", file = "README.md", desc = [==[README: the tour's restart names the button but not the command]==], old = [==[start it again with "Show the tour" in the settings or `/charactercodex tour`.]==], new = [==[start it again with "Show the tour" in the settings.]==] },
-  { id = "DN07", file = "docs/curseforge.md", desc = [==[curseforge.md: the What's new card without its command]==], old = [==[after the tour when the tour shows too; `/charactercodex news` shows it again.]==], new = [==[after the tour when the tour shows too.]==] },
+  { id = "DN07", file = "docs/curseforge.md", desc = [==[curseforge.md: the What's new card without its command]==], old = [==[It lists them all, the newest first, and scrolls. `/charactercodex news` shows it again.]==], new = [==[It lists them all, the newest first, and scrolls.]==] },
   { id = "DN08", file = "README.md", desc = [==[README: the old claim that /who results show ratings in chat]==], old = [==[channels and online notices, and on Retail in a short /who answer the game prints in chat.]==], new = [==[channels, /who results and online notices.]==] },
   { id = "DN09", file = "docs/curseforge.md", desc = [==[curseforge.md: /who in chat claimed for both clients]==], old = [==[and on Retail in a short /who answer the game prints in chat]==], new = [==[and in a short /who answer the game prints in chat]==] },
   { id = "DN12", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the list taint item PL-08 is gone]==], old = [==[**PL-08**]==], new = [==[**PL-98**]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.3.1]==], new = [==[## Version: 1.3.0]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.3.2]==], new = [==[## Version: 1.3.1]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8822,11 +8816,11 @@ end]==] },
   { id = "DQ11", file = "docs/curseforge.md", desc = [==[curseforge.md: no line says the addon must be loaded during the import]==], old = [==[The addon must be loaded (enabled in the AddOns list) during the import.
 ]==], new = [==[Enable it in the AddOns list first.
 ]==] },
-  { id = "DQ12", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the news line translates Global Ignore List]==], old = [==[iWillRemember, Global Ignore List, Blacklist Warden und Personal Player Notes:]==], new = [==[iWillRemember, Globale Ignorierliste, Blacklist Warden und Personal Player Notes:]==] },
-  { id = "DQ13", file = "PlayerCodex/Core/News.lua", desc = [==[News: 1.0.0 without the import item]==], old = [==[      { title = L["Import from other addons"],
-        text = L["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] },
+  { id = "DQ12", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the news text translates Global Ignore List]==], old = [==[iWillRemember, Global Ignore List, Blacklist Warden oder Personal Player Notes benutzt?]==], new = [==[iWillRemember, Globale Ignorierliste, Blacklist Warden oder Personal Player Notes benutzt?]==] },
+  { id = "DQ13", file = "PlayerCodex/Core/News.lua", desc = [==[News: 1.0.0 without the import item]==], old = [==[      { title = L["Bring your notes from other addons"],
+        text = L["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] },
 ]==], new = [==[]==] },
-  { id = "DQ14", file = "PlayerCodex/Core/News.lua", desc = [==[News: the import item titled with the dropdown's label]==], old = [==[{ title = L["Import from other addons"],]==], new = [==[{ title = L["Import from"],]==] },
+  { id = "DQ14", file = "PlayerCodex/Core/News.lua", desc = [==[News: the import item titled with the dropdown's label]==], old = [==[{ title = L["Bring your notes from other addons"],]==], new = [==[{ title = L["Import from"],]==] },
   { id = "DQ15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the iWillRemember import IM-05 tagged Both]==], old = [==[- [ ] **IM-05** [Forever]]==], new = [==[- [ ] **IM-05** [Both]]==] },
   { id = "DQ16", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: iWillRemember's disabled Retail entry IM-11 tagged Forever]==], old = [==[- [ ] **IM-11** [Retail]]==], new = [==[- [ ] **IM-11** [Forever]]==] },
   { id = "DQ17", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the restricted import IM-13 gone]==], old = [==[- [ ] **IM-13** [Both]]==], new = [==[- **IM-13** [Both]]==] },
@@ -8836,7 +8830,7 @@ Core\Importers\BlacklistWarden.lua
 Core\Importers\GlobalIgnoreList.lua
 ]==] },
   { id = "DQ21", file = "docs/curseforge.md", desc = [==[curseforge.md: the steps do not name the dropdown's label]==], old = [==[choose Character Notes under "Import from" and click]==], new = [==[choose Character Notes in the dropdown and click]==] },
-  { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news line writes the shared Addons, not Accesorios]==], old = [==[Personal Player Notes: Opciones > Accesorios > Player Codex > Importar de.]==], new = [==[Personal Player Notes: Opciones > Addons > Player Codex > Importar de.]==] },
+  { id = "DQ22", file = "PlayerCodex/Locales/esMX.lua", desc = [==[esMX: the news text writes the shared Addons, not Accesorios]==], old = [==[Ve a Opciones > Accesorios > Player Codex y elige el accesorio en Importar de.]==], new = [==[Ve a Opciones > Addons > Player Codex y elige el accesorio en Importar de.]==] },
   { id = "DQ23", file = "spec/helpers/locale_check.lua", desc = [==[LC.NAMES: iWillRemember is not a name]==], old = [==["Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex",]==], new = [==["Blacklist Warden", "/charactercodex", "Player Codex",]==] },
   -- TASK-046 (1.0.1): the tour for everyone who has not taken it (TS)
   { id = "TS01", file = "PlayerCodex/Core/Store.lua", desc = [==[schema version stays 1 (steps 2 and 3 never run)]==], old = [==[Store.VERSION = 3]==], new = [==[Store.VERSION = 1]==] },
@@ -8862,7 +8856,7 @@ Core\Importers\GlobalIgnoreList.lua
   Store.SetSetting("introSeen", true)
   Store.SetSetting("newsSeen", News.Current())]==] },
   { id = "TS12", file = "PlayerCodex/UI/Tour.lua", desc = [==[a new player's news recorded as a fixed version, not the newest]==], old = [==[then Store.SetSetting("newsSeen", News.Current()) end]==], new = [==[then Store.SetSetting("newsSeen", "1.0.0") end]==] },
-  { id = "TS13", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the import news line's path with the arrow the game's fonts lack]==], old = [==[Optionen > Addons > Player Codex > Importieren aus.]==], new = [==[Optionen → Addons → Player Codex → Importieren aus.]==] },
+  { id = "TS13", file = "PlayerCodex/Locales/deDE.lua", desc = [==[deDE: the import news text's path with the arrow the game's fonts lack]==], old = [==[Optionen > Addons > Player Codex und wählt]==], new = [==[Optionen → Addons → Player Codex und wählt]==] },
   { id = "TS14", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 5's settings path with the arrow the game's fonts lack]==], old = [==[Find this page under Options > AddOns > Player Codex.]==], new = [==[Find this page under Options → AddOns → Player Codex.]==] },
   -- TASK-047 (1.1.0): the minimap button (MB)
   { id = "MB01", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[place: the stored angle ignored]==], old = [==[local x, y = MinimapButton.Position(Store.Setting("minimapAngle"))]==], new = [==[local x, y = MinimapButton.Position(200)]==] },
@@ -9056,7 +9050,7 @@ local function meta(env) metas[env] = metas[env] or getmetatable(env) return met
   ns.Group.Refresh()]==], new = [==[  toggle("askAfterGroup", ask)]==] },
   { id = "RL28", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the rate line's box shows checked whatever the setting]==], old = [==[  ask:SetChecked(Store.Setting("askAfterGroup") == true)]==], new = [==[  ask:SetChecked(true)]==] },
   { id = "RL29", file = "PlayerCodex/UI/SettingsPanel.lua", desc = [==[the rate line's box writes the minimap setting]==], old = [==[  toggle("askAfterGroup", ask)]==], new = [==[  toggle("minimapButton", ask)]==] },
-  { id = "RL30", file = "PlayerCodex/Core/News.lua", desc = [==[1.2.0's news untranslated]==], old = [==[      { title = L["Rate your group"],]==], new = [==[      { title = "Rate your group",]==] },
+  { id = "RL30", file = "PlayerCodex/Core/News.lua", desc = [==[1.2.0's news untranslated]==], old = [==[      { title = L["Rate the players you grouped with"],]==], new = [==[      { title = "Rate the players you grouped with",]==] },
   -- TASK-051 final review: the world gate and players only.
   { id = "RG17", file = "PlayerCodex/Integrations/Group.lua", desc = [==[roster events read before the world is entered (a login compares the past session's party)]==], old = [==[  if not entered or not enabled() then return end]==], new = [==[  if not enabled() then return end]==] },
   { id = "RG18", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a follower or companion counted as a player]==], old = [==[      if okPlayer and Guard.CanRead(player) and player == true then]==], new = [==[      if true then]==] },
@@ -9288,8 +9282,8 @@ end]==] },
   accept = row(checkbox("PlayerCodexSettingsAcceptShared", L["Accept shared notes"], LABEL_X, toggleAccept),
     LABEL_X, 0, CHECK_ROW)]==] },
   { id = "AS04", file = "PlayerCodex/Core/Store.lua", desc = [==[acceptShared off by default]==], old = [==[  acceptShared = true, -- 1.3.0]==], new = [==[  acceptShared = false, -- 1.3.0]==] },
-  { id = "N1301", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news without its second item]==], old = [==[      { title = L["Imports ask first"],
-        text = L["When an import rates a player worse than you do, it asks you, one player at a time."] },
+  { id = "N1301", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news without its second item]==], old = [==[      { title = L["Imports ask before changing a rating"],
+        text = L["When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is."] },
 ]==], new = [==[]==] },
   { id = "N1302", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news listed as 1.2.2]==], old = [==[  { version = "1.3.0", items = function()]==], new = [==[  { version = "1.2.2", items = function()]==] },
   -- TASK-053 final review: the received menu only when the lists change.
@@ -9339,8 +9333,8 @@ end]==] },
 ]==], new = [==[]==] },
   { id = "IP18", file = "PlayerCodex/UI/ImportPreview.lua", desc = [==[a plan with no notes list shown anyway]==], old = [==[  if type(plan) ~= "table" or type(plan.toImport) ~= "table" then return false end]==], new = [==[  if plan == nil then return false end]==] },
   -- TASK-054 (1.3.1) Task 3: the 1.3.1 news.
-  { id = "N1311", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news without its second item]==], old = [==[      { title = L["Quiet for rated players"],
-        text = L["When a player you already have a note on leaves your party, no line in chat asks to rate them."] },
+  { id = "N1311", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news without its second item]==], old = [==[      { title = L["No questions about players you already rated"],
+        text = L["When someone leaves your party, Player Codex asks in chat if you want to rate them. It now skips players you already have a note on, so you only get asked about people who are new to you."] },
 ]==], new = [==[]==] },
   { id = "N1312", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news listed as 1.3.2]==], old = [==[  { version = "1.3.1", items = function()]==], new = [==[  { version = "1.3.2", items = function()]==] },
   -- TASK-054 (1.3.1): one line for the party you leave (GroupWatch.Party, RateLine's party link, RateCard.OpenParty).
@@ -9395,7 +9389,61 @@ end]==] },
   { id = "PT29", file = "PlayerCodex/UI/RateCard.lua", desc = [==[a party not kept draws an empty card]==], old = [==[  if members == nil or #members == 0 then return false end
 ]==], new = [==[  members = members or {}
 ]==] },
-  { id = "N1313", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news without its third item]==], old = [==[      { title = L["Rate the whole party"],
-        text = L["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] },
+  { id = "N1313", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news without its third item]==], old = [==[      { title = L["Rate your whole party at once"],
+        text = L["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] },
 ]==], new = [==[]==] },
+  -- TASK-055 (1.3.2): News carries each item's release, a release's recap, Latest after the release before; no cap.
+  { id = "NR01", file = "PlayerCodex/Core/News.lua", desc = [==[the recap ignored]==], old = [==[      if floor ~= nil and News.Compare(floor, release.recap) == 1 then floor = release.recap end
+]==], new = [==[]==] },
+  { id = "NR02", file = "PlayerCodex/Core/News.lua", desc = [==[the recap compared the wrong way]==], old = [==[News.Compare(floor, release.recap) == 1]==], new = [==[News.Compare(release.recap, floor) == 1]==] },
+  { id = "NR03", file = "PlayerCodex/Core/News.lua", desc = [==[a recap raises the floor too]==], old = [==[News.Compare(floor, release.recap) == 1]==], new = [==[News.Compare(floor, release.recap) ~= nil]==] },
+  { id = "NR04", file = "PlayerCodex/Core/News.lua", desc = [==[an item without its release's version]==], old = [==[{ title = item.title, text = item.text, version = release.version }]==], new = [==[{ title = item.title, text = item.text }]==] },
+  { id = "NR05", file = "PlayerCodex/Core/News.lua", desc = [==[every item tagged with the current version]==], old = [==[{ title = item.title, text = item.text, version = release.version }]==], new = [==[{ title = item.title, text = item.text, version = News.Current() }]==] },
+  { id = "NR06", file = "PlayerCodex/Core/News.lua", desc = [==[Latest is the news after the last release (nothing)]==], old = [==[  local before = News.RELEASES[#News.RELEASES - 1]]==], new = [==[  local before = News.RELEASES[#News.RELEASES]]==] },
+  { id = "NR07", file = "PlayerCodex/Core/News.lua", desc = [==[Latest with one release raises]==], old = [==[  return News.Since(before and before.version)]==], new = [==[  return News.Since(before.version)]==] },
+  { id = "NR08", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.2's recap from 1.3.0 (1.3.0 not again)]==], old = [==[{ version = "1.3.2", recap = "1.2.1", items = function()]==], new = [==[{ version = "1.3.2", recap = "1.3.0", items = function()]==] },
+  { id = "NR09", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.2 without its recap]==], old = [==[{ version = "1.3.2", recap = "1.2.1", items = function()]==], new = [==[{ version = "1.3.2", items = function()]==] },
+  { id = "NR10", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.2's news without its item]==], old = [==[      { title = L["Clearer update notes"],
+]==], new = [==[      false and { title = L["Clearer update notes"],
+]==] },
+  { id = "NR11", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.2's title untranslated]==], old = [==[      { title = L["Clearer update notes"],]==], new = [==[      { title = "Clearer update notes",]==] },
+  -- TASK-055 (1.3.2): the What's new card 420 wide, its news in a ScrollFrameTemplate up to 600, the release labels.
+  { id = "WS01", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the card 360 wide]==], old = [==[local WIDTH, GUTTER = 420, 14]==], new = [==[local WIDTH, GUTTER = 360, 14]==] },
+  { id = "WS02", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the card left at the welcome card's width]==], old = [==[  frame:SetWidth(WIDTH)
+]==], new = [==[]==] },
+  { id = "WS03", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[no height cap: the card leaves the screen]==], old = [==[  local shown = math.min(total, MAX_HEIGHT - top - below)]==], new = [==[  local shown = total]==] },
+  { id = "WS04", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the cap at 768]==], old = [==[local MAX_HEIGHT = 600]==], new = [==[local MAX_HEIGHT = 768]==] },
+  { id = "WS05", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the scroll kept where it was]==], old = [==[  scroll:SetVerticalScroll(0)
+]==], new = [==[]==] },
+  { id = "WS06", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[a label before every item]==], old = [==[    if i > 1 and entry.version ~= nil and entry.version ~= news[i - 1].version then]==], new = [==[    if i > 1 then]==] },
+  { id = "WS07", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[no labels]==], old = [==[    if i > 1 and entry.version ~= nil and entry.version ~= news[i - 1].version then]==], new = [==[    if false then]==] },
+  { id = "WS08", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[a label for the first release too]==], old = [==[    if i > 1 and entry.version ~= nil and entry.version ~= news[i - 1].version then]==], new = [==[    if entry.version ~= nil and (i == 1 or entry.version ~= news[i - 1].version) then]==] },
+  { id = "WS09", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[a label 10 under the text above, as an item]==], old = [==[label(n), Locale.format("Version %s", entry.version), y - (GROUP_GAP - ITEM_GAP), LABEL_GAP)]==], new = [==[label(n), Locale.format("Version %s", entry.version), y, LABEL_GAP)]==] },
+  { id = "WS10", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the title 2 under its label]==], old = [==[local GROUP_GAP, LABEL_GAP = LAYOUT.BLOCK_GAP, 4]==], new = [==[local GROUP_GAP, LABEL_GAP = LAYOUT.BLOCK_GAP, 2]==] },
+  { id = "WS11", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the column runs under the bar]==], old = [==[local COLUMN = WIDTH - 2 * LAYOUT.EDGE - GUTTER]==], new = [==[local COLUMN = WIDTH - 2 * LAYOUT.EDGE]==] },
+  { id = "WS12", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the wheel scrolls in combat]==], old = [==[  frame:EnableMouse(on)
+  scroll:EnableMouseWheel(on)
+]==], new = [==[  frame:EnableMouse(on)
+]==] },
+  { id = "WS13", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the wheel not turned on by a show]==], old = [==[  scroll:EnableMouseWheel(true)
+  frame:Show()]==], new = [==[  frame:Show()]==] },
+  { id = "WS14", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[spare labels left shown]==], old = [==[  for i = n + 1, #labels do labels[i]:Hide() end
+]==], new = [==[]==] },
+  { id = "WS15", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the column's height not set]==], old = [==[  content:SetHeight(total)
+]==], new = [==[]==] },
+  { id = "WS16", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the heading as wide as on the welcome card]==], old = [==[heading = Welcome.Text(frame, "GameFontNormalLarge", WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE)]==], new = [==[heading = Welcome.Text(frame, "GameFontNormalLarge", LAYOUT.WIDTH - LAYOUT.HEADING_X - LAYOUT.EDGE)]==] },
+  { id = "WS17", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[an empty list a negative height]==], old = [==[  local total = math.max(0, -y - ITEM_GAP)]==], new = [==[  local total = -y - ITEM_GAP]==] },
+  { id = "WS18", file = "PlayerCodex/UI/WhatsNew.lua", desc = [==[the news at the row top whatever the heading]==], old = [==[  scroll:SetPoint("TOPLEFT", LAYOUT.EDGE, -top)]==], new = [==[  scroll:SetPoint("TOPLEFT", LAYOUT.EDGE, LAYOUT.TOP)]==] },
+  { id = "WS19", file = "PlayerCodex/UI/Welcome.lua", desc = [==[the bar shown when nothing scrolls]==], old = [==[  scroll.ScrollBar:SetHideIfUnscrollable(true)
+]==], new = [==[]==] },
+  { id = "WS20", file = "spec/helpers/ui.lua", desc = [==[the fake's wheel ignores EnableMouseWheel]==], old = [==[    if w:IsVisible() and w:IsMouseWheelEnabled() then run(w, "OnMouseWheel", delta) end]==], new = [==[    if w:IsVisible() then run(w, "OnMouseWheel", delta) end]==] },
+  -- TASK-055 (1.3.2): each release's news in its new words (one item per release turned back to its old words).
+  { id = "N1321", file = "PlayerCodex/Core/News.lua", desc = [==[1.0.0's news back in its old words (A1X)]==], old = [==[L["When you look for a group, or players sign up to yours, your rating now shows next to the names of players you have a note on. Hover a name to read your note. To write a note, right-click a group or an applicant and choose Codex Note."]]==], new = [==[L["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."]]==] },
+  { id = "N1322", file = "PlayerCodex/Core/News.lua", desc = [==[1.1.0's news back in its old words (B1T)]==], old = [==[L["A clearer, step-by-step tour"]]==], new = [==[L["A clearer tour"]]==] },
+  { id = "N1323", file = "PlayerCodex/Core/News.lua", desc = [==[1.1.1's news back in its old words (C2X)]==], old = [==[L["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."]]==], new = [==[L["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."]]==] },
+  { id = "N1324", file = "PlayerCodex/Core/News.lua", desc = [==[1.1.2's news back in its old words (D1X)]==], old = [==[L["If you close a note with changes you haven't saved, Player Codex now asks first. Choose Discard to close without saving, or Keep editing to go back to your note. A click on Cancel by mistake no longer loses what you wrote."]]==], new = [==[L["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."]]==] },
+  { id = "N1325", file = "PlayerCodex/Core/News.lua", desc = [==[1.2.0's news back in its old words (E1X)]==], old = [==[L["When someone leaves your party after you've played together for 5 minutes, or you remove them, Player Codex asks in chat if you want to rate them. Click [Rate] in that message to give them a rating. Nothing pops up on its own, and you can turn this off in the settings."]]==], new = [==[L["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."]]==] },
+  { id = "N1326", file = "PlayerCodex/Core/News.lua", desc = [==[1.2.1's news back in its old words (F1T)]==], old = [==[L["Rating made simpler"]]==], new = [==[L["Rate with Save"]]==] },
+  { id = "N1327", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news back in its old words (G1X)]==], old = [==[L["Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep."]]==], new = [==[L["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."]]==] },
+  { id = "N1328", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news back in its old words (H3X)]==], old = [==[L["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."]]==], new = [==[L["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."]]==] },
 }

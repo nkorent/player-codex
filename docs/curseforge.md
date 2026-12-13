@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.3.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.3.2 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 >
 > The pictures are `docs/images/*.png`, seven of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
 
@@ -62,7 +62,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 
   Turn it off with "Show notes in the Group Finder". Player Codex never hides, sorts or declines anyone.
 - **A short tour.** The first time you log in, and after an update until you have taken it or skipped it, a welcome card with two example notes offers an eight-step tour with "Back" and "Next": it opens each window for you, rings what to click and lets you practise a note without saving it. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`.
-- **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too; `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
+- **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too. Each change is explained in plain words: what is new, where to find it and how it helps you. Missed several updates? It lists them all, the newest first, and scrolls. `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
 - **Rate your group.** When a party member you have no note on leaves after 5 minutes together, or you remove such a player from your party, a line in chat asks "Do you want to rate them?" with a [Rate] link. When you leave the party yourself, one line asks "You left your party. Do you want to rate them?", and its [Rate] opens a card with everyone who was in the party; players you already rated show their rating, so you can change it. Nothing pops up on its own: the link opens the note window for one player, or the card for several, where you pick each rating and click "Save". Not in raids, battlegrounds or arenas.
 
 ![Leave a party: one line in chat, and its [Rate] opens a card with everyone who was in it](https://media.forgecdn.net/attachments/2374/97/rate-party-png.png)

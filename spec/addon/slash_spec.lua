@@ -673,7 +673,9 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        assert.same({ "See what comes in", "Quiet for rated players", "Rate the whole party" }, titles()) -- 1.3.1's news (TASK-054)
+        -- 1.3.2's news and its recap of 1.3.1 and 1.3.0 (TASK-055)
+        assert.same({ "Clearer update notes", "Check notes before you import them", "No questions about players you already rated",
+          "Rate your whole party at once", "Share your notes with other players", "Imports ask before changing a rating" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end
@@ -682,11 +684,11 @@ describe("Slash news (WN-slash)", function()
 
   it("WN-slash only the current version's news, though older news was never seen", function()
     load("forever", nil, { introSeen = true })
-    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.1.0", items = function()
-      return { { title = "Title 1.1.0", text = "Text 1.1.0" } }
+    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.4.0", items = function() -- the list is oldest first
+      return { { title = "Title 1.4.0", text = "Text 1.4.0" } }
     end }
     run(CMD .. " news")
-    assert.same({ "Title 1.1.0" }, titles())
+    assert.same({ "Title 1.4.0" }, titles())
   end)
 
   it("WN-slash on Retail News-ArgentDawn opens that character's note and shows no card; Forever News Doomhammer too", function()

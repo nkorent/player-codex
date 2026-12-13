@@ -48,32 +48,37 @@ ns.Locale.register("ptBR", {
   -- 1.3.0 (TASK-053): the toggle and the news
   ["Accept shared notes"] =
     "Aceitar notas compartilhadas",
-  ["Share your notes"] =
-    "Compartilhe suas notas",
-  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
-    "Na lista de notas, Compartilhar… envia as notas exibidas para o seu grupo ou para um jogador. Eles escolhem se aceitam; um jogador que eles avaliam melhor fica a critério deles.",
-  ["Imports ask first"] =
-    "Importações perguntam antes",
-  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
-    "Quando uma importação avalia um jogador pior do que você, ela pergunta a você, um jogador por vez.",
+  ["Share your notes with other players"] =
+    "Compartilhe suas notas com outros jogadores",
+  ["Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep."] =
+    "Abra a lista das suas notas e clique em Compartilhar… para enviar as notas exibidas para o seu grupo ou para um jogador. Eles recebem uma oferta e decidem se aceitam suas notas. Se você avaliar um jogador pior do que eles, eles escolhem qual avaliação manter.",
+  ["Imports ask before changing a rating"] =
+    "Importações perguntam antes de mudar uma avaliação",
+  ["When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is."] =
+    "Quando uma importação daria a um jogador uma avaliação pior do que a sua, o Player Codex agora pergunta a você antes, um jogador por vez. Você escolhe se mantém sua avaliação ou fica com a nova. Se a importação avaliar um jogador igual a você ou melhor, sua nota continua como está.",
   -- 1.3.1 (TASK-054): the news
-  ["See what comes in"] =
-    "Veja o que chega",
-  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
-    "Antes que uma importação ou uma lista compartilhada salve algo, uma janela mostra cada nota que ela traz, com Cancelar e Importar.",
-  ["Quiet for rated players"] =
-    "Silêncio para jogadores avaliados",
-  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
-    "Quando um jogador sobre quem você já tem uma nota sai do seu grupo, nenhuma linha no bate-papo pede que você o avalie.",
+  ["Check notes before you import them"] =
+    "Confira as notas antes de importar",
+  ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] =
+    "Quando você importa notas de outro AddOn, ou alguém compartilha as notas dele com você, o Player Codex agora mostra primeiro uma lista: cada jogador, a avaliação dele e o começo da nota. Dê uma olhada e depois clique em Importar para salvá-las, ou em Cancelar se não quiser. Nada é salvo até você clicar em Importar.",
+  ["No questions about players you already rated"] =
+    "Sem perguntas sobre jogadores que você já avaliou",
+  ["When someone leaves your party, Player Codex asks in chat if you want to rate them. It now skips players you already have a note on, so you only get asked about people who are new to you."] =
+    "Quando alguém sai do seu grupo, o Player Codex pergunta no bate-papo se você quer avaliá-lo. Agora ele pula os jogadores sobre quem você já tem uma nota, então você só é perguntado sobre pessoas novas para você.",
+  -- 1.3.2 (TASK-055): its news
+  ["Clearer update notes"] =
+    "Notas de atualização mais claras",
+  ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
+    "Esta janela agora explica cada mudança por completo: o que há de novo, onde encontrar e como isso ajuda você. Logo abaixo, você encontra de novo as duas últimas atualizações, explicadas com mais detalhes.",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "Você saiu do seu grupo. Deseja avaliar os jogadores?",
   ["Rate the players from your party?"] =
     "Avaliar os jogadores do seu grupo?",
-  ["Rate the whole party"] =
-    "Avalie o grupo inteiro",
-  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
-    "Quando você sai de um grupo, uma linha no bate-papo pede que você o avalie, e [Avaliar] abre um cartão com todos que estavam nele.",
+  ["Rate your whole party at once"] =
+    "Avalie o grupo inteiro de uma vez",
+  ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
+    "Quando você sai de um grupo, agora recebe uma só mensagem no bate-papo em vez de uma por jogador. Clique em [Avaliar] nela e uma janela se abre com todos daquele grupo. Escolha uma avaliação para cada jogador e clique em Salvar. Jogadores que você já avaliou mostram a avaliação atual, para você poder mudá-la.",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "Compartilhar…",
   ["Share"] = "Compartilhar",
@@ -149,6 +154,8 @@ ns.Locale.register("ptBR", {
   ["Import from"] = "Importar de",
   ["Import from %s"] = "Importar do %s",
   ["Import from other addons"] = "Importar de outros AddOns",
+  ["Bring your notes from other addons"] =
+    "Traga suas notas de outros AddOns",
   ["Imported %d notes."] = { one = "%d nota importada.", other = "%d notas importadas." },
   ["Jan@@short month name"] = "jan.",
   ["Jul@@short month name"] = "jul.",
@@ -223,6 +230,8 @@ ns.Locale.register("ptBR", {
   ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
     "Sua avaliação aparece ao lado do nome no bate-papo, nas dicas, no Localizador de Grupos e nas listas de jogadores. Passe o cursor sobre o nome para ler sua nota. Em partidas JxJ, as avaliações pausam até o fim da partida.",
   ["Minimap button"] = "Botão do minimapa",
+  ["A minimap button"] =
+    "Um botão no minimapa",
   ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
     "Clique para abrir as configurações. Clique com o botão direito para ver todas as suas notas. Arraste para movê-lo.",
   ["All your notes"] = "Todas as suas notas",
@@ -238,28 +247,34 @@ ns.Locale.register("ptBR", {
   ["Not now"] = "Agora não",
   ["Whisper"] = "Sussurrar",
   ["Invite"] = "Convidar",
-  ["A clearer tour"] = "Um guia mais claro",
-  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
-    "Passo a passo, com Voltar e Próximo. Ele abre cada janela para você. Inicie abaixo ou nas Opções.",
-  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
-    "Clique para as configurações, botão direito para todas as suas notas. Você pode ocultá-lo nas Opções.",
-  ["Save on the right"] = "Salvar à direita",
-  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
-    "Na janela de nota, Salvar agora fica na extrema direita e Cancelar à esquerda dele. Cancelar fecha sem salvar.",
-  ["Addon list on the minimap"] = "Lista de AddOns no minimapa",
-  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
-    "O Player Codex também aparece na lista do pequeno botão com um número no canto superior direito do minimapa. AddOns que reúnem os botões do minimapa agora também pegam o botão dele.",
-  ["No lost notes"] = "Nenhuma nota perdida",
-  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
-    "Fechar uma nota com alterações não salvas agora pergunta antes. Um clique errado em Cancelar não perde mais nada.",
+  ["A clearer, step-by-step tour"] =
+    "Um guia mais claro, passo a passo",
+  ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
+    "O guia agora mostra o Player Codex um passo de cada vez, com os botões Voltar e Próximo. Ele abre cada janela para você, então dá para ver tudo sem outro jogador por perto. Inicie com Exibir o guia aqui embaixo, ou pelas configurações.",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
+    "Agora há um botão do Player Codex na borda do seu minimapa. Clique nele para abrir as configurações, ou clique com o botão direito para ver todas as suas notas. Você pode arrastá-lo ao redor do minimapa ou ocultá-lo nas configurações.",
+  ["Save is now on the right"] =
+    "Salvar agora fica à direita",
+  ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =
+    "Na janela de nota, Salvar agora é o botão na extrema direita, com Cancelar à esquerda dele. Cancelar fecha a janela sem salvar nada.",
+  ["Player Codex in the addon menu"] =
+    "Player Codex na lista de AddOns",
+  ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] =
+    "O Player Codex agora também aparece na lista de AddOns do jogo, atrás do pequeno botão com um número no canto superior direito do seu minimapa. Se um dos seus AddOns junta os botões do minimapa em uma barra, o botão do Player Codex agora também entra nela.",
+  ["No more lost notes"] =
+    "Chega de notas perdidas",
+  ["If you close a note with changes you haven't saved, Player Codex now asks first. Choose Discard to close without saving, or Keep editing to go back to your note. A click on Cancel by mistake no longer loses what you wrote."] =
+    "Se você fechar uma nota com alterações que não salvou, o Player Codex agora pergunta antes. Escolha Descartar para fechar sem salvar, ou Continuar editando para voltar à sua nota. Um clique sem querer em Cancelar não faz mais você perder o que escreveu.",
   -- 1.2.0 (TASK-051): its news
-  ["Rate your group"] = "Avalie seu grupo",
-  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
-    "Quando alguém sai do seu grupo após 5 minutos, ou você o expulsa, uma linha no bate-papo pergunta se você quer avaliá-lo. Você pode desativar isso nas Opções.",
+  ["Rate the players you grouped with"] =
+    "Avalie os jogadores do seu grupo",
+  ["When someone leaves your party after you've played together for 5 minutes, or you remove them, Player Codex asks in chat if you want to rate them. Click [Rate] in that message to give them a rating. Nothing pops up on its own, and you can turn this off in the settings."] =
+    "Quando alguém sai do seu grupo depois de vocês jogarem juntos por 5 minutos, ou você o expulsa, o Player Codex pergunta no bate-papo se você quer avaliá-lo. Clique em [Avaliar] nessa mensagem para dar uma avaliação. Nada abre sozinho, e você pode desativar isso nas configurações.",
   -- 1.2.1 (TASK-052): its news
-  ["Rate with Save"] = "Avaliar e salvar",
-  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
-    "[Avaliar] para um só jogador abre a janela de nota. Para vários, escolha cada avaliação e depois clique em Salvar.",
+  ["Rating made simpler"] =
+    "Avaliar ficou mais simples",
+  ["Clicking [Rate] for one player now opens the note window, where you pick a rating and can write a note. When several players left, a window lists all of them: pick a rating for each, then click Save."] =
+    "Clicar em [Avaliar] para um só jogador agora abre a janela de nota, onde você escolhe uma avaliação e pode escrever uma nota. Quando vários jogadores saíram, uma janela lista todos eles: escolha uma avaliação para cada um e depois clique em Salvar.",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s saiu do seu grupo. Deseja avaliar este personagem?",
@@ -287,25 +302,29 @@ ns.Locale.register("ptBR", {
     "Use o nome completo, por exemplo /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "O que você quer lembrar sobre este jogador?",
   ["%s %s: show what's new"] = "%s %s: exibe as novidades",
-  ["A short tour"] = "Um guia rápido",
-  ["Group Finder"] = "Localizador de Grupos",
-  ["Ratings during PvP"] = "Avaliações em JxJ",
-  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
-    "Em partidas JxJ e enquanto a Blizzard restringe os AddOns, as avaliações no bate-papo e nas listas pausam e voltam quando isso terminar. Suas notas continuam, e Nota do códice segue funcionando.",
+  ["A short tour of Player Codex"] =
+    "Um guia rápido do Player Codex",
+  ["Your ratings in the Group Finder"] =
+    "Suas avaliações no Localizador de Grupos",
+  ["Ratings pause during PvP"] =
+    "Avaliações pausam no JxJ",
+  ["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] =
+    "Em partidas JxJ, e sempre que a Blizzard restringe os AddOns, as avaliações no bate-papo e nas listas de jogadores ficam pausadas. Elas voltam assim que isso termina. Suas notas nunca se perdem, e Nota do códice continua funcionando o tempo todo.",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
-    "iWillRemember, Global Ignore List, Blacklist Warden e Personal Player Notes: Opções > AddOns > Player Codex > Importar de.",
+  ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
+    "Usava iWillRemember, Global Ignore List, Blacklist Warden ou Personal Player Notes? Você pode copiar as notas deles para o Player Codex. Vá em Opções > AddOns > Player Codex e escolha o AddOn em Importar de.",
   ["Paused in battlegrounds and arenas. Back when you leave."] =
     "Pausado em campos de batalha e na arena. Volta quando você sair.",
-  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
-    "Novo no Player Codex ou quer relembrar? /charactercodex tour, ou Exibir o guia em Opções.",
-  ["Player lists"] = "Listas de jogadores",
-  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
-    "Agora as avaliações também aparecem em /who, em Aliados recentes e na lista de integrantes da sua guilda. Passe o cursor sobre um nome para ler sua nota.",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
+    "Novo no Player Codex ou quer relembrar? O guia mostra tudo em poucos passos. Inicie quando quiser digitando /charactercodex tour, ou com Exibir o guia nas configurações do Player Codex.",
+  ["Your ratings in player lists"] =
+    "Suas avaliações nas listas de jogadores",
+  ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =
+    "Suas avaliações agora também aparecem na lista do /who, em Aliados recentes e na lista de integrantes da sua guilda. Passe o cursor sobre um nome em qualquer uma delas para ler sua nota sobre esse jogador.",
   ["Version %s"] = "Versão %s",
   ["What's new in Player Codex"] = "Novidades do Player Codex",
-  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
-    "Suas avaliações aparecem ao lado dos nomes no Localizador de Grupos; passe o cursor sobre um nome para ver sua nota. Clique com o botão direito em um grupo ou em um candidato e selecione Nota do códice.",
+  ["When you look for a group, or players sign up to yours, your rating now shows next to the names of players you have a note on. Hover a name to read your note. To write a note, right-click a group or an applicant and choose Codex Note."] =
+    "Quando você procura um grupo, ou jogadores se candidatam ao seu, sua avaliação agora aparece ao lado do nome dos jogadores sobre quem você tem uma nota. Passe o cursor sobre um nome para ler sua nota. Para escrever uma nota, clique com o botão direito em um grupo ou em um candidato e selecione Nota do códice.",
   ["Your codex is empty"] = "Seu códice está vazio",
   ["and %d more"] = { one = "e mais %d", other = "e mais %d" },
   ["boss encounter"] = "luta com o chefão",

@@ -8667,6 +8667,29 @@ Re-anchored and KILLED: GW03, GW14, GW15, RQ01, RQ03 (GroupWatch's `due`), RL07,
 (RateLine's `link` and the click's two prefixes). The first draft numbered the new family RP01-RP29, which
 the Retail Group Finder already uses: renamed PT before any result was kept.
 
+## Mutants added by TASK-055 (1.3.2): clear update notes, the card that scrolls (NR, WS, N132)
+
+Each family scoped to its specs, all KILLED:
+- NR01-NR11 (News: the recap ignored, compared the wrong way, raising the floor; an item without its release's
+  version or with the current one; `Latest` after the last release, raising with one release; 1.3.2's recap
+  from 1.3.0 or none; its item missing or untranslated). Scoped to news, whats_new, slash and static.
+- WS01-WS20 (the card: 360 wide, the welcome card's width, no height cap, the cap at 768, the scroll kept, a
+  label before every item, none, one for the first release too, its gaps, the column under the bar, the wheel
+  in combat, the wheel not turned on by a show, spare labels shown, the column's height, the heading's width,
+  an empty list's negative height, the news at the row top whatever the heading, the bar shown when nothing
+  scrolls, the fake's wheel ignoring `EnableMouseWheel`). Scoped to whats_new, layout, the ui harness and
+  settings. WS05 (the scroll kept) and WS13 (the wheel not turned on by a show) SURVIVED the first run: the
+  test showed a short list again, which every client puts back at the top, and no test ended combat while a
+  restriction hid the card (Tour's handler returns while locked, so only the show turns the wheel on). Two
+  tests now cover them (the long news shown again; combat ending under a restriction), and both are KILLED.
+- N1321-N1328 (one item per release, 1.0.0 to 1.3.1, put back in its old words). Scoped to news, whats_new,
+  slash, locale_keys, locale_wiring, media and check_docs.
+Retired with the cap: WN93-WN97. Re-anchored and KILLED: WN08, WN09, WN11, WN12, WN23, DN16 (TOC 1.3.2); WN54,
+WN55, WN56, WN59, WN75, WN81, WN87, WN91, WN92 (the card's layout in the scroll column); WN13, WN90, WN99, DQ12,
+DQ13, DQ14, DQ22, TS13, RL30, N1301, N1311, N1313 (the news in their new words).
+WS19 moved with the scroll's build to `Welcome.Scroll` (purity: WhatsNew reads no client global) and is KILLED there;
+DN07 re-anchored on curseforge.md's new What's new line, KILLED.
+
 ## The full-catalog rerun after 1.1.2 (every entry, against the whole suite)
 
 Families were rerun when their files changed, never the whole catalog, so a spec trimmed for

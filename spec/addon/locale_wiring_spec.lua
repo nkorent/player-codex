@@ -169,9 +169,6 @@ describe("Locale wiring", function()
     -- TASK-040: the import block's addons (ADDONS esMX "Accesorios")
     ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "Accesorios",
     ["Import from other addons"] = "accesorios",
-    -- TASK-048: 1.1.1's news on the Addon Compartment and button collectors
-    ["Addon list on the minimap"] = "accesorios",
-    ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] = "accesorios",
     ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] = "accesorio",
     ["To import from other addons, they need to be active in the game during the import."] = "accesorios",
     ["Mythic+ dungeon"] = "calabozo mítico+",
@@ -184,10 +181,13 @@ describe("Locale wiring", function()
     -- TASK-047 (1.1.0): the tour's step 5 names the tooltips, step 8 the AddOns menu and other addons
     ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] = "descripciones emergentes",
     ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] = "Accesorios",
-    -- TASK-044: the PvP sentence of the What's new card names the addons
-    ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] = "accesorios",
-    -- TASK-043: 1.0.0's import news names the AddOns menu (ADDONS esMX "Accesorios")
-    ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] = "Accesorios",
+    -- TASK-055 (1.3.2): the rewritten news that name addons
+    ["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] = "accesorios",
+    ["Bring your notes from other addons"] = "accesorios",
+    ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] = "Accesorios",
+    ["Player Codex in the addon menu"] = "accesorios",
+    ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] = "accesorios",
+    ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] = "accesorio",
   }
 
   -- What esMX.lua registers, and under which codes, for a client.
@@ -217,7 +217,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(19, #keys) -- TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
+    assert.equals(21, #keys) -- TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()

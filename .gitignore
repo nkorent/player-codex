@@ -10,3 +10,7 @@ dist/
 .impeccable/mocks/
 .plans/
 .claude/agent-memory/
+
+# local secrets (CurseForge token etc.) — never commit
+.env
+.env.*

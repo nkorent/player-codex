@@ -61,32 +61,37 @@ ns.Locale.register("ruRU", {
   -- 1.3.0 (TASK-053): the toggle and the news
   ["Accept shared notes"] =
     "Принимать чужие заметки",
-  ["Share your notes"] =
-    "Делитесь заметками",
-  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
-    "В списке заметок кнопка «Поделиться…» отправляет показанные заметки вашей группе или игроку. Они сами решают, принять ли их; об игроке, которого они оценивают выше, решают они.",
-  ["Imports ask first"] =
-    "Импорт сначала спрашивает",
-  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
-    "Если импорт оценивает игрока хуже, чем вы, он спрашивает вас, по одному игроку.",
+  ["Share your notes with other players"] =
+    "Делитесь заметками с другими игроками",
+  ["Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep."] =
+    "Откройте список заметок и нажмите «Поделиться…», чтобы отправить показанные заметки вашей группе или одному игроку. Они получат предложение и сами решат, принять ли ваши заметки. Если вы оцениваете игрока хуже, чем они, их спросят, какую оценку оставить.",
+  ["Imports ask before changing a rating"] =
+    "Импорт спрашивает, прежде чем менять оценку",
+  ["When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is."] =
+    "Если импорт поставил бы игроку оценку хуже вашей, Player Codex теперь сначала спросит вас, по одному игроку. Вы решаете, оставить свою оценку или взять новую. Если импорт оценивает игрока так же, как вы, или лучше, ваша заметка остается как есть.",
   -- 1.3.1 (TASK-054): the news
-  ["See what comes in"] =
-    "Смотрите, что приходит",
-  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
-    "Прежде чем импорт или общий список что-то сохранит, окно покажет каждую заметку, с кнопками «Отмена» и «Импорт».",
-  ["Quiet for rated players"] =
-    "Тишина для оценённых игроков",
-  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
-    "Когда игрок, о котором у вас уже есть заметка, покидает группу, строка в чате не предлагает его оценить.",
+  ["Check notes before you import them"] =
+    "Проверьте заметки перед импортом",
+  ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] =
+    "Когда вы импортируете заметки из другой модификации или кто-то делится с вами своими заметками, Player Codex теперь сначала показывает список: каждого игрока, его оценку и начало заметки. Просмотрите его, затем нажмите «Импорт», чтобы сохранить, или «Отмена», если они вам не нужны. Ничего не сохраняется, пока вы не нажмете «Импорт».",
+  ["No questions about players you already rated"] =
+    "Никаких вопросов об уже оцененных игроках",
+  ["When someone leaves your party, Player Codex asks in chat if you want to rate them. It now skips players you already have a note on, so you only get asked about people who are new to you."] =
+    "Когда кто-то покидает группу, Player Codex спрашивает в чате, хотите ли вы его оценить. Теперь он пропускает игроков, о которых у вас уже есть заметка, так что вас спрашивают только о новых для вас людях.",
+  -- 1.3.2 (TASK-055): its news
+  ["Clearer update notes"] =
+    "Понятные описания обновлений",
+  ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
+    "Теперь это окно подробно объясняет каждое изменение: что нового, где это найти и чем это вам поможет. Ниже снова описаны два последних обновления, подробнее, чем раньше.",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "Вы покинули группу. Хотите оценить её игроков?",
   ["Rate the players from your party?"] =
     "Оценить игроков вашей группы?",
-  ["Rate the whole party"] =
-    "Оцените всю группу",
-  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
-    "Когда вы покидаете группу, строка в чате предлагает её оценить, а [Оценить] открывает карточку со всеми, кто в ней был.",
+  ["Rate your whole party at once"] =
+    "Оцените всю группу сразу",
+  ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
+    "Когда вы покидаете группу, теперь в чате появляется одно сообщение вместо отдельного для каждого игрока. Нажмите в нем [Оценить], и откроется окно со всеми из этой группы. Выберите оценку для каждого игрока и нажмите «Сохранить». У игроков, которых вы уже оценили, видна их текущая оценка, и ее можно изменить.",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "Поделиться…",
   ["Share"] = "Поделиться",
@@ -168,6 +173,8 @@ ns.Locale.register("ruRU", {
   ["Import from"] = "Импорт из",
   ["Import from %s"] = "Импорт из %s",
   ["Import from other addons"] = "Импорт из других модификаций",
+  ["Bring your notes from other addons"] =
+    "Перенесите заметки из других модификаций",
   ["Imported %d notes."] = {
     one = "Импортирована %d заметка.",
     few = "Импортированы %d заметки.",
@@ -248,6 +255,8 @@ ns.Locale.register("ruRU", {
   ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
     "Ваша оценка видна рядом с его именем в чате, в подсказках, в поиске группы и в списках игроков. Наведите курсор на имя, чтобы прочитать заметку. В PvP-матчах оценки приостановлены до конца матча.",
   ["Minimap button"] = "Кнопка у миникарты",
+  ["A minimap button"] =
+    "Кнопка у края миникарты",
   ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
     "Щелчок открывает настройки. Правый щелчок показывает все ваши заметки. Перетащите её, чтобы переместить.",
   ["All your notes"] = "Все ваши заметки",
@@ -263,28 +272,34 @@ ns.Locale.register("ruRU", {
   ["Not now"] = "Не сейчас",
   ["Whisper"] = "Шепнуть",
   ["Invite"] = "Пригласить",
-  ["A clearer tour"] = "Понятный обзор",
-  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
-    "Шаг за шагом, с кнопками «Назад» и «Далее». Он сам открывает каждое окно. Запустите его ниже или в параметрах.",
-  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
-    "Щелчок — настройки, правый щелчок — все ваши заметки. Скрыть её можно в параметрах.",
-  ["Save on the right"] = "«Сохранить» теперь справа",
-  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
-    "В окне заметки кнопка «Сохранить» теперь крайняя справа, а «Отмена» — слева от нее. «Отмена» закрывает окно без сохранения.",
-  ["Addon list on the minimap"] = "Список модификаций у миникарты",
-  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
-    "Player Codex теперь есть и в списке за маленькой кнопкой с числом в правом верхнем углу миникарты. Модификации, собирающие кнопки миникарты, теперь забирают и его кнопку.",
-  ["No lost notes"] = "Заметки не теряются",
-  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
-    "При закрытии заметки с несохраненными изменениями теперь появляется вопрос. Случайное нажатие «Отмена» больше ничего не сотрет.",
+  ["A clearer, step-by-step tour"] =
+    "Понятный пошаговый обзор",
+  ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
+    "Обзор теперь проводит вас по Player Codex шаг за шагом, с кнопками «Назад» и «Далее». Он сам открывает каждое окно, так что вы увидите все, даже если рядом нет других игроков. Запустите его кнопкой «Показать обзор» ниже или в настройках.",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
+    "Теперь у края миникарты есть кнопка Player Codex. Щелкните по ней, чтобы открыть настройки, или щелкните правой кнопкой, чтобы увидеть все ваши заметки. Ее можно перетащить вдоль миникарты или скрыть в настройках.",
+  ["Save is now on the right"] =
+    "Кнопка «Сохранить» теперь справа",
+  ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =
+    "В окне заметки кнопка «Сохранить» теперь крайняя справа, а «Отмена» — слева от нее. «Отмена» закрывает окно, ничего не сохраняя.",
+  ["Player Codex in the addon menu"] =
+    "Player Codex в меню модификаций",
+  ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] =
+    "Player Codex теперь есть и в меню модификаций игры, за маленькой кнопкой с числом в правом верхнем углу миникарты. Если одна из ваших модификаций собирает кнопки миникарты в одну панель, кнопка Player Codex теперь тоже попадает туда.",
+  ["No more lost notes"] =
+    "Больше никаких потерянных заметок",
+  ["If you close a note with changes you haven't saved, Player Codex now asks first. Choose Discard to close without saving, or Keep editing to go back to your note. A click on Cancel by mistake no longer loses what you wrote."] =
+    "Если вы закрываете заметку с несохраненными изменениями, Player Codex теперь сначала спросит. Выберите «Сбросить», чтобы закрыть без сохранения, или «Продолжить правку», чтобы вернуться к заметке. Случайное нажатие «Отмена» больше не сотрет то, что вы написали.",
   -- 1.2.0 (TASK-051): its news
-  ["Rate your group"] = "Оцените группу",
-  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
-    "Когда кто-то покидает группу через 5 минут или вы его исключаете, строка в чате предложит его оценить. Отключить это можно в параметрах.",
+  ["Rate the players you grouped with"] =
+    "Оцените игроков из вашей группы",
+  ["When someone leaves your party after you've played together for 5 minutes, or you remove them, Player Codex asks in chat if you want to rate them. Click [Rate] in that message to give them a rating. Nothing pops up on its own, and you can turn this off in the settings."] =
+    "Когда кто-то покидает группу после 5 минут совместной игры или вы его исключаете, Player Codex спрашивает в чате, хотите ли вы его оценить. Нажмите [Оценить] в этом сообщении, чтобы поставить оценку. Ничего не открывается само, а отключить это можно в настройках.",
   -- 1.2.1 (TASK-052): its news
-  ["Rate with Save"] = "Оценка с сохранением",
-  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
-    "[Оценить] для одного игрока открывает окно заметки. Для нескольких выберите каждую оценку, затем нажмите «Сохранить».",
+  ["Rating made simpler"] =
+    "Оценивать стало проще",
+  ["Clicking [Rate] for one player now opens the note window, where you pick a rating and can write a note. When several players left, a window lists all of them: pick a rating for each, then click Save."] =
+    "Нажатие [Оценить] для одного игрока теперь открывает окно заметки, где вы выбираете оценку и можете написать заметку. Если ушли несколько игроков, окно покажет их всех: выберите оценку для каждого, затем нажмите «Сохранить».",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s покидает вашу группу. Хотите оценить этого персонажа?",
@@ -313,25 +328,29 @@ ns.Locale.register("ruRU", {
     "Укажите полное имя, например /charactercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Что вы хотите запомнить об этом игроке?",
   ["%s %s: show what's new"] = "%s %s: показывает, что нового",
-  ["A short tour"] = "Краткий обзор",
-  ["Group Finder"] = "Поиск группы",
-  ["Ratings during PvP"] = "Оценки в PvP",
-  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
-    "В PvP-матчах и пока Blizzard ограничивает модификации оценки в чате и списках приостанавливаются, а после снова видны. Ваши заметки сохраняются, а «Заметка в атласе» по-прежнему работает.",
+  ["A short tour of Player Codex"] =
+    "Краткий обзор Player Codex",
+  ["Your ratings in the Group Finder"] =
+    "Ваши оценки в поиске группы",
+  ["Ratings pause during PvP"] =
+    "Оценки в PvP приостанавливаются",
+  ["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] =
+    "В PvP-матчах и всякий раз, когда Blizzard ограничивает модификации, оценки в чате и в списках игроков приостанавливаются. Они возвращаются, как только это закончится. Ваши заметки никогда не теряются, а «Заметка в атласе» работает все это время.",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
-    "iWillRemember, Global Ignore List, Blacklist Warden и Personal Player Notes: Параметры > Модификации > Player Codex > Импорт из.",
+  ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
+    "Пользовались iWillRemember, Global Ignore List, Blacklist Warden или Personal Player Notes? Вы можете скопировать их заметки в Player Codex. Откройте Параметры > Модификации > Player Codex и выберите модификацию в поле «Импорт из».",
   ["Paused in battlegrounds and arenas. Back when you leave."] =
     "Приостановлено на полях боя и аренах. Заработает снова, когда вы выйдете.",
-  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
-    "Впервые пользуетесь Player Codex или хотите освежить память? /charactercodex tour или «Показать обзор» в разделе «Параметры».",
-  ["Player lists"] = "Списки игроков",
-  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
-    "Теперь оценки видны и в /who, в списке «Недавние союзники» и в списке членов вашей гильдии. Наведите курсор на имя, чтобы прочитать заметку.",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
+    "Впервые пользуетесь Player Codex или хотите освежить память? Обзор за несколько шагов покажет вам самое главное. Запустите его в любой момент командой /charactercodex tour или кнопкой «Показать обзор» в настройках Player Codex.",
+  ["Your ratings in player lists"] =
+    "Ваши оценки в списках игроков",
+  ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =
+    "Теперь ваши оценки видны и в списке /who, в списке «Недавние союзники» и в списке членов вашей гильдии. Наведите курсор на имя в любом из них, чтобы прочитать заметку об этом игроке.",
   ["Version %s"] = "Версия %s",
   ["What's new in Player Codex"] = "Что нового в Player Codex",
-  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
-    "Ваши оценки видны рядом с именами в поиске группы; наведите курсор на имя, чтобы увидеть заметку. Щелкните правой кнопкой по группе или кандидату и выберите «Заметка в атласе».",
+  ["When you look for a group, or players sign up to yours, your rating now shows next to the names of players you have a note on. Hover a name to read your note. To write a note, right-click a group or an applicant and choose Codex Note."] =
+    "Когда вы ищете группу или игроки подают заявку в вашу, ваша оценка теперь видна рядом с именами игроков, о которых у вас есть заметка. Наведите курсор на имя, чтобы прочитать заметку. Чтобы написать заметку, щелкните правой кнопкой по группе или кандидату и выберите «Заметка в атласе».",
   ["Your codex is empty"] = "Ваш атлас пуст",
   ["and %d more"] = { one = "и еще %d", few = "и еще %d", many = "и еще %d" },
   ["boss encounter"] = "бой с боссом",

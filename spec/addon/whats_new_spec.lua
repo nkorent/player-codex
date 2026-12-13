@@ -9,68 +9,78 @@ local secret = require("spec.helpers.secret")
 local ui = require("spec.helpers.ui")
 
 -- The 1.0.0 news (enUS) as the design writes them; expected texts are never read from News.
-local TITLES_100 = { "Group Finder", "Player lists", "A short tour", "Ratings during PvP", "Import from other addons" }
+local TITLES_100 = { "Your ratings in the Group Finder", "Your ratings in player lists", "A short tour of Player Codex", "Ratings pause during PvP", "Bring your notes from other addons" }
 local TEXTS_100 = {
-  "Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note.",
-  "Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note.",
-  "New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options.",
-  "In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works.",
-  "iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from.",
+  "When you look for a group, or players sign up to yours, your rating now shows next to the names of players you have a note on. Hover a name to read your note. To write a note, right-click a group or an applicant and choose Codex Note.",
+  "Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player.",
+  "New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings.",
+  "In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time.",
+  "Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from.",
 }
 -- The 1.1.0 news (TASK-047).
-local TITLES_110 = { "A clearer tour", "Minimap button" }
+local TITLES_110 = { "A clearer, step-by-step tour", "A minimap button" }
 local TEXTS_110 = {
-  "Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options.",
-  "Click it for the settings, right-click it for all your notes. You can hide it in Options.",
+  "The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings.",
+  "A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings.",
 }
 -- The 1.1.1 news (TASK-048).
-local TITLES_111 = { "Save on the right", "Addon list on the minimap" }
+local TITLES_111 = { "Save is now on the right", "Player Codex in the addon menu" }
 local TEXTS_111 = {
-  "In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving.",
-  "Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too.",
+  "In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything.",
+  "Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too.",
 }
 -- The 1.1.2 news (TASK-050).
-local TITLES_112 = { "No lost notes" }
-local TEXTS_112 = { "Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing." }
+local TITLES_112 = { "No more lost notes" }
+local TEXTS_112 = { "If you close a note with changes you haven't saved, Player Codex now asks first. Choose Discard to close without saving, or Keep editing to go back to your note. A click on Cancel by mistake no longer loses what you wrote." }
 -- The 1.2.0 news (TASK-051).
-local TITLES_120 = { "Rate your group" }
-local TEXTS_120 = { "When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options." }
+local TITLES_120 = { "Rate the players you grouped with" }
+local TEXTS_120 = { "When someone leaves your party after you've played together for 5 minutes, or you remove them, Player Codex asks in chat if you want to rate them. Click [Rate] in that message to give them a rating. Nothing pops up on its own, and you can turn this off in the settings." }
 -- The 1.2.1 news (TASK-052).
-local TITLES_121 = { "Rate with Save" }
-local TEXTS_121 = { "[Rate] for one player opens the note window. For several, pick each rating, then click Save." }
+local TITLES_121 = { "Rating made simpler" }
+local TEXTS_121 = { "Clicking [Rate] for one player now opens the note window, where you pick a rating and can write a note. When several players left, a window lists all of them: pick a rating for each, then click Save." }
 -- The 1.3.0 news (TASK-053).
-local TITLES_130 = { "Share your notes", "Imports ask first" }
+local TITLES_130 = { "Share your notes with other players", "Imports ask before changing a rating" }
 local TEXTS_130 = {
-  "In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide.",
-  "When an import rates a player worse than you do, it asks you, one player at a time.",
+  "Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep.",
+  "When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is.",
 }
--- The 1.3.1 news (TASK-054): the newest release, so the card's own (Latest) and first in every list.
--- The tests' made-up releases are 1.4.0 and later.
-local TITLES = { "See what comes in", "Quiet for rated players", "Rate the whole party" }
+-- The 1.3.2 news (TASK-055): the newest release, the card's own (Latest, with its recap of 1.3.1 and
+-- 1.3.0) and first in every list. The tests' made-up releases are 1.4.0 and later.
+local TITLES_132 = { "Clearer update notes" }
+local TEXTS_132 = { "This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail." }
+-- The 1.3.1 news (TASK-054).
+local TITLES = { "Check notes before you import them", "No questions about players you already rated", "Rate your whole party at once" }
 local TEXTS = {
-  "Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import.",
-  "When a player you already have a note on leaves your party, no line in chat asks to rate them.",
-  "When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it.",
+  "When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import.",
+  "When someone leaves your party, Player Codex asks in chat if you want to rate them. It now skips players you already have a note on, so you only get asked about people who are new to you.",
+  "When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it.",
 }
 -- Every listed release's titles, the newest release first.
-local ALL = { TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
+local ALL = { TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
   TITLES_111[1], TITLES_111[2], TITLES_110[1], TITLES_110[2] }
 for _, t in ipairs(TITLES_100) do ALL[#ALL + 1] = t end
-local ALL_TEXTS = { TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
+local ALL_TEXTS = { TEXTS_132[1], TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
   TEXTS_111[1], TEXTS_111[2], TEXTS_110[1], TEXTS_110[2] }
 for _, t in ipairs(TEXTS_100) do ALL_TEXTS[#ALL_TEXTS + 1] = t end
--- What the login's card shows to an account that saw no news (1.1.1, TASK-048): whole releases, the
--- newest first, within News.MAX_ITEMS (7): 1.3.1's three, 1.3.0's two, 1.2.1's one and 1.2.0's one;
--- 1.1.2's one would pass it.
-local SHOWN = { TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1] }
-local SHOWN_TEXTS = { TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1] }
+-- What the login's card shows to an account that saw no news: every release's, the newest first (1.3.2,
+-- TASK-055: the card scrolls; from 1.1.1 to 1.3.1 it held seven items, News.MAX_ITEMS).
+local SHOWN, SHOWN_TEXTS = ALL, ALL_TEXTS
+-- 1.3.2's news and its recap: what the news command shows, and the login's card after 1.2.1 to 1.3.1.
+local RECAP = { TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] }
+-- The release of each item in ALL (1.3.2, TASK-055: a label "Version x.y.z" starts each release after
+-- the first).
+local VERSIONS = {}
+for _, r in ipairs({ { "1.3.2", 1 }, { "1.3.1", 3 }, { "1.3.0", 2 }, { "1.2.1", 1 }, { "1.2.0", 1 }, { "1.1.2", 1 },
+  { "1.1.1", 2 }, { "1.1.0", 2 }, { "1.0.0", 5 } }) do
+  for _ = 1, r[2] do VERSIONS[#VERSIONS + 1] = r[1] end
+end
 -- A release's title, then every listed release's.
 local function withAll(first)
   local out = { first }
   for _, t in ipairs(ALL) do out[#out + 1] = t end
   return out
 end
-local CURRENT = "1.3.1"
+local CURRENT = "1.3.2"
 local KEY = "thrall doomhammer"
 local NOTE = { name = "Thrall Doomhammer", status = "positive", comment = "Healed us.", created = 1, updated = 1,
   source = "codex" }
@@ -177,11 +187,7 @@ describe("What's new", function()
       assert.is_nil(newsSeen())
       skip()
       assert.is_true(shown(card()))
-      local titles = drawn()
-      -- 1.1.1: the cap (News.MAX_ITEMS, whole releases): 1.4.0's one, 1.3.1's three, 1.3.0's two and
-      -- 1.2.1's one; 1.2.0's one would pass seven
-      assert.same({ "Title 1.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1] },
-        titles)
+      assert.same(withAll("Title 1.4.0"), (drawn())) -- no cap (1.3.2): every release's
     end)
 
     it("WN-auto an upgrader's welcome Skip records introSeen, the What's new card's Okay newsSeen; the next login shows nothing", function()
@@ -211,10 +217,9 @@ describe("What's new", function()
     it("WN-auto the tour seen, newsSeen older than the current version: only the news after it", function()
       bootWith(store(true, true, "1.0.0"), { "1.4.0", "1.5.0" })
       enterWorld()
-      -- the cap: 1.5.0's and 1.4.0's one each, 1.3.1's three and 1.3.0's two are seven; 1.2.1's one
-      -- would pass it
-      assert.same({ "Title 1.5.0", "Title 1.4.0", TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] },
-        (drawn()))
+      local want = { "Title 1.5.0", "Title 1.4.0" } -- every release after 1.0.0, no cap (1.3.2)
+      for i = 1, #ALL - #TITLES_100 do want[#want + 1] = ALL[i] end
+      assert.same(want, (drawn()))
       assert.equals("1.5.0", ns.News.Current())
       fake.click(card().OkayButton)
       assert.equals("1.5.0", newsSeen())
@@ -507,12 +512,12 @@ describe("What's new", function()
       return n
     end
 
-    it("WN-card the welcome card's frame: PortraitFrameTemplate titled Player Codex, 360 wide, centred", function()
+    it("WN-card the welcome card's frame: PortraitFrameTemplate titled Player Codex, 420 wide (1.3.2), centred", function()
       login(store(true, true))
       local c = card()
       assert.equals("PortraitFrameTemplate", c.template)
       assert.equals("Player Codex", c:GetTitleText():GetText())
-      assert.equals(360, c:GetWidth())
+      assert.equals(420, c:GetWidth())
       assert.same({ "CENTER", env.UIParent, "CENTER", 0, 0 }, { c:GetPoint(1) })
       assert.equals(1, c:GetNumPoints())
     end)
@@ -536,38 +541,67 @@ describe("What's new", function()
       assert.equals(1, count(env.UISpecialFrames, "PlayerCodexWhatsNew"))
     end)
 
-    it("WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order", function()
+    it("WN-card the heading and the version beside the portrait, then each item's gold title over its white line, in order, in a scrolling column", function()
       login(store(true, true))
       local c = card()
       assert.equals("What's new in Player Codex", c.Heading:GetText())
       assert.equals("GameFontNormalLarge", c.Heading:GetFontObject())
-      assert.equals("Version 1.3.1", c.Version:GetText())
+      assert.equals(338, c.Heading:GetWidth()) -- 420 less the portrait's 62 and the 20 edge
+      assert.equals("Version 1.3.2", c.Version:GetText())
       assert.equals("GameFontDisableSmall", c.Version:GetFontObject())
       local titles, texts = drawn()
-      assert.same(SHOWN, titles) -- no newsSeen: the newest releases' news that fit, the newest first
+      assert.same(SHOWN, titles) -- no newsSeen: every release's news, the newest first
       assert.same(SHOWN_TEXTS, texts)
       local cr = rect(c)
       assert.near(cr[1] + 62, rect(c.Heading)[1], 1e-6)
       assert.near(cr[4] - 32, rect(c.Heading)[4], 1e-6)
       assert.is_true(rect(c.Version)[4] <= rect(c.Heading)[2] + 1e-6)
-      local above = math.min(rect(c.Version)[2], cr[4] - 84)
+      -- the news: a ScrollFrameTemplate 20 in, 84 under the top (or 14 under the version), 366 wide
+      assert.equals("ScrollFrameTemplate", c.Scroll.template)
+      assert.equals(c.Content, c.Scroll:GetScrollChild())
+      local sr = rect(c.Scroll)
+      assert.near(cr[1] + 20, sr[1], 1e-6)
+      assert.near(math.min(cr[4] - 84, rect(c.Version)[2] - 14), sr[4], 1e-6)
+      assert.equals(366, c.Scroll:GetWidth())
+      assert.equals(366, c.Content:GetWidth())
+      local above, labels = rect(c.Content)[4], 0
+      assert.near(sr[4], above, 1e-6) -- scrolled to the top
       for i, item in ipairs(c.Items) do
+        if not item.Title:IsShown() then break end
+        assert.equals(c.Content, item.Title.parent)
+        assert.equals(c.Content, item.Text.parent)
         assert.equals("GameFontNormal", item.Title:GetFontObject(), i)
         assert.equals("GameFontHighlight", item.Text:GetFontObject(), i)
         assert.is_nil(item.Title.textColor)
         assert.is_nil(item.Text.textColor)
+        assert.equals(366, item.Title:GetWidth())
+        assert.equals(366, item.Text:GetWidth())
         local t, x = rect(item.Title), rect(item.Text)
-        assert.is_true(t[4] <= above + 1e-6, "item " .. i .. " under what is above it")
-        assert.is_true(x[4] <= t[2] + 1e-6, "item " .. i .. ": the line under its title")
-        assert.near(cr[1] + 20, t[1], 1e-6)
-        assert.near(cr[1] + 20, x[1], 1e-6)
-        assert.equals(320, item.Text:GetWidth())
+        if i > 1 and VERSIONS[i] ~= VERSIONS[i - 1] then -- a new release: its label 14 under the line above
+          labels = labels + 1
+          local l = c.Labels[labels]
+          assert.is_true(l:IsShown())
+          assert.equals("Version " .. VERSIONS[i], l:GetText())
+          assert.equals("GameFontDisableSmall", l:GetFontObject())
+          assert.equals(c.Content, l.parent)
+          local lr = rect(l)
+          assert.near(above - 14, lr[4], 1e-6)
+          assert.near(sr[1], lr[1], 1e-6)
+          assert.near(lr[2] - 4, t[4], 1e-6) -- the title 4 under its label
+        elseif i > 1 then
+          assert.near(above - 10, t[4], 1e-6) -- 10 between items
+        else
+          assert.near(above, t[4], 1e-6) -- the first at the top
+        end
+        assert.near(sr[1], t[1], 1e-6)
+        assert.near(sr[1], x[1], 1e-6)
         assert.near(t[2] - 2, x[4], 1e-6) -- the line 2 under its title
-        if i > 1 then assert.near(above - 10, t[4], 1e-6) end -- 10 between items
         above = x[2]
       end
-      -- the buttons 14 under the last line, as the welcome card's closing line
-      assert.near(above - 14, rect(c.OkayButton)[4], 1e-6)
+      assert.equals(8, labels) -- nine releases: a label for each after the first
+      assert.near(rect(c.Content)[4] - above, c.Content:GetHeight(), 1e-6) -- the column ends at the last line
+      -- the buttons 14 under the scroll's bottom, as the welcome card's closing line
+      assert.near(sr[2] - 14, rect(c.OkayButton)[4], 1e-6)
     end)
 
     it("WN-card an overlong heading wraps under the portrait ring: the version and the items move down with it", function()
@@ -578,6 +612,7 @@ describe("What's new", function()
       local heading, version = rect(c.Heading), rect(c.Version)
       assert.is_true(c.Heading:GetStringHeight() > 30, "the heading wraps")
       assert.near(heading[2] - 4, version[4], 1e-6)
+      assert.near(version[2] - 14, rect(c.Scroll)[4], 1e-6)
       assert.near(version[2] - 14, rect(c.Items[1].Title)[4], 1e-6)
       assert.is_true(rect(c.Items[1].Title)[4] < rect(c)[4] - 84)
     end)
@@ -680,6 +715,122 @@ describe("What's new", function()
   end)
 
   -----------------------------------------------------------------------------
+  -- WN-scroll (TASK-055, 1.3.2; the owner, 2026-12-13: "a kartica, opcija 2"): the card grows with
+  -- its news up to 600, then the news scrolls; each release after the first starts with its version.
+  describe("WN-scroll", function()
+    local function shownLabels()
+      local out = {}
+      for _, l in ipairs(card().Labels) do
+        if l:IsShown() then out[#out + 1] = l:GetText() end
+      end
+      return out
+    end
+
+    it("WN-scroll every release's news: the card 600 high, the bar shown, the top of the news in view", function()
+      login(store(false, true))
+      local c = card()
+      assert.near(600, c:GetHeight(), 1e-6)
+      assert.is_true(c.Scroll.ScrollBar:IsShown())
+      assert.is_true(c.Content:GetHeight() > c.Scroll:GetHeight())
+      assert.equals(0, c.Scroll:GetVerticalScroll())
+      assert.near(rect(c.Scroll)[4], rect(c.Content)[4], 1e-6)
+      assert.near(rect(c.Scroll)[4], rect(c.Items[1].Title)[4], 1e-6)
+      -- the bar right of the column, inside the card's 20 edge
+      local br, cr = rect(c.Scroll.ScrollBar), rect(c)
+      assert.is_true(br[1] >= rect(c.Scroll)[3] - 1e-6)
+      assert.is_true(br[3] <= cr[3] - 20 + 1e-6)
+      assert.same({ "Version 1.3.1", "Version 1.3.0", "Version 1.2.1", "Version 1.2.0", "Version 1.1.2", "Version 1.1.1",
+        "Version 1.1.0", "Version 1.0.0" }, shownLabels())
+    end)
+
+    it("WN-scroll one release's news: a shorter card, no bar, the column as tall as the news", function()
+      bootWith(store(true, true, CURRENT), { "1.4.0" })
+      enterWorld()
+      local c = card()
+      assert.is_true(c:GetHeight() < 600)
+      assert.is_false(c.Scroll.ScrollBar:IsShown())
+      assert.near(c.Content:GetHeight(), c.Scroll:GetHeight(), 1e-6)
+      assert.same({}, shownLabels())
+    end)
+
+    it("WN-scroll shown again: back at the top, the spare titles, lines and labels hidden", function()
+      login(store(false, true))
+      local c = card()
+      c.Scroll:SetVerticalScroll(c.Scroll:GetVerticalScrollRange())
+      assert.is_true(c.Scroll:GetVerticalScroll() > 0)
+      ns.WhatsNew.Show(ns.News.Since(nil)) -- the same long news again: from its top, not where it was left
+      assert.equals(0, c.Scroll:GetVerticalScroll())
+      assert.is_true(c.Scroll:GetVerticalScrollRange() > 0)
+      c.Scroll:SetVerticalScroll(c.Scroll:GetVerticalScrollRange())
+      ns.WhatsNew.Show(ns.News.Latest())
+      assert.equals(0, c.Scroll:GetVerticalScroll())
+      assert.same(RECAP, (drawn()))
+      assert.same({ "Version 1.3.1", "Version 1.3.0" }, shownLabels())
+      c.Scroll:SetVerticalScroll(c.Scroll:GetVerticalScrollRange())
+      ns.WhatsNew.Show({ { title = "A", text = "B" } })
+      assert.equals(0, c.Scroll:GetVerticalScroll())
+      assert.same({ "A" }, (drawn()))
+      assert.same({}, shownLabels())
+      assert.is_true(c:GetHeight() < 600)
+    end)
+
+    it("WN-scroll no label when every item shares one release, or names none", function()
+      login(store(true, true))
+      ns.WhatsNew.Show({ { title = "A", text = "a" }, { title = "B", text = "b" } })
+      assert.same({}, shownLabels())
+      ns.WhatsNew.Show({ { title = "A", text = "a", version = "1.4.0" }, { title = "B", text = "b", version = "1.4.0" } })
+      assert.same({}, shownLabels())
+      ns.WhatsNew.Show({ { title = "A", text = "a", version = "1.4.0" }, { title = "B", text = "b", version = "1.3.9" } })
+      assert.same({ "Version 1.3.9" }, shownLabels())
+    end)
+
+    it("WN-scroll an empty list: no news, the column 0 high, the card no shorter than its heading and buttons", function()
+      login(store(true, true))
+      local c = card()
+      ns.WhatsNew.Show({})
+      assert.same({}, (drawn()))
+      assert.equals(0, c.Content:GetHeight())
+      assert.equals(0, c.Scroll:GetHeight())
+      assert.near(rect(c.Scroll)[2] - 14, rect(c.OkayButton)[4], 1e-6)
+    end)
+
+    it("WN-scroll the mouse wheel scrolls the news", function()
+      login(store(false, true))
+      local c = card()
+      assert.is_true(c.Scroll:IsMouseWheelEnabled())
+      fake.wheel(c.Scroll, -1)
+      assert.is_true(c.Scroll:GetVerticalScroll() > 0)
+    end)
+
+    it("WN-scroll combat that ends while a restriction hides the card: the card comes back with the mouse and the wheel", function()
+      login(store(false, true))
+      local c = card()
+      fake.enterCombat()
+      assert.is_false(c.Scroll:IsMouseWheelEnabled())
+      lock() -- the card hides
+      fake.leaveCombat() -- locked: the combat's end reaches no handler
+      unlock() -- the card comes back
+      assert.is_true(shown(c))
+      assert.is_true(c:IsMouseEnabled())
+      assert.is_true(c.Scroll:IsMouseWheelEnabled())
+      fake.wheel(c.Scroll, -1)
+      assert.is_true(c.Scroll:GetVerticalScroll() > 0)
+    end)
+
+    it("WN-scroll in combat the wheel scrolls nothing, as the body takes no mouse; on again after", function()
+      login(store(false, true))
+      local c = card()
+      fake.enterCombat()
+      assert.is_false(c.Scroll:IsMouseWheelEnabled())
+      fake.wheel(c.Scroll, -1)
+      assert.equals(0, c.Scroll:GetVerticalScroll())
+      fake.leaveCombat()
+      assert.is_true(c.Scroll:IsMouseWheelEnabled())
+      fake.wheel(c.Scroll, -1)
+      assert.is_true(c.Scroll:GetVerticalScroll() > 0)
+    end)
+  end)
+
   describe("WN-tour", function()
     it("WN-tour Show the tour records newsSeen, closes the card and starts the tour at step 1", function()
       boot({ db = store(true, false) }) -- the card from the news command, before any login card

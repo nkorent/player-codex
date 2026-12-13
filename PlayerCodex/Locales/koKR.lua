@@ -36,32 +36,37 @@ ns.Locale.register("koKR", {
   -- 1.3.0 (TASK-053): the toggle and the news
   ["Accept shared notes"] =
     "공유된 쪽지 받기",
-  ["Share your notes"] =
-    "쪽지 공유",
-  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
-    "쪽지 목록에서 공유…를 누르면 표시된 쪽지를 파티나 플레이어에게 보냅니다. 받는 쪽이 받을지 정하며, 더 좋게 평가한 플레이어는 받는 쪽이 결정합니다.",
-  ["Imports ask first"] =
-    "가져오기 전에 확인",
-  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
-    "가져오기가 플레이어를 나보다 낮게 평가하면 플레이어마다 하나씩 확인을 요청합니다.",
+  ["Share your notes with other players"] =
+    "다른 플레이어와 쪽지 공유",
+  ["Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep."] =
+    "쪽지 목록을 열고 공유…를 클릭하면 표시된 쪽지를 파티나 한 플레이어에게 보냅니다. 받는 쪽은 제안을 받고 쪽지를 받을지 정합니다. 내가 어떤 플레이어를 받는 쪽보다 낮게 평가했다면, 어느 평가를 남길지 받는 쪽에 묻습니다.",
+  ["Imports ask before changing a rating"] =
+    "평가를 바꾸기 전에 묻는 가져오기",
+  ["When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is."] =
+    "가져오기가 플레이어를 내 평가보다 낮게 평가하려고 하면, Player Codex가 이제 플레이어마다 하나씩 먼저 묻습니다. 내 평가를 유지할지 새 평가를 받을지 직접 정합니다. 가져오기가 나와 같거나 더 좋게 평가하면 쪽지는 그대로 유지됩니다.",
   -- 1.3.1 (TASK-054): the news
-  ["See what comes in"] =
-    "가져올 내용 확인",
-  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
-    "가져오기나 공유된 목록이 무엇이든 저장하기 전에, 창에 들어올 모든 쪽지가 표시되며 취소 또는 가져오기를 선택할 수 있습니다.",
-  ["Quiet for rated players"] =
-    "평가한 플레이어는 조용히",
-  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
-    "이미 쪽지가 있는 플레이어가 파티를 떠나면 대화창에 평가를 묻는 줄이 나오지 않습니다.",
+  ["Check notes before you import them"] =
+    "가져오기 전에 쪽지 확인",
+  ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] =
+    "다른 애드온에서 쪽지를 가져오거나 누군가 쪽지를 공유하면, Player Codex가 이제 먼저 목록을 보여 줍니다. 각 플레이어와 평가, 쪽지의 첫 부분이 표시됩니다. 살펴본 뒤 가져오기를 클릭해 저장하거나, 원하지 않으면 취소를 클릭하세요. 가져오기를 클릭하기 전에는 아무것도 저장되지 않습니다.",
+  ["No questions about players you already rated"] =
+    "이미 평가한 플레이어는 묻지 않습니다",
+  ["When someone leaves your party, Player Codex asks in chat if you want to rate them. It now skips players you already have a note on, so you only get asked about people who are new to you."] =
+    "누군가 파티를 떠나면 Player Codex가 대화창에서 평가할지 묻습니다. 이제 이미 쪽지가 있는 플레이어는 건너뛰므로, 처음 만난 사람에 대해서만 묻습니다.",
+  -- 1.3.2 (TASK-055): its news
+  ["Clearer update notes"] =
+    "더 알기 쉬운 업데이트 소식",
+  ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
+    "이제 이 창에서 각 변경 사항을 자세히 설명합니다. 무엇이 새로워졌는지, 어디서 찾을 수 있는지, 어떻게 도움이 되는지 알려 드립니다. 아래에서 지난 두 번의 업데이트를 더 자세히 다시 확인할 수 있습니다.",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "파티를 떠났습니다. 파티원을 평가하시겠습니까?",
   ["Rate the players from your party?"] =
     "파티원을 평가하시겠습니까?",
-  ["Rate the whole party"] =
-    "파티 전체 평가",
-  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
-    "파티를 떠나면 대화창에 평가를 묻는 줄 하나가 나오고, [평가]를 누르면 함께 있던 모두가 담긴 카드가 열립니다.",
+  ["Rate your whole party at once"] =
+    "파티 전체를 한 번에 평가",
+  ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
+    "파티를 떠나면 이제 플레이어마다 메시지가 나오는 대신 대화창에 메시지가 하나만 나옵니다. 그 메시지의 [평가]를 클릭하면 그 파티의 모든 사람이 담긴 창이 열립니다. 플레이어마다 평가를 고르고 저장을 클릭하세요. 이미 평가한 플레이어는 현재 평가가 표시되므로 바꿀 수 있습니다.",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "공유…",
   ["Share"] = "공유",
@@ -133,6 +138,8 @@ ns.Locale.register("koKR", {
   ["Import from"] = "가져올 애드온",
   ["Import from %s"] = "%s에서 가져오기",
   ["Import from other addons"] = "다른 애드온에서 가져오기",
+  ["Bring your notes from other addons"] =
+    "다른 애드온의 쪽지 가져오기",
   ["Imported %d notes."] = { other = "쪽지 %d개를 가져왔습니다." },
   ["Jan@@short month name"] = "1월",
   ["Jul@@short month name"] = "7월",
@@ -206,6 +213,8 @@ ns.Locale.register("koKR", {
   ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
     "대화창, 툴팁, 파티 찾기, 플레이어 목록에서 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 읽을 수 있습니다. 플레이어 간 전투 경기 중에는 경기가 끝날 때까지 평가가 잠시 멈춥니다.",
   ["Minimap button"] = "미니맵 버튼",
+  ["A minimap button"] =
+    "미니맵의 새 버튼",
   ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
     "클릭하면 애드온 설정이 열립니다. 오른쪽 클릭하면 모든 쪽지를 봅니다. 끌어서 옮길 수 있습니다.",
   ["All your notes"] = "모든 쪽지",
@@ -221,28 +230,34 @@ ns.Locale.register("koKR", {
   ["Not now"] = "나중에",
   ["Whisper"] = "귓속말",
   ["Invite"] = "초대",
-  ["A clearer tour"] = "더 알기 쉬운 둘러보기",
-  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
-    "뒤로와 다음으로 한 단계씩 진행합니다. 필요한 창을 대신 열어 줍니다. 아래나 설정에서 시작하세요.",
-  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
-    "클릭하면 애드온 설정, 오른쪽 클릭하면 모든 쪽지가 열립니다. 설정에서 숨길 수 있습니다.",
-  ["Save on the right"] = "저장 버튼은 오른쪽에",
-  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
-    "쪽지 창에서 저장 버튼이 이제 맨 오른쪽에 있고 취소 버튼은 그 왼쪽에 있습니다. 취소는 저장하지 않고 닫습니다.",
-  ["Addon list on the minimap"] = "미니맵의 애드온 목록",
-  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
-    "Player Codex가 미니맵 오른쪽 위의 숫자가 표시된 작은 버튼 목록에도 나옵니다. 미니맵 버튼을 모아 주는 애드온도 이제 이 버튼을 가져갑니다.",
-  ["No lost notes"] = "쪽지를 잃지 않습니다",
-  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
-    "저장하지 않은 변경 사항이 있는 쪽지를 닫으면 이제 먼저 확인합니다. 취소를 잘못 눌러도 내용이 사라지지 않습니다.",
+  ["A clearer, step-by-step tour"] =
+    "한 단계씩 진행하는 더 알기 쉬운 둘러보기",
+  ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
+    "이제 둘러보기가 뒤로와 다음 버튼으로 Player Codex를 한 단계씩 안내합니다. 필요한 창을 대신 열어 주므로 주변에 다른 플레이어가 없어도 모든 것을 볼 수 있습니다. 아래의 둘러보기 표시나 설정에서 시작하세요.",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
+    "이제 미니맵 가장자리에 Player Codex 버튼이 있습니다. 클릭하면 설정이 열리고, 오른쪽 클릭하면 모든 쪽지를 볼 수 있습니다. 미니맵 둘레로 끌어서 옮기거나 설정에서 숨길 수 있습니다.",
+  ["Save is now on the right"] =
+    "저장 버튼은 이제 오른쪽에",
+  ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =
+    "쪽지 창에서 저장 버튼이 이제 맨 오른쪽에 있고, 취소 버튼은 그 왼쪽에 있습니다. 취소는 아무것도 저장하지 않고 창을 닫습니다.",
+  ["Player Codex in the addon menu"] =
+    "애드온 메뉴의 Player Codex",
+  ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] =
+    "Player Codex가 이제 게임의 애드온 메뉴에도 나옵니다. 미니맵 오른쪽 위에 숫자가 표시된 작은 버튼 안에 있습니다. 미니맵 버튼을 한 줄로 모아 주는 애드온을 쓰신다면, Player Codex 버튼도 이제 그 줄에 들어갑니다.",
+  ["No more lost notes"] =
+    "쪽지를 더는 잃지 않습니다",
+  ["If you close a note with changes you haven't saved, Player Codex now asks first. Choose Discard to close without saving, or Keep editing to go back to your note. A click on Cancel by mistake no longer loses what you wrote."] =
+    "저장하지 않은 변경 사항이 있는 쪽지를 닫으면 Player Codex가 이제 먼저 확인합니다. 버리기를 고르면 저장하지 않고 닫고, 계속 편집을 고르면 쪽지로 돌아갑니다. 취소를 잘못 눌러도 쓴 내용이 더는 사라지지 않습니다.",
   -- 1.2.0 (TASK-051): its news
-  ["Rate your group"] = "파티 평가",
-  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
-    "누군가 5분이 지난 뒤 파티를 떠나거나 직접 내보내면, 대화창에 평가할지 묻는 줄이 표시됩니다. 설정에서 끌 수 있습니다.",
+  ["Rate the players you grouped with"] =
+    "함께한 플레이어 평가",
+  ["When someone leaves your party after you've played together for 5 minutes, or you remove them, Player Codex asks in chat if you want to rate them. Click [Rate] in that message to give them a rating. Nothing pops up on its own, and you can turn this off in the settings."] =
+    "5분 이상 함께 플레이한 누군가가 파티를 떠나거나 직접 내보내면, Player Codex가 대화창에서 평가할지 묻습니다. 그 메시지의 [평가]를 클릭해 평가하세요. 저절로 열리는 창은 없으며, 설정에서 끌 수 있습니다.",
   -- 1.2.1 (TASK-052): its news
-  ["Rate with Save"] = "평가 후 저장",
-  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
-    "플레이어가 한 명이면 [평가]를 누를 때 쪽지 창이 열립니다. 여러 명이면 각자의 평가를 고른 뒤 저장을 누르세요.",
+  ["Rating made simpler"] =
+    "더 간단해진 평가",
+  ["Clicking [Rate] for one player now opens the note window, where you pick a rating and can write a note. When several players left, a window lists all of them: pick a rating for each, then click Save."] =
+    "플레이어가 한 명일 때 [평가]를 클릭하면 이제 쪽지 창이 열려 평가를 고르고 쪽지도 쓸 수 있습니다. 여러 명이 떠났다면 창에 모두가 표시됩니다. 각자의 평가를 고른 뒤 저장을 클릭하세요.",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s님이 파티를 떠났습니다. 이 캐릭터를 평가하시겠습니까?",
@@ -270,24 +285,28 @@ ns.Locale.register("koKR", {
     "전체 이름을 입력하세요. 예: /charactercodex Thrall Doomhammer",
   ["What should you remember about them?"] = "이 플레이어에 대해 무엇을 기억하고 싶으신가요?",
   ["%s %s: show what's new"] = "%s %s: 새 소식을 표시합니다",
-  ["A short tour"] = "짧은 둘러보기",
-  ["Group Finder"] = "파티 찾기",
-  ["Ratings during PvP"] = "플레이어 간 전투 중 평가",
-  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
-    "플레이어 간 전투 중이나 블리자드가 애드온을 제한하는 동안에는 대화창과 목록의 평가가 잠시 멈추고, 끝나면 다시 표시됩니다. 쪽지는 그대로 남아 있으며 도감 쪽지도 계속 사용할 수 있습니다.",
+  ["A short tour of Player Codex"] =
+    "Player Codex 짧은 둘러보기",
+  ["Your ratings in the Group Finder"] =
+    "파티 찾기에 표시되는 평가",
+  ["Ratings pause during PvP"] =
+    "플레이어 간 전투 중에는 평가가 멈춥니다",
+  ["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] =
+    "플레이어 간 전투 중이나 블리자드가 애드온을 제한할 때마다 대화창과 플레이어 목록의 평가가 잠시 멈춥니다. 끝나는 즉시 다시 표시됩니다. 쪽지는 절대 사라지지 않으며, 도감 쪽지는 그동안에도 계속 사용할 수 있습니다.",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
-    "iWillRemember, Global Ignore List, Blacklist Warden 및 Personal Player Notes: 설정 > 애드온 > Player Codex > 가져올 애드온.",
+  ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
+    "iWillRemember, Global Ignore List, Blacklist Warden 또는 Personal Player Notes를 사용하셨나요? 그 쪽지를 Player Codex로 복사할 수 있습니다. 설정 > 애드온 > Player Codex로 가서 가져올 애드온에서 애드온을 고르세요.",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "전장과 투기장에서는 일시 중지됩니다. 나가면 다시 작동합니다.",
-  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
-    "Player Codex가 처음이거나 다시 살펴보고 싶다면 /charactercodex tour를 입력하거나 설정에서 둘러보기 표시를 누르세요.",
-  ["Player lists"] = "플레이어 목록",
-  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
-    "이제 /who, 최근 동료, 길드 명단에도 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다.",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
+    "Player Codex가 처음이거나 다시 살펴보고 싶으신가요? 둘러보기가 몇 단계로 모든 것을 보여 드립니다. 언제든 /charactercodex tour를 입력하거나 Player Codex 설정에서 둘러보기 표시를 눌러 시작하세요.",
+  ["Your ratings in player lists"] =
+    "플레이어 목록에 표시되는 평가",
+  ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =
+    "이제 /who 목록, 최근 동료, 길드 명단에도 평가가 표시됩니다. 어느 목록에서든 이름에 마우스를 올리면 그 플레이어에 대한 쪽지를 읽을 수 있습니다.",
   ["Version %s"] = "버전 %s",
   ["What's new in Player Codex"] = "Player Codex 새 소식",
-  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
-    "파티 찾기에서 이름 옆에 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 볼 수 있습니다. 파티나 신청자를 마우스 오른쪽 클릭한 다음 도감 쪽지 항목을 선택하세요.",
+  ["When you look for a group, or players sign up to yours, your rating now shows next to the names of players you have a note on. Hover a name to read your note. To write a note, right-click a group or an applicant and choose Codex Note."] =
+    "파티를 찾거나 다른 플레이어가 내 파티에 신청하면, 쪽지가 있는 플레이어의 이름 옆에 이제 평가가 표시됩니다. 이름에 마우스를 올리면 쪽지를 읽을 수 있습니다. 쪽지를 쓰려면 파티나 신청자를 마우스 오른쪽 클릭한 다음 도감 쪽지를 선택하세요.",
   ["Your codex is empty"] = "도감이 비어 있습니다",
   ["and %d more"] = { other = "외 %d명" },
   ["boss encounter"] = "우두머리 전투",

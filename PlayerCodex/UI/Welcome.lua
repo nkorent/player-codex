@@ -19,6 +19,9 @@ local _, ns = ...
 --   Welcome.Text(owner, font, width), Welcome.Button(owner, label, onClick)  a left-justified
 --                   font string of that width; a UIPanelButtonTemplate button fitted to its
 --                   text, at least 84
+--   Welcome.Scroll(owner, width) -> scroll, content  1.3.2 (TASK-055, the What's new card's news): a
+--                   ScrollFrameTemplate on owner, its bar hidden while nothing scrolls, and its
+--                   scroll child, width wide (the bar hangs 6 right of the frame, 8 wide)
 --   Welcome.LAYOUT  the card's measures (below)
 -- Skip, the close button and Escape end in its OnHide and end the tour as seen (Tour.Stop(true):
 -- introSeen, then the news an upgrader has not seen, 1.0.1). A restriction hides
@@ -156,6 +159,15 @@ function Welcome.Button(owner, label, onClick)
 end
 
 local function button(label, onClick) return Welcome.Button(frame, label, onClick) end
+
+function Welcome.Scroll(owner, width)
+  local scroll = CreateFrame("ScrollFrame", nil, owner, "ScrollFrameTemplate")
+  scroll.ScrollBar:SetHideIfUnscrollable(true)
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetWidth(width)
+  scroll:SetScrollChild(content)
+  return scroll, content
+end
 
 -- The close button gets our own handler: the template's calls HideUIPanel, refused in combat.
 function Welcome.Card(name, onHide, onClose)

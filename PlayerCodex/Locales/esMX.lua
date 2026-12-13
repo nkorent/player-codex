@@ -21,9 +21,6 @@ ns.Locale.register("esMX", {
   ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
     "Copia notas y valoraciones de otro accesorio de notas. Un jugador que ya tienes en Player Codex conserva tu nota, salvo que el accesorio lo valore peor: entonces te pregunta.",
   ["Import from other addons"] = "Importar de otros accesorios",
-  ["Addon list on the minimap"] = "Lista de accesorios en el minimapa",
-  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
-    "Player Codex también aparece en la lista del pequeño botón con un número arriba a la derecha del minimapa. Los accesorios que reúnen los botones del minimapa ahora también recogen el suyo.",
   ["Mythic+ dungeon"] = "calabozo mítico+",
   ["Paused while Blizzard restricts addons."] = "En pausa mientras Blizzard restringe los accesorios.",
   ["Paused while Blizzard restricts addons. Back when it ends."] =
@@ -32,10 +29,18 @@ ns.Locale.register("esMX", {
   ["Show notes in player tooltips"] = "Mostrar notas en las descripciones emergentes de jugadores",
   ["To import from other addons, they need to be active in the game during the import."] =
     "Para importar de otros accesorios, deben estar activos en el juego durante la importación.",
-  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
-    "En las partidas JcJ y mientras Blizzard restringe los accesorios, las valoraciones del chat y de las listas se pausan y vuelven al terminar. Tus notas se conservan y Nota del códice sigue funcionando.",
-  -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
-    "iWillRemember, Global Ignore List, Blacklist Warden y Personal Player Notes: Opciones > Accesorios > Player Codex > Importar de.",
   ["boss encounter"] = "encuentro contra un jefe",
+  -- TASK-055 (1.3.2): the rewritten news that name addons
+  ["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] =
+    "En las partidas JcJ, y siempre que Blizzard restringe los accesorios, las valoraciones del chat y de las listas de jugadores se pausan. Vuelven en cuanto termina. Tus notas nunca se pierden, y Nota del códice sigue funcionando todo el tiempo.",
+  ["Bring your notes from other addons"] =
+    "Trae tus notas de otros accesorios",
+  ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
+    "¿Usabas iWillRemember, Global Ignore List, Blacklist Warden o Personal Player Notes? Puedes copiar sus notas en Player Codex. Ve a Opciones > Accesorios > Player Codex y elige el accesorio en Importar de.",
+  ["Player Codex in the addon menu"] =
+    "Player Codex en el menú de accesorios",
+  ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] =
+    "Player Codex ahora también aparece en el menú de accesorios del juego, detrás del pequeño botón con un número arriba a la derecha de tu minimapa. Si uno de tus accesorios reúne los botones del minimapa en una barra, el botón de Player Codex ahora también se une a ella.",
+  ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] =
+    "Cuando importas notas de otro accesorio, o alguien comparte sus notas contigo, Player Codex ahora te muestra primero una lista: cada jugador, su valoración y el comienzo de su nota. Revísala y luego haz clic en Importar para guardarlas, o en Cancelar si no las quieres. No se guarda nada hasta que haces clic en Importar.",
 })

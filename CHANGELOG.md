@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.2, 2026-12-13
+
+Update notes you can read: every change is explained in full, and the What's new card scrolls when there is a lot of news. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.3.1:** nothing to do. Your notes and settings carry over. At your first login the What's new card shows this update once, followed by the last two updates again, now explained in full.
+
+### Changed
+
+- **Clearer update notes.**
+  - Before: each change on the What's new card was a short title and one packed sentence, often hard to follow.
+  - Now: every change, from 1.0.0 to today, is explained in plain words: what is new, where to find it and how it helps you. In all eleven languages.
+- **The What's new card.**
+  - Before: it was narrow and showed at most seven changes. If you skipped several updates, the older ones were left out.
+  - Now: it is wider and grows up to a set height. When there is more news than fits, scroll it with the mouse wheel or the scroll bar. Every update you missed is listed, the newest first, each older one under its own version number.
+  - In combat the mouse wheel over the card does not scroll it, so it never gets in your way.
+
+### Known issues
+
+- Sharing needs Player Codex 1.3.0 or later on both sides.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.3.1, 2026-12-10
 
 See every note an import brings before you take it, one line to rate the whole party you leave, and no rate line for players you already rated. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

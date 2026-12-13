@@ -36,32 +36,37 @@ ns.Locale.register("zhTW", {
   -- 1.3.0 (TASK-053): the toggle and the news
   ["Accept shared notes"] =
     "接受分享的註記",
-  ["Share your notes"] =
-    "分享你的註記",
-  ["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."] =
-    "在註記列表中，分享…會把顯示的註記傳給你的隊伍或一位玩家。對方決定是否接收；對方評價更好的玩家由對方決定。",
-  ["Imports ask first"] =
-    "匯入會先詢問",
-  ["When an import rates a player worse than you do, it asks you, one player at a time."] =
-    "匯入對某位玩家的評價比你的更差時，會逐一詢問你。",
+  ["Share your notes with other players"] =
+    "與其他玩家分享你的註記",
+  ["Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep."] =
+    "開啟註記列表，點擊分享…即可把顯示的註記傳給你的隊伍或一位玩家。對方會收到邀請，並決定是否接收你的註記。如果你對某位玩家的評價比對方更差，對方會被詢問保留哪個評價。",
+  ["Imports ask before changing a rating"] =
+    "匯入在變更評價前會先詢問",
+  ["When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is."] =
+    "當匯入會讓某位玩家的評價比你的更差時，Player Codex現在會先逐一詢問你。由你決定保留自己的評價還是採用新的評價。如果匯入的評價與你相同或更好，你的註記保持不變。",
   -- 1.3.1 (TASK-054): the news
-  ["See what comes in"] =
-    "匯入前先檢視",
-  ["Before an import or a shared list saves anything, a window lists every note it brings, with Cancel and Import."] =
-    "匯入或分享的清單儲存任何內容之前，會有一個視窗列出它帶來的每則註記，可選擇取消或匯入。",
-  ["Quiet for rated players"] =
-    "已評價的玩家不再提示",
-  ["When a player you already have a note on leaves your party, no line in chat asks to rate them."] =
-    "已有註記的玩家離開隊伍時，對話中不再出現詢問評價的提示行。",
+  ["Check notes before you import them"] =
+    "匯入前先檢查註記",
+  ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] =
+    "當你從其他插件匯入註記，或有人與你分享註記時，Player Codex現在會先顯示一個清單：每位玩家、其評價和註記的開頭。檢視之後，點擊匯入即可儲存，不想要的話點擊取消。在你點擊匯入之前，不會儲存任何內容。",
+  ["No questions about players you already rated"] =
+    "不再詢問已評價的玩家",
+  ["When someone leaves your party, Player Codex asks in chat if you want to rate them. It now skips players you already have a note on, so you only get asked about people who are new to you."] =
+    "有人離開你的隊伍時，Player Codex會在對話中詢問你是否要評價對方。現在它會略過你已有註記的玩家，只詢問你新遇到的人。",
+  -- 1.3.2 (TASK-055): its news
+  ["Clearer update notes"] =
+    "更清楚的更新說明",
+  ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
+    "此視窗現在會完整說明每項變更：新增了什麼、在哪裡找到，以及對你有什麼幫助。下方再次列出了最近兩次更新，並有更詳細的說明。",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "你離開了隊伍。要評價隊伍中的玩家嗎？",
   ["Rate the players from your party?"] =
     "要評價你隊伍中的玩家嗎？",
-  ["Rate the whole party"] =
-    "評價整個隊伍",
-  ["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."] =
-    "你離開隊伍時，對話中會出現一行詢問是否評價，點擊[評價]會開啟一張卡片，列出隊伍中的所有人。",
+  ["Rate your whole party at once"] =
+    "一次評價整個隊伍",
+  ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
+    "你離開隊伍時，對話中現在只會出現一則訊息，而不是每位玩家一則。點擊其中的[評價]，就會開啟一個視窗，列出該隊伍中的所有人。為每位玩家選擇評價，然後點擊儲存。你評價過的玩家會顯示目前的評價，方便你修改。",
   -- 1.3.0 (TASK-053): Share..., its popups and the received lists
   ["Share…"] = "分享…",
   ["Share"] = "分享",
@@ -132,6 +137,8 @@ ns.Locale.register("zhTW", {
   ["Import from"] = "匯入來源",
   ["Import from %s"] = "從%s匯入",
   ["Import from other addons"] = "從其他插件匯入",
+  ["Bring your notes from other addons"] =
+    "從其他插件帶來你的註記",
   ["Imported %d notes."] = { other = "已匯入%d則註記。" },
   ["Jan@@short month name"] = "1月",
   ["Jul@@short month name"] = "7月",
@@ -202,6 +209,8 @@ ns.Locale.register("zhTW", {
   ["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."] =
     "你的評價會顯示在聊天、滑鼠提示、隊伍搜尋器和玩家列表中他的名字旁邊。滑鼠停在名字上即可閱讀你的註記。在PvP比賽中，評價會暫停到比賽結束。",
   ["Minimap button"] = "小地圖按鈕",
+  ["A minimap button"] =
+    "小地圖上的新按鈕",
   ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
     "點擊它開啟設定。右鍵點擊它查看所有註記。拖曳它可以移動位置。",
   ["All your notes"] = "所有註記",
@@ -217,28 +226,34 @@ ns.Locale.register("zhTW", {
   ["Not now"] = "以後再說",
   ["Whisper"] = "密語",
   ["Invite"] = "邀請",
-  ["A clearer tour"] = "更清楚的導覽",
-  ["Step by step, with Back and Next. It opens each window for you. Show the tour below, or in Options."] =
-    "一步一步，用返回和下一步前進。它會替你開啟每個視窗。在下方或選項中開始。",
-  ["Click it for the settings, right-click it for all your notes. You can hide it in Options."] =
-    "點擊開啟設定，右鍵點擊查看所有註記。可以在選項中隱藏。",
-  ["Save on the right"] = "儲存移到右邊",
-  ["In the note window, Save is now on the far right and Cancel left of it. Cancel closes without saving."] =
-    "在註記視窗中，儲存現在在最右邊，取消在它的左邊。取消會關閉視窗且不儲存。",
-  ["Addon list on the minimap"] = "小地圖上的插件列表",
-  ["Player Codex is also listed behind the small button with a number at the minimap's top right. Addons that gather minimap buttons now take its button too."] =
-    "Player Codex也列在小地圖右上角帶數字的小按鈕裡。收納小地圖按鈕的插件現在也會收納它的按鈕。",
-  ["No lost notes"] = "註記不再遺失",
-  ["Closing a note with unsaved changes now asks first, so a misclick on Cancel loses nothing."] =
-    "關閉有未儲存變更的註記時，現在會先詢問。誤點取消也不會遺失內容。",
+  ["A clearer, step-by-step tour"] =
+    "更清楚的分步導覽",
+  ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
+    "導覽現在會用返回和下一步按鈕，一步一步帶你認識Player Codex。它會替你開啟每個視窗，即使附近沒有其他玩家也能看到全部內容。點擊下方的顯示導覽，或在設定中開始。",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
+    "小地圖邊緣現在有一個Player Codex按鈕。點擊它開啟設定，右鍵點擊查看你的所有註記。你可以把它拖到小地圖周圍的其他位置，或在設定中隱藏它。",
+  ["Save is now on the right"] =
+    "儲存現在在右邊",
+  ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =
+    "在註記視窗中，儲存現在是最右邊的按鈕，取消在它的左邊。取消會關閉視窗，不儲存任何內容。",
+  ["Player Codex in the addon menu"] =
+    "插件選單中的Player Codex",
+  ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] =
+    "Player Codex現在也會出現在遊戲的插件選單中，就在小地圖右上角帶數字的小按鈕裡。如果你的某個插件會把小地圖按鈕收進一個列裡，Player Codex的按鈕現在也會進入該列。",
+  ["No more lost notes"] =
+    "再也不會遺失註記",
+  ["If you close a note with changes you haven't saved, Player Codex now asks first. Choose Discard to close without saving, or Keep editing to go back to your note. A click on Cancel by mistake no longer loses what you wrote."] =
+    "關閉有未儲存變更的註記時，Player Codex現在會先詢問。選擇放棄即可不儲存並關閉，選擇繼續編輯則回到你的註記。誤點取消不會再讓你遺失寫好的內容。",
   -- 1.2.0 (TASK-051): its news
-  ["Rate your group"] = "評價你的隊伍",
-  ["When someone leaves your party after 5 minutes, or you remove them, a line in chat asks if you want to rate them. Turn it off in Options."] =
-    "有人在隊伍中待滿5分鐘後離開，或被你移出隊伍時，對話中會出現一行提示，詢問你是否要評價對方。可以在選項中關閉。",
+  ["Rate the players you grouped with"] =
+    "評價與你組隊的玩家",
+  ["When someone leaves your party after you've played together for 5 minutes, or you remove them, Player Codex asks in chat if you want to rate them. Click [Rate] in that message to give them a rating. Nothing pops up on its own, and you can turn this off in the settings."] =
+    "有人在和你一起玩滿5分鐘後離開隊伍，或被你移出隊伍時，Player Codex會在對話中詢問你是否要評價對方。點擊該訊息中的[評價]即可給出評價。不會自動彈出任何視窗，你也可以在設定中關閉此功能。",
   -- 1.2.1 (TASK-052): its news
-  ["Rate with Save"] = "評價後儲存",
-  ["[Rate] for one player opens the note window. For several, pick each rating, then click Save."] =
-    "只有一名玩家時，點擊[評價]會開啟註記視窗。有多名玩家時，為每人選擇評價，然後點擊儲存。",
+  ["Rating made simpler"] =
+    "評價更簡單了",
+  ["Clicking [Rate] for one player now opens the note window, where you pick a rating and can write a note. When several players left, a window lists all of them: pick a rating for each, then click Save."] =
+    "只有一名玩家時，點擊[評價]現在會開啟註記視窗，你可以在其中選擇評價並寫下註記。有多名玩家離開時，會有一個視窗列出所有人：為每人選擇評價，然後點擊儲存。",
   -- 1.2.0 (TASK-051): the rate line in chat
   ["%s left your party. Do you want to rate them?"] =
     "%s離開了你的隊伍。要評價這個角色嗎？",
@@ -264,24 +279,28 @@ ns.Locale.register("zhTW", {
     "請輸入完整姓名，例如 /charactercodex Thrall Doomhammer。",
   ["What should you remember about them?"] = "你想記住關於這名玩家的什麼？",
   ["%s %s: show what's new"] = "%s %s：顯示新功能",
-  ["A short tour"] = "簡短導覽",
-  ["Group Finder"] = "隊伍搜尋器",
-  ["Ratings during PvP"] = "PvP中的評價",
-  ["In PvP matches and while Blizzard restricts addons, ratings in chat and in the lists pause and come back when it ends. Your notes stay, and Codex Note still works."] =
-    "在PvP比賽中以及暴雪限制插件期間，對話和列表中的評價會暫停，結束後恢復。你的註記不會遺失，手冊註記依然可用。",
+  ["A short tour of Player Codex"] =
+    "Player Codex簡短導覽",
+  ["Your ratings in the Group Finder"] =
+    "隊伍搜尋器中的評價",
+  ["Ratings pause during PvP"] =
+    "PvP期間評價會暫停",
+  ["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] =
+    "在PvP比賽中，以及暴雪限制插件的任何時候，對話和玩家列表中的評價會暫停，結束後立即恢復。你的註記永遠不會遺失，手冊註記在這段期間也一直可用。",
   -- TASK-043: 1.0.0's fifth news item (its title reuses "Import from other addons")
-  ["iWillRemember, Global Ignore List, Blacklist Warden and Personal Player Notes: Options > AddOns > Player Codex > Import from."] =
-    "iWillRemember、Global Ignore List、Blacklist Warden和Personal Player Notes：選項 > 插件 > Player Codex > 匯入來源。",
+  ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
+    "用過iWillRemember、Global Ignore List、Blacklist Warden或Personal Player Notes？你可以把它們的註記複製到Player Codex中。前往選項 > 插件 > Player Codex，在匯入來源中選擇該插件。",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "在戰場和競技場中暫停。離開後恢復。",
-  ["New to Player Codex, or want a refresher? /charactercodex tour, or Show the tour in Options."] =
-    "初次使用Player Codex，或想複習一下？輸入/charactercodex tour，或在選項中點擊顯示導覽。",
-  ["Player lists"] = "玩家列表",
-  ["Ratings now show in /who, Recent Allies and your guild's member list too. Hover a name to read your note."] =
-    "現在/who、近期盟友和公會名冊中也會顯示評價。滑鼠游標停在名稱上即可閱讀你的註記。",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
+    "初次使用Player Codex，或想複習一下？導覽會用幾個步驟帶你認識全部功能。隨時輸入/charactercodex tour，或在Player Codex設定中點擊顯示導覽即可開始。",
+  ["Your ratings in player lists"] =
+    "玩家列表中的評價",
+  ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =
+    "現在/who列表、近期盟友和公會名冊中也會顯示你的評價。在任一列表中將滑鼠游標停在名稱上，即可閱讀你對該玩家的註記。",
   ["Version %s"] = "版本 %s",
   ["What's new in Player Codex"] = "Player Codex 新功能",
-  ["Your ratings show next to names in the Group Finder; hover a name for your note. Right-click a group or an applicant and choose Codex Note."] =
-    "你的評價會顯示在隊伍搜尋器中的名稱旁；滑鼠游標停在名稱上即可查看註記。以滑鼠右鍵點擊隊伍或申請者，然後選擇手冊註記。",
+  ["When you look for a group, or players sign up to yours, your rating now shows next to the names of players you have a note on. Hover a name to read your note. To write a note, right-click a group or an applicant and choose Codex Note."] =
+    "當你尋找隊伍，或有玩家申請加入你的隊伍時，你寫過註記的玩家名稱旁現在會顯示你的評價。滑鼠游標停在名稱上即可閱讀註記。要寫註記，以滑鼠右鍵點擊隊伍或申請者，然後選擇手冊註記。",
   ["Your codex is empty"] = "你的手冊是空的",
   ["and %d more"] = { other = "還有%d人" },
   ["boss encounter"] = "首領遭遇戰",

@@ -70,7 +70,7 @@
 --                 (it or a parent not shown) ignores it, as the client sends it no click;
 --                 an enabled, visible edit box takes the keyboard focus instead (TASK-026)
 --   wheel(w, delta)  the mouse wheel over w (1 up, -1 down): its OnMouseWheel(w, delta),
---                 when w is visible (TASK-026)
+--                 when w is visible (TASK-026) and takes the wheel (IsMouseWheelEnabled; TASK-055)
 --   shift(down)   IsShiftKeyDown() returns down (default false; TASK-026)
 --   highlighted(editBox)  the box's text is highlighted (HighlightText's start ~= stop)
 --   enter(w), leave(w)  OnEnter / OnLeave; hiding w under the mouse runs OnLeave
@@ -573,6 +573,14 @@ function W:IsKeyboardEnabled() return self.keyboard == true end
 function W:EnableMouse(v) self.mouse = v end
 -- TASK-038: IsMouseEnabled, the EnableMouse flag (SimpleScriptRegionAPIDocumentation.lua:73, 467)
 function W:IsMouseEnabled() return self.mouse == true end
+-- TASK-055: the wheel flag (SimpleScriptRegionAPIDocumentation.lua: EnableMouseWheel,
+-- IsMouseWheelEnabled): a frame with an OnMouseWheel script takes the wheel until
+-- EnableMouseWheel(false) (setting the script turns it on, C side: in-game checklist ST-12)
+function W:EnableMouseWheel(v) self.wheel = v and true or false end
+function W:IsMouseWheelEnabled()
+  if self.wheel ~= nil then return self.wheel end
+  return self.scripts ~= nil and self.scripts.OnMouseWheel ~= nil
+end
 function W:RegisterForDrag(...) self.drag = { ... } end
 function W:RegisterForClicks(...) self.clicks = { ... } end
 -- A frame follows the mouse between StartMoving and StopMovingOrSizing. The fake commits
@@ -1498,7 +1506,7 @@ local function newClient(client)
   -- The mouse wheel over w: its OnMouseWheel(w, delta) while w is visible (a frame with that
   -- script takes the wheel: C side, in-game checklist ST-12).
   function fake.wheel(w, delta)
-    if w:IsVisible() then run(w, "OnMouseWheel", delta) end
+    if w:IsVisible() and w:IsMouseWheelEnabled() then run(w, "OnMouseWheel", delta) end
   end
   local shiftDown = false
   function fake.shift(down) shiftDown = down and true or false end

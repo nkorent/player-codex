@@ -979,53 +979,56 @@ for _, P in ipairs(layout.profiles()) do
       end)
 
       -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
-      -- in the 320-unit column of its 360-unit frame, apart, above the buttons, which fit their
-      -- texts: with the release's own news, and with three releases listed (the tallest card).
-      -- TASK-043: 1.0.0's five items; TASK-047: 1.1.0's two; TASK-048: 1.1.1's two; the card also
-      -- stays on the screen.
-      -- For a store that saw no news, the auto-show's cap (News.MAX_ITEMS, 7, whole releases): 1.3.1's
-      -- three, 1.3.0's two, 1.2.1's one and 1.2.0's one (1.1.2's one would pass it); with a release of
-      -- five more, its five alone (1.3.1's three would pass it).
-      local ITEMS = { [0] = 7, [1] = 5 }
-      for _, extra in ipairs({ 0, 1 }) do
-        it("WN-widest the What's new card with " .. (extra + 2) .. " release(s) of news: inside, apart, the buttons fitted", function()
+      -- inside it, apart, above the buttons, which fit their texts. TASK-055 (1.3.2): the card is 420
+      -- wide, the news in a 366-unit column (the scroll bar right of it, inside the 20 edge) that
+      -- scrolls once the card would pass 600; checked with 1.3.2's news and its recap (newsSeen 1.3.1:
+      -- six items, two labels) and with every release's (18 items, 8 labels), on the 768-high screen.
+      for _, case in ipairs({ { "1.3.2's news and its recap", "1.3.1", 6, 2 }, { "every release's news", nil, 18, 8 } }) do
+        it("WN-widest the What's new card with " .. case[1] .. ": inside, apart, in its column, the buttons fitted, on the screen", function()
           local d = db()
-          d.version, d.settings.introSeen = 2, true -- a 1.0.1 store: no welcome card
+          d.version, d.settings.introSeen, d.settings.newsSeen = 2, true, case[2]
           boot({ db = d, login = false })
-          for i = 1, extra do
-            local v = "1." .. (i + 3) .. ".0" -- after 1.3.0, with 1.0.0's five items
-            ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = v, items = function() return ns.News.RELEASES[1].items() end }
-          end
           fake.fire("ADDON_LOADED", "PlayerCodex", false)
           fake.fire("PLAYER_LOGIN")
           enter()
           local c = env.PlayerCodexWhatsNew
           assert.is_true(c:IsShown())
           local cl, cb, cr, ct = fake.rect(c)
-          assert.equals(360, cr - cl)
-          assert.same({}, layout.inside(fake, c))
-          local parts, n = { c.OkayButton, c.TourButton }, 0
-          for _, fs in ipairs(layout.texts(c)) do
-            if fs ~= c:GetTitleText() and fs.parent.kind ~= "Button" and fs:IsShown() then
-              local l, b, r = fake.rect(fs)
-              assert.is_true(l >= cl + 20 - EPS and r <= cr - 20 + EPS, fs:GetText() .. " leaves the 320-unit column")
-              assert.is_true(b >= select(4, fake.rect(c.OkayButton)) - EPS, fs:GetText() .. " reaches the buttons")
-              parts[#parts + 1] = fs
-              n = n + 1
-            end
+          assert.equals(420, cr - cl)
+          assert.is_true(ct - cb <= 600 + EPS, ("the card is %.1f high"):format(ct - cb))
+          local sl, sb, sr, st = fake.rect(c.Scroll)
+          assert.near(cl + 20, sl, EPS)
+          assert.is_true(sr + 14 <= cr - 20 + EPS, "the column leaves no room for the bar")
+          assert.is_true(sb >= select(4, fake.rect(c.OkayButton)) - EPS, "the news reaches the buttons")
+          for _, fs in ipairs({ c.Heading, c.Version }) do
+            local l, b, r = fake.rect(fs)
+            assert.is_true(l >= cl + 20 - EPS and r <= cr - 20 + EPS, fs:GetText() .. " leaves the card's column")
+            assert.is_true(b >= st - EPS, fs:GetText() .. " reaches the news")
           end
-          assert.equals(2 + 2 * ITEMS[extra], n) -- the heading, the version and each item's two lines
+          assert.same({}, layout.apart(fake, { c.Heading, c.Version }))
+          assert.same({}, layout.inside(fake, c.Content))
+          local parts, n = {}, 0
+          for _, fs in ipairs(layout.texts(c.Content)) do
+            local l, _, r = fake.rect(fs)
+            assert.is_true(l >= sl - EPS and r <= sr + EPS, fs:GetText() .. " leaves the 366-unit column")
+            parts[#parts + 1] = fs
+            n = n + 1
+          end
+          assert.equals(2 * case[3] + case[4], n) -- each item's two lines and each label
           assert.same({}, layout.apart(fake, parts))
+          local bar = c.Scroll.ScrollBar
+          if bar:IsShown() then
+            local bl, bb, br, bt = fake.rect(bar)
+            assert.is_true(bl >= sr - EPS and br <= cr - 20 + EPS and bb >= cb and bt <= ct, "the bar outside the card")
+          end
           for _, b in ipairs({ c.OkayButton, c.TourButton }) do
             local l, bb, r, t = fake.rect(b)
             assert.is_true(l >= cl and r <= cr and bb >= cb and t <= ct, b:GetText() .. " outside the card")
           end
           buttonsFit({ c.OkayButton, c.TourButton })
-          if extra == 0 then -- the release's own news: the whole card on the screen
-            local sl, sb, sr, st = fake.rect(env.UIParent)
-            assert.is_true(cl >= sl - EPS and cr <= sr + EPS and cb >= sb - EPS and ct <= st + EPS,
-              ("the card %.1f high leaves the %.1f-high screen"):format(ct - cb, st - sb))
-          end
+          local xl, xb, xr, xt = fake.rect(env.UIParent)
+          assert.is_true(cl >= xl - EPS and cr <= xr + EPS and cb >= xb - EPS and ct <= xt + EPS,
+            ("the card %.1f high leaves the %.1f-high screen"):format(ct - cb, xt - xb))
         end)
       end
     end)
