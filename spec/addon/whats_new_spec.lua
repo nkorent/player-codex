@@ -17,11 +17,11 @@ local TEXTS_100 = {
   "In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time.",
   "Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from.",
 }
--- The 1.1.0 news (TASK-047).
+-- The 1.1.0 news (TASK-047; the minimap button's clicks as they are from 1.3.3, TASK-056).
 local TITLES_110 = { "A clearer, step-by-step tour", "A minimap button" }
 local TEXTS_110 = {
   "The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings.",
-  "A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings.",
+  "A Player Codex button now sits on the edge of your minimap. Click it to see all your notes, or right-click it for a menu with the settings and more. You can drag it around the minimap, or hide it in the settings.",
 }
 -- The 1.1.1 news (TASK-048).
 local TITLES_111 = { "Save is now on the right", "Player Codex in the addon menu" }
@@ -44,8 +44,11 @@ local TEXTS_130 = {
   "Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep.",
   "When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is.",
 }
--- The 1.3.2 news (TASK-055): the newest release, the card's own (Latest, with its recap of 1.3.1 and
--- 1.3.0) and first in every list. The tests' made-up releases are 1.4.0 and later.
+-- The 1.3.3 news (TASK-056): the newest release, the card's own (Latest: no recap) and first in every
+-- list. The tests' made-up releases are 1.4.0 and later.
+local TITLES_133 = { "One-click notes and a right-click menu" }
+local TEXTS_133 = { "Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there." }
+-- The 1.3.2 news (TASK-055), with its recap of 1.3.1 and 1.3.0.
 local TITLES_132 = { "Clearer update notes" }
 local TEXTS_132 = { "This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail." }
 -- The 1.3.1 news (TASK-054).
@@ -56,21 +59,21 @@ local TEXTS = {
   "When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it.",
 }
 -- Every listed release's titles, the newest release first.
-local ALL = { TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
+local ALL = { TITLES_133[1], TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
   TITLES_111[1], TITLES_111[2], TITLES_110[1], TITLES_110[2] }
 for _, t in ipairs(TITLES_100) do ALL[#ALL + 1] = t end
-local ALL_TEXTS = { TEXTS_132[1], TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
+local ALL_TEXTS = { TEXTS_133[1], TEXTS_132[1], TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
   TEXTS_111[1], TEXTS_111[2], TEXTS_110[1], TEXTS_110[2] }
 for _, t in ipairs(TEXTS_100) do ALL_TEXTS[#ALL_TEXTS + 1] = t end
 -- What the login's card shows to an account that saw no news: every release's, the newest first (1.3.2,
 -- TASK-055: the card scrolls; from 1.1.1 to 1.3.1 it held seven items, News.MAX_ITEMS).
 local SHOWN, SHOWN_TEXTS = ALL, ALL_TEXTS
--- 1.3.2's news and its recap: what the news command shows, and the login's card after 1.2.1 to 1.3.1.
-local RECAP = { TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] }
+-- 1.3.3's news, then 1.3.2's and its recap: the login's card after 1.2.1 to 1.3.1.
+local RECAP = { TITLES_133[1], TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] }
 -- The release of each item in ALL (1.3.2, TASK-055: a label "Version x.y.z" starts each release after
 -- the first).
 local VERSIONS = {}
-for _, r in ipairs({ { "1.3.2", 1 }, { "1.3.1", 3 }, { "1.3.0", 2 }, { "1.2.1", 1 }, { "1.2.0", 1 }, { "1.1.2", 1 },
+for _, r in ipairs({ { "1.3.3", 1 }, { "1.3.2", 1 }, { "1.3.1", 3 }, { "1.3.0", 2 }, { "1.2.1", 1 }, { "1.2.0", 1 }, { "1.1.2", 1 },
   { "1.1.1", 2 }, { "1.1.0", 2 }, { "1.0.0", 5 } }) do
   for _ = 1, r[2] do VERSIONS[#VERSIONS + 1] = r[1] end
 end
@@ -80,7 +83,7 @@ local function withAll(first)
   for _, t in ipairs(ALL) do out[#out + 1] = t end
   return out
 end
-local CURRENT = "1.3.2"
+local CURRENT = "1.3.3"
 local KEY = "thrall doomhammer"
 local NOTE = { name = "Thrall Doomhammer", status = "positive", comment = "Healed us.", created = 1, updated = 1,
   source = "codex" }
@@ -547,7 +550,7 @@ describe("What's new", function()
       assert.equals("What's new in Player Codex", c.Heading:GetText())
       assert.equals("GameFontNormalLarge", c.Heading:GetFontObject())
       assert.equals(338, c.Heading:GetWidth()) -- 420 less the portrait's 62 and the 20 edge
-      assert.equals("Version 1.3.2", c.Version:GetText())
+      assert.equals("Version 1.3.3", c.Version:GetText())
       assert.equals("GameFontDisableSmall", c.Version:GetFontObject())
       local titles, texts = drawn()
       assert.same(SHOWN, titles) -- no newsSeen: every release's news, the newest first
@@ -598,7 +601,7 @@ describe("What's new", function()
         assert.near(t[2] - 2, x[4], 1e-6) -- the line 2 under its title
         above = x[2]
       end
-      assert.equals(8, labels) -- nine releases: a label for each after the first
+      assert.equals(9, labels) -- ten releases: a label for each after the first
       assert.near(rect(c.Content)[4] - above, c.Content:GetHeight(), 1e-6) -- the column ends at the last line
       -- the buttons 14 under the scroll's bottom, as the welcome card's closing line
       assert.near(sr[2] - 14, rect(c.OkayButton)[4], 1e-6)
@@ -739,8 +742,8 @@ describe("What's new", function()
       local br, cr = rect(c.Scroll.ScrollBar), rect(c)
       assert.is_true(br[1] >= rect(c.Scroll)[3] - 1e-6)
       assert.is_true(br[3] <= cr[3] - 20 + 1e-6)
-      assert.same({ "Version 1.3.1", "Version 1.3.0", "Version 1.2.1", "Version 1.2.0", "Version 1.1.2", "Version 1.1.1",
-        "Version 1.1.0", "Version 1.0.0" }, shownLabels())
+      assert.same({ "Version 1.3.2", "Version 1.3.1", "Version 1.3.0", "Version 1.2.1", "Version 1.2.0", "Version 1.1.2",
+        "Version 1.1.1", "Version 1.1.0", "Version 1.0.0" }, shownLabels())
     end)
 
     it("WN-scroll one release's news: a shorter card, no bar, the column as tall as the news", function()
@@ -762,10 +765,10 @@ describe("What's new", function()
       assert.equals(0, c.Scroll:GetVerticalScroll())
       assert.is_true(c.Scroll:GetVerticalScrollRange() > 0)
       c.Scroll:SetVerticalScroll(c.Scroll:GetVerticalScrollRange())
-      ns.WhatsNew.Show(ns.News.Latest())
+      ns.WhatsNew.Show(ns.News.Since("1.3.1"))
       assert.equals(0, c.Scroll:GetVerticalScroll())
       assert.same(RECAP, (drawn()))
-      assert.same({ "Version 1.3.1", "Version 1.3.0" }, shownLabels())
+      assert.same({ "Version 1.3.2", "Version 1.3.1", "Version 1.3.0" }, shownLabels())
       c.Scroll:SetVerticalScroll(c.Scroll:GetVerticalScrollRange())
       ns.WhatsNew.Show({ { title = "A", text = "B" } })
       assert.equals(0, c.Scroll:GetVerticalScroll())

@@ -17,7 +17,7 @@ local TEXTS = {
   "Write what you want to remember about them.",
   "Click Save to keep the note. This one is practice, so nothing is kept.",
   "Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends.",
-  "Click it to open the settings. Right-click it to see all your notes. Drag it to move it.",
+  "Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it.", -- 1.3.3 (TASK-056)
   "Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time.",
   "Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex.",
 }

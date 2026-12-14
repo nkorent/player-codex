@@ -8667,6 +8667,22 @@ Re-anchored and KILLED: GW03, GW14, GW15, RQ01, RQ03 (GroupWatch's `due`), RL07,
 (RateLine's `link` and the click's two prefixes). The first draft numbered the new family RP01-RP29, which
 the Retail Group Finder already uses: renamed PT before any result was kept.
 
+## Mutants added by TASK-056 (1.3.3): a click the list of notes, a right-click the Player Codex menu (MM, N133)
+
+Each family scoped to minimap_button, news, tour, whats_new and sanity, all KILLED on the first run:
+- MM01-MM21 (the menu: no title, no divider, Settings before All your notes; All your notes toggling the list;
+  the tour started or not greyed in combat, greyed in a battleground; What's new with the battleground reason in
+  combat, not greyed in a battleground, showing every release; a greyed item still enabled or without its
+  tooltip; Hide offered with the button hidden; Hide or Show doing the opposite; the compartment's menu opened
+  at once, so the compartment's own menu closes it, or on no owner; the menu opened under a restriction; the
+  button's menu deferred onto the compartment; Settings opened under a restriction started with the menu open;
+  the tooltip's right-click line naming the settings).
+- N1331-N1334 (1.3.3 given a recap; the 1.1.0 minimap item and tour step 6 with the old clicks; the 1.3.3 entry
+  left out).
+Re-anchored and KILLED: MB03 (the clicks swapped back), DN16 (TOC 1.3.3).
+The fake's compartment now closes every open menu once the entry's func returns, and `MenuUtil.CreateContextMenu`
+closes the open ones first (Blizzard_Menu/Menu.lua:2339-2348, 2038-2042, 2596-2598): without it MM14 would pass.
+
 ## Mutants added by TASK-055 (1.3.2): clear update notes, the card that scrolls (NR, WS, N132)
 
 Each family scoped to its specs, all KILLED:

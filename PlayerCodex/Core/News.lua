@@ -41,13 +41,13 @@ News.RELEASES = {
         text = L["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] },
     }
   end },
-  -- 1.1.0: the practice tour and the minimap button (TASK-047)
+  -- 1.1.0: the practice tour and the minimap button (TASK-047; its clicks as they are from 1.3.3, TASK-056)
   { version = "1.1.0", items = function()
     return {
       { title = L["A clearer, step-by-step tour"],
         text = L["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] },
       { title = L["A minimap button"],
-        text = L["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] },
+        text = L["A Player Codex button now sits on the edge of your minimap. Click it to see all your notes, or right-click it for a menu with the settings and more. You can drag it around the minimap, or hide it in the settings."] },
     }
   end },
   -- 1.1.1: the note window's buttons swapped, the Addon Compartment and button collectors (TASK-048);
@@ -108,6 +108,14 @@ News.RELEASES = {
     return {
       { title = L["Clearer update notes"],
         text = L["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] },
+    }
+  end },
+  -- 1.3.3: a click on the minimap button opens the list of notes, a right-click the Player Codex menu
+  -- (TASK-056; the owner, 2026-12-13: "lijevi klik mora otvorit codex popis. a desni izbornik").
+  { version = "1.3.3", items = function()
+    return {
+      { title = L["One-click notes and a right-click menu"],
+        text = L["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] },
     }
   end },
 }

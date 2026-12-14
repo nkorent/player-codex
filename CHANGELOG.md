@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.3, 2026-12-14
+
+One click on the minimap button now opens your notes, and a right-click opens a small menu. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.3.2:** nothing to do. Your notes and settings carry over. At your first login the What's new card shows this change once.
+
+### Changed
+
+- **The minimap button.**
+  - Before: a click opened the settings, and a right-click opened the list of your notes.
+  - Now: a click opens the list of your notes, and a second click closes it. A right-click opens a small menu with All your notes, Settings, Show the tour, What's new and Hide the minimap button.
+  - In combat, Show the tour and What's new are greyed out; hover them to see why. In a battleground or an arena, What's new is greyed out too.
+- **Player Codex in the game's addon menu** (the small button with a number at the top right of your minimap).
+  - Before: a click on Player Codex opened the settings, and a right-click opened the list of your notes.
+  - Now: it works like the button: a click opens your notes, and a right-click opens the same menu. If you hid the button, this menu offers Show the minimap button to bring it back.
+
+### Known issues
+
+- Sharing needs Player Codex 1.3.0 or later on both sides.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.3.2, 2026-12-13
 
 Update notes you can read: every change is explained in full, and the What's new card scrolls when there is a lot of news. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

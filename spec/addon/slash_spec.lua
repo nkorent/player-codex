@@ -673,9 +673,8 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        -- 1.3.2's news and its recap of 1.3.1 and 1.3.0 (TASK-055)
-        assert.same({ "Clearer update notes", "Check notes before you import them", "No questions about players you already rated",
-          "Rate your whole party at once", "Share your notes with other players", "Imports ask before changing a rating" }, titles())
+        -- 1.3.3's news (TASK-056): the release before it, 1.3.2, is the floor, so 1.3.2's recap stays out
+        assert.same({ "One-click notes and a right-click menu" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end

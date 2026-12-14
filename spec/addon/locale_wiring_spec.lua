@@ -188,6 +188,8 @@ describe("Locale wiring", function()
     ["Player Codex in the addon menu"] = "accesorios",
     ["Player Codex now also appears in the game's addon menu, behind the small button with a number at the top right of your minimap. If an addon of yours gathers minimap buttons into one bar, the Player Codex button now joins that bar too."] = "accesorios",
     ["When you import notes from another addon, or someone shares their notes with you, Player Codex now shows you a list first: every player, their rating and the start of their note. Look it over, then click Import to save them, or Cancel if you don't want them. Nothing is saved until you click Import."] = "accesorio",
+    -- TASK-056 (1.3.3): its news names the addon menu
+    ["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] = "accesorios",
   }
 
   -- What esMX.lua registers, and under which codes, for a client.
@@ -217,7 +219,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(21, #keys) -- TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
+    assert.equals(22, #keys) -- TASK-056: the 1.3.3 news names the addon menu; TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()

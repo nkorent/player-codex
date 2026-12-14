@@ -304,8 +304,9 @@ describe("purity", function()
 
   it("ExampleMenu reads exactly CreateFrame, SELECTED_CHAT_FRAME and UIParent; MinimapButton its button's globals", function()
     assert.same({ "CreateFrame", "SELECTED_CHAT_FRAME", "UIParent" }, clientReads("PlayerCodex/UI/ExampleMenu.lua"))
-    assert.same({ "AddonCompartmentFrame", "CreateFrame", "GameTooltip", "GetCursorPosition", "Minimap", "Settings" },
-      clientReads("PlayerCodex/UI/MinimapButton.lua"))
+    -- 1.3.3 (TASK-056): MenuUtil for the right-click menu, C_Timer for the compartment's one frame later
+    assert.same({ "AddonCompartmentFrame", "C_Timer", "CreateFrame", "GameTooltip", "GetCursorPosition", "MenuUtil",
+      "Minimap", "Settings" }, clientReads("PlayerCodex/UI/MinimapButton.lua"))
   end)
 
   it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()

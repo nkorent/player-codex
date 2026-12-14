@@ -2,8 +2,15 @@ local _, ns = ...
 
 -- The minimap button (1.1.0, TASK-047; docs/superpowers/specs/2026-12-06-tour-v2-and-minimap-button-
 -- design.md): a round button on the Minimap's edge, written as LevelingAdvisor's (no library,
--- DR-002). Left-click opens the settings on Player Codex's page, right-click opens or closes the
--- list of notes, a drag moves it round the edge; its tooltip says so.
+-- DR-002). A click opens or closes the list of notes, a right-click opens the Player Codex menu, a
+-- drag moves it round the edge; its tooltip says so. 1.3.3 (TASK-056; the owner, 2026-12-13:
+-- "lijevi klik mora otvorit codex popis. a desni izbornik", "mislio sam na padajuci izbornik"):
+-- until then a click opened the settings and a right-click the list. The menu
+-- (MenuUtil.CreateContextMenu, at the cursor) is "Player Codex", then "All your notes", "Settings",
+-- "Show the tour", "What's new", a divider and "Hide the minimap button" ("Show the minimap button"
+-- while it is hidden, as the compartment's menu finds it). Player Codex prints only for a slash
+-- command (PRD-NFR-REQ-006), so what cannot run now is greyed with the reason as its tooltip: the
+-- tour in combat, the news in combat, a battleground or an arena (as the slash words refuse them).
 --   MinimapButton.Refresh()  shows it when Store.Setting("minimapButton") is true, else hides it
 --                            (Store.OnChange calls it: the settings' check box acts at once)
 --   MinimapButton.Frame() -> the button, or nil before login or without a Minimap (the tour rings it)
@@ -16,9 +23,12 @@ local _, ns = ...
 -- button's parent is no longer the Minimap), a drag moves nothing. At login Player Codex is listed in
 -- Blizzard's Addon Compartment too (AddonCompartmentFrame, the list of addons at the minimap's top
 -- right on both clients; Blizzard_Minimap/Mainline/AddonCompartment.lua:161), button or not: its
--- click and right-click do what the button's do.
--- SAFE-009: the list is the note flow's and opens while Blizzard restricts addons; the settings wait,
--- as the list window's Options button does. Every handler runs under Guard.Safe.
+-- click and right-click do what the button's do; its menu opens one frame later, on the compartment,
+-- since the compartment's own menu closes every menu once the entry's func returns (Blizzard_Menu/
+-- Menu.lua:2339-2348, CloseMenus :2038-2042).
+-- SAFE-009: the list is the note flow's and opens while Blizzard restricts addons; the menu waits, as
+-- the list window's Options button does, and each of its items checks again when picked. Every
+-- handler runs under Guard.Safe.
 local MinimapButton = {}
 ns.MinimapButton = MinimapButton
 
@@ -70,18 +80,74 @@ local follow = Guard.Safe(function()
   place()
 end)
 
--- A click on the button or the compartment's entry: the right button opens or closes the list, any
--- other opens the settings.
-local function act(which)
-  if which == "RightButton" then
-    if ns.ListWindow.IsShown() then ns.ListWindow.Close() else ns.ListWindow.Open() end
-    return
-  end
+-- The menu's items. Each checks again when picked: the menu may stay open while combat or a
+-- restriction starts.
+local onList = Guard.Safe(function() ns.ListWindow.Open() end)
+local onSettings = Guard.Safe(function()
   if Guard.IsChatLocked() then return end
   local id = ns.SettingsPanel.CategoryID()
   if id ~= nil then Settings.OpenToCategory(id) end
+end)
+local onTour = Guard.Safe(function()
+  if Guard.IsChatLocked() or ns.Tour.InCombat() then return end
+  ns.Tour.Start()
+end)
+local onNews = Guard.Safe(function()
+  if Guard.IsChatLocked() then return end
+  ns.WhatsNew.Show(ns.News.Latest()) -- the card refuses itself in combat, a battleground or an arena
+end)
+local onHideButton = Guard.Safe(function() Store.SetSetting("minimapButton", false) end)
+local onShowButton = Guard.Safe(function() Store.SetSetting("minimapButton", true) end)
+local combatTip = Guard.Safe(function(tooltip)
+  tooltip:SetText(L["Paused during combat. Back when it ends."], 1, 1, 1, 1, true)
+end)
+local pvpTip = Guard.Safe(function(tooltip)
+  tooltip:SetText(L["Paused in battlegrounds and arenas. Back when you leave."], 1, 1, 1, 1, true)
+end)
+
+-- item greyed with its tooltip when reason is set.
+local function pausable(item, reason)
+  if not reason then return end
+  item:SetEnabled(false)
+  item:SetTooltip(reason)
 end
-local onClick = Guard.Safe(function(_, which) act(which) end)
+
+local generate = Guard.Safe(function(_, root)
+  local combat = ns.Tour.InCombat()
+  root:CreateTitle(L["Player Codex"])
+  root:CreateButton(L["All your notes"], onList)
+  root:CreateButton(L["Settings"], onSettings)
+  pausable(root:CreateButton(L["Show the tour"], onTour), combat and combatTip or nil)
+  local news = root:CreateButton(L["What's new"], onNews)
+  if combat then pausable(news, combatTip) elseif not ns.Tour.CanShowCard() then pausable(news, pvpTip) end
+  root:CreateDivider()
+  if Store.Setting("minimapButton") == true then
+    root:CreateButton(L["Hide the minimap button"], onHideButton)
+  else
+    root:CreateButton(L["Show the minimap button"], onShowButton)
+  end
+end)
+
+local function openMenu(owner)
+  if Guard.IsChatLocked() then return end
+  MenuUtil.CreateContextMenu(owner, generate)
+end
+-- The compartment's: one frame later, on the compartment (read now: another addon may replace it).
+local openCompartmentMenu = Guard.Safe(function()
+  local frame = AddonCompartmentFrame
+  if type(frame) == "table" then openMenu(frame) end
+end)
+
+-- A click on the button or the compartment's entry: the right button opens the menu, any other
+-- opens or closes the list.
+local function act(which, owner)
+  if which ~= "RightButton" then
+    if ns.ListWindow.IsShown() then ns.ListWindow.Close() else ns.ListWindow.Open() end
+    return
+  end
+  if owner then openMenu(owner) else C_Timer.After(0, openCompartmentMenu) end -- openMenu: the lock
+end
+local onClick = Guard.Safe(function(self, which) act(which, self) end)
 -- The compartment's menu calls func(data, menuInputData, menu) (Blizzard_Menu/Menu.lua:885-893).
 local onPick = Guard.Safe(function(_, input)
   if type(input) == "table" then act(input.buttonName) else act(nil) end
@@ -90,8 +156,8 @@ end)
 local function tooltip(owner, drag)
   GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
   GameTooltip:SetText(L["Player Codex"])
-  GameTooltip:AddLine(L["Click: settings"], 1, 1, 1)
-  GameTooltip:AddLine(L["Right-click: all notes"], 1, 1, 1)
+  GameTooltip:AddLine(L["Click: all notes"], 1, 1, 1)
+  GameTooltip:AddLine(L["Right-click: menu"], 1, 1, 1)
   if drag then GameTooltip:AddLine(L["Drag: move"], 1, 1, 1) end
   GameTooltip:Show()
 end

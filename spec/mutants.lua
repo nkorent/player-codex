@@ -8728,7 +8728,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.3.2]==], new = [==[## Version: 1.3.1]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.3.3]==], new = [==[## Version: 1.3.2]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -8861,7 +8861,7 @@ Core\Importers\GlobalIgnoreList.lua
   -- TASK-047 (1.1.0): the minimap button (MB)
   { id = "MB01", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[place: the stored angle ignored]==], old = [==[local x, y = MinimapButton.Position(Store.Setting("minimapAngle"))]==], new = [==[local x, y = MinimapButton.Position(200)]==] },
   { id = "MB02", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Refresh: shown whatever the setting]==], old = [==[button:SetShown(Store.Setting("minimapButton") == true)]==], new = [==[button:SetShown(true)]==] },
-  { id = "MB03", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[clicks: left and right swapped]==], old = [==[  if which == "RightButton" then]==], new = [==[  if which ~= "RightButton" then]==] },
+  { id = "MB03", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[clicks: left and right swapped (re-anchored in TASK-056: from 1.3.3 a click the list, a right-click the menu)]==], old = [==[  if which ~= "RightButton" then]==], new = [==[  if which == "RightButton" then]==] },
   { id = "MB04", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[drag: the angle mirrored (y from the cursor down)]==], old = [==[math.atan2(cy / scale - my, cx / scale - mx)]==], new = [==[math.atan2(my - cy / scale, cx / scale - mx)]==] },
   { id = "MB05", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Position: on the Minimap's edge, not MARGIN outside it]==], old = [==[  local r = w / 2 + MARGIN]==], new = [==[  local r = w / 2]==] },
   { id = "MB06", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[a left click opens the settings while Blizzard restricts addons]==], old = [==[  if Guard.IsChatLocked() then return end
@@ -8894,6 +8894,42 @@ Core\Importers\GlobalIgnoreList.lua
   { id = "MB21", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[no compartment (another addon removed it): an error, no button]==], old = [==[  if type(frame) ~= "table" or type(frame.RegisterAddon) ~= "function" then return end
 ]==], new = [==[]==] },
   { id = "MB22", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[leaving the entry keeps its tooltip]==], old = [==[funcOnEnter = onEntryEnter, funcOnLeave = onLeave })]==], new = [==[funcOnEnter = onEntryEnter })]==] },
+  -- TASK-056 (1.3.3): the minimap button's right-click menu, its news and texts
+  { id = "MM01", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the menu without its title]==], old = [==[  root:CreateTitle(L["Player Codex"])
+]==], new = [==[]==] },
+  { id = "MM02", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[All your notes toggles the list (closes it when it shows)]==], old = [==[local onList = Guard.Safe(function() ns.ListWindow.Open() end)]==], new = [==[local onList = Guard.Safe(function() if ns.ListWindow.IsShown() then ns.ListWindow.Close() else ns.ListWindow.Open() end end)]==] },
+  { id = "MM03", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Show the tour starts it in combat]==], old = [==[  if Guard.IsChatLocked() or ns.Tour.InCombat() then return end]==], new = [==[  if Guard.IsChatLocked() then return end]==] },
+  { id = "MM04", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Show the tour not greyed in combat]==], old = [==[  pausable(root:CreateButton(L["Show the tour"], onTour), combat and combatTip or nil)]==], new = [==[  root:CreateButton(L["Show the tour"], onTour)]==] },
+  { id = "MM05", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Show the tour greyed in a battleground too]==], old = [==[  pausable(root:CreateButton(L["Show the tour"], onTour), combat and combatTip or nil)]==], new = [==[  pausable(root:CreateButton(L["Show the tour"], onTour), not ns.Tour.CanShowCard() and combatTip or nil)]==] },
+  { id = "MM06", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[What's new in combat gives the battleground reason]==], old = [==[  if combat then pausable(news, combatTip) elseif]==], new = [==[  if false then pausable(news, combatTip) elseif]==] },
+  { id = "MM07", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[What's new not greyed in a battleground]==], old = [==[ elseif not ns.Tour.CanShowCard() then pausable(news, pvpTip) end]==], new = [==[ end]==] },
+  { id = "MM08", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[a greyed item keeps no tooltip]==], old = [==[  item:SetTooltip(reason)
+]==], new = [==[]==] },
+  { id = "MM09", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[a greyed item still enabled]==], old = [==[  item:SetEnabled(false)
+]==], new = [==[]==] },
+  { id = "MM10", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the menu without its divider]==], old = [==[  root:CreateDivider()
+]==], new = [==[]==] },
+  { id = "MM11", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the menu always offers Hide, even with the button hidden]==], old = [==[  if Store.Setting("minimapButton") == true then]==], new = [==[  if true then]==] },
+  { id = "MM12", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Hide the minimap button leaves it shown]==], old = [==[local onHideButton = Guard.Safe(function() Store.SetSetting("minimapButton", false) end)]==], new = [==[local onHideButton = Guard.Safe(function() Store.SetSetting("minimapButton", true) end)]==] },
+  { id = "MM13", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Show the minimap button leaves it hidden]==], old = [==[local onShowButton = Guard.Safe(function() Store.SetSetting("minimapButton", true) end)]==], new = [==[local onShowButton = Guard.Safe(function() Store.SetSetting("minimapButton", false) end)]==] },
+  { id = "MM14", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the compartment's menu opened at once (the compartment's own menu then closes it)]==], old = [==[if owner then openMenu(owner) else C_Timer.After(0, openCompartmentMenu) end]==], new = [==[if owner then openMenu(owner) else openCompartmentMenu() end]==] },
+  { id = "MM15", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the menu opens while Blizzard restricts addons]==], old = [==[  if Guard.IsChatLocked() then return end
+  MenuUtil.CreateContextMenu(owner, generate)]==], new = [==[  MenuUtil.CreateContextMenu(owner, generate)]==] },
+  { id = "MM16", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the compartment's menu on no owner (the top-level parent)]==], old = [==[  if type(frame) == "table" then openMenu(frame) end]==], new = [==[  if type(frame) == "table" then openMenu(nil) end]==] },
+  { id = "MM17", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the button's right-click opens the menu a frame later, on the compartment]==], old = [==[local onClick = Guard.Safe(function(self, which) act(which, self) end)]==], new = [==[local onClick = Guard.Safe(function(self, which) act(which) end)]==] },
+  { id = "MM18", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the tooltip's right-click line names the settings]==], old = [==[  GameTooltip:AddLine(L["Right-click: menu"], 1, 1, 1)]==], new = [==[  GameTooltip:AddLine(L["Right-click: settings"], 1, 1, 1)]==] },
+  { id = "MM19", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the menu's Settings before All your notes]==], old = [==[  root:CreateButton(L["All your notes"], onList)
+  root:CreateButton(L["Settings"], onSettings)]==], new = [==[  root:CreateButton(L["Settings"], onSettings)
+  root:CreateButton(L["All your notes"], onList)]==] },
+  { id = "MM20", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[Settings opens while a restriction started with the menu open]==], old = [==[local onSettings = Guard.Safe(function()
+  if Guard.IsChatLocked() then return end
+]==], new = [==[local onSettings = Guard.Safe(function()
+]==] },
+  { id = "MM21", file = "PlayerCodex/UI/MinimapButton.lua", desc = [==[the menu's What's new shows every release's news]==], old = [==[  ns.WhatsNew.Show(ns.News.Latest()) -- the card]==], new = [==[  ns.WhatsNew.Show(ns.News.Since(nil)) -- the card]==] },
+  { id = "N1331", file = "PlayerCodex/Core/News.lua", desc = [==[News: 1.3.3 recaps 1.3.1 too]==], old = [==[  { version = "1.3.3", items = function()]==], new = [==[  { version = "1.3.3", recap = "1.3.1", items = function()]==] },
+  { id = "N1332", file = "PlayerCodex/Core/News.lua", desc = [==[News: the 1.1.0 minimap item with its old clicks]==], old = [==[Click it to see all your notes, or right-click it for a menu with the settings and more.]==], new = [==[Click it to open the settings, or right-click it to see all your notes.]==] },
+  { id = "N1333", file = "PlayerCodex/UI/Tour.lua", desc = [==[Tour: step 6 with the old clicks]==], old = [==[L["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."]]==], new = [==[L["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."]]==] },
+  { id = "N1334", file = "PlayerCodex/Core/News.lua", desc = [==[News: the 1.3.3 entry left out (a release without news)]==], old = [==[  { version = "1.3.3", items = function()]==], new = [==[  { version = "1.3.2.1", items = function()]==] },
   -- TASK-047 (1.1.0): the practice tour (TV)
   { id = "TV01", file = "PlayerCodex/UI/Tour.lua", desc = [==[step 1: the example menu never shown]==], old = [==[      ExampleMenu.Show(function() Tour.Next() end, "Mirelle") -- the welcome card's second example
 ]==], new = [==[]==] },

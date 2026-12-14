@@ -300,7 +300,10 @@ function M.install(g, fake, client)
   -- MenuUtil.CreateContextMenu(owner, generator, ...) -> root (MenuUtil.lua:151-165, live the same):
   --   a nil owner becomes GetAppropriateTopLevelParent() (:152-154); a new root description;
   --   Menu.PopulateDescription looked up through the table field at call time (:159), so a
-  --   hooksecurefunc on it runs; then the menu opens: fake.contextMenus gets { owner, root }.
+  --   hooksecurefunc on it runs; then the menu opens, every other open menu closed first
+  --   (OpenMenuInternal, Menu.lua:2596-2598): fake.contextMenus gets { owner, root }.
+  -- fake.closeMenus(): MenuManagerMixin:CloseMenus (Menu.lua:2038-2042), every open context menu
+  --   closed (root.closed, root.onClosed).
   -- GetAppropriateTopLevelParent() -> fake.topLevel, UIParent while that is nil: a stated model (its
   --   definition is not in the local tree; MenuUtil.lua:153 and Menu.lua:1390, 2243 call it), settable so
   --   a spec can vary the answer.
@@ -547,11 +550,23 @@ function M.install(g, fake, client)
   -- fake.topLevel: the frame it answers, UIParent while nil (a spec sets it to model a client that answers another).
   g.GetAppropriateTopLevelParent = function() return fake.topLevel or g.UIParent end
   fake.contextMenus = {}
+  -- MenuManagerMixin:CloseMenus (Menu.lua:2038-2042): every open menu closes. Opening a menu runs it
+  -- first (OpenMenuInternal, :2596-2598), and so does a pick whose response is nil or CloseAll
+  -- (AttributeRespond, :2339-2348) (TASK-056).
+  function fake.closeMenus()
+    for _, m in ipairs(fake.contextMenus) do
+      if not m.root.closed then
+        m.root.closed = true
+        if m.root.onClosed then m.root.onClosed() end
+      end
+    end
+  end
   g.MenuUtil = {
     CreateContextMenu = function(owner, generator, ...)
       if not owner then owner = g.GetAppropriateTopLevelParent() end
       local root = newRoot()
       g.Menu.PopulateDescription(generator, owner, root, ...)
+      fake.closeMenus()
       fake.contextMenus[#fake.contextMenus + 1] = { owner = owner, root = root }
       return root
     end,

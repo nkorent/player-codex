@@ -68,6 +68,11 @@ ns.Locale.register("frFR", {
     "Des notes de mise à jour plus claires",
   ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
     "Cette fenêtre explique désormais chaque changement en détail\194\160: ce qui est nouveau, où le trouver et en quoi il vous aide. Plus bas, vous retrouverez les deux dernières mises à jour, expliquées plus en détail.",
+  -- 1.3.3 (TASK-056): its news
+  ["One-click notes and a right-click menu"] =
+    "Vos notes en un clic, et plus d’options",
+  ["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] =
+    "Un clic sur le bouton Player Codex de votre minicarte ouvre désormais la liste de toutes vos notes. Un clic droit ouvre une petite liste d’options pour ouvrir les paramètres, lancer la visite, voir les nouveautés ou masquer le bouton. Player Codex dans la liste des add-ons du jeu, en haut à droite de votre minicarte, fonctionne de la même façon, vous pouvez donc y faire réapparaître le bouton.",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "Vous avez quitté votre groupe. Voulez-vous évaluer ses joueurs\194\160?",
@@ -210,9 +215,12 @@ ns.Locale.register("frFR", {
   ["Show ratings in chat"] = "Afficher les évaluations dans la discussion",
   ["Show ratings in player lists"] = "Afficher les évaluations dans les listes de joueurs",
   ["Show the minimap button"] = "Afficher le bouton de la minicarte",
-  ["Click: settings"] = "Clic\194\160: paramètres",
-  ["Right-click: all notes"] = "Clic droit\194\160: toutes les notes",
+  ["Click: all notes"] = "Clic\194\160: toutes les notes",
+  ["Right-click: menu"] = "Clic droit\194\160: options",
   ["Drag: move"] = "Glisser\194\160: déplacer",
+  -- 1.3.3 (TASK-056): the minimap button's menu
+  ["What's new"] = "Nouveautés",
+  ["Hide the minimap button"] = "Masquer le bouton de la minicarte",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "Écrire une note",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
@@ -232,8 +240,8 @@ ns.Locale.register("frFR", {
   ["Minimap button"] = "Bouton de la minicarte",
   ["A minimap button"] =
     "Un bouton sur la minicarte",
-  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
-    "Cliquez dessus pour ouvrir les paramètres. Clic droit pour voir toutes vos notes. Faites-le glisser pour le déplacer.",
+  ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
+    "Cliquez dessus pour voir toutes vos notes. Clic droit pour les options\194\160: les paramètres, la visite et les nouveautés. Faites-le glisser pour le déplacer.",
   ["All your notes"] = "Toutes vos notes",
   ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
     "Toutes les notes au même endroit. Cherchez par nom et filtrez par évaluation. Tapez /charactercodex pour l’ouvrir à tout moment.",
@@ -251,8 +259,8 @@ ns.Locale.register("frFR", {
     "Une visite plus claire, pas à pas",
   ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
     "La visite vous guide désormais dans Player Codex une étape à la fois, avec les boutons Retour et Suivant. Elle ouvre chaque fenêtre pour vous, pour que vous voyiez tout sans autre joueur à proximité. Lancez-la avec Afficher la visite ci-dessous, ou depuis les paramètres.",
-  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
-    "Un bouton Player Codex se trouve désormais au bord de votre minicarte. Cliquez dessus pour ouvrir les paramètres, ou faites un clic droit pour voir toutes vos notes. Vous pouvez le déplacer autour de la minicarte, ou le masquer dans les paramètres.",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to see all your notes, or right-click it for a menu with the settings and more. You can drag it around the minimap, or hide it in the settings."] =
+    "Un bouton Player Codex se trouve désormais au bord de votre minicarte. Cliquez dessus pour voir toutes vos notes, ou faites un clic droit pour les paramètres et d’autres options. Vous pouvez le déplacer autour de la minicarte, ou le masquer dans les paramètres.",
   ["Save is now on the right"] =
     "Enregistrer est désormais à droite",
   ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =

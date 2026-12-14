@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.3.2 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.3.3 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 >
 > The pictures are `docs/images/*.png`, seven of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
 
@@ -73,7 +73,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 
 ![The import preview: every note that comes in, with Cancel and Import](https://media.forgecdn.net/attachments/2374/96/import-preview-png.png)
 
-- **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Accept shared notes", "Show the minimap button" (Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
+- **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Accept shared notes", "Show the minimap button" (click the button for all your notes, right-click it for a small menu with the settings, the tour and what's new; Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
 
 ![Your codex: search and filter every note](https://media.forgecdn.net/attachments/2374/98/codex-list-png.png)

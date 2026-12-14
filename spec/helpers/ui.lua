@@ -2036,7 +2036,8 @@ local function newClient(client)
   -- (Blizzard_Menu/Menu.lua:885-893: CreateButton(text, func) gives the entry no data;
   -- menuInputData = { context = MenuInputContext.MouseButton, 2, buttonName }, MenuTemplates.lua:137)
   -- and whose OnEnter and OnLeave run data.funcOnEnter(frame, description) (Menu.lua:781-787).
-  --   fake.compartment.pick(data, buttonName)  a click on the entry
+  --   fake.compartment.pick(data, buttonName)  a click on the entry; a nil or CloseAll response
+  --                                            then closes every open menu (fake.closeMenus)
   --   fake.compartment.enter(data), .leave(data)  the cursor onto and off the entry's row
   --   fake.compartment.row  the entry's row in the menu (a Button)
   g.AddonCompartmentFrame = newWidget("Button", "AddonCompartmentFrame", g.UIParent)
@@ -2047,7 +2048,13 @@ local function newClient(client)
   local row = newWidget("Button", nil, g.UIParent)
   fake.compartment = {
     row = row,
-    pick = function(data, buttonName) return data.func(nil, { context = 2, buttonName = buttonName }, {}) end,
+    -- The entry is a button of the compartment's menu: a nil or CloseAll response closes every menu
+    -- once func returns (Menu.lua:2339-2348), one func opened too (TASK-056).
+    pick = function(data, buttonName)
+      local response = data.func(nil, { context = 2, buttonName = buttonName }, {})
+      if response == nil or response == 4 then fake.closeMenus() end
+      return response
+    end,
     enter = function(data) return data.funcOnEnter(row, {}) end,
     leave = function(data) return data.funcOnLeave(row, {}) end,
   }

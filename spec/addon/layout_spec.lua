@@ -981,9 +981,10 @@ for _, P in ipairs(layout.profiles()) do
       -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
       -- inside it, apart, above the buttons, which fit their texts. TASK-055 (1.3.2): the card is 420
       -- wide, the news in a 366-unit column (the scroll bar right of it, inside the 20 edge) that
-      -- scrolls once the card would pass 600; checked with 1.3.2's news and its recap (newsSeen 1.3.1:
-      -- six items, two labels) and with every release's (18 items, 8 labels), on the 768-high screen.
-      for _, case in ipairs({ { "1.3.2's news and its recap", "1.3.1", 6, 2 }, { "every release's news", nil, 18, 8 } }) do
+      -- scrolls once the card would pass 600; checked with 1.3.3's news, 1.3.2's and its recap (newsSeen
+      -- 1.3.1: seven items, three labels; TASK-056) and with every release's (19 items, 9 labels), on the
+      -- 768-high screen.
+      for _, case in ipairs({ { "1.3.3's news, 1.3.2's and its recap", "1.3.1", 7, 3 }, { "every release's news", nil, 19, 9 } }) do
         it("WN-widest the What's new card with " .. case[1] .. ": inside, apart, in its column, the buttons fitted, on the screen", function()
           local d = db()
           d.version, d.settings.introSeen, d.settings.newsSeen = 2, true, case[2]

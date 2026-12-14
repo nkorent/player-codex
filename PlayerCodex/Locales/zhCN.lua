@@ -58,6 +58,11 @@ ns.Locale.register("zhCN", {
     "更清楚的更新说明",
   ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
     "此窗口现在会完整说明每项改动：新增了什么、在哪里找到，以及对你有什么帮助。下方再次列出了最近两次更新，并有更详细的说明。",
+  -- 1.3.3 (TASK-056): its news
+  ["One-click notes and a right-click menu"] =
+    "一键查看备注，另有菜单",
+  ["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] =
+    "现在点击小地图上的Player Codex按钮会打开你的所有备注列表。右键点击它会打开一个小菜单，你可以在其中打开设置、开始导览、查看新内容或隐藏按钮。小地图右上方的游戏插件菜单中的Player Codex也是如此，所以你可以从那里把按钮找回来。",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "你离开了队伍。要评价队伍中的玩家吗？",
@@ -191,9 +196,12 @@ ns.Locale.register("zhCN", {
   ["Show ratings in chat"] = "在聊天中显示评价",
   ["Show ratings in player lists"] = "在玩家列表中显示评价",
   ["Show the minimap button"] = "显示小地图按钮",
-  ["Click: settings"] = "点击：设置",
-  ["Right-click: all notes"] = "右键点击：所有备注",
+  ["Click: all notes"] = "点击：所有备注",
+  ["Right-click: menu"] = "右键点击：菜单",
   ["Drag: move"] = "拖动：移动",
+  -- 1.3.3 (TASK-056): the minimap button's menu
+  ["What's new"] = "新内容",
+  ["Hide the minimap button"] = "隐藏小地图按钮",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "写备注",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
@@ -211,8 +219,8 @@ ns.Locale.register("zhCN", {
   ["Minimap button"] = "小地图按钮",
   ["A minimap button"] =
     "小地图上的新按钮",
-  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
-    "点击它打开设置。右键点击它查看所有备注。拖动它可以移动位置。",
+  ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
+    "点击它查看所有备注。右键点击它打开菜单，其中有设置、导览和新内容。拖动它可以移动位置。",
   ["All your notes"] = "所有备注",
   ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
     "所有备注都在一处。可按名字搜索，按评价筛选。随时输入/charactercodex打开。",
@@ -230,8 +238,8 @@ ns.Locale.register("zhCN", {
     "更清楚的分步导览",
   ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
     "导览现在会用返回和下一页按钮，一步一步带你了解Player Codex。它会替你打开每个窗口，即使附近没有其他玩家也能看到全部内容。点击下方的显示导览，或在设置中开始。",
-  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
-    "小地图边缘现在有一个Player Codex按钮。点击它打开设置，右键点击查看你的所有备注。你可以把它拖到小地图周围的其他位置，或在设置中隐藏它。",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to see all your notes, or right-click it for a menu with the settings and more. You can drag it around the minimap, or hide it in the settings."] =
+    "小地图边缘现在有一个Player Codex按钮。点击它查看你的所有备注，右键点击打开包含设置等选项的菜单。你可以把它拖到小地图周围的其他位置，或在设置中隐藏它。",
   ["Save is now on the right"] =
     "保存现在在右边",
   ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =

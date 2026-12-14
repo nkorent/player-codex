@@ -239,7 +239,7 @@ local function stepText(n)
   if n == 5 then
     return L["Your rating shows next to their name in chat, in tooltips, in the Group Finder and in player lists. Hover the name to read your note. In PvP matches, ratings pause until the match ends."]
   end
-  if n == 6 then return L["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] end
+  if n == 6 then return L["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] end
   if n == 7 then return L["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] end
   return L["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."]
 end

@@ -58,6 +58,11 @@ ns.Locale.register("koKR", {
     "더 알기 쉬운 업데이트 소식",
   ["This window now explains each change in full: what is new, where to find it and how it helps you. Below you'll find the last two updates again, explained in more detail."] =
     "이제 이 창에서 각 변경 사항을 자세히 설명합니다. 무엇이 새로워졌는지, 어디서 찾을 수 있는지, 어떻게 도움이 되는지 알려 드립니다. 아래에서 지난 두 번의 업데이트를 더 자세히 다시 확인할 수 있습니다.",
+  -- 1.3.3 (TASK-056): its news
+  ["One-click notes and a right-click menu"] =
+    "클릭 한 번으로 쪽지를, 그리고 메뉴",
+  ["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] =
+    "이제 미니맵의 Player Codex 버튼을 클릭하면 모든 쪽지 목록이 열립니다. 오른쪽 클릭하면 작은 메뉴가 열려 설정을 열거나, 둘러보기를 시작하거나, 새 소식을 보거나, 버튼을 숨길 수 있습니다. 미니맵 오른쪽 위에 있는 게임의 애드온 메뉴 속 Player Codex도 똑같이 작동하므로, 거기서 버튼을 다시 표시할 수 있습니다.",
   -- 1.3.1 (TASK-054): the party you leave, its line, card heading and news
   ["You left your party. Do you want to rate them?"] =
     "파티를 떠났습니다. 파티원을 평가하시겠습니까?",
@@ -194,9 +199,12 @@ ns.Locale.register("koKR", {
   ["Show ratings in chat"] = "대화창에 평가 표시",
   ["Show ratings in player lists"] = "플레이어 목록에 평가 표시",
   ["Show the minimap button"] = "미니맵 버튼 표시",
-  ["Click: settings"] = "클릭: 애드온 설정",
-  ["Right-click: all notes"] = "오른쪽 클릭: 모든 쪽지",
+  ["Click: all notes"] = "클릭: 모든 쪽지",
+  ["Right-click: menu"] = "오른쪽 클릭: 메뉴",
   ["Drag: move"] = "끌기: 이동",
+  -- 1.3.3 (TASK-056): the minimap button's menu
+  ["What's new"] = "새 소식",
+  ["Hide the minimap button"] = "미니맵 버튼 숨기기",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "쪽지 쓰기",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =
@@ -215,8 +223,8 @@ ns.Locale.register("koKR", {
   ["Minimap button"] = "미니맵 버튼",
   ["A minimap button"] =
     "미니맵의 새 버튼",
-  ["Click it to open the settings. Right-click it to see all your notes. Drag it to move it."] =
-    "클릭하면 애드온 설정이 열립니다. 오른쪽 클릭하면 모든 쪽지를 봅니다. 끌어서 옮길 수 있습니다.",
+  ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
+    "클릭하면 모든 쪽지를 봅니다. 오른쪽 클릭하면 애드온 설정, 둘러보기, 새 소식이 있는 메뉴가 열립니다. 끌어서 옮길 수 있습니다.",
   ["All your notes"] = "모든 쪽지",
   ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
     "모든 쪽지를 한곳에서 봅니다. 이름으로 찾고 평가로 거를 수 있습니다. 언제든 /charactercodex를 입력해 여세요.",
@@ -234,8 +242,8 @@ ns.Locale.register("koKR", {
     "한 단계씩 진행하는 더 알기 쉬운 둘러보기",
   ["The tour now walks you through Player Codex one step at a time, with Back and Next buttons. It opens each window for you, so you can see everything without another player around. Start it with Show the tour below, or from the settings."] =
     "이제 둘러보기가 뒤로와 다음 버튼으로 Player Codex를 한 단계씩 안내합니다. 필요한 창을 대신 열어 주므로 주변에 다른 플레이어가 없어도 모든 것을 볼 수 있습니다. 아래의 둘러보기 표시나 설정에서 시작하세요.",
-  ["A Player Codex button now sits on the edge of your minimap. Click it to open the settings, or right-click it to see all your notes. You can drag it around the minimap, or hide it in the settings."] =
-    "이제 미니맵 가장자리에 Player Codex 버튼이 있습니다. 클릭하면 설정이 열리고, 오른쪽 클릭하면 모든 쪽지를 볼 수 있습니다. 미니맵 둘레로 끌어서 옮기거나 설정에서 숨길 수 있습니다.",
+  ["A Player Codex button now sits on the edge of your minimap. Click it to see all your notes, or right-click it for a menu with the settings and more. You can drag it around the minimap, or hide it in the settings."] =
+    "이제 미니맵 가장자리에 Player Codex 버튼이 있습니다. 클릭하면 모든 쪽지를 볼 수 있고, 오른쪽 클릭하면 설정 등이 있는 메뉴가 열립니다. 미니맵 둘레로 끌어서 옮기거나 설정에서 숨길 수 있습니다.",
   ["Save is now on the right"] =
     "저장 버튼은 이제 오른쪽에",
   ["In the note window, Save is now the button on the far right, with Cancel to its left. Cancel closes the window without saving anything."] =
