@@ -118,6 +118,13 @@ News.RELEASES = {
         text = L["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] },
     }
   end },
+  -- 1.4.0: a note by typing a name, checked with /who (TASK-057)
+  { version = "1.4.0", items = function()
+    return {
+      { title = L["Add a note by typing a name"],
+        text = L["Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

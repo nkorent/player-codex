@@ -201,7 +201,7 @@ describe("Minimap button", function()
       pick("What's new")
       local c = env.PlayerCodexWhatsNew
       assert.is_true(c:IsShown())
-      assert.equals("One-click notes and a right-click menu", c.Items[1].Title:GetText())
+      assert.equals("Add a note by typing a name", c.Items[1].Title:GetText())
       assert.is_false(c.Items[2] ~= nil and c.Items[2].Title:IsShown())
     end)
 

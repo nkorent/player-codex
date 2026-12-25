@@ -21,6 +21,7 @@ local TAGS = { "TARGET", "FOCUS", "PLAYER", "PARTY", "RAID_PLAYER", "RAID", "ENE
 local FILES = ui.filesBefore("Core/Init.lua")
 FILES[#FILES + 1] = "Core/Init.lua"
 FILES[#FILES + 1] = "Integrations/Menu.lua"
+FILES[#FILES + 1] = "Integrations/WhoCheck.lua" -- 1.4.0: the note window's new-note mode needs it
 -- The UI files the note flow uses; the list window (TASK-013) hands Slash its opener at load
 -- and has no part in the menu.
 for _, f in ipairs(ui.FILES) do

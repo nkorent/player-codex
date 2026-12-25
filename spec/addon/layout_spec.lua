@@ -178,6 +178,30 @@ for _, P in ipairs(layout.profiles()) do
         end
       end)
 
+      -- 1.4.0 (TASK-057): the new note's header: the name field, Check and the result line
+      it("LN5 holds a new note by name: field, Check and a two-line result clear of each other and the labels", function()
+        boot({ db = db({}) })
+        ns.NoteWindow.OpenNew()
+        local f = env.PlayerCodexNoteWindow
+        fits(f)
+        fake.type(f.NameBox, "Thrall Doomhammer")
+        lockNamed()
+        fake.pressEnter(f.NameBox)
+        assert.is_true(fake.textLayout(f.Result).lines <= 2)
+        fits(f)
+        local standing
+        for _, fs in ipairs(layout.texts(f)) do
+          if fs:GetText() == L("Standing") then standing = fs end
+        end
+        assert.is_true(top(fake, f.Result) <= bottom(fake, f.NameBox) + EPS, "result over the field")
+        assert.is_true(bottom(fake, f.Result) >= top(fake, standing) - EPS, "result over the Standing label")
+        assert.is_true(right(fake, f.NameBox) <= left(fake, f.CheckButton) - 8 + EPS, "field into Check")
+        assert.is_true(within(fake, f.CheckButton, f), "Check outside the window")
+        assert.near(math.max(84, f.CheckButton:GetTextWidth() + 40), f.CheckButton:GetWidth(), 1e-9)
+        assert.is_true(f.NamePrompt:GetStringWidth() <= right(fake, f.NameBox) - left(fake, f.NameBox) + EPS,
+          "the prompt cut")
+      end)
+
       it("LN3 a button fits its text and is at least 84 wide", function()
         local f = openNote(3)
         for _, b in ipairs({ f.DeleteButton, f.SaveButton, f.CancelButton }) do
@@ -359,6 +383,21 @@ for _, P in ipairs(layout.profiles()) do
         return f
       end
 
+      -- 1.4.0 (TASK-057): Add note… in the top row, in every locale
+      it("LL5 Add note… fits its text, 84 to 133 wide, clear of the search box and the filters", function()
+        for _, notes in ipairs({ many(3), {} }) do
+          local f = openList({ notes = notes })
+          local b = f.AddNote
+          assert.is_true(b:GetTextWidth() + 40 <= b:GetWidth() + EPS, "Add note… cut: " .. b:GetText())
+          assert.is_true(b:GetWidth() >= 84 - EPS and b:GetWidth() <= 133 + EPS)
+          assert.is_true(right(fake, f.Search) + 8 <= left(fake, b) + EPS, "into the search box")
+          assert.is_true(f.Search:GetWidth() >= 110 - EPS)
+          assert.near(left(fake, f.Toggles[1]) - 8, right(fake, b), EPS)
+          assert.is_true(top(fake, f.Inset) <= bottom(fake, b) - 4 + EPS, "the inset over the button")
+          fits(f)
+        end
+      end)
+
       it("LL1 list mode with long names and comments: every text inside, none overlapping", function()
         local f = openList({ notes = many(12) })
         assert.is_true(#f.ScrollBox:GetFrames() > 0)
@@ -406,7 +445,7 @@ for _, P in ipairs(layout.profiles()) do
         assert.equals(L("Paused while Blizzard restricts addons. Back when it ends."), f.Import.Line:GetText())
         fits(f)
         assert.same({}, layout.apart(fake, { f.Import.Line, f.Count, f.Options }))
-        assert.is_true(f:GetHeight() >= 296)
+        assert.is_true(f:GetHeight() >= 316)
       end)
 
       -- DESIGN.md Empty list: the empty state is centred in the inset
@@ -981,10 +1020,11 @@ for _, P in ipairs(layout.profiles()) do
       -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
       -- inside it, apart, above the buttons, which fit their texts. TASK-055 (1.3.2): the card is 420
       -- wide, the news in a 366-unit column (the scroll bar right of it, inside the 20 edge) that
-      -- scrolls once the card would pass 600; checked with 1.3.3's news, 1.3.2's and its recap (newsSeen
-      -- 1.3.1: seven items, three labels; TASK-056) and with every release's (19 items, 9 labels), on the
-      -- 768-high screen.
-      for _, case in ipairs({ { "1.3.3's news, 1.3.2's and its recap", "1.3.1", 7, 3 }, { "every release's news", nil, 19, 9 } }) do
+      -- scrolls once the card would pass 600; checked with 1.4.0's and 1.3.3's news, 1.3.2's and its recap
+      -- (newsSeen 1.3.1: eight items, four labels; TASK-057) and with every release's (20 items, 10 labels),
+      -- on the 768-high screen.
+      for _, case in ipairs({ { "1.4.0's and 1.3.3's news, 1.3.2's and its recap", "1.3.1", 8, 4 },
+        { "every release's news", nil, 20, 10 } }) do
         it("WN-widest the What's new card with " .. case[1] .. ": inside, apart, in its column, the buttons fitted, on the screen", function()
           local d = db()
           d.version, d.settings.introSeen, d.settings.newsSeen = 2, true, case[2]
@@ -1285,7 +1325,7 @@ describe("overlong translations", function()
     f = env.PlayerCodexListWindow
     fits(f)
     assert.same({ 2, true }, shape(f.Empty.Title))
-    assert.is_true(f:GetHeight() > 296)
+    assert.is_true(f:GetHeight() > 316)
     -- the grown window holds the empty state exactly: its last part 12 above the inset's bottom
     assert.is_true(within(fake, f.Import, f.Empty))
     assert.near(bottom(fake, f.Inset) + 12, bottom(fake, f.Import), EPS)
@@ -1296,7 +1336,7 @@ end)
 -- English keeps DESIGN's sizes (the growth is only for a long translation).
 -------------------------------------------------------------------------------
 describe("English sizes", function()
-  it("LL3 the empty list stays 296 high and the strip 20, with an import source, locked or not", function()
+  it("LL3 the empty list stays 316 high and the strip 20, with an import source, locked or not", function()
     local ns, env, fake = ui.load({ db = db(), globals = { CharacterNotesDB = characterNotes(42),
       time = function() return NOW end } })
     fake.addons.CharacterNotes = true
@@ -1304,10 +1344,10 @@ describe("English sizes", function()
     local f = env.PlayerCodexListWindow
     assert.is_true(f.Import:IsVisible())
     assert.is_true(f.Import.Button:IsVisible())
-    assert.equals(296, f:GetHeight())
+    assert.equals(316, f:GetHeight())
     fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
     fake.flush()
-    assert.equals(296, f:GetHeight())
+    assert.equals(316, f:GetHeight())
     assert.equals(20, f.Strip:GetHeight())
     assert.same({}, layout.inside(fake, f))
     assert.same({}, layout.apart(fake, f))

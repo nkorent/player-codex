@@ -205,6 +205,31 @@ ns.Locale.register("koKR", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "새 소식",
   ["Hide the minimap button"] = "미니맵 버튼 숨기기",
+  -- 1.4.0 (TASK-057): add a note by typing a name
+  ["Open it"] = "열기",
+  ["Save anyway"] = "그래도 저장",
+  ["Check again"] = "다시 확인",
+  ["You already have a note on %s. Open it? What you wrote here is discarded."] =
+    "%s에 대한 쪽지가 이미 있습니다. 열어 보시겠습니까? 여기에 쓴 내용은 버려집니다.",
+  ["%s is not online right now, or the name is misspelled. Save the note anyway?"] =
+    "%s 님은 지금 접속 중이 아니거나 이름이 잘못 입력되었습니다. 그래도 쪽지를 저장하시겠습니까?",
+  ["Player Codex couldn't check %s right now. Save the note anyway?"] =
+    "Player Codex가 지금 %s 님을 확인하지 못했습니다. 그래도 쪽지를 저장하시겠습니까?",
+  ["Check"] = "확인",
+  ["Type the character's full name."] = "캐릭터의 전체 이름을 입력하세요.",
+  ["Your own realm when you leave it out."] = "서버를 생략하면 내 서버로 봅니다.",
+  ["Checking…"] = "확인 중…",
+  ["Not online right now, or the name is misspelled."] = "지금 접속 중이 아니거나 이름이 잘못 입력되었습니다.",
+  ["No answer from the server. Try again in a moment."] = "서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.",
+  ["Use the full name, for example Thrall Doomhammer."] = "전체 이름을 입력하세요. 예: Thrall Doomhammer",
+  ["That is not a character name."] = "캐릭터 이름이 아닙니다.",
+  ["Checking paused: %s. The name is saved as you typed it."] = "확인 일시 중지: %s. 이름은 입력한 그대로 저장됩니다.",
+  ["Checking paused while Blizzard restricts addons. The name is saved as you typed it."] =
+    "블리자드가 애드온을 제한하는 동안 확인이 일시 중지됩니다. 이름은 입력한 그대로 저장됩니다.",
+  ["Add note…"] = "쪽지 추가…",
+  ["Add a note by typing a name"] = "이름을 입력해 쪽지 추가",
+  ["Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note."] =
+    "쪽지 목록에서 쪽지 추가…를 누르고 캐릭터 이름을 입력하세요. Player Codex가 /who로 이름을 확인하고 직업, 종족, 레벨, 길드를 채워 넣습니다. 접속 중이 아니어도 쪽지는 저장할 수 있습니다.",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "쪽지 쓰기",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =

@@ -47,6 +47,9 @@ local ALLOW = {
     why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
   { file = "Core/Importers/PersonalPlayerNotes.lua", value = "Personal Player Notes",
     why = "an addon's name, shown as written in every locale (PRD-IMP-REQ-017)" },
+  -- TASK-057: the name field's prompt is an example character name, which no locale translates.
+  { file = "UI/NoteWindow.lua", value = "Thrall Doomhammer", why = "an example character name (the Forever prompt)" },
+  { file = "UI/NoteWindow.lua", value = "Thrall-Draenor", why = "an example character name (the Retail prompt)" },
   -- Locale core
   { file = "Locales/Locale.lua", set = ENGLISH_FORMS,
     why = "the English forms of plural keys (Locale.ENGLISH_PLURALS), checked below" },
@@ -95,6 +98,7 @@ local KEEP = {
     portrait = "HELPFRAME_REPORT_PLAYER_TEXT1 frFR \"portrait du personnage\"",
     combat = "COMBAT frFR \"Combat\" (TASK-038's combat reason)",
     restrictions = "the French word (restrictions), debug report only",
+    race = "the French word (race): 1.4.0's news names the race /who fills in (TASK-057)",
     version = "VERSION frFR \"Version\" (TASK-044's What's new card); ADDONS_OUT_OF_DATE frFR \"une nouvelle version du jeu\" (TASK-040's not-available reason)",
   },
   esES = ES,

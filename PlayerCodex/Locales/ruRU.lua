@@ -247,6 +247,32 @@ ns.Locale.register("ruRU", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "Что нового",
   ["Hide the minimap button"] = "Скрыть кнопку у миникарты",
+  -- 1.4.0 (TASK-057): add a note by typing a name
+  ["Open it"] = "Открыть",
+  ["Save anyway"] = "Сохранить все равно",
+  ["Check again"] = "Проверить снова",
+  ["You already have a note on %s. Open it? What you wrote here is discarded."] =
+    "У вас уже есть заметка о персонаже %s. Открыть ее? Написанное здесь будет сброшено.",
+  ["%s is not online right now, or the name is misspelled. Save the note anyway?"] =
+    "Персонаж %s сейчас не в сети, или имя написано с ошибкой. Все равно сохранить заметку?",
+  ["Player Codex couldn't check %s right now. Save the note anyway?"] =
+    "Player Codex не смог сейчас проверить персонажа %s. Все равно сохранить заметку?",
+  ["Check"] = "Проверить",
+  ["Type the character's full name."] = "Введите полное имя персонажа.",
+  ["Your own realm when you leave it out."] = "Без игрового мира подставится ваш.",
+  ["Checking…"] = "Проверка…",
+  ["Not online right now, or the name is misspelled."] = "Сейчас не в сети, или имя написано с ошибкой.",
+  ["No answer from the server. Try again in a moment."] = "Сервер не отвечает. Попробуйте чуть позже.",
+  ["Use the full name, for example Thrall Doomhammer."] = "Укажите полное имя, например Thrall Doomhammer.",
+  ["That is not a character name."] = "Это не имя персонажа.",
+  ["Checking paused: %s. The name is saved as you typed it."] =
+    "Проверка приостановлена: %s. Имя сохранится так, как вы его ввели.",
+  ["Checking paused while Blizzard restricts addons. The name is saved as you typed it."] =
+    "Проверка приостановлена, пока Blizzard ограничивает модификации. Имя сохранится так, как вы его ввели.",
+  ["Add note…"] = "Новая заметка…",
+  ["Add a note by typing a name"] = "Заметка по имени персонажа",
+  ["Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note."] =
+    "Нажмите «Новая заметка…» в списке заметок и введите имя персонажа. Player Codex проверит имя через /who и заполнит класс, расу, уровень и гильдию. Если персонаж не в сети, заметку все равно можно сохранить.",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "Напишите заметку",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =

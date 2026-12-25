@@ -8667,6 +8667,69 @@ Re-anchored and KILLED: GW03, GW14, GW15, RQ01, RQ03 (GroupWatch's `due`), RL07,
 (RateLine's `link` and the click's two prefixes). The first draft numbered the new family RP01-RP29, which
 the Retail Group Finder already uses: renamed PT before any result was kept.
 
+## Mutants added by TASK-057 (1.4.0): add a note by typing a name (WQ, PB, WK, DG, NB, NS, AB, N140)
+
+Task 1, the fakes, scoped to spec/harness/ui_spec.lua, all KILLED on the first run:
+- WQ01-WQ07 (the hardware flag left on after the input; SendWho sent outside a hardware event; answerWho
+  ignoring whoToUi; the chat threshold below three; GetWhoInfo answering past the results; Enter no hardware
+  event; SetWhoToUi turning it on whatever it is given).
+- PB01-PB06 (button 3 running OnButton2; OnEscape skipped on Esc; a popup click no hardware event;
+  selectCallbackByIndex ignored; OnAlt not called on button 3; button3 not on the popup).
+Re-anchored and KILLED: F78 (the popup click now runs in a hardware event).
+
+Task 2, WhoCheck, scoped to spec/addon/who_check_spec.lua:
+- WK01-WK12, WK14-WK16 KILLED (the match by the shown name; the timeout of an older wait; whoToUi left on, never
+  turned on, or blind to Blizzard's who list; a 50 s timeout; a /who under a restriction; a level that is no whole
+  number; a restriction not ending the wait; Cancel keeping it; a second Start not ending the first; the query of
+  the whole name; an empty guild kept; WHO_LIST_UPDATE left registered; found answered as notfound).
+- WK09 first survived as an equivalent patch (`finish() and finish()` still ends the wait) and was rewritten.
+  WK15 first survived: a frame left registered did no harm the specs saw; who_check_spec now checks that no frame
+  listens once a wait ends (no work while idle). The first WK13 (a secret name handed to Names) was equivalent:
+  Names.Key vets every argument again (DR-004), so it was dropped.
+
+Task 3, the popups, scoped to spec/addon/dialogs_spec.lua: DG01-DG08 KILLED (Check again and Cancel swapped; Esc
+checking again; the unchecked popup refused while dead; the two texts swapped; a replaced Open it popup running Keep
+editing; HideUnchecked leaving the open-existing popup; the name not escaped; Save anyway running Check again). DG03
+first survived as an equivalent patch (a second whileDead key in the table, the later true winning) and was rewritten
+to drop the line.
+
+Task 4, the new-note mode, scoped to spec/addon/note_window_spec.lua: NB01-NB06, NB08-NB20 KILLED (the prompts per
+client swapped; Enter not checking; typing not ending a check; a name with a note checked like any other; Delete on a
+new note; a typed name no unsaved change; the class colour kept after an edit; Save enabled while checking; the found
+name not written into the field; the existing note opened without asking; a name without a surname taken on Forever;
+a switch or a close keeping the check running; the body not moved down; not found painted as no answer; the unnamed
+restriction line for every restriction; OpenNew switching over unsaved changes; Esc only leaving the field; no Tab
+to the comment). The first NB07 (no lock check before the /who) was equivalent: WhoCheck.Start refuses under a
+restriction and the window paints the same paused line, so it was dropped.
+Re-anchored and KILLED (scoped to note_window and layout): NW18, NW19, NW189 (dirty's test now starts with the
+typed name), NW135 (Standing's point is in the body list), NW174, NW212, NW214 (the Discard popup names shownName()),
+MR131 (MARKER_KEYS is followed by NAME_LETTERS).
+
+Task 5, Save of a new note, scoped to spec/addon/note_window_spec.lua: NS01, NS02, NS04-NS10, NS12, NS13 KILLED (Save
+skipping the check; the found details dropped; Check again not checking; Cancel saving; the popup kept when the window
+closes; a note made during the /who overwritten; a /who under a restriction; a restriction during the wait saving the
+name as typed; the typed name saved instead of the game's spelling; a name with a note saved over; a name that is no
+full name saved). Two first versions were equivalent and dropped: NS03 (Save anyway with the last check's details:
+the check before the popup never found anything) and NS11 (no stillFor in the answer: every edit, switch and close
+cancels the /who first, so no answer comes for a name no longer shown).
+
+Task 6, Add note… in the list, scoped to list_window and layout: AB01-AB07 KILLED (the search box not narrowed; the
+button not capped; the click opening a note for no one; the empty list's inset back at y 40; the empty list 296 high;
+the button against the first filter; the search box's floor at 90). AB02 and AB07 first survived: no locale reaches the
+cap; list_window_spec's AB-cap now loads an overlong pseudo translation.
+
+Task 7, 1.4.0, scoped to news, whats_new, slash and sanity: N1401-N1403 KILLED (1.4.0's news under the old version;
+given a recap; naming the wrong button). Re-anchored and KILLED: DN16 (TOC 1.4.0). The name field's prompt moved from
+the build to showNew (an ordinary note's first Open asks the client nothing: menu_spec counts its API calls).
+
+The whole new range (WQ, PB, WK, DG, NB, NS, AB, N140: 76 mutants) once more on the finished branch, scoped to ui,
+who_check, dialogs, note_window, list_window, news, whats_new, slash, sanity and menu (baseline 1157 / 0): 76 KILLED,
+0 survived.
+
+Owner, 2026-12-26 ("ajde i ovo popravi"), the two deferred minors, scoped to who_check and note_window: WK17 (the timer
+set after SendWho, so a /who that throws never ends), NB21 and NS14 (Check or Save leaving the old question up), NS15
+("Checking…" only once the /who is out) KILLED; WK10 re-anchored (the timer now follows SetWhoToUi) and KILLED.
+
 ## Mutants added by TASK-056 (1.3.3): a click the list of notes, a right-click the Player Codex menu (MM, N133)
 
 Each family scoped to minimap_button, news, tour, whats_new and sanity, all KILLED on the first run:

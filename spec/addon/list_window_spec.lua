@@ -20,6 +20,7 @@ local ui = require("spec.helpers.ui")
 
 local FILES = ui.filesBefore("Core/Init.lua")
 for _, f in ipairs({ "Core/Init.lua", "Core/ShareWire.lua", "Integrations/Slash.lua", "Integrations/Share.lua",
+  "Integrations/WhoCheck.lua",
   "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua", "UI/NoteWindow.lua", "UI/SettingsPanel.lua",
   "UI/ListWindow.lua" }) do
   FILES[#FILES + 1] = f
@@ -159,12 +160,13 @@ describe("ListWindow", function()
       assert.is_true(dontSave)
     end)
 
-    it("LB3 has a 207x20 SearchBoxTemplate prompting Search notes in Disabled Grey, keeping the template's handler", function()
+    it("LB3 has a SearchBoxTemplate 20 high, in the width Add note… leaves, prompting Search notes in Disabled Grey, keeping the template's handler", function()
       open()
       local s = frame().Search
       assert.equals("SearchBoxTemplate", s.template)
       assert.is_true(rawequal(s, env.PlayerCodexListWindowSearch))
-      assert.same({ 207, 20 }, { s:GetSize() })
+      -- 1.4.0: 207 before; now from x 67 to 8 short of Add note… (102 from the right)
+      assert.same({ 420 - 102 - frame().AddNote:GetWidth() - 8 - 67, 20 }, { s:GetSize() })
       assert.same({ "TOPLEFT", frame(), "TOPLEFT", 67, -31 }, s.points[1])
       assert.equals("Search notes", s.Instructions:GetText())
       assert.same(token("disabled-grey"), textColor(s.Instructions))
@@ -1058,13 +1060,13 @@ describe("ListWindow", function()
       assert.equals("Chat ratings paused: boss encounter. Back when it ends.", frame().Strip.Text:GetText())
     end)
 
-    it("RS6 on the empty state the strip sits at y 40 and the inset under it", function()
+    it("RS6 on the empty state the strip sits at y 60, under Add note…, and the inset under it", function()
       boot({ notes = {} })
       open()
       lock()
-      assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -40 }, point(frame().Strip, "TOPLEFT"))
-      assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -66 }, frame().Inset.points[1])
-      assert.equals(296 - 66 - 38, frame().Inset:GetHeight())
+      assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -60 }, point(frame().Strip, "TOPLEFT"))
+      assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -86 }, frame().Inset.points[1])
+      assert.equals(316 - 86 - 38, frame().Inset:GetHeight())
     end)
   end)
 
@@ -1072,10 +1074,10 @@ describe("ListWindow", function()
   describe("EM empty state", function()
     before_each(function() boot({ notes = {} }) end)
 
-    it("EM1 shows DESIGN's empty state at 420x296: three icons, the heading and the instruction", function()
+    it("EM1 shows DESIGN's empty state at 420x316: three icons, the heading and the instruction", function()
       open()
       local f = frame()
-      assert.same({ 420, 296 }, { f:GetSize() })
+      assert.same({ 420, 316 }, { f:GetSize() })
       assert.is_false(fake.visible(f.Search))
       for _, b in ipairs(f.Toggles) do assert.is_false(fake.visible(b)) end
       assert.is_false(fake.visible(box()))
@@ -1138,7 +1140,7 @@ describe("ListWindow", function()
       assert.is_true(ns.Store.Delete("a b"))
       fake.flush()
       local f = frame()
-      assert.same({ 420, 296 }, { f:GetSize() })
+      assert.same({ 420, 316 }, { f:GetSize() })
       assert.is_true(fake.visible(f.Empty))
       assert.is_false(fake.visible(f.Hint))
       assert.is_false(fake.visible(box()))
@@ -1799,6 +1801,53 @@ describe("ListWindow", function()
       assert.equals(t + 1, timers())
       fake.flush()
       assert.same({ "jaina proudmoore" }, keys())
+    end)
+  end)
+
+  ---------------------------------------------------------------------------
+  -- 1.4.0 (TASK-057): Add note… opens the note window for a typed name.
+  describe("AB Add note…", function()
+    it("AB-click opens a new note by name, with notes or without, and while Blizzard restricts addons", function()
+      for _, notes in ipairs({ four(), {} }) do
+        boot({ notes = notes })
+        open()
+        local b = frame().AddNote
+        assert.equals("UIPanelButtonTemplate", b.template)
+        assert.equals("Add note…", b:GetText())
+        assert.is_true(fake.visible(b))
+        fake.click(b)
+        assert.is_true(ns.NoteWindow.IsNew())
+        ns.NoteWindow.Close()
+        lock()
+        assert.is_true(fake.visible(b))
+        assert.is_true(b:IsEnabled())
+        fake.click(b)
+        assert.is_true(ns.NoteWindow.IsNew())
+      end
+    end)
+
+    it("AB-layout sits 8 before the first standing filter and 8 after the search box, which narrows to fit", function()
+      boot()
+      open()
+      local f = frame()
+      local b = f.AddNote
+      assert.same({ "TOPRIGHT", f, "TOPRIGHT", -102, -30 }, point(b, "TOPRIGHT"))
+      assert.near(math.max(84, b:GetTextWidth() + 40), b:GetWidth(), 1e-9) -- FitToText, at least 84
+      -- the search box: 67 + its width + 8 = the button's left edge
+      assert.equals(420 - 102 - b:GetWidth() - 8 - 67, f.Search:GetWidth())
+      assert.equals(-14 - 2 * 28, select(4, f.Toggles[1]:GetPoint()))
+    end)
+
+    it("AB-cap stops an overlong translation at 133, leaving the search box 110", function()
+      local files = {} -- without the translation files: the strings below are deDE's (a pseudo-locale, TASK-020)
+      for _, f in ipairs(FILES) do
+        if not f:match("^Locales/%a%a%u%u%.lua$") then files[#files + 1] = f end
+      end
+      ns, env, fake = ui.load({ files = files, db = { version = 1, client = "forever", notes = four() }, locale = "deDE",
+        strings = { ["Add note…"] = ("Eine neue Notiz "):rep(3) } })
+      ns.ListWindow.Open()
+      assert.equals(133, frame().AddNote:GetWidth())
+      assert.equals(110, frame().Search:GetWidth())
     end)
   end)
 end)

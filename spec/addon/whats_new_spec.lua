@@ -44,8 +44,11 @@ local TEXTS_130 = {
   "Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep.",
   "When an import would give a player a worse rating than yours, Player Codex now asks you first, one player at a time. You decide whether to keep your rating or take the new one. If the import rates a player the same as you or better, your note stays as it is.",
 }
--- The 1.3.3 news (TASK-056): the newest release, the card's own (Latest: no recap) and first in every
--- list. The tests' made-up releases are 1.4.0 and later.
+-- The 1.4.0 news (TASK-057): the newest release, the card's own (Latest: no recap) and first in every
+-- list. The tests' made-up releases are 1.5.0 and later.
+local TITLES_140 = { "Add a note by typing a name" }
+local TEXTS_140 = { "Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note." }
+-- The 1.3.3 news (TASK-056).
 local TITLES_133 = { "One-click notes and a right-click menu" }
 local TEXTS_133 = { "Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there." }
 -- The 1.3.2 news (TASK-055), with its recap of 1.3.1 and 1.3.0.
@@ -59,21 +62,21 @@ local TEXTS = {
   "When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it.",
 }
 -- Every listed release's titles, the newest release first.
-local ALL = { TITLES_133[1], TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
+local ALL = { TITLES_140[1], TITLES_133[1], TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2], TITLES_121[1], TITLES_120[1], TITLES_112[1],
   TITLES_111[1], TITLES_111[2], TITLES_110[1], TITLES_110[2] }
 for _, t in ipairs(TITLES_100) do ALL[#ALL + 1] = t end
-local ALL_TEXTS = { TEXTS_133[1], TEXTS_132[1], TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
+local ALL_TEXTS = { TEXTS_140[1], TEXTS_133[1], TEXTS_132[1], TEXTS[1], TEXTS[2], TEXTS[3], TEXTS_130[1], TEXTS_130[2], TEXTS_121[1], TEXTS_120[1], TEXTS_112[1],
   TEXTS_111[1], TEXTS_111[2], TEXTS_110[1], TEXTS_110[2] }
 for _, t in ipairs(TEXTS_100) do ALL_TEXTS[#ALL_TEXTS + 1] = t end
 -- What the login's card shows to an account that saw no news: every release's, the newest first (1.3.2,
 -- TASK-055: the card scrolls; from 1.1.1 to 1.3.1 it held seven items, News.MAX_ITEMS).
 local SHOWN, SHOWN_TEXTS = ALL, ALL_TEXTS
--- 1.3.3's news, then 1.3.2's and its recap: the login's card after 1.2.1 to 1.3.1.
-local RECAP = { TITLES_133[1], TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] }
+-- 1.4.0's and 1.3.3's news, then 1.3.2's and its recap: the login's card after 1.2.1 to 1.3.1.
+local RECAP = { TITLES_140[1], TITLES_133[1], TITLES_132[1], TITLES[1], TITLES[2], TITLES[3], TITLES_130[1], TITLES_130[2] }
 -- The release of each item in ALL (1.3.2, TASK-055: a label "Version x.y.z" starts each release after
 -- the first).
 local VERSIONS = {}
-for _, r in ipairs({ { "1.3.3", 1 }, { "1.3.2", 1 }, { "1.3.1", 3 }, { "1.3.0", 2 }, { "1.2.1", 1 }, { "1.2.0", 1 }, { "1.1.2", 1 },
+for _, r in ipairs({ { "1.4.0", 1 }, { "1.3.3", 1 }, { "1.3.2", 1 }, { "1.3.1", 3 }, { "1.3.0", 2 }, { "1.2.1", 1 }, { "1.2.0", 1 }, { "1.1.2", 1 },
   { "1.1.1", 2 }, { "1.1.0", 2 }, { "1.0.0", 5 } }) do
   for _ = 1, r[2] do VERSIONS[#VERSIONS + 1] = r[1] end
 end
@@ -83,7 +86,7 @@ local function withAll(first)
   for _, t in ipairs(ALL) do out[#out + 1] = t end
   return out
 end
-local CURRENT = "1.3.3"
+local CURRENT = "1.4.0"
 local KEY = "thrall doomhammer"
 local NOTE = { name = "Thrall Doomhammer", status = "positive", comment = "Healed us.", created = 1, updated = 1,
   source = "codex" }
@@ -176,21 +179,21 @@ describe("What's new", function()
     end)
 
     it("WN-auto a new player's news counts as seen up to the newest release listed", function()
-      bootWith(store(false, false), { "1.4.0" })
+      bootWith(store(false, false), { "1.5.0" })
       enterWorld()
       assert.is_true(shown(welcome()))
-      assert.equals("1.4.0", newsSeen())
+      assert.equals("1.5.0", newsSeen())
     end)
 
     it("WN-auto an upgrader from 0.2.x (no tour seen, notes, no newsSeen): the welcome card first, then after its Skip the What's new card with the newest releases' news that fit", function()
-      bootWith(store1(true, nil), { "1.4.0" })
+      bootWith(store1(true, nil), { "1.5.0" })
       enterWorld()
       assert.is_true(shown(welcome()))
       assert.is_nil(card())
       assert.is_nil(newsSeen())
       skip()
       assert.is_true(shown(card()))
-      assert.same(withAll("Title 1.4.0"), (drawn())) -- no cap (1.3.2): every release's
+      assert.same(withAll("Title 1.5.0"), (drawn())) -- no cap (1.3.2): every release's
     end)
 
     it("WN-auto an upgrader's welcome Skip records introSeen, the What's new card's Okay newsSeen; the next login shows nothing", function()
@@ -218,14 +221,14 @@ describe("What's new", function()
     end)
 
     it("WN-auto the tour seen, newsSeen older than the current version: only the news after it", function()
-      bootWith(store(true, true, "1.0.0"), { "1.4.0", "1.5.0" })
+      bootWith(store(true, true, "1.0.0"), { "1.5.0", "1.6.0" })
       enterWorld()
-      local want = { "Title 1.5.0", "Title 1.4.0" } -- every release after 1.0.0, no cap (1.3.2)
+      local want = { "Title 1.6.0", "Title 1.5.0" } -- every release after 1.0.0, no cap (1.3.2)
       for i = 1, #ALL - #TITLES_100 do want[#want + 1] = ALL[i] end
       assert.same(want, (drawn()))
-      assert.equals("1.5.0", ns.News.Current())
+      assert.equals("1.6.0", ns.News.Current())
       fake.click(card().OkayButton)
-      assert.equals("1.5.0", newsSeen())
+      assert.equals("1.6.0", newsSeen())
     end)
 
     it("WN-auto a new player whose newsSeen is already set (Okay on the news command): still the welcome card, no What's new card", function()
@@ -245,15 +248,15 @@ describe("What's new", function()
     end)
 
     it("WN-auto an account that never saw the tour but saw 1.0.0's news: the welcome card, then only the newer news; Okay records the new version", function()
-      bootWith(store(true, false, CURRENT), { "1.4.0" })
+      bootWith(store(true, false, CURRENT), { "1.5.0" })
       enterWorld()
       assert.is_true(shown(welcome()))
       assert.is_nil(card())
       skip()
-      assert.same({ "Title 1.4.0" }, (drawn()))
+      assert.same({ "Title 1.5.0" }, (drawn()))
       fake.click(card().OkayButton)
       assert.is_true(introSeen())
-      assert.equals("1.4.0", newsSeen())
+      assert.equals("1.5.0", newsSeen())
     end)
 
     it("WN-auto an account with notes that never saw the tour and saw the current news: the welcome card, and no news after it", function()
@@ -550,7 +553,7 @@ describe("What's new", function()
       assert.equals("What's new in Player Codex", c.Heading:GetText())
       assert.equals("GameFontNormalLarge", c.Heading:GetFontObject())
       assert.equals(338, c.Heading:GetWidth()) -- 420 less the portrait's 62 and the 20 edge
-      assert.equals("Version 1.3.3", c.Version:GetText())
+      assert.equals("Version 1.4.0", c.Version:GetText())
       assert.equals("GameFontDisableSmall", c.Version:GetFontObject())
       local titles, texts = drawn()
       assert.same(SHOWN, titles) -- no newsSeen: every release's news, the newest first
@@ -601,7 +604,7 @@ describe("What's new", function()
         assert.near(t[2] - 2, x[4], 1e-6) -- the line 2 under its title
         above = x[2]
       end
-      assert.equals(9, labels) -- ten releases: a label for each after the first
+      assert.equals(10, labels) -- eleven releases: a label for each after the first
       assert.near(rect(c.Content)[4] - above, c.Content:GetHeight(), 1e-6) -- the column ends at the last line
       -- the buttons 14 under the scroll's bottom, as the welcome card's closing line
       assert.near(sr[2] - 14, rect(c.OkayButton)[4], 1e-6)
@@ -637,18 +640,18 @@ describe("What's new", function()
     end)
 
     it("WN-card the card grows with its news: one item less, a shorter card, the spare lines hidden", function()
-      bootWith(store(true, true, CURRENT), { "1.4.0" })
+      bootWith(store(true, true, CURRENT), { "1.5.0" })
       enterWorld()
       local one = card():GetHeight()
-      assert.same({ "Title 1.4.0" }, (drawn()))
+      assert.same({ "Title 1.5.0" }, (drawn()))
       env.SlashCmdList.PLAYERCODEX("news")
-      assert.same({ "Title 1.4.0" }, (drawn()))
+      assert.same({ "Title 1.5.0" }, (drawn()))
       fake.click(card().OkayButton)
       ns.WhatsNew.Show(ns.News.Since(nil))
-      assert.same(withAll("Title 1.4.0"), (drawn()))
+      assert.same(withAll("Title 1.5.0"), (drawn()))
       assert.is_true(card():GetHeight() > one)
       ns.WhatsNew.Show(ns.News.Latest())
-      assert.same({ "Title 1.4.0" }, (drawn()))
+      assert.same({ "Title 1.5.0" }, (drawn()))
       assert.near(one, card():GetHeight(), 1e-6)
     end)
 
@@ -742,12 +745,12 @@ describe("What's new", function()
       local br, cr = rect(c.Scroll.ScrollBar), rect(c)
       assert.is_true(br[1] >= rect(c.Scroll)[3] - 1e-6)
       assert.is_true(br[3] <= cr[3] - 20 + 1e-6)
-      assert.same({ "Version 1.3.2", "Version 1.3.1", "Version 1.3.0", "Version 1.2.1", "Version 1.2.0", "Version 1.1.2",
-        "Version 1.1.1", "Version 1.1.0", "Version 1.0.0" }, shownLabels())
+      assert.same({ "Version 1.3.3", "Version 1.3.2", "Version 1.3.1", "Version 1.3.0", "Version 1.2.1", "Version 1.2.0",
+        "Version 1.1.2", "Version 1.1.1", "Version 1.1.0", "Version 1.0.0" }, shownLabels())
     end)
 
     it("WN-scroll one release's news: a shorter card, no bar, the column as tall as the news", function()
-      bootWith(store(true, true, CURRENT), { "1.4.0" })
+      bootWith(store(true, true, CURRENT), { "1.5.0" })
       enterWorld()
       local c = card()
       assert.is_true(c:GetHeight() < 600)
@@ -768,7 +771,7 @@ describe("What's new", function()
       ns.WhatsNew.Show(ns.News.Since("1.3.1"))
       assert.equals(0, c.Scroll:GetVerticalScroll())
       assert.same(RECAP, (drawn()))
-      assert.same({ "Version 1.3.2", "Version 1.3.1", "Version 1.3.0" }, shownLabels())
+      assert.same({ "Version 1.3.3", "Version 1.3.2", "Version 1.3.1", "Version 1.3.0" }, shownLabels())
       c.Scroll:SetVerticalScroll(c.Scroll:GetVerticalScrollRange())
       ns.WhatsNew.Show({ { title = "A", text = "B" } })
       assert.equals(0, c.Scroll:GetVerticalScroll())
@@ -781,9 +784,9 @@ describe("What's new", function()
       login(store(true, true))
       ns.WhatsNew.Show({ { title = "A", text = "a" }, { title = "B", text = "b" } })
       assert.same({}, shownLabels())
-      ns.WhatsNew.Show({ { title = "A", text = "a", version = "1.4.0" }, { title = "B", text = "b", version = "1.4.0" } })
+      ns.WhatsNew.Show({ { title = "A", text = "a", version = "1.5.0" }, { title = "B", text = "b", version = "1.5.0" } })
       assert.same({}, shownLabels())
-      ns.WhatsNew.Show({ { title = "A", text = "a", version = "1.4.0" }, { title = "B", text = "b", version = "1.3.9" } })
+      ns.WhatsNew.Show({ { title = "A", text = "a", version = "1.5.0" }, { title = "B", text = "b", version = "1.3.9" } })
       assert.same({ "Version 1.3.9" }, shownLabels())
     end)
 
@@ -942,24 +945,24 @@ describe("What's new", function()
   -- each route records 1.1.0.
   describe("WN-tour each record is the current version", function()
     local function newer(db)
-      bootWith(db, { "1.4.0" })
+      bootWith(db, { "1.5.0" })
       enterWorld()
     end
     it("WN-tour the welcome card's Skip records the current version", function()
       newer(store(false, false))
       fake.click(welcome().SkipButton)
-      assert.equals("1.4.0", newsSeen())
+      assert.equals("1.5.0", newsSeen())
     end)
     it("WN-tour the card's close button records the current version", function()
       newer(store(false, false))
       fake.click(welcome().StartButton)
       fake.click(callout().CloseButton)
-      assert.equals("1.4.0", newsSeen())
+      assert.equals("1.5.0", newsSeen())
     end)
     it("WN-tour Show the tour records the current version", function()
       newer(store(true, true))
       fake.click(card().TourButton)
-      assert.equals("1.4.0", newsSeen())
+      assert.equals("1.5.0", newsSeen())
     end)
   end)
 

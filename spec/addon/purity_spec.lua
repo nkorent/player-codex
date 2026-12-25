@@ -83,6 +83,12 @@ describe("purity", function()
       clientReads("PlayerCodex/Integrations/Share.lua"))
   end)
 
+  -- TASK-057: the /who check reads the who API, its timer and event frame, and Blizzard's two who lists.
+  it("WhoCheck reads exactly the who API, a timer, a frame and the two who lists", function()
+    assert.same({ "C_FriendList", "C_Timer", "CreateFrame", "Enum", "LFGWhoListFrame", "WhoFrame" },
+      clientReads("PlayerCodex/Integrations/WhoCheck.lua"))
+  end)
+
   -- TASK-053: the share's messages are pure core.
   it("ShareWire reads no global but Lua's own", function()
     assert.same({}, clientReads("PlayerCodex/Core/ShareWire.lua"))

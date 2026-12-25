@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.3.3 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.4.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 >
 > The pictures are `docs/images/*.png`, seven of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
 
@@ -75,6 +75,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 
 - **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Accept shared notes", "Show the minimap button" (click the button for all your notes, right-click it for a small menu with the settings, the tour and what's new; Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
 - **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
+- **Add a note by name.** In the list of your notes, click **Add note…** and type a character's full name. Player Codex checks it with /who and fills in their class, race, level and guild; if they are not online, you can still save the note.
 
 ![Your codex: search and filter every note](https://media.forgecdn.net/attachments/2374/98/codex-list-png.png)
 
@@ -115,6 +116,7 @@ The same steps import from iWillRemember, Global Ignore List, Blacklist Warden o
 
 - During PvP matches, dungeons, raids and boss encounters, chat ratings, hover notes, tooltip notes, Group Finder markers and the player lists' markers pause until it ends. The right-click entries, the note window and `/charactercodex` keep working.
 - On WoW Forever a note needs the player's full “First Surname”.
+- Add note… checks a name with /who, which finds only characters online right now (on Retail probably not the other faction or realms outside your realm group). A name it cannot find can still be saved as you typed it.
 - The standing buttons are picked with the mouse; they take no keyboard focus.
 - Group Finder rows and the player lists show a changed setting or note on the game's next refresh of the list.
 - Retail's Premade Groups may not name a group's members; such a search result reflects its leader only, and its right-click menu may name nobody before you sign up. Hovering an applicant's role icons shows no note; hover the name.

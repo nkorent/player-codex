@@ -221,6 +221,33 @@ ns.Locale.register("frFR", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "Nouveautés",
   ["Hide the minimap button"] = "Masquer le bouton de la minicarte",
+  -- 1.4.0 (TASK-057): add a note by typing a name
+  ["Open it"] = "Ouvrir",
+  ["Save anyway"] = "Enregistrer quand même",
+  ["Check again"] = "Vérifier à nouveau",
+  ["You already have a note on %s. Open it? What you wrote here is discarded."] =
+    "Vous avez déjà une note sur %s. L’ouvrir\194\160? Ce que vous avez écrit ici sera abandonné.",
+  ["%s is not online right now, or the name is misspelled. Save the note anyway?"] =
+    "%s n’est pas en ligne pour le moment, ou le nom est mal orthographié. Enregistrer la note quand même\194\160?",
+  ["Player Codex couldn't check %s right now. Save the note anyway?"] =
+    "Player Codex n’a pas pu vérifier %s pour le moment. Enregistrer la note quand même\194\160?",
+  ["Check"] = "Vérifier",
+  ["Type the character's full name."] = "Saisissez le nom complet du personnage.",
+  ["Your own realm when you leave it out."] = "Sans royaume, c’est le vôtre.",
+  ["Checking…"] = "Vérification…",
+  ["Not online right now, or the name is misspelled."] =
+    "Pas en ligne pour le moment, ou le nom est mal orthographié.",
+  ["No answer from the server. Try again in a moment."] = "Pas de réponse du serveur. Réessayez dans un instant.",
+  ["Use the full name, for example Thrall Doomhammer."] = "Utilisez le nom complet, par exemple Thrall Doomhammer.",
+  ["That is not a character name."] = "Ce n’est pas un nom de personnage.",
+  ["Checking paused: %s. The name is saved as you typed it."] =
+    "Vérification en pause\194\160: %s. Le nom est enregistré tel que vous l’avez saisi.",
+  ["Checking paused while Blizzard restricts addons. The name is saved as you typed it."] =
+    "Vérification en pause tant que Blizzard restreint les add-ons. Le nom est enregistré tel que vous l’avez saisi.",
+  ["Add note…"] = "Nouvelle note…",
+  ["Add a note by typing a name"] = "Ajoutez une note en tapant un nom",
+  ["Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note."] =
+    "Cliquez sur Nouvelle note… dans la liste de vos notes et tapez le nom d’un personnage. Player Codex vérifie le nom avec /who et remplit sa classe, sa race, son niveau et sa guilde. S’il n’est pas en ligne, vous pouvez quand même enregistrer la note.",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "Écrire une note",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =

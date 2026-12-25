@@ -13,6 +13,18 @@ local _, ns = ...
 --                runs on Cancel / Keep editing, on Esc, or when the client refuses the
 --                popup or replaces it with a newer one of the same kind
 --     shown      true when the client shows the popup (StaticPopup_Show gave a dialog)
+--   1.4.0 (TASK-057), a note by typing a name:
+--   Dialogs.ConfirmOpenExisting(name, onConfirm, onKeep) -> shown
+--       "You already have a note on %s. Open it? What you wrote here is discarded."  Open it / Keep
+--       editing; onKeep runs on Keep editing and Esc only (not for a popup replaced or refused)
+--   Dialogs.AskUnchecked(kind, name, handlers) -> shown  a name /who did not confirm; kind "notfound":
+--       "%s is not online right now, or the name is misspelled. Save the note anyway?", else ("timeout")
+--       "Player Codex couldn't check %s right now. Save the note anyway?"   Save anyway / Check again /
+--       Cancel, laid out left to right in that order (GameDialog.lua:554-562), each calling
+--       handlers.save, .again or .cancel by its index (selectCallbackByIndex: StaticPopup.lua:705-725);
+--       Esc runs .cancel (OnEscape, :793-799). No OnAccept or OnCancel: a popup replaced by a newer one
+--       runs nothing. Check again is the player's click, so it may send a /who (WhoCheck)
+--   Dialogs.HideUnchecked()  hides both, running nothing (the note window closed or moved on)
 --   Dialogs.ImportSummary(label, plan, fromPlayer) -> text  (TASK-040: IMP-004, IMP-026; the import
 --       preview's summary since 1.3.1, TASK-054: ImportPreview shows it over the notes)
 --       "Found %d notes in %s." (plan.found, the addon's name as given; fromPlayer: "Found %d notes
@@ -64,6 +76,18 @@ local whoEnter = Guard.Safe(function(box, data)
 end)
 local whoEscape = Guard.Safe(function(box) box:GetParent():Hide() end)
 
+-- 1.4.0 (TASK-057): data is { save, again, cancel } (AskUnchecked) or { confirm, keep } (ConfirmOpenExisting).
+local function call(data, name)
+  if type(data) == "table" and type(data[name]) == "function" then data[name]() end
+end
+local uncheckedSave = Guard.Safe(function(_, data) call(data, "save") end)
+local uncheckedAgain = Guard.Safe(function(_, data) call(data, "again") end)
+local uncheckedCancel = Guard.Safe(function(_, data) call(data, "cancel") end)
+-- Keep editing (button 2) or Esc, "clicked"; not a popup replaced ("override") or refused (no dialog)
+local keepEditing = Guard.Safe(function(dialog, data, reason)
+  if dialog ~= nil and reason == "clicked" then call(data, "keep") end
+end)
+
 local defined = false
 
 local function define()
@@ -114,6 +138,30 @@ local function define()
     hideOnEscape = true,
     whileDead = true,
   }
+  -- 1.4.0 (TASK-057): the name typed for a new note already has one.
+  StaticPopupDialogs.PLAYERCODEX_OPEN_EXISTING = {
+    text = "",
+    button1 = L["Open it"],
+    button2 = L["Keep editing"],
+    OnAccept = accept,
+    OnCancel = keepEditing,
+    hideOnEscape = true,
+    whileDead = true,
+  }
+  -- 1.4.0 (TASK-057): /who did not confirm the name. Three buttons called by index; Esc is Cancel.
+  StaticPopupDialogs.PLAYERCODEX_SAVE_UNCHECKED = {
+    text = "",
+    button1 = L["Save anyway"],
+    button2 = L["Check again"],
+    button3 = L["Cancel"],
+    selectCallbackByIndex = true,
+    OnButton1 = uncheckedSave,
+    OnButton2 = uncheckedAgain,
+    OnButton3 = uncheckedCancel,
+    OnEscape = uncheckedCancel,
+    hideOnEscape = true,
+    whileDead = true,
+  }
   -- The notes coming in: Cancel (or Esc) stops them; Share hides it when they are in.
   StaticPopupDialogs.PLAYERCODEX_SHARE_RECEIVING = {
     text = "",
@@ -143,6 +191,28 @@ end
 function Dialogs.ConfirmDiscard(name, onConfirm)
   return show("PLAYERCODEX_DISCARD_CHANGES",
     Locale.format("Discard your unsaved changes to %s?", shownName(name)), onConfirm)
+end
+
+function Dialogs.ConfirmOpenExisting(name, onConfirm, onKeep)
+  define()
+  local text = Locale.format("You already have a note on %s. Open it? What you wrote here is discarded.", shownName(name))
+  return StaticPopup_Show("PLAYERCODEX_OPEN_EXISTING", text, nil, { confirm = onConfirm, keep = onKeep }) ~= nil
+end
+
+function Dialogs.AskUnchecked(kind, name, handlers)
+  define()
+  local text = kind == "notfound"
+      and Locale.format("%s is not online right now, or the name is misspelled. Save the note anyway?", shownName(name))
+    or Locale.format("Player Codex couldn't check %s right now. Save the note anyway?", shownName(name))
+  handlers = type(handlers) == "table" and handlers or {}
+  local data = { save = handlers.save, again = handlers.again, cancel = handlers.cancel }
+  return StaticPopup_Show("PLAYERCODEX_SAVE_UNCHECKED", text, nil, data) ~= nil
+end
+
+function Dialogs.HideUnchecked()
+  if not defined then return end
+  StaticPopup_Hide("PLAYERCODEX_SAVE_UNCHECKED")
+  StaticPopup_Hide("PLAYERCODEX_OPEN_EXISTING")
 end
 
 -- text in r, g, b (each 0 to 1) as a colour code.

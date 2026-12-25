@@ -1079,6 +1079,63 @@ describe("API fakes", function()
     end)
   end)
 
+  -- 1.4.0 (TASK-057): /who. C_FriendList.SendWho (FriendListDocumentation.lua:330-342, both
+  -- clients: HasRestrictions, sent only in a hardware event), SetWhoToUi (:395-404), GetNumWhoResults
+  -- (:171-180), GetWhoInfo (:202-217) and WHO_LIST_UPDATE (:639-643); the answer goes to the UI or,
+  -- with whoToUi off and at most three results, to chat (checklist PL-03, PL-04).
+  describe("who", function()
+    local function info(name) return { fullName = name, fullGuildName = "", level = 60, raceStr = "Orc",
+      classStr = "Warrior", area = "Orgrimmar", filename = "WARRIOR" } end
+
+    it("WQ-hard sends a /who only in a hardware event: a click, not a timer", function()
+      local b = env.CreateFrame("Button", nil, env.UIParent)
+      b:SetScript("OnClick", function() env.C_FriendList.SendWho('n-"Thrall"', 1) end)
+      fake.click(b)
+      assert.same({ { 'n-"Thrall"', 1 } }, fake.whoSent)
+      assert.is_false(fake.hardware)
+      env.C_Timer.After(0, function() env.C_FriendList.SendWho('n-"Jaina"') end)
+      fake.flush()
+      assert.equals(1, #fake.whoSent)
+      assert.same({ "C_FriendList.SendWho" }, fake.forbidden)
+      local box = env.CreateFrame("EditBox", nil, env.UIParent)
+      box:SetScript("OnEnterPressed", function() env.C_FriendList.SendWho('n-"Jaina"') end)
+      fake.pressEnter(box)
+      assert.equals(2, #fake.whoSent)
+      env.C_FriendList.SendWho('n-"Bob"') -- no event at all
+      assert.equals(2, #fake.whoSent)
+      assert.same({ "C_FriendList.SendWho", "C_FriendList.SendWho" }, fake.forbidden)
+    end)
+
+    it("WQ-enum gives the client's SocialWhoOrigin values", function()
+      assert.same(facts.SocialWhoOrigin, env.Enum.SocialWhoOrigin)
+    end)
+
+    it("WQ-ui answers to the UI with whoToUi on, else up to three results to chat", function()
+      local updates = 0
+      local f = env.CreateFrame("Frame")
+      f:RegisterEvent("WHO_LIST_UPDATE")
+      f:SetScript("OnEvent", function() updates = updates + 1 end)
+      local system = 0
+      local g = env.CreateFrame("Frame")
+      g:RegisterEvent("CHAT_MSG_SYSTEM")
+      g:SetScript("OnEvent", function() system = system + 1 end)
+      assert.is_false(fake.whoToUi)
+      env.C_FriendList.SetWhoToUi(true)
+      fake.answerWho({ info("Thrall") })
+      assert.same({ 1, 0, 0 }, { updates, fake.whoPrinted, system })
+      env.C_FriendList.SetWhoToUi(false)
+      fake.answerWho({ info("A"), info("B") })
+      assert.same({ 1, 2, 2 }, { updates, fake.whoPrinted, system })
+      assert.same({ 2, 2 }, { env.C_FriendList.GetNumWhoResults() })
+      assert.equals("B", env.C_FriendList.GetWhoInfo(2).fullName)
+      assert.equals(0, select("#", env.C_FriendList.GetWhoInfo(3)))
+      fake.answerWho({ info("A"), info("B"), info("C"), info("D") })
+      assert.same({ 2, 2 }, { updates, fake.whoPrinted })
+      fake.answerWho({ info("A"), info("B"), info("C") })
+      assert.same({ 2, 5 }, { updates, fake.whoPrinted })
+    end)
+  end)
+
   describe("restrictions", function()
     it("define the restriction type and state enums with the recorded values", function()
       assert.same(facts.AddOnRestrictionType, env.Enum.AddOnRestrictionType)
@@ -2318,6 +2375,55 @@ describe("note window fakes", function()
     it("HF30 formats a text with two conversions with both arguments (GameDialog.lua:120-129)", function()
       env.StaticPopupDialogs.PLAYERCODEX_SPEC.text = "%s and %s"
       assert.equals("A and B", env.StaticPopup_Show("PLAYERCODEX_SPEC", "A", "B").text)
+    end)
+
+    it("PB-three lays three buttons by index and calls each by index with selectCallbackByIndex", function()
+      local got = {}
+      local function rec(name) return function(p, data, reason) got[#got + 1] = { name, data, reason } end end
+      env.StaticPopupDialogs.PLAYERCODEX_THREE = { text = "", button1 = "One", button2 = "Two", button3 = "Three",
+        selectCallbackByIndex = true, OnButton1 = rec(1), OnButton2 = rec(2), OnButton3 = rec(3),
+        OnEscape = rec("esc"), hideOnEscape = true }
+      local p = env.StaticPopup_Show("PLAYERCODEX_THREE", "x", nil, "d")
+      assert.same({ "One", "Two", "Three" }, { p.button1, p.button2, p.button3 })
+      fake.clickPopup(p, 2)
+      assert.same({ { 2, "d", "clicked" } }, got)
+      assert.is_false(p.shown)
+      p = env.StaticPopup_Show("PLAYERCODEX_THREE", "x", nil, "e")
+      fake.clickPopup(p, 3)
+      assert.same({ 3, "e", "clicked" }, got[2])
+      assert.is_false(p.shown)
+      p = env.StaticPopup_Show("PLAYERCODEX_THREE", "x", nil, "f")
+      fake.clickPopup(p, 1)
+      assert.same({ 1, "f", "clicked" }, got[3])
+      p = env.StaticPopup_Show("PLAYERCODEX_THREE", "x", nil, "g")
+      assert.is_true(fake.escapePopups())
+      assert.same({ "esc", "g", "clicked" }, got[4])
+      assert.is_false(p.shown)
+      -- replaced by a newer one: no OnCancel, so nothing runs
+      env.StaticPopup_Show("PLAYERCODEX_THREE", "x", nil, "h")
+      env.StaticPopup_Show("PLAYERCODEX_THREE", "x", nil, "i")
+      assert.equals(4, #got)
+    end)
+
+    it("PB-alt calls OnAlt on button 3 without selectCallbackByIndex, and OnEscape before OnCancel", function()
+      local got = {}
+      env.StaticPopupDialogs.PLAYERCODEX_ALT = { text = "", button1 = "A", button2 = "B", button3 = "C",
+        OnAlt = function(_, data, reason) got[#got + 1] = { "alt", data, reason } end,
+        OnCancel = function(_, data, reason) got[#got + 1] = { "cancel", data, reason } end,
+        OnEscape = function(_, data, reason) got[#got + 1] = { "esc", data, reason } end, hideOnEscape = true }
+      fake.clickPopup(env.StaticPopup_Show("PLAYERCODEX_ALT", "x", nil, "d"), 3)
+      env.StaticPopup_Show("PLAYERCODEX_ALT", "x", nil, "e")
+      fake.escapePopups()
+      assert.same({ { "alt", "d", "clicked" }, { "esc", "e", "clicked" } }, got)
+    end)
+
+    it("PB-hard runs a popup's buttons in a hardware event", function()
+      local during
+      env.StaticPopupDialogs.PLAYERCODEX_HW = { text = "", button1 = "A", button2 = "B",
+        OnAccept = function() during = fake.hardware end }
+      fake.clickPopup(env.StaticPopup_Show("PLAYERCODEX_HW", "x"), 1)
+      assert.is_true(during)
+      assert.is_false(fake.hardware)
     end)
 
     it("HF29 reports a failing button handler to the error handler, as the client's script", function()

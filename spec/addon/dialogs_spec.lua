@@ -287,4 +287,85 @@ describe("Dialogs", function()
       assert.equals("Found 3 notes in Character Notes.", D.ImportSummary("Character Notes", plan):match("^[^\n]+"))
     end)
   end)
+  -- 1.4.0 (TASK-057): a note by typing a name.
+  describe("a note by name", function()
+    local calls
+    local function handlers()
+      calls = {}
+      return { save = function() calls[#calls + 1] = "save" end, again = function() calls[#calls + 1] = "again" end,
+        cancel = function() calls[#calls + 1] = "cancel" end }
+    end
+
+    it("DG-open asks before opening the note the name already has: Open it / Keep editing", function()
+      local opened, kept = 0, 0
+      assert.is_true(D.ConfirmOpenExisting("Thrall", function() opened = opened + 1 end, function() kept = kept + 1 end))
+      local p = last()
+      assert.equals("PLAYERCODEX_OPEN_EXISTING", p.which)
+      assert.equals("You already have a note on Thrall. Open it? What you wrote here is discarded.", p.text)
+      assert.same({ "Open it", "Keep editing" }, { p.button1, p.button2 })
+      local dialog = fake.popupDialogs.PLAYERCODEX_OPEN_EXISTING
+      assert.is_true(dialog.hideOnEscape and dialog.whileDead and true)
+      fake.clickPopup(p, 1)
+      assert.same({ 1, 0 }, { opened, kept })
+      D.ConfirmOpenExisting("Thrall", function() opened = opened + 1 end, function() kept = kept + 1 end)
+      fake.clickPopup(last(), 2)
+      D.ConfirmOpenExisting("Thrall", function() opened = opened + 1 end, function() kept = kept + 1 end)
+      fake.escapePopups()
+      assert.same({ 1, 2 }, { opened, kept })
+      -- replaced by a newer one: Keep editing never runs
+      D.ConfirmOpenExisting("A", nil, function() kept = kept + 1 end)
+      D.ConfirmOpenExisting("B", nil, function() kept = kept + 1 end)
+      assert.same({ 1, 2 }, { opened, kept })
+      D.ConfirmOpenExisting("a|cffff0000b", function() end)
+      assert.equals("You already have a note on a||cffff0000b. Open it? What you wrote here is discarded.", last().text)
+    end)
+
+    it("DG-ask offers Save anyway, Check again and Cancel, in that order, each once", function()
+      assert.is_true(D.AskUnchecked("notfound", "Thrall", handlers()))
+      local p = last()
+      assert.equals("PLAYERCODEX_SAVE_UNCHECKED", p.which)
+      assert.equals("Thrall is not online right now, or the name is misspelled. Save the note anyway?", p.text)
+      assert.same({ "Save anyway", "Check again", "Cancel" }, { p.button1, p.button2, p.button3 })
+      local dialog = fake.popupDialogs.PLAYERCODEX_SAVE_UNCHECKED
+      assert.is_true(dialog.hideOnEscape and dialog.whileDead and dialog.selectCallbackByIndex and true)
+      assert.is_nil(dialog.OnAccept)
+      assert.is_nil(dialog.OnCancel)
+      fake.clickPopup(p, 2)
+      assert.same({ "again" }, calls)
+      assert.is_false(p.shown)
+      D.AskUnchecked("timeout", "Thrall", handlers())
+      assert.equals("Player Codex couldn't check Thrall right now. Save the note anyway?", last().text)
+      fake.clickPopup(last(), 1)
+      assert.same({ "save" }, calls)
+      D.AskUnchecked("notfound", "Thrall", handlers())
+      fake.clickPopup(last(), 3)
+      assert.same({ "cancel" }, calls)
+      D.AskUnchecked("notfound", "Thrall", handlers())
+      assert.equals("dialog", fake.escape())
+      assert.same({ "cancel" }, calls)
+    end)
+
+    it("DG-ask runs nothing when a newer one replaces it, and still shows while dead", function()
+      local first = handlers()
+      D.AskUnchecked("notfound", "A", first)
+      local firstCalls = calls
+      D.AskUnchecked("notfound", "B", handlers())
+      assert.same({}, firstCalls)
+      fake.dead = true
+      assert.is_true(D.AskUnchecked("timeout", "a|r", handlers()))
+      assert.equals("Player Codex couldn't check a||r right now. Save the note anyway?", last().text)
+    end)
+
+    it("DG-hide hides both popups without running anything", function()
+      local kept = 0
+      D.AskUnchecked("notfound", "Thrall", handlers())
+      D.ConfirmOpenExisting("Thrall", function() end, function() kept = kept + 1 end)
+      assert.equals(2, #fake.shownPopups())
+      D.HideUnchecked()
+      assert.same({}, fake.shownPopups())
+      assert.same({}, calls)
+      assert.equals(0, kept)
+      D.HideUnchecked() -- none shown: nothing
+    end)
+  end)
 end)

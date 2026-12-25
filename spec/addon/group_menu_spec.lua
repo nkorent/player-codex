@@ -21,7 +21,7 @@ local RETAILMENU = "PlayerCodex/Integrations/GroupFinder/RetailMenu.lua"
 
 local FILES = ui.filesBefore("Core/Init.lua")
 for _, f in ipairs({ "Core/Init.lua", "Integrations/Menu.lua", "Integrations/GroupFinder/GroupMenu.lua",
-  "Integrations/GroupFinder/RetailMenu.lua" }) do FILES[#FILES + 1] = f end
+  "Integrations/GroupFinder/RetailMenu.lua", "Integrations/WhoCheck.lua" }) do FILES[#FILES + 1] = f end
 for _, f in ipairs(ui.FILES) do
   -- TASK-051: the rate line and card hang off Integrations/Group.lua, no part of the note flow
   if f:match("^UI/") and f ~= "UI/ListWindow.lua" and not f:match("^UI/Rate") then FILES[#FILES + 1] = f end

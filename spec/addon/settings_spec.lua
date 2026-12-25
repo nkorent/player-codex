@@ -2179,7 +2179,8 @@ describe("SettingsPanel", function()
   ---------------------------------------------------------------------------
   local TOUR_FILES = {}
   for _, f in ipairs(FILES) do TOUR_FILES[#TOUR_FILES + 1] = f end
-  for _, f in ipairs({ "UI/MarkerSlot.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua", "UI/NoteWindow.lua",
+  for _, f in ipairs({ "Integrations/WhoCheck.lua", "UI/MarkerSlot.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua",
+    "UI/Hairline.lua", "UI/NoteWindow.lua",
     "UI/Welcome.lua", "UI/WhatsNew.lua", "UI/ExampleMenu.lua", "UI/Tour.lua" }) do
     TOUR_FILES[#TOUR_FILES + 1] = f
   end

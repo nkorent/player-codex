@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.4.0, 2026-12-26
+
+You can now add a note for a player by typing their name, and Player Codex checks the name with /who. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.3.3:** nothing to do. Your notes and settings carry over. At your first login the What's new card shows this change once.
+
+### New
+
+- **Add note…** in the list of your notes (`/charactercodex`), at the top beside the search box. It opens the note window with an empty name field.
+  - Type the character's full name: on Forever “First Surname”, on Retail “Name-Realm” (your own realm when you leave it out).
+  - **Check**, or Enter, asks the server with /who. A character online now shows their level, race, class and guild, and the name takes the game's spelling.
+  - **Save** checks the name first unless Check already found it. A found character is saved with their class, race, level and guild.
+  - When /who finds no one (they are offline, on another faction or the name is misspelled) or the server does not answer within 5 seconds, you are asked: **Save anyway** keeps the name as you typed it, **Check again** asks again, **Cancel** goes back to the name.
+  - A name you already have a note on opens that note; nothing is ever saved over it.
+  - In battlegrounds, arenas, dungeons and Mythic+ keys, while Blizzard restricts addons, there is no /who: the name is saved as you typed it.
+  - Nothing is printed to chat.
+
+### Changed
+
+- The search box in the list of your notes is narrower, to make room for Add note…. The empty list is 20 taller for the same reason.
+
+### Known issues
+
+- /who finds only characters online right now, and on Retail probably not the other faction or realms outside your realm group: "not online" never means the character does not exist.
+- The exact /who query, the server's limit on a second /who, and what the open Who window shows while Player Codex checks a name were not tried in game before this release (in-game checklist AN-01 to AN-06).
+- Sharing needs Player Codex 1.3.0 or later on both sides.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.3.3, 2026-12-14
 
 One click on the minimap button now opens your notes, and a right-click opens a small menu. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

@@ -202,6 +202,28 @@ ns.Locale.register("zhCN", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "新内容",
   ["Hide the minimap button"] = "隐藏小地图按钮",
+  -- 1.4.0 (TASK-057): add a note by typing a name
+  ["Open it"] = "打开",
+  ["Save anyway"] = "仍然保存",
+  ["Check again"] = "重新检查",
+  ["You already have a note on %s. Open it? What you wrote here is discarded."] = "你已有对%s的备注。要打开吗？你在这里写的内容将被放弃。",
+  ["%s is not online right now, or the name is misspelled. Save the note anyway?"] = "%s现在不在线，或者名字拼写有误。仍然保存这条备注吗？",
+  ["Player Codex couldn't check %s right now. Save the note anyway?"] = "Player Codex现在无法检查%s。仍然保存这条备注吗？",
+  ["Check"] = "检查",
+  ["Type the character's full name."] = "请输入角色的完整姓名。",
+  ["Your own realm when you leave it out."] = "不写服务器时，默认为你所在的服务器。",
+  ["Checking…"] = "正在检查…",
+  ["Not online right now, or the name is misspelled."] = "当前不在线，或者名字拼写有误。",
+  ["No answer from the server. Try again in a moment."] = "服务器没有回应。请稍后再试。",
+  ["Use the full name, for example Thrall Doomhammer."] = "请输入完整姓名，例如 Thrall Doomhammer。",
+  ["That is not a character name."] = "这不是角色名。",
+  ["Checking paused: %s. The name is saved as you typed it."] = "检查已暂停：%s。名字将按你输入的样子保存。",
+  ["Checking paused while Blizzard restricts addons. The name is saved as you typed it."] =
+    "暴雪限制插件期间检查已暂停。名字将按你输入的样子保存。",
+  ["Add note…"] = "添加备注…",
+  ["Add a note by typing a name"] = "输入名字添加备注",
+  ["Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note."] =
+    "在备注列表中点击添加备注…，然后输入角色名。Player Codex会用/who检查名字，并填入职业、种族、等级和公会。即使对方不在线，你仍然可以保存备注。",
   -- 1.1.0 (TASK-047): the practice tour and the minimap button
   ["Write a note"] = "写备注",
   ["Right-click any player and choose Codex Note. It works on names in chat, on portraits and in player lists. Try it here: click Codex Note."] =

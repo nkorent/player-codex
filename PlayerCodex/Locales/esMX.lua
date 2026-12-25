@@ -46,4 +46,7 @@ ns.Locale.register("esMX", {
   -- TASK-056 (1.3.3): its news names the addon menu
   ["Clicking the Player Codex button on your minimap now opens the list of all your notes. Right-click it for a small menu where you can open the settings, start the tour, see what's new or hide the button. Player Codex in the game's addon menu, at the top right of your minimap, works the same way, so you can bring the button back from there."] =
     "Al hacer clic en el botón de Player Codex de tu minimapa ahora se abre la lista de todas tus notas. Haz clic derecho para abrir un pequeño menú donde puedes abrir la configuración, empezar el recorrido, ver las novedades u ocultar el botón. Player Codex en el menú de accesorios del juego, arriba a la derecha de tu minimapa, funciona igual, así que puedes recuperar el botón desde allí.",
+  -- 1.4.0 (TASK-057): add a note by typing a name
+  ["Checking paused while Blizzard restricts addons. The name is saved as you typed it."] =
+    "Comprobación en pausa mientras Blizzard restringe los accesorios. El nombre se guarda tal como lo escribiste.",
 })

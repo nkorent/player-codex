@@ -174,6 +174,8 @@ describe("Locale wiring", function()
     ["Mythic+ dungeon"] = "calabozo mítico+",
     ["Paused while Blizzard restricts addons."] = "accesorios",
     ["Paused while Blizzard restricts addons. Back when it ends."] = "accesorios",
+    -- TASK-057: the paused line of a new note by name
+    ["Checking paused while Blizzard restricts addons. The name is saved as you typed it."] = "accesorios",
     ["Show notes in player tooltips"] = "descripciones emergentes",
     ["At least one of icon or word stays on."] = "ícono",
     ["Show icon"] = "ícono",
@@ -219,7 +221,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(22, #keys) -- TASK-056: the 1.3.3 news names the addon menu; TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
+    assert.equals(23, #keys) -- TASK-057: the new note's paused line names the addons; TASK-056: the 1.3.3 news names the addon menu; TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()

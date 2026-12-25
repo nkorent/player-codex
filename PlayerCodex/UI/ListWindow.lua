@@ -6,6 +6,11 @@ local _, ns = ...
 --   ListWindow.Open()   shows (and raises) the list and renders it at once
 --   ListWindow.IsShown()  whether the list shows (1.1.0: the minimap button toggles it)
 --   ListWindow.Close()  hides it (the close button and Esc do this)
+--   Add note… (1.4.0, TASK-057): in the top row, 8 before the first status toggle (UIPanelButtonTemplate,
+--       FitToText, at least 84, at most ADD_MAX), in every state (empty, full, locked); a click opens the
+--       note window for a typed name (NoteWindow.OpenNew). The search box takes the width left, 8 short of
+--       it (159 in English; at least 110 with ADD_MAX). The empty list's inset starts under the row, as the
+--       list's does (316 high, DESIGN.md Empty list)
 --   ListWindow.SetImportSource(source) -> ok  Import's hook for the empty state (TASK-040): a
 --       table with List(), State(id) -> enabled, line and Start(id), once; anything else or a
 --       second source: false. The empty state imports from List's first enabled entry: the
@@ -38,9 +43,9 @@ local L, Locale = ns.L, ns.Locale
 local WindowPosition, Hairline = ns.WindowPosition, ns.Hairline
 
 local NAME = "PlayerCodexListWindow"
-local WIDTH, HEIGHT, EMPTY_HEIGHT = 420, 466, 296 -- DESIGN.md list-window, Empty list
+local WIDTH, HEIGHT, EMPTY_HEIGHT = 420, 466, 316 -- DESIGN.md list-window, Empty list (1.4.0: 296 + 20)
 local EDGE, BOTTOM = 14, 38 -- the inset's sides and its distance from the bottom
-local LIST_TOP, EMPTY_TOP = 60, 40 -- where the strip or the inset starts
+local LIST_TOP = 60 -- where the strip or the inset starts, under the top row (empty too since 1.4.0)
 local STRIP, STRIP_GAP = 20, 6 -- the restriction strip (at least) and the gap under it
 local STRIP_TEXT = WIDTH - 2 * EDGE - 30 -- 362: the strip's text, from the pause mark to 8 short of its end
 local AREA_LINE = 280 -- the empty state's copy width (DESIGN.md Empty State)
@@ -58,6 +63,11 @@ local MAX_SHARE = 500 -- Share sends the first 500
 local RECEIVED_W, RECEIVED_ROW = 180, 40 -- the received-lists dropdown, and the row it takes (its art reaches
 local ART_SIDE = 8 -- 7 above and 9 under its 25: 40 keeps it off the inset), and its art past each side
 local BUTTON_GAP = 8
+-- 1.4.0 (TASK-057): Add note… ends 8 before the first status toggle (24 wide, 28 apart, from EDGE): 102 from
+-- the right; the search box starts at 67 (its art at 62) and keeps at least 110
+local ADD_RIGHT = EDGE + 2 * 28 + 24 + BUTTON_GAP
+local SEARCH_X, SEARCH_MIN = 67, 110
+local ADD_MAX = WIDTH - ADD_RIGHT - BUTTON_GAP - SEARCH_X - SEARCH_MIN -- 133
 local GOLD_R, GOLD_G, GOLD_B = Util.rgb("ffd100") -- DESIGN gold (plates, washes)
 local AMBER_R, AMBER_G, AMBER_B = Util.rgb("eaab22") -- DESIGN status-neutral (the strip's tint)
 local GOLD, MUTED = "|cffffd100", "|cffa39b8f" -- gold and muted-warm, inline
@@ -337,7 +347,7 @@ local function emptyContent()
 end
 
 local function layout(empty, paused)
-  local top = empty and EMPTY_TOP or LIST_TOP
+  local top = LIST_TOP
   search:SetShown(not empty)
   for _, b in ipairs(frame.Toggles) do b:SetShown(not empty) end
   -- the received lists' row, under the search box while any list holds notes
@@ -452,6 +462,7 @@ end
 
 local close = Guard.Safe(ListWindow.Close)
 local onSearch = Guard.Safe(function() schedule(true) end)
+local onAddNote = Guard.Safe(function() ns.NoteWindow.OpenNew() end) -- 1.4.0
 
 local openOptions = Guard.Safe(function()
   if Guard.IsChatLocked() then return end -- the provisional lock flips without a pass
@@ -631,8 +642,13 @@ local function build()
   table.insert(UISpecialFrames, NAME)
 
   search = CreateFrame("EditBox", NAME .. "Search", frame, "SearchBoxTemplate")
-  search:SetSize(207, 20) -- the template draws its left edge 5 to the left: 212 wide at x 62
-  search:SetPoint("TOPLEFT", 67, -31)
+  -- 1.4.0: Add note… first, then the search box in the width left (207 before; 159 in English)
+  frame.AddNote = button(frame, L["Add note…"], MIN_BUTTON)
+  frame.AddNote:SetWidth(math.min(ADD_MAX, frame.AddNote:GetWidth()))
+  frame.AddNote:SetPoint("TOPRIGHT", -ADD_RIGHT, -30)
+  frame.AddNote:SetScript("OnClick", onAddNote)
+  search:SetSize(WIDTH - ADD_RIGHT - frame.AddNote:GetWidth() - BUTTON_GAP - SEARCH_X, 20) -- the template draws its
+  search:SetPoint("TOPLEFT", SEARCH_X, -31) -- left edge 5 to the left: from x 62
   search.Instructions:SetText(L["Search notes"])
   search.Instructions:SetTextColor(Util.rgb("7f7f7f")) -- DESIGN disabled-grey: search prompts
   search:HookScript("OnTextChanged", onSearch) -- the template's own handler stays

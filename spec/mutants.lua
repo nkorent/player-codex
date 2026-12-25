@@ -3340,9 +3340,9 @@ end]==] },
   { id = "NW17", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the box's escaped text is stored as it is",
     old = [==[  return Format.Unescape(field:GetText())]==], new = [==[  return field:GetText()]==] },
   { id = "NW18", file = "PlayerCodex/UI/NoteWindow.lua", desc = "a changed status is not unsaved",
-    old = [==[  return selected ~= state.status or typed() ~= state.comment]==], new = [==[  return typed() ~= state.comment]==] },
+    old = [==[ or selected ~= state.status or typed() ~= state.comment]==], new = [==[ or typed() ~= state.comment]==] },
   { id = "NW19", file = "PlayerCodex/UI/NoteWindow.lua", desc = "a changed comment is not unsaved",
-    old = [==[  return selected ~= state.status or typed() ~= state.comment]==], new = [==[  return selected ~= state.status]==] },
+    old = [==[ or selected ~= state.status or typed() ~= state.comment]==], new = [==[ or selected ~= state.status]==] },
   { id = "NW20", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the plate shows on every button",
     old = [==[  for _, t in ipairs(b.Plate) do t:SetShown(on) end]==], new = [==[  for _, t in ipairs(b.Plate) do t:SetShown(true) end]==] },
   { id = "NW21", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the selected icon stays desaturated",
@@ -3631,7 +3631,7 @@ end]==] },
   { id = "NW134", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the details line 4 below the name",
     old = [==[  frame.Details:SetPoint("TOPLEFT", frame.Name, "BOTTOMLEFT", 0, -2)]==], new = [==[  frame.Details:SetPoint("TOPLEFT", frame.Name, "BOTTOMLEFT", 0, -4)]==] },
   { id = "NW135", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Standing at y80",
-    old = [==[  label(L["Standing"], 16, -76)]==], new = [==[  label(L["Standing"], 16, -80)]==] },
+    old = [==[{ label(L["Standing"], 16, -76), "TOPLEFT", 16, -76 }]==], new = [==[{ label(L["Standing"], 16, -80), "TOPLEFT", 16, -80 }]==] },
   { id = "NW136", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the status buttons in reverse order",
     old = [==[frame.Statuses[i] = statusButton(status, i)]==], new = [==[frame.Statuses[i] = statusButton(status, 4 - i)]==] },
   { id = "NW137", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Note at y150 (re-anchored TASK-020)",
@@ -3723,7 +3723,7 @@ end]==] },
     old = [==[    if dirty() then
       field:ClearFocus()]==], new = [==[    if dirty() then]==] },
   { id = "NW174", file = "PlayerCodex/UI/NoteWindow.lua", desc = "the Discard popup names the key",
-    old = [==[      Dialogs.ConfirmDiscard(state.name, function()]==], new = [==[      Dialogs.ConfirmDiscard(state.key, function()]==] },
+    old = [==[      Dialogs.ConfirmDiscard(shownName(), function() show(key, context) end)]==], new = [==[      Dialogs.ConfirmDiscard(state.key, function() show(key, context) end)]==] },
   { id = "NW175", file = "PlayerCodex/UI/NoteWindow.lua", desc = "Discard opens nothing",
     old = [==[function() show(key, context) end)]==], new = [==[function() end)]==] },
   { id = "NW176", file = "PlayerCodex/UI/NoteWindow.lua", desc = "a pending question reports the key open",
@@ -3960,7 +3960,7 @@ end]==] },
   { id = "F77", file = "spec/helpers/apis.lua", desc = "a closed popup takes clicks",
     old = [==[    if not popup.shown then return end]==], new = [==[]==] },
   { id = "F78", file = "spec/helpers/apis.lua", desc = "a failing button handler escapes",
-    old = [==[  function fake.clickPopup(popup, index) securecall(onClick, popup, index) end]==], new = [==[  function fake.clickPopup(popup, index) onClick(popup, index) end]==] },
+    old = [==[  function fake.clickPopup(popup, index) fake.withHardware(securecall, onClick, popup, index) end]==], new = [==[  function fake.clickPopup(popup, index) fake.withHardware(onClick, popup, index) end]==] },
   { id = "F79", file = "spec/helpers/apis.lua", desc = "Esc closes a popup without hideOnEscape",
     old = [==[      if popup.shown and popup.hideOnEscape then]==], new = [==[      if popup.shown then]==] },
   { id = "F80", file = "spec/helpers/apis.lua", desc = "Esc cancels with another reason",
@@ -3971,7 +3971,7 @@ end]==] },
     old = [==[      if dialog.OnCancel then dialog.OnCancel(nil, data) end]==], new = [==[]==] },
   -- TASK-007 executor probes that SURVIVED the first spec set (killed by NK9 and NP7).
   { id = "NW189", file = "PlayerCodex/UI/NoteWindow.lua", desc = "unsaved changes compare the box's escaped text with the stored comment",
-    old = [==[  return selected ~= state.status or typed() ~= state.comment]==], new = [==[  return selected ~= state.status or field:GetText() ~= state.comment]==] },
+    old = [==[ or selected ~= state.status or typed() ~= state.comment]==], new = [==[ or selected ~= state.status or field:GetText() ~= state.comment]==] },
   { id = "NW190", file = "PlayerCodex/UI/WindowPosition.lua", desc = "the saved relative point is the point",
     old = [==[  w[key] = { point = point, relativePoint = relativePoint, x = x, y = y }]==], new = [==[  w[key] = { point = point, relativePoint = point, x = x, y = y }]==] },
   -- TASK-007 executor probes that SURVIVED (killed by DG14, HF30, HF31, HF32, HF33).
@@ -4050,10 +4050,12 @@ local function unused(which, text, onConfirm, onCancel)]==] },
   { id = "NW211", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[after our first hide, Esc's hides are never undone]==], old = [==[  frame:Hide()
   asked = false]==], new = [==[  frame:Hide()]==] },
   { id = "NW212", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the popup opens with the field still focused]==], old = [==[  field:ClearFocus() -- Esc then reaches the popup first
-  Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)]==], new = [==[  Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)]==] },
+  nameBox:ClearFocus()
+  Dialogs.ConfirmDiscard(shownName(), NoteWindow.Close)]==], new = [==[  nameBox:ClearFocus()
+  Dialogs.ConfirmDiscard(shownName(), NoteWindow.Close)]==] },
   { id = "NW213", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the window Esc hid comes back without asking]==], old = [==[  frame:Show()
   askDiscard()]==], new = [==[  frame:Show()]==] },
-  { id = "NW214", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Discard keeps the window open]==], old = [==[Dialogs.ConfirmDiscard(state.name, NoteWindow.Close)]==], new = [==[Dialogs.ConfirmDiscard(state.name, function() end)]==] },
+  { id = "NW214", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Discard keeps the window open]==], old = [==[Dialogs.ConfirmDiscard(shownName(), NoteWindow.Close)]==], new = [==[Dialogs.ConfirmDiscard(shownName(), function() end)]==] },
   { id = "F87", file = "spec/helpers/ui.lua", desc = "StopMovingOrSizing does not commit the move",
     old = [==[  if by and p then p[4], p[5] = p[4] + by[1], p[5] + by[2] end]==], new = [==[]==] },
   { id = "F88", file = "spec/helpers/ui.lua", desc = "a drag moves a frame that never started moving",
@@ -6315,10 +6317,8 @@ end]==] },
   { id = "MR129", file = "PlayerCodex/Locales/zhCN.lua", desc = "zhCN: no Good rating word", old = [==[  ["Good@@rating word"] = "优秀",
 ]==], new = [==[]==] },
   { id = "MR131", file = "PlayerCodex/UI/NoteWindow.lua", desc = "MARKER_KEYS: the custom words are not one (a new word leaves the old label)", old = [==[markerWordSource = true, markerWords = true }
-
--- DESIGN.md: selected-plate]==], new = [==[markerWordSource = true }
-
--- DESIGN.md: selected-plate]==] },
+local NAME_LETTERS]==], new = [==[markerWordSource = true }
+local NAME_LETTERS]==] },
   { id = "MR132", file = "PlayerCodex/UI/ListWindow.lua", desc = "store: a hidden tooltip's last owner shows it again", old = [==[      if GameTooltip:IsShown() and GameTooltip:IsOwned(b) then toggleTip(b) end]==], new = [==[      if GameTooltip:IsOwned(b) then toggleTip(b) end]==] },
   { id = "MR133", file = "PlayerCodex/UI/NoteWindow.lua", desc = "relabel: a hidden tooltip's last owner shows it again", old = [==[    if GameTooltip:IsShown() and GameTooltip:IsOwned(b) then statusTip(b) end]==], new = [==[    if GameTooltip:IsOwned(b) then statusTip(b) end]==] },
   { id = "MR130", file = "PlayerCodex/Locales/frFR.lua", desc = "frFR: the strip keeps the old key", old = [==[  ["Chat ratings paused: %s. Back when it ends."] =]==], new = [==[  ["Chat icons paused: %s. Back when it ends."] =]==] },
@@ -8728,7 +8728,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.3.3]==], new = [==[## Version: 1.3.2]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.4.0]==], new = [==[## Version: 1.3.3]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -9482,4 +9482,200 @@ end]==] },
   { id = "N1326", file = "PlayerCodex/Core/News.lua", desc = [==[1.2.1's news back in its old words (F1T)]==], old = [==[L["Rating made simpler"]]==], new = [==[L["Rate with Save"]]==] },
   { id = "N1327", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.0's news back in its old words (G1X)]==], old = [==[L["Open the list of your notes and click Share… to send the notes it shows to your party or to one player. They get an offer and decide whether to take your notes. If you rate a player worse than they do, they are asked which rating to keep."]]==], new = [==[L["In the list of notes, Share… sends the notes shown to your party or a player. They choose to take them; a player they rate better is theirs to decide."]]==] },
   { id = "N1328", file = "PlayerCodex/Core/News.lua", desc = [==[1.3.1's news back in its old words (H3X)]==], old = [==[L["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."]]==], new = [==[L["When you leave a party, one line in chat asks to rate it, and [Rate] opens a card with everyone who was in it."]]==] },
+  { id = "WQ01", file = "spec/helpers/ui.lua", desc = [==[the hardware flag left on after the input]==], old = [==[    fake.hardware = hardwareDepth > 0
+]==], new = [==[    fake.hardware = true
+]==] },
+  { id = "WQ02", file = "spec/helpers/apis.lua", desc = [==[SendWho sends outside a hardware event]==], old = [==[    if not fake.hardware then
+      fake.forbidden[#fake.forbidden + 1] = "C_FriendList.SendWho"
+      return
+    end]==], new = [==[    if false then
+      fake.forbidden[#fake.forbidden + 1] = "C_FriendList.SendWho"
+      return
+    end]==] },
+  { id = "WQ03", file = "spec/helpers/apis.lua", desc = [==[answerWho ignores whoToUi]==], old = [==[    if not fake.whoToUi and #results <= WHO_TO_CHAT then]==], new = [==[    if #results <= WHO_TO_CHAT then]==] },
+  { id = "WQ04", file = "spec/helpers/apis.lua", desc = [==[the chat threshold made below three]==], old = [==[    if not fake.whoToUi and #results <= WHO_TO_CHAT then]==], new = [==[    if not fake.whoToUi and #results < WHO_TO_CHAT then]==] },
+  { id = "WQ05", file = "spec/helpers/apis.lua", desc = [==[GetWhoInfo answers past the results]==], old = [==[    local info = fake.whoResults[i]
+    if info then return info end]==], new = [==[    local info = fake.whoResults[i]
+    return info or {}]==] },
+  { id = "WQ06", file = "spec/helpers/ui.lua", desc = [==[Enter is no hardware event]==], old = [==[  function fake.pressEnter(box) return fake.withHardware(run, box, "OnEnterPressed") end]==], new = [==[  function fake.pressEnter(box) return run(box, "OnEnterPressed") end]==] },
+  { id = "WQ07", file = "spec/helpers/apis.lua", desc = [==[SetWhoToUi turns it on whatever it is given]==], old = [==[fake.whoToUi = on == true end)]==], new = [==[fake.whoToUi = true end)]==] },
+  { id = "PB01", file = "spec/helpers/apis.lua", desc = [==[button 3 runs OnButton2]==], old = [==[  local BY_INDEX = { { "OnAccept", "OnButton1" }, { "OnCancel", "OnButton2" }, { "OnButton3" } }]==], new = [==[  local BY_INDEX = { { "OnAccept", "OnButton1" }, { "OnCancel", "OnButton2" }, { "OnButton2" } }]==] },
+  { id = "PB02", file = "spec/helpers/apis.lua", desc = [==[OnEscape skipped on Esc]==], old = [==[        if dialog and dialog.OnEscape then
+          dialog.OnEscape(popup, popup.data, "clicked")
+        elseif]==], new = [==[        if false then
+          dialog.OnEscape(popup, popup.data, "clicked")
+        elseif]==] },
+  { id = "PB03", file = "spec/helpers/apis.lua", desc = [==[a popup click is no hardware event]==], old = [==[  function fake.clickPopup(popup, index) fake.withHardware(securecall, onClick, popup, index) end]==], new = [==[  function fake.clickPopup(popup, index) securecall(onClick, popup, index) end]==] },
+  { id = "PB04", file = "spec/helpers/apis.lua", desc = [==[selectCallbackByIndex ignored]==], old = [==[    if dialog.selectCallbackByIndex then
+      local names]==], new = [==[    if false then
+      local names]==] },
+  { id = "PB05", file = "spec/helpers/apis.lua", desc = [==[OnAlt not called on button 3]==], old = [==[      if dialog.OnAlt then dialog.OnAlt(popup, popup.data, "clicked") end]==], new = [==[      if dialog.OnCancel then dialog.OnCancel(popup, popup.data, "clicked") end]==] },
+  { id = "PB06", file = "spec/helpers/apis.lua", desc = [==[button3 not shown on the popup]==], old = [==[button2 = dialog.button2, button3 = dialog.button3, hideOnEscape]==], new = [==[button2 = dialog.button2, hideOnEscape]==] },
+  { id = "WK01", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the match by the shown name, not the key]==], old = [==[      if fullName and Names.Key(fullName) == key then]==], new = [==[      if fullName and fullName == key then]==] },
+  { id = "WK02", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the timeout ignores which wait it belongs to]==], old = [==[    if serial == mine and waiting then finish()("timeout") end]==], new = [==[    if waiting then finish()("timeout") end]==] },
+  { id = "WK03", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[whoToUi left on after the answer]==], old = [==[  if frame then frame:UnregisterEvent("WHO_LIST_UPDATE") end
+  restoreToUi()]==], new = [==[  if frame then frame:UnregisterEvent("WHO_LIST_UPDATE") end]==] },
+  { id = "WK04", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the timeout made 50 seconds]==], old = [==[WhoCheck.TIMEOUT = 5
+]==], new = [==[WhoCheck.TIMEOUT = 50
+]==] },
+  { id = "WK05", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[a /who sent while Blizzard restricts addons]==], old = [==[  if not query or Guard.IsChatLocked() then return false end]==], new = [==[  if not query then return false end]==] },
+  { id = "WK06", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[a level that is no whole number kept]==], old = [==[  if Guard.CanRead(v) and type(v) == "number" and v >= 1 and v % 1 == 0 then return v end]==], new = [==[  if Guard.CanRead(v) and type(v) == "number" then return v end]==] },
+  { id = "WK07", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[a restriction does not end the wait]==], old = [==[  if waiting and Guard.IsChatLocked() then finish()("restricted") end]==], new = [==[  if false then finish()("restricted") end]==] },
+  { id = "WK08", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[Cancel keeps the wait]==], old = [==[function WhoCheck.Cancel()
+  finish()
+end]==], new = [==[function WhoCheck.Cancel()
+end]==] },
+  { id = "WK09", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[a second Start does not end the first wait]==], old = [==[  finish() -- the one in progress ends without its callback]==], new = [==[  local _ = "the one in progress goes on"]==] },
+  { id = "WK10", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[whoToUi not turned on before the /who]==], old = [==[  C_FriendList.SetWhoToUi(true)
+  -- the timer first]==], new = [==[  -- the timer first]==] },
+  { id = "WK11", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the Who list's frame ignored when restoring]==], old = [==[  C_FriendList.SetWhoToUi(listShown(WhoFrame) or listShown(LFGWhoListFrame))]==], new = [==[  C_FriendList.SetWhoToUi(false)]==] },
+  { id = "WK12", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the query takes the whole name]==], old = [==[  local first = s:match("^[^%s%-]+")]==], new = [==[  local first = s]==] },
+  { id = "WK14", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[an empty guild kept]==], old = [==[  if Guard.CanRead(v) and type(v) == "string" and v ~= "" then return v end]==], new = [==[  if Guard.CanRead(v) and type(v) == "string" then return v end]==] },
+  { id = "WK15", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the result not unregistered: a later answer counts]==], old = [==[  if frame then frame:UnregisterEvent("WHO_LIST_UPDATE") end]==], new = [==[  local _ = frame]==] },
+  { id = "WK16", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[found answered as notfound]==], old = [==[  if found then return onDone("found", found) end]==], new = [==[  if found then return onDone("notfound") end]==] },
+  { id = "DG01", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[Check again and Cancel swapped]==], old = [==[    button2 = L["Check again"],
+    button3 = L["Cancel"],]==], new = [==[    button2 = L["Cancel"],
+    button3 = L["Check again"],]==] },
+  { id = "DG02", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[Esc checks again]==], old = [==[    OnEscape = uncheckedCancel,]==], new = [==[    OnEscape = uncheckedAgain,]==] },
+  { id = "DG03", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the unchecked popup refused while dead]==], old = [==[    OnEscape = uncheckedCancel,
+    hideOnEscape = true,
+    whileDead = true,]==], new = [==[    OnEscape = uncheckedCancel,
+    hideOnEscape = true,]==] },
+  { id = "DG04", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the two texts swapped]==], old = [==[  local text = kind == "notfound"]==], new = [==[  local text = kind ~= "notfound"]==] },
+  { id = "DG05", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[a replaced Open it popup runs Keep editing]==], old = [==[  if dialog ~= nil and reason == "clicked" then call(data, "keep") end]==], new = [==[  call(data, "keep")]==] },
+  { id = "DG06", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[HideUnchecked leaves the open-existing popup]==], old = [==[  StaticPopup_Hide("PLAYERCODEX_SAVE_UNCHECKED")
+  StaticPopup_Hide("PLAYERCODEX_OPEN_EXISTING")]==], new = [==[  StaticPopup_Hide("PLAYERCODEX_SAVE_UNCHECKED")]==] },
+  { id = "DG07", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[the name not escaped]==], old = [==[  local text = Locale.format("You already have a note on %s. Open it? What you wrote here is discarded.", shownName(name))]==], new = [==[  local text = Locale.format("You already have a note on %s. Open it? What you wrote here is discarded.", name)]==] },
+  { id = "DG08", file = "PlayerCodex/UI/Dialogs.lua", desc = [==[Save anyway runs Check again]==], old = [==[local uncheckedSave = Guard.Safe(function(_, data) call(data, "save") end)]==], new = [==[local uncheckedSave = Guard.Safe(function(_, data) call(data, "again") end)]==] },
+  { id = "NB01", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the prompts per client swapped]==], old = [==[  frame.NamePrompt:SetText(Client.UsesSurnames() and "Thrall Doomhammer" or "Thrall-Draenor")]==], new = [==[  frame.NamePrompt:SetText(Client.UsesSurnames() and "Thrall-Draenor" or "Thrall Doomhammer")]==] },
+  { id = "NB02", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Enter in the name field does not check]==], old = [==[  nameBox:SetScript("OnEnterPressed", onCheck)]==], new = [==[  nameBox:SetScript("OnEnterPressed", Guard.Safe(function() end))]==] },
+  { id = "NB03", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[typing does not end a check in progress]==], old = [==[  if not (Guard.CanRead(userInput) and userInput == true) or not (state and state.new) then return end
+  resetCheck()]==], new = [==[  if not (Guard.CanRead(userInput) and userInput == true) or not (state and state.new) then return end]==] },
+  { id = "NB04", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[a name with a note is checked like any other]==], old = [==[  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return setResult(pausedLine(), true) end
+  runCheck(key, display)]==], new = [==[  if Guard.IsChatLocked() then return setResult(pausedLine(), true) end
+  runCheck(key, display)]==] },
+  { id = "NB05", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Delete shown on a new note]==], old = [==[  frame.Dates:SetText("")
+  frame.DeleteButton:Hide()]==], new = [==[  frame.Dates:SetText("")
+  frame.DeleteButton:Show()]==] },
+  { id = "NB06", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[a typed name is no unsaved change]==], old = [==[  return (state.new == true and typedName() ~= "") or selected ~= state.status]==], new = [==[  return selected ~= state.status]==] },
+  { id = "NB08", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the class colour kept after an edit]==], old = [==[  resetCheck()
+  state.check = nil
+  nameBox:SetTextColor(1, 1, 1)]==], new = [==[  resetCheck()
+  state.check = nil]==] },
+  { id = "NB09", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save not disabled while checking]==], old = [==[  frame.SaveButton:SetEnabled(not on)
+]==], new = [==[  frame.SaveButton:SetEnabled(true)
+]==] },
+  { id = "NB10", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the found name not written into the field]==], old = [==[    if info.name then nameBox:SetText(info.name) end
+]==], new = [==[
+]==] },
+  { id = "NB11", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the existing note opened without asking after a standing was chosen]==], old = [==[  if selected == "neutral" and typed() == "" then return show(key, {}) end]==], new = [==[  if true then return show(key, {}) end]==] },
+  { id = "NB12", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[a name without a surname taken on Forever]==], old = [==[  if key and full then return key, Names.Display(text) end]==], new = [==[  if key then return key, Names.Display(text) end]==] },
+  { id = "NB13", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[switching to a note keeps the check running]==], old = [==[local function show(key, context)
+  resetCheck()]==], new = [==[local function show(key, context)]==] },
+  { id = "NB14", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[closing the window keeps the check running]==], old = [==[    if state and not frame:IsShown() then resetCheck() end]==], new = [==[    local _ = state]==] },
+  { id = "NB15", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the body not moved down for a new note]==], old = [==[  placeBody(new and NEW_DROP or 0)]==], new = [==[  placeBody(0)]==] },
+  { id = "NB16", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[not found painted as no answer]==], old = [==[  if result == "notfound" then return setResult(L["Not online right now, or the name is misspelled."], true) end]==], new = [==[  if result == "notfound" then return setResult(L["No answer from the server. Try again in a moment."], true) end]==] },
+  { id = "NB17", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the unnamed restriction line used for every restriction]==], old = [==[  if name then return Locale.format("Checking paused: %s. The name is saved as you typed it.", name) end]==], new = [==[  if false then return name end]==] },
+  { id = "NB18", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[OpenNew over unsaved changes switches at once]==], old = [==[    if dirty() then
+      field:ClearFocus() -- Esc then reaches the popup first
+      Dialogs.ConfirmDiscard(shownName(), showNew)]==], new = [==[    if false then
+      field:ClearFocus() -- Esc then reaches the popup first
+      Dialogs.ConfirmDiscard(shownName(), showNew)]==] },
+  { id = "NB19", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Esc in the name field only leaves the field]==], old = [==[  nameBox:SetScript("OnEscapePressed", close)]==], new = [==[  nameBox:SetScript("OnEscapePressed", Guard.Safe(function(self) self:ClearFocus() end))]==] },
+  { id = "NB20", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[no Tab from the name to the comment]==], old = [==[  nameBox.nextEditBox = editBox -- Tab]==], new = [==[  nameBox.nextEditBox = nil -- Tab]==] },
+  { id = "NS01", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save skips the check and keeps the name as typed]==], old = [==[  if c and c.key == key and c.result == "found" then return saveNew(key, c.info.name or display, c.info) end
+  runCheck(]==], new = [==[  if true then return saveNew(key, display) end
+  runCheck(]==] },
+  { id = "NS02", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the found details dropped]==], old = [==[    for _, k in ipairs(DETAILS) do fields[k] = info[k] end
+  end
+  if Store.Save(key, fields) then]==], new = [==[  end
+  if Store.Save(key, fields) then]==] },
+  { id = "NS04", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Check again does not check again]==], old = [==[    again = function() if stillFor(key) then saveFlow() end end,]==], new = [==[    again = function() end,]==] },
+  { id = "NS05", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Cancel saves]==], old = [==[    cancel = function() if stillFor(key) then nameBox:SetFocus() end end,]==], new = [==[    cancel = function() if stillFor(key) then saveNew(key, display) end end,]==] },
+  { id = "NS06", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the popup kept when the window closes]==], old = [==[  WhoCheck.Cancel()
+  Dialogs.HideUnchecked()
+  if state and state.checking then]==], new = [==[  WhoCheck.Cancel()
+  if state and state.checking then]==] },
+  { id = "NS07", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save overwrites a note made while the /who was out]==], old = [==[  if Store.Get(key) ~= nil then return toExisting(key) end -- a note made meanwhile]==], new = [==[  local _ = key -- a note made meanwhile]==] },
+  { id = "NS08", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save sends a /who while Blizzard restricts addons]==], old = [==[  if Guard.IsChatLocked() then return saveNew(key, display) end]==], new = [==[  local _ = Guard]==] },
+  { id = "NS09", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[a restriction during the wait keeps the name as typed]==], old = [==[    if result == "restricted" then return end -- the paused line]==], new = [==[    if result == "restricted" then return saveNew(key, display) end -- the paused line]==] },
+  { id = "NS10", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[the typed name saved rather than the game's spelling]==], old = [==[    if result == "found" then return saveNew(key, found.name or display, found) end]==], new = [==[    if result == "found" then return saveNew(key, display, found) end]==] },
+  { id = "NS12", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save on a name with a note goes on to save]==], old = [==[  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return saveNew(key, display) end]==], new = [==[  if Guard.IsChatLocked() then return saveNew(key, display) end]==] },
+  { id = "NS13", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save on a name that is no full name still saves]==], old = [==[  if not key then
+    setResult(display, true)
+    return nameBox:SetFocus()
+  end
+  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return saveNew(key, display) end]==], new = [==[  if not key then
+    return saveNew(typedName(), typedName())
+  end
+  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return saveNew(key, display) end]==] },
+  { id = "AB01", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the search box not narrowed for Add note…]==], old = [==[  search:SetSize(WIDTH - ADD_RIGHT - frame.AddNote:GetWidth() - BUTTON_GAP - SEARCH_X, 20)]==], new = [==[  search:SetSize(207, 20)]==] },
+  { id = "AB02", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Add note… not capped]==], old = [==[  frame.AddNote:SetWidth(math.min(ADD_MAX, frame.AddNote:GetWidth()))
+]==], new = [==[
+]==] },
+  { id = "AB03", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Add note… opens a note for no one]==], old = [==[local onAddNote = Guard.Safe(function() ns.NoteWindow.OpenNew() end)]==], new = [==[local onAddNote = Guard.Safe(function() ns.NoteWindow.Open(nil) end)]==] },
+  { id = "AB04", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the empty list's inset back at y 40]==], old = [==[  local top = LIST_TOP
+]==], new = [==[  local top = empty and 40 or LIST_TOP
+]==] },
+  { id = "AB05", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the empty list 296 high]==], old = [==[local WIDTH, HEIGHT, EMPTY_HEIGHT = 420, 466, 316]==], new = [==[local WIDTH, HEIGHT, EMPTY_HEIGHT = 420, 466, 296]==] },
+  { id = "AB06", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Add note… against the first filter]==], old = [==[local ADD_RIGHT = EDGE + 2 * 28 + 24 + BUTTON_GAP
+]==], new = [==[local ADD_RIGHT = EDGE + 2 * 28 + 24
+]==] },
+  { id = "AB07", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[the search box left with 90 at the least]==], old = [==[local SEARCH_X, SEARCH_MIN = 67, 110]==], new = [==[local SEARCH_X, SEARCH_MIN = 67, 90]==] },
+  { id = "N1401", file = "PlayerCodex/Core/News.lua", desc = [==[1.4.0's news under the old version]==], old = [==[  { version = "1.4.0", items = function()]==], new = [==[  { version = "1.3.4", items = function()]==] },
+  { id = "N1402", file = "PlayerCodex/Core/News.lua", desc = [==[1.4.0 given a recap of 1.3.2]==], old = [==[  { version = "1.4.0", items = function()]==], new = [==[  { version = "1.4.0", recap = "1.3.2", items = function()]==] },
+  { id = "N1403", file = "PlayerCodex/Core/News.lua", desc = [==[1.4.0's news names the wrong button]==], old = [==[      { title = L["Add a note by typing a name"],
+        text = L["Click Add note… in your list of notes]==], new = [==[      { title = L["Add a note by typing a name"],
+        text = L["Click Share… in your list of notes]==] },
+  { id = "WK17", file = "PlayerCodex/Integrations/WhoCheck.lua", desc = [==[the timer set after SendWho: a throwing /who never ends]==], old = [==[  C_Timer.After(WhoCheck.TIMEOUT, Guard.Safe(function()
+    if serial == mine and waiting then finish()("timeout") end
+  end))
+  local origin = Enum and Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social
+  C_FriendList.SendWho(query, origin)]==], new = [==[  local origin = Enum and Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social
+  C_FriendList.SendWho(query, origin)
+  C_Timer.After(WhoCheck.TIMEOUT, Guard.Safe(function()
+    if serial == mine and waiting then finish()("timeout") end
+  end))]==] },
+  { id = "NB21", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Check leaves the question up]==], old = [==[  if not (state and state.new) or state.checking then return end
+  Dialogs.HideUnchecked() -- a question still up is about to be out of date
+  local key, display = parseName()
+  if not key then
+    setResult(display, true)
+    return nameBox:SetFocus()
+  end
+  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return setResult(]==], new = [==[  if not (state and state.new) or state.checking then return end
+  local key, display = parseName()
+  if not key then
+    setResult(display, true)
+    return nameBox:SetFocus()
+  end
+  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return setResult(]==] },
+  { id = "NS14", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Save leaves the question up]==], old = [==[  if not (state and state.new) or state.checking then return end
+  Dialogs.HideUnchecked() -- a question still up is about to be out of date
+  local key, display = parseName()
+  if not key then
+    setResult(display, true)
+    return nameBox:SetFocus()
+  end
+  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return saveNew(]==], new = [==[  if not (state and state.new) or state.checking then return end
+  local key, display = parseName()
+  if not key then
+    setResult(display, true)
+    return nameBox:SetFocus()
+  end
+  if Store.Get(key) ~= nil then return toExisting(key) end
+  if Guard.IsChatLocked() then return saveNew(]==] },
+  { id = "NS15", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[Checking… shown only once the /who is out]==], old = [==[  state.check = nil
+  state.checking = key
+  setBusy(true)
+  setResult(L["Checking…"])
+  local started]==], new = [==[  state.check = nil
+  local started]==] },
 }

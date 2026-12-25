@@ -249,6 +249,10 @@ function M.install(fake, env)
       env.ScrollUtil.InitScrollBoxListWithScrollBar(box, fake.newFrame("EventFrame", nil, frame), view)
       frame.ScrollBox, W.box = box, box
     end
+    -- TASK-057: the list routes /who answers to the UI while it shows (Forever WhoList.lua:249-255
+    -- LFGWhoListMixin OnShow / OnHide; Retail FriendsFrame.xml:1088-1094 WhoFrame's OnShow / OnHide)
+    frame.scripts.OnShow = function() env.C_FriendList.SetWhoToUi(true) end
+    frame.scripts.OnHide = function() env.C_FriendList.SetWhoToUi(false) end
     addon.assign(env, client == "forever" and "LFGWhoListFrame" or "WhoFrame", frame)
     if client == "retail" and not opts.noRecentAllies then
       W.allies = require("spec.helpers.recent_allies").install(fake, env)

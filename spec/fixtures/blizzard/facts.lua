@@ -38,6 +38,15 @@ return {
     Unit = 2,  -- line 98
   },
 
+  -- SocialConstantsDocumentation.lua, table "SocialWhoOrigin" (Forever 1.60.1.71139 and live
+  -- 12.1.5.70961; TASK-057)
+  SocialWhoOrigin = {
+    Unknown = 0, -- line 13
+    Social = 1,  -- line 14
+    Chat = 2,    -- line 15
+    Item = 3,    -- line 16
+  },
+
   -- Blizzard_ProjectConstants/ProjectConstants.lua, the same on Forever 1.60.1.71139 and
   -- live 12.1.5.70961
   WOW_PROJECT_MAINLINE = 1, -- line 1

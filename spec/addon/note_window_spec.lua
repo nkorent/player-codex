@@ -4,6 +4,7 @@
 local classes = require("spec.helpers.classes")
 local contained = require("spec.helpers.contained")
 local design = require("spec.helpers.design")
+local guard_ring = require("spec.helpers.guard_ring")
 local secret = require("spec.helpers.secret")
 local style = require("spec.helpers.marker_style")
 local ui = require("spec.helpers.ui")
@@ -1504,3 +1505,580 @@ describe("NoteWindow", function()
     end)
   end)
 end)
+
+-- 1.4.0 (TASK-057; docs/superpowers/specs/2026-12-22-add-note-by-name-design.md "Note window: the new-note
+-- mode"): NoteWindow.OpenNew() puts a name field with Check in the header and a result line under it; Check,
+-- or Enter in the field, checks the name with one /who (WhoCheck); a name with a note opens that note.
+for _, client in ipairs({ "forever", "retail" }) do
+  local FOREVER = client == "forever"
+  local FULL = FOREVER and "Thrall Doomhammer" or "Thrall-Draenor"
+  local KEY = FOREVER and "thrall doomhammer" or "thrall-draenor"
+  local PROMPT = FOREVER and "Thrall Doomhammer" or "Thrall-Draenor"
+  local HINT = FOREVER and "Type the character's full name." or "Your own realm when you leave it out."
+  local NOT_FOUND = "Not online right now, or the name is misspelled."
+  local NO_ANSWER = "No answer from the server. Try again in a moment."
+
+  local function byte(x) return math.floor(x * 255 + 0.5) end
+  local function bytes(r, g, b) return { byte(r), byte(g), byte(b) } end
+  local function hexBytes(hex) return { design.bytes(hex) } end
+
+  describe("NoteWindow new-note mode (" .. client .. ")", function()
+    local ns, env, fake, W
+
+    local function boot(notes)
+      ns, env, fake = ui.load({ client = client, db = notes and { version = 3, client = client, notes = notes,
+        settings = { introSeen = true, newsSeen = "9.9.9" } } or nil })
+      W = ns.NoteWindow
+    end
+    before_each(function() boot() end)
+
+    local function frame() return env.PlayerCodexNoteWindow end
+    local function box() return frame().NameBox end
+    local function comment() return frame().Field:GetEditBox() end
+    local function result() return frame().Result:GetText() end
+    local function color(fs) return bytes(fs:GetTextColor()) end
+    local function amber() return hexBytes(design.color("status-neutral-text")) end
+    local function muted() return hexBytes(design.color("muted-warm")) end
+    local function info(name, extra)
+      local t = { fullName = name, fullGuildName = "Horde Elite", level = 60, raceStr = "Orc", classStr = "Warrior",
+        area = "Orgrimmar", filename = "WARRIOR" }
+      for k, v in pairs(extra or {}) do t[k] = v end
+      return t
+    end
+    local function status(s)
+      for _, b in ipairs(frame().Statuses) do
+        if b.status == s then return b end
+      end
+    end
+    local function lock()
+      fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+      fake.advance(0)
+    end
+    local function shownPopup()
+      local shown = fake.shownPopups()
+      return shown[#shown]
+    end
+
+    it("NB-open shows an empty name field with the prompt, Check and the hint, and no Delete", function()
+      assert.is_true(W.OpenNew())
+      local f = frame()
+      assert.is_true(f:IsShown())
+      assert.is_true(W.IsNew())
+      assert.equals("Codex Note", f:GetTitleText():GetText())
+      assert.is_true(box():IsVisible())
+      assert.is_true(box().focused)
+      assert.equals("", box():GetText())
+      assert.is_true(f.NamePrompt:IsVisible())
+      assert.equals(PROMPT, f.NamePrompt:GetText())
+      assert.is_true(f.CheckButton:IsVisible())
+      assert.equals("Check", f.CheckButton:GetText())
+      assert.equals(HINT, result())
+      assert.same(muted(), color(f.Result))
+      assert.is_false(f.DeleteButton:IsShown())
+      assert.is_false(f.Name:IsShown())
+      assert.is_false(f.Details:IsShown())
+      assert.is_true(status("neutral").Plate[1]:IsShown())
+      assert.equals("", comment():GetText())
+      assert.equals(336, f:GetHeight()) -- the body 10 lower, under a two-line result
+      assert.equals(-103, select(5, f.Statuses[1]:GetPoint()))
+      assert.is_false(box():IsAutoFocus())
+      assert.equals(64, box():GetMaxLetters())
+      assert.equals(comment(), box().nextEditBox)
+      fake.type(box(), "T")
+      assert.is_false(f.NamePrompt:IsShown())
+      -- an ordinary note afterwards: the header is the name again
+      fake.type(box(), "")
+      W.Open("jaina proudmoore", { name = "Jaina" })
+      assert.is_false(W.IsNew())
+      assert.is_true(f.Name:IsShown())
+      assert.is_true(f.Details:IsShown())
+      assert.is_false(box():IsShown())
+      assert.is_false(f.CheckButton:IsShown())
+      assert.is_false(f.Result:IsShown())
+      assert.equals(326, f:GetHeight())
+      assert.equals(-93, select(5, f.Statuses[1]:GetPoint()))
+    end)
+
+    it("NB-check checks the name on Enter: Checking…, then the details, the game's spelling, the class colour", function()
+      W.OpenNew()
+      local f = frame()
+      fake.type(box(), FOREVER and "thrall doomhammer" or "thrall-draenor")
+      fake.pressEnter(box())
+      assert.equals(1, #fake.whoSent)
+      assert.equals('n-"thrall"', fake.whoSent[1][1])
+      assert.equals("Checking…", result())
+      assert.is_false(f.CheckButton:IsEnabled())
+      assert.is_false(f.SaveButton:IsEnabled())
+      assert.is_true(f.CancelButton:IsEnabled())
+      fake.answerWho({ info(FULL) })
+      assert.equals("Level 60 Orc Warrior \194\183 <Horde Elite>", result())
+      assert.same(muted(), color(f.Result))
+      assert.equals(FULL, box():GetText())
+      assert.same(bytes(ns.Format.ClassColor("WARRIOR")), color(box()))
+      assert.is_true(f.CheckButton:IsEnabled())
+      assert.is_true(f.SaveButton:IsEnabled())
+      assert.is_true(W.IsShown())
+      assert.equals(0, fake.whoPrinted)
+    end)
+
+    it("NB-check checks on the Check button too", function()
+      W.OpenNew()
+      fake.type(box(), FULL)
+      fake.click(frame().CheckButton)
+      assert.equals(1, #fake.whoSent)
+      fake.answerWho({})
+      assert.equals(NOT_FOUND, result())
+      assert.same(amber(), color(frame().Result))
+    end)
+
+    it("NB-results: not found, no answer, not a name, paused", function()
+      W.OpenNew()
+      fake.type(box(), FULL)
+      fake.pressEnter(box())
+      fake.advance(5)
+      assert.equals(NO_ANSWER, result())
+      assert.same(amber(), color(frame().Result))
+      fake.type(box(), FOREVER and "Thrall" or "Thrall Doom")
+      fake.pressEnter(box())
+      assert.equals(FOREVER and "Use the full name, for example Thrall Doomhammer." or "That is not a character name.",
+        result())
+      assert.same(amber(), color(frame().Result))
+      assert.equals(1, #fake.whoSent)
+      assert.is_true(box().focused)
+      fake.type(box(), FULL)
+      lock()
+      fake.pressEnter(box())
+      assert.equals("Checking paused: PvP match. The name is saved as you typed it.", result())
+      assert.same(amber(), color(frame().Result))
+      assert.equals(1, #fake.whoSent)
+    end)
+
+    it("NB-results: an unnamed restriction gives the general paused line", function()
+      W.OpenNew()
+      fake.type(box(), FULL)
+      fake.fire("ADDON_RESTRICTION_STATE_CHANGED", env.Enum.AddOnRestrictionType.PvPMatch,
+        env.Enum.AddOnRestrictionState.Activating)
+      assert.is_true(ns.Guard.IsChatLocked())
+      fake.pressEnter(box())
+      assert.equals("Checking paused while Blizzard restricts addons. The name is saved as you typed it.", result())
+    end)
+
+    it("NB-edit cancels a check in progress when the name changes, and clears a found result", function()
+      W.OpenNew()
+      fake.type(box(), FULL)
+      fake.pressEnter(box())
+      fake.type(box(), FULL .. "x")
+      assert.is_false(ns.WhoCheck.Busy())
+      assert.equals(HINT, result())
+      assert.is_true(frame().CheckButton:IsEnabled())
+      assert.is_true(frame().SaveButton:IsEnabled())
+      fake.answerWho({ info(FULL .. "x") }) -- the late answer to the old name
+      assert.equals(HINT, result())
+      assert.equals(FULL .. "x", box():GetText())
+      fake.type(box(), FULL)
+      fake.pressEnter(box())
+      fake.answerWho({ info(FULL) })
+      assert.same(bytes(ns.Format.ClassColor("WARRIOR")), color(box()))
+      fake.type(box(), FULL .. "y")
+      assert.same({ 255, 255, 255 }, color(box()))
+      assert.equals(HINT, result())
+    end)
+
+    describe("a name that has a note", function()
+      local NOTES = {}
+      before_each(function()
+        NOTES = { [KEY] = { name = FULL, status = "negative", comment = "Ninja looter", created = 1, updated = 2 } }
+        boot(NOTES)
+      end)
+
+      it("NB-existing: Check with nothing entered opens that note", function()
+        W.OpenNew()
+        fake.type(box(), FULL)
+        fake.pressEnter(box())
+        assert.same({}, fake.whoSent)
+        assert.is_false(W.IsNew())
+        assert.equals(FULL, frame().Name:GetText())
+        assert.equals("Ninja looter", comment():GetText())
+        assert.is_true(frame().DeleteButton:IsShown())
+      end)
+
+      it("NB-existing: with a standing chosen it asks first; Keep editing keeps the new note", function()
+        W.OpenNew()
+        fake.click(status("positive"))
+        fake.type(box(), FULL)
+        fake.click(frame().CheckButton)
+        local p = shownPopup()
+        assert.equals("PLAYERCODEX_OPEN_EXISTING", p.which)
+        assert.equals("You already have a note on " .. FULL .. ". Open it? What you wrote here is discarded.", p.text)
+        assert.is_true(W.IsNew())
+        fake.clickPopup(p, 2)
+        assert.is_true(W.IsNew())
+        assert.is_true(box().focused)
+        assert.equals("negative", ns.Store.Get(KEY).status)
+        fake.click(frame().CheckButton)
+        fake.clickPopup(shownPopup(), 1)
+        assert.is_false(W.IsNew())
+        assert.equals("Ninja looter", comment():GetText())
+        assert.equals("negative", ns.Store.Get(KEY).status)
+        assert.same({}, fake.whoSent)
+      end)
+    end)
+
+    it("NB-switch: OpenNew over unsaved changes asks first; Discard opens the new note", function()
+      W.Open("jaina proudmoore", { name = "Jaina" })
+      fake.type(comment(), "a mage")
+      assert.is_false(W.OpenNew())
+      local p = shownPopup()
+      assert.equals("PLAYERCODEX_DISCARD_CHANGES", p.which)
+      assert.is_false(W.IsNew())
+      fake.clickPopup(p, 1)
+      assert.is_true(W.IsNew())
+      assert.equals("", comment():GetText())
+      -- OpenNew while it already shows: it keeps what is typed
+      fake.type(box(), "Thr")
+      assert.is_true(W.OpenNew())
+      assert.equals("Thr", box():GetText())
+    end)
+
+    it("NB-switch: a right-click's note over a typed name asks first; Discard ends the check", function()
+      W.OpenNew()
+      fake.type(box(), FULL)
+      fake.pressEnter(box())
+      assert.is_false(W.Open("jaina proudmoore", { name = "Jaina" }))
+      assert.equals("PLAYERCODEX_DISCARD_CHANGES", shownPopup().which)
+      assert.is_true(ns.WhoCheck.Busy())
+      fake.clickPopup(shownPopup(), 1)
+      assert.is_false(ns.WhoCheck.Busy())
+      assert.is_false(W.IsNew())
+      assert.equals("Jaina", frame().Name:GetText())
+      assert.is_false(fake.whoToUi)
+    end)
+
+    it("NB-close: Cancel with a typed name asks first; closing ends the check", function()
+      W.OpenNew()
+      fake.type(box(), FULL)
+      fake.click(frame().CancelButton)
+      assert.equals("PLAYERCODEX_DISCARD_CHANGES", shownPopup().which)
+      assert.is_true(W.IsShown())
+      fake.clickPopup(shownPopup(), 2)
+      fake.pressEnter(box())
+      assert.is_true(ns.WhoCheck.Busy())
+      W.Close()
+      assert.is_false(ns.WhoCheck.Busy())
+      assert.is_false(fake.whoToUi)
+      fake.answerWho({ info(FULL) })
+      assert.same({}, env.errors)
+      -- an empty new note closes at once
+      W.OpenNew()
+      assert.equals(HINT, result())
+      fake.click(frame().CancelButton)
+      assert.is_false(W.IsShown())
+    end)
+
+    it("NB-close: Esc in the name field closes, asking first when a name is typed", function()
+      W.OpenNew()
+      assert.equals("editbox", fake.escape())
+      assert.is_false(W.IsShown())
+      W.OpenNew()
+      fake.type(box(), "Thr")
+      fake.escape()
+      assert.is_true(W.IsShown())
+      assert.equals("PLAYERCODEX_DISCARD_CHANGES", shownPopup().which)
+    end)
+
+    it("NB-tour: OpenNew over the tour's practice note replaces it as a right-click's note does", function()
+      W.Open("practice", { name = "Mirelle", practice = true })
+      assert.is_true(W.IsPractice())
+      assert.is_true(W.OpenNew())
+      assert.is_false(W.IsPractice())
+      assert.is_true(W.IsNew())
+    end)
+  end)
+end
+
+-- 1.4.0 (TASK-057; the design's "Save in the new-note mode"): Save checks the name first, saves the found
+-- character's details, asks Save anyway / Check again / Cancel otherwise, and never overwrites a note.
+for _, client in ipairs({ "forever", "retail" }) do
+  local FOREVER = client == "forever"
+  local FULL = FOREVER and "Thrall Doomhammer" or "Thrall-Draenor"
+  local KEY = FOREVER and "thrall doomhammer" or "thrall-draenor"
+  local NOT_FOUND = "%s is not online right now, or the name is misspelled. Save the note anyway?"
+  local NO_ANSWER = "Player Codex couldn't check %s right now. Save the note anyway?"
+
+  describe("NoteWindow new-note Save (" .. client .. ")", function()
+    local ns, env, fake, W
+
+    local function boot(notes)
+      ns, env, fake = ui.load({ client = client, db = notes and { version = 3, client = client, notes = notes,
+        settings = { introSeen = true, newsSeen = "9.9.9" } } or nil })
+      W = ns.NoteWindow
+    end
+    before_each(function() boot() end)
+
+    local function frame() return env.PlayerCodexNoteWindow end
+    local function box() return frame().NameBox end
+    local function comment() return frame().Field:GetEditBox() end
+    local function info(name, extra)
+      local t = { fullName = name, fullGuildName = "Horde Elite", level = 60, raceStr = "Orc", classStr = "Warrior",
+        area = "Orgrimmar", filename = "WARRIOR" }
+      for k, v in pairs(extra or {}) do t[k] = v end
+      return t
+    end
+    local function status(s)
+      for _, b in ipairs(frame().Statuses) do
+        if b.status == s then return b end
+      end
+    end
+    local function shownPopup()
+      local shown = fake.shownPopups()
+      return shown[#shown]
+    end
+    local function lock()
+      fake.changeRestriction(env.Enum.AddOnRestrictionType.PvPMatch, true)
+      fake.advance(0)
+    end
+    -- A new note: the name typed, a standing and a comment.
+    local function write(name)
+      W.OpenNew()
+      fake.type(box(), name or FULL)
+      fake.click(status("negative"))
+      fake.type(comment(), "Left mid-run")
+    end
+    local function save() fake.click(frame().SaveButton) end
+
+    it("NS-invalid: a name that is no full name is not saved and gets no /who", function()
+      write(FOREVER and "Thrall" or "Thrall Doom")
+      save()
+      assert.equals(FOREVER and "Use the full name, for example Thrall Doomhammer." or "That is not a character name.",
+        frame().Result:GetText())
+      assert.is_true(box().focused)
+      assert.same({}, fake.whoSent)
+      assert.equals(0, ns.Store.Count())
+      assert.is_true(W.IsShown())
+    end)
+
+    it("NS-wait: Save checks first; found saves with the details and closes", function()
+      write(FOREVER and "thrall doomhammer" or "thrall-draenor")
+      save()
+      assert.equals(1, #fake.whoSent)
+      assert.equals("Checking…", frame().Result:GetText())
+      assert.is_nil(ns.Store.Get(KEY))
+      fake.answerWho({ info(FULL, { level = 58 }) })
+      local n = ns.Store.Get(KEY)
+      assert.same({ FULL, "negative", "Left mid-run", 58, "Orc", "WARRIOR", "Horde Elite" },
+        { n.name, n.status, n.comment, n.level, n.race, n.class, n.guild })
+      assert.is_false(W.IsShown())
+      assert.same({}, fake.shownPopups())
+      assert.equals(0, fake.whoPrinted)
+    end)
+
+    it("NS-checked: a name Check found saves at once, with no second /who", function()
+      write()
+      fake.click(frame().CheckButton)
+      fake.answerWho({ info(FULL) })
+      save()
+      assert.equals(1, #fake.whoSent)
+      assert.equals("WARRIOR", ns.Store.Get(KEY).class)
+      assert.is_false(W.IsShown())
+    end)
+
+    it("NS-wait: not found asks; Save anyway saves the name as typed, without details", function()
+      write()
+      save()
+      fake.answerWho({})
+      local p = shownPopup()
+      assert.equals("PLAYERCODEX_SAVE_UNCHECKED", p.which)
+      assert.equals(NOT_FOUND:format(FULL), p.text)
+      assert.is_nil(ns.Store.Get(KEY))
+      assert.equals("Not online right now, or the name is misspelled.", frame().Result:GetText())
+      fake.clickPopup(p, 1)
+      local n = ns.Store.Get(KEY)
+      assert.same({ FULL, "negative", "Left mid-run" }, { n.name, n.status, n.comment })
+      assert.is_nil(n.class)
+      assert.is_nil(n.level)
+      assert.is_false(W.IsShown())
+    end)
+
+    it("NS-wait: no answer asks with its own text; Check again sends a new /who and saves when found", function()
+      write()
+      save()
+      fake.advance(5)
+      local p = shownPopup()
+      assert.equals(NO_ANSWER:format(FULL), p.text)
+      fake.clickPopup(p, 2)
+      assert.equals(2, #fake.whoSent)
+      assert.same({}, fake.forbidden)
+      assert.is_nil(shownPopup())
+      fake.answerWho({ info(FULL) })
+      assert.equals("WARRIOR", ns.Store.Get(KEY).class)
+      assert.is_false(W.IsShown())
+    end)
+
+    it("NS-wait: Check again that finds nothing again asks again", function()
+      write()
+      save()
+      fake.answerWho({})
+      fake.clickPopup(shownPopup(), 2)
+      fake.answerWho({})
+      assert.equals("PLAYERCODEX_SAVE_UNCHECKED", shownPopup().which)
+      assert.is_nil(ns.Store.Get(KEY))
+    end)
+
+    it("NS-wait: Cancel and Esc go back to the name field, saving nothing", function()
+      write()
+      save()
+      fake.answerWho({})
+      fake.clickPopup(shownPopup(), 3)
+      assert.is_true(W.IsShown())
+      assert.is_true(box().focused)
+      assert.is_nil(ns.Store.Get(KEY))
+      save()
+      fake.answerWho({})
+      assert.equals("dialog", fake.escape())
+      assert.is_true(W.IsShown())
+      assert.is_true(box().focused)
+      assert.is_nil(ns.Store.Get(KEY))
+    end)
+
+    it("NS-locked: while Blizzard restricts addons Save keeps the name as typed at once, with no /who", function()
+      write(FOREVER and "thrall  doomhammer" or "thrall")
+      lock()
+      save()
+      assert.same({}, fake.whoSent)
+      local key = FOREVER and KEY or "thrall-argentdawn"
+      local n = ns.Store.Get(key)
+      assert.equals(FOREVER and "thrall doomhammer" or "thrall-ArgentDawn", n.name)
+      assert.is_nil(n.class)
+      assert.is_false(W.IsShown())
+    end)
+
+    it("NS-name: the game's spelling when found; the key is the typed name's", function()
+      write(FOREVER and "thrall doomhammer" or "thrall")
+      save()
+      fake.answerWho({ info(FOREVER and "Thrall Doomhammer" or "Thrall") })
+      local key = FOREVER and KEY or "thrall-argentdawn"
+      assert.equals(FOREVER and "Thrall Doomhammer" or "Thrall-ArgentDawn", ns.Store.Get(key).name)
+      assert.equals(1, ns.Store.Count())
+    end)
+
+    it("NS-restricted: a restriction during Save's wait saves nothing; the next Save keeps the name as typed", function()
+      write()
+      save()
+      lock()
+      assert.equals("Checking paused: PvP match. The name is saved as you typed it.", frame().Result:GetText())
+      assert.is_nil(ns.Store.Get(KEY))
+      assert.is_nil(shownPopup())
+      assert.is_true(frame().SaveButton:IsEnabled())
+      save()
+      assert.equals(FULL, ns.Store.Get(KEY).name)
+      assert.equals(1, #fake.whoSent)
+    end)
+
+    describe("a name that has a note", function()
+      before_each(function()
+        boot({ [KEY] = { name = FULL, status = "positive", comment = "Great tank", created = 1, updated = 2 } })
+      end)
+
+      it("NS-existing: Save never overwrites it: it asks, then opens it, or keeps editing", function()
+        write()
+        save()
+        local p = shownPopup()
+        assert.equals("PLAYERCODEX_OPEN_EXISTING", p.which)
+        fake.clickPopup(p, 2)
+        assert.is_true(W.IsNew())
+        assert.same({ "positive", "Great tank" }, { ns.Store.Get(KEY).status, ns.Store.Get(KEY).comment })
+        save()
+        fake.clickPopup(shownPopup(), 1)
+        assert.is_false(W.IsNew())
+        assert.equals("Great tank", comment():GetText())
+        assert.same({ "positive", "Great tank" }, { ns.Store.Get(KEY).status, ns.Store.Get(KEY).comment })
+        assert.same({}, fake.whoSent)
+      end)
+    end)
+
+    it("NS-existing: a note made while the /who was out is not overwritten when the answer comes", function()
+      write()
+      save()
+      ns.Store.Save(KEY, { name = FULL, status = "positive", comment = "Imported" })
+      fake.answerWho({ info(FULL) })
+      assert.equals("Imported", ns.Store.Get(KEY).comment)
+      assert.equals("PLAYERCODEX_OPEN_EXISTING", shownPopup().which)
+    end)
+
+    it("NS-away: closing the window, or opening another note, ends the wait and hides the popup", function()
+      write()
+      save()
+      W.Close()
+      fake.answerWho({ info(FULL) })
+      assert.is_nil(ns.Store.Get(KEY))
+      assert.is_false(fake.whoToUi)
+      write()
+      save()
+      fake.answerWho({})
+      assert.equals("PLAYERCODEX_SAVE_UNCHECKED", shownPopup().which)
+      W.Close()
+      assert.same({}, fake.shownPopups())
+      assert.is_nil(ns.Store.Get(KEY))
+      write()
+      save()
+      fake.answerWho({})
+      fake.type(box(), FULL .. "x") -- editing the name drops the question
+      assert.same({}, fake.shownPopups())
+      W.Open("jaina proudmoore", { name = "Jaina" })
+      fake.clickPopup(shownPopup(), 1) -- Discard
+      assert.is_false(W.IsNew())
+      assert.same({}, fake.shownPopups())
+      assert.equals(0, ns.Store.Count())
+    end)
+
+    it("NS-popup: Check or Save while the question is up closes it first", function()
+      write()
+      save()
+      fake.answerWho({})
+      assert.equals("PLAYERCODEX_SAVE_UNCHECKED", shownPopup().which)
+      fake.click(frame().CheckButton)
+      assert.same({}, fake.shownPopups())
+      assert.equals(2, #fake.whoSent)
+      fake.answerWho({ info(FULL) })
+      assert.is_nil(ns.Store.Get(KEY)) -- Check only checks
+      assert.equals("Level 60 Orc Warrior \194\183 <Horde Elite>", frame().Result:GetText())
+      fake.type(box(), FULL .. "x")
+      save()
+      fake.answerWho({})
+      assert.equals("PLAYERCODEX_SAVE_UNCHECKED", shownPopup().which)
+      save()
+      assert.same({}, fake.shownPopups())
+      assert.equals("Checking…", frame().Result:GetText())
+    end)
+
+    it("NS-throw: a /who that throws shows Checking…, then after 5 s no answer, and Save asks", function()
+      env.C_FriendList.SendWho = function() error("who boom", 0) end
+      write()
+      fake.click(frame().CheckButton)
+      guard_ring.acknowledge(ns.Guard.Errors()[1])
+      assert.equals("Checking…", frame().Result:GetText())
+      assert.is_false(frame().SaveButton:IsEnabled())
+      fake.advance(5)
+      assert.equals("No answer from the server. Try again in a moment.", frame().Result:GetText())
+      assert.is_true(frame().CheckButton:IsEnabled())
+      assert.is_true(frame().SaveButton:IsEnabled())
+      save()
+      for _, e in ipairs(ns.Guard.Errors()) do guard_ring.acknowledge(e) end
+      fake.advance(5)
+      assert.equals(NO_ANSWER:format(FULL), shownPopup().text)
+      assert.is_nil(ns.Store.Get(KEY))
+    end)
+
+    it("NS-chat: no path prints to chat", function()
+      write()
+      save()
+      fake.answerWho({})
+      fake.clickPopup(shownPopup(), 2)
+      fake.advance(5)
+      fake.clickPopup(shownPopup(), 1)
+      assert.equals(0, fake.whoPrinted)
+      assert.same({}, fake.chat)
+      assert.same({}, env.errors)
+    end)
+  end)
+end

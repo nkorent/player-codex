@@ -90,7 +90,8 @@ local function copy(list)
   return out
 end
 
-local POPUP_SCRIPTS = { "OnAccept", "OnCancel", "OnShow", "OnHide", "EditBoxOnEnterPressed", "EditBoxOnEscapePressed" }
+local POPUP_SCRIPTS = { "OnAccept", "OnCancel", "OnShow", "OnHide", "EditBoxOnEnterPressed", "EditBoxOnEscapePressed",
+  "OnButton1", "OnButton2", "OnButton3", "OnAlt", "OnEscape" } -- the last five: TASK-057
 
 -- A table whose every assignment calls check(key, value) first; returns the proxy
 -- and its backing store.
@@ -156,6 +157,8 @@ function M.install(g, fake, client)
     InvalidChatType = 4, NotInGroup = 5, TargetRequired = 6, InvalidChannel = 7, ChannelThrottle = 8, GeneralError = 9,
     NotInGuild = 10, AddOnMessageLockdown = 11, TargetOffline = 12 }
   g.Enum.TooltipDataType = { Item = 0, Spell = 1, Unit = 2 }
+  -- TASK-057: SocialConstantsDocumentation.lua:6-18 (Forever = live)
+  g.Enum.SocialWhoOrigin = { Unknown = 0, Social = 1, Chat = 2, Item = 3 }
 
   -- RestrictedActionsDocumentation.lua:58: false during the state-changed dispatch.
   g.C_RestrictedActions = {
@@ -897,6 +900,48 @@ function M.install(g, fake, client)
     if fake.friends[name] then return { name = name, connected = true } end
     return nil
   end)
+  -------------------------------------------------------------------------
+  -- /who (1.4.0, TASK-057; FriendListDocumentation.lua, Forever = live):
+  --   C_FriendList.SendWho(filter, origin, filters) (:330-342) has restrictions: outside a hardware
+  --     event (fake.hardware, spec/helpers/ui.lua) the call is refused: "C_FriendList.SendWho" goes
+  --     to fake.forbidden and nothing is sent; else { filter, origin } goes to fake.whoSent
+  --   SetWhoToUi(whoToUi) (:395-404): fake.whoToUi (false at login). Blizzard's who lists turn it on
+  --     while they show (Retail FriendsFrame.xml:1083-1094 WhoFrame; Forever WhoList.lua:249-255)
+  --   GetNumWhoResults() -> n, n (:171-180); GetWhoInfo(i) -> info, nothing outside 1..n (:202-217)
+  --   fake.answerWho(results)  the server answers with a list of WhoInfo tables (:685-699):
+  --     fake.whoResults; with whoToUi on, WHO_LIST_UPDATE (:639-643); off, up to three results each
+  --     a CHAT_MSG_SYSTEM line (fake.whoPrinted counts them) and more WHO_LIST_UPDATE (the client's
+  --     rule, C side: in-game checklist PL-03, PL-04)
+  -------------------------------------------------------------------------
+  fake.whoToUi, fake.whoSent, fake.whoResults, fake.whoPrinted = false, {}, {}, 0
+  g.C_FriendList.SendWho = api("C_FriendList.SendWho", function(filter, origin)
+    if not fake.hardware then
+      fake.forbidden[#fake.forbidden + 1] = "C_FriendList.SendWho"
+      return
+    end
+    fake.whoSent[#fake.whoSent + 1] = { filter, origin }
+  end)
+  g.C_FriendList.SetWhoToUi = api("C_FriendList.SetWhoToUi", function(on) fake.whoToUi = on == true end)
+  g.C_FriendList.GetNumWhoResults = api("C_FriendList.GetNumWhoResults", function()
+    return #fake.whoResults, #fake.whoResults
+  end)
+  g.C_FriendList.GetWhoInfo = api("C_FriendList.GetWhoInfo", function(i)
+    local info = fake.whoResults[i]
+    if info then return info end
+  end)
+  local WHO_TO_CHAT = 3
+  function fake.answerWho(results)
+    fake.whoResults = results
+    if not fake.whoToUi and #results <= WHO_TO_CHAT then
+      for _, info in ipairs(results) do
+        fake.whoPrinted = fake.whoPrinted + 1
+        fake.fire("CHAT_MSG_SYSTEM", ("%s: Level %s %s %s - %s"):format(tostring(info.fullName),
+          tostring(info.level), tostring(info.raceStr), tostring(info.classStr), tostring(info.area)))
+      end
+      return
+    end
+    fake.fire("WHO_LIST_UPDATE")
+  end
   g.C_GuildInfo = g.C_GuildInfo or {}
   g.C_GuildInfo.MemberExistsByName = api("C_GuildInfo.MemberExistsByName", function(name)
     return fake.guildMembers[name] == true
@@ -1058,8 +1103,15 @@ function M.install(g, fake, client)
   --     its OnCancel(popup, data, "override") (:293-307, :379-388); text is text1 when
   --     dialog.text is "", else dialog.text formatted with text1, text2 (GameDialog.lua:120-129).
   --   fake.clickPopup(popup, index)  StaticPopup_OnClick (:695-759): button 1 runs
-  --     OnAccept(popup, data, data2), button 2 OnCancel(popup, data, "clicked"); a true
-  --     result keeps the popup open. Through securecallfunction, as the button's script.
+  --     OnAccept(popup, data, data2), button 2 OnCancel(popup, data, "clicked"), button 3
+  --     OnAlt(popup, data, "clicked") (hiding unless noCloseOnAlt); a true result keeps the popup
+  --     open. With selectCallbackByIndex (:705-725) button 1 runs OnAccept or OnButton1, 2 OnCancel
+  --     or OnButton2, 3 OnButton3, each (popup, data, "clicked"), and a falsy result hides it (no
+  --     function: nothing happens). GameDialog lays the buttons out left to right by index
+  --     (GameDialog.lua:554-562). Through securecallfunction, as the button's script, and a
+  --     hardware event (TASK-057).
+  --   Esc (StaticPopup_CallEscapeHandler :793-799) runs OnEscape when the dialog has one, else
+  --     OnCancel unless noCancelOnEscape.
   --   fake.escapePopups() -> closed  StaticPopup_EscapePressed (:846-863): each shown
   --     hideOnEscape popup, newest first, runs OnCancel(popup, data, "clicked") (unless
   --     noCancelOnEscape) and hides (:793-799). The client walks its shown dialog frames
@@ -1096,7 +1148,7 @@ function M.install(g, fake, client)
     local popup = {
       which = which, text1 = text1, text2 = text2, data = data, shown = true,
       text = dialog.text == "" and text1 or dialog.text:format(text1, text2), button1 = dialog.button1,
-      button2 = dialog.button2, hideOnEscape = dialog.hideOnEscape,
+      button2 = dialog.button2, button3 = dialog.button3, hideOnEscape = dialog.hideOnEscape,
     }
     -- TASK-053: a dialog with hasEditBox has an edit box (GameDialog.lua:574-576 GetEditBox, :243);
     -- fake.typePopup(popup, s) types s into it
@@ -1129,19 +1181,29 @@ function M.install(g, fake, client)
     return out
   end
 
+  local BY_INDEX = { { "OnAccept", "OnButton1" }, { "OnCancel", "OnButton2" }, { "OnButton3" } }
   local function onClick(popup, index)
     if not popup.shown then return end
     local dialog = fake.popupDialogs[popup.which]
     if not dialog then return end
+    if dialog.selectCallbackByIndex then
+      local names = BY_INDEX[index] or {}
+      local fn = dialog[names[1] or ""] or dialog[names[2] or ""]
+      if fn and not fn(popup, popup.data, "clicked") then popup:Hide() end
+      return
+    end
     local hide = true
     if index == 1 then
       if dialog.OnAccept then hide = not dialog.OnAccept(popup, popup.data, popup.data2) end
+    elseif index == 3 then
+      if dialog.OnAlt then dialog.OnAlt(popup, popup.data, "clicked") end
+      hide = not dialog.noCloseOnAlt
     elseif dialog.OnCancel then
       hide = not dialog.OnCancel(popup, popup.data, "clicked")
     end
     if hide then popup.shown = false end
   end
-  function fake.clickPopup(popup, index) securecall(onClick, popup, index) end
+  function fake.clickPopup(popup, index) fake.withHardware(securecall, onClick, popup, index) end
   function fake.typePopup(popup, text)
     assert(popup.EditBox, "fake.typePopup: the popup has no edit box")
     popup.EditBox:SetText(text)
@@ -1151,7 +1213,9 @@ function M.install(g, fake, client)
   function fake.enterPopup(popup)
     assert(popup.EditBox, "fake.enterPopup: the popup has no edit box")
     local d = fake.popupDialogs[popup.which]
-    if popup.shown and d and d.EditBoxOnEnterPressed then securecall(d.EditBoxOnEnterPressed, popup.EditBox, popup.data) end
+    if popup.shown and d and d.EditBoxOnEnterPressed then
+      fake.withHardware(securecall, d.EditBoxOnEnterPressed, popup.EditBox, popup.data)
+    end
   end
   -- StaticPopup_Hide(which, data) (StaticPopup.lua:450-462): each shown popup of which (and data,
   -- when given), newest first, hides.
@@ -1170,7 +1234,9 @@ function M.install(g, fake, client)
       local popup = fake.popups[i]
       if popup.shown and popup.hideOnEscape then
         local dialog = fake.popupDialogs[popup.which]
-        if dialog and dialog.OnCancel and not dialog.noCancelOnEscape then
+        if dialog and dialog.OnEscape then
+          dialog.OnEscape(popup, popup.data, "clicked")
+        elseif dialog and dialog.OnCancel and not dialog.noCancelOnEscape then
           dialog.OnCancel(popup, popup.data, "clicked")
         end
         popup.shown = false
@@ -1179,7 +1245,7 @@ function M.install(g, fake, client)
     end
     return closed
   end
-  function fake.escapePopups() return securecall(escapePressed) == true end
+  function fake.escapePopups() return fake.withHardware(securecall, escapePressed) == true end
 
   -------------------------------------------------------------------------
   -- Slash commands (Blizzard_ChatFrameBase/Shared, Forever 1.60.1; live 12.1.5 has the

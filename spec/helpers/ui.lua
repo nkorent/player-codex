@@ -87,6 +87,9 @@
 --                 letters past the box's SetMaxLetters are refused
 --   pressEnter(editBox)  OnEnterPressed (a box inserts nothing itself: the script does)
 --   drag(w, dx, dy)  OnDragStart, w's first point moves by dx, dy, OnDragStop
+--   hardware, forbidden, withHardware(fn, ...)  the player's input: hardware is true only while
+--                 click, pressEnter, type, escape or a popup's button dispatches; a restricted API
+--                 called outside one is refused and named in forbidden (TASK-057)
 --   escape() -> what  the Escape key: a focused visible edit box's OnEscapePressed,
 --                 else a shown keyboard-enabled frame's OnKeyDown("ESCAPE") ("keyboard",
 --                 TASK-038), else the shown hideOnEscape popups, else the shown Settings panel closes,
@@ -1492,7 +1495,27 @@ local function newClient(client)
     end
     return first
   end
-  function fake.click(w, button)
+  -- 1.4.0 (TASK-057): the player's input is a hardware event: a click, Enter, typing, Esc and a
+  -- popup's button (spec/helpers/apis.lua). fake.hardware is true only while one dispatches
+  -- (nesting-safe); a restricted API (C_FriendList.SendWho: FriendListDocumentation.lua:330-342
+  -- HasRestrictions) runs only then, else its name goes to fake.forbidden and it does nothing (C
+  -- side: ADDON_ACTION_FORBIDDEN). A C_Timer callback or an event is no hardware event.
+  fake.hardware, fake.forbidden = false, {}
+  local hardwareDepth = 0
+  local function hardwareDone(ok, ...)
+    hardwareDepth = hardwareDepth - 1
+    fake.hardware = hardwareDepth > 0
+    if not ok then error((...), 0) end
+    return ...
+  end
+  function fake.withHardware(fn, ...)
+    hardwareDepth = hardwareDepth + 1
+    fake.hardware = true
+    return hardwareDone(pcall(fn, ...))
+  end
+  local click
+  function fake.click(w, button) return fake.withHardware(click, w, button) end
+  click = function(w, button)
     if w.enabled == false or not w:IsVisible() then return end
     -- a click in an edit box puts the caret there: it takes the keyboard focus (C side; a
     -- disabled box takes no click: EditBox:Disable, in-game checklist ST-09)
@@ -1543,12 +1566,13 @@ local function newClient(client)
   end
   -- Enter in an edit box: its OnEnterPressed (a multi-line box inserts nothing by
   -- itself: the script decides, as ScrollingEditBoxTemplate's default handler does).
-  function fake.pressEnter(box) run(box, "OnEnterPressed") end
+  function fake.pressEnter(box) return fake.withHardware(run, box, "OnEnterPressed") end
   -- Typing changes the text without SetText and reports user input.
-  function fake.type(box, s)
+  local function typeText(box, s)
     box.text = ui.capLetters(s, box.maxLetters)
     run(box, "OnTextChanged", true)
   end
+  function fake.type(box, s) return fake.withHardware(typeText, box, s) end
   local function dispatch(event, ...)
     local targets = {}
     for _, w in ipairs(fake.widgets) do
@@ -1646,7 +1670,9 @@ local function newClient(client)
   -- (AddOnPost = 9), whose CloseSpecialWindows hides every shown frame named in
   -- UISpecialFrames (UIParentPanelManager.lua:1106-1116, 1134-1171). Returns what took it:
   -- "editbox", "dialog", "window" or "menu" (the game menu would open).
-  function fake.escape()
+  local escape
+  function fake.escape() return fake.withHardware(escape) end
+  escape = function()
     local box = fake.find(function(w) return w.kind == "EditBox" and w.focused and w:IsVisible() end)
     if box then
       run(box, "OnEscapePressed")

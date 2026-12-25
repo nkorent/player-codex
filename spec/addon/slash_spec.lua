@@ -10,7 +10,7 @@ local secret = require("spec.helpers.secret")
 local ui = require("spec.helpers.ui")
 
 local FILES = ui.filesBefore("Core/Init.lua")
-for _, f in ipairs({ "Core/Init.lua", "Integrations/Slash.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua",
+for _, f in ipairs({ "Core/Init.lua", "Integrations/Slash.lua", "Integrations/WhoCheck.lua", "UI/Dialogs.lua", "UI/WindowPosition.lua", "UI/Hairline.lua",
   "UI/NoteWindow.lua" }) do
   FILES[#FILES + 1] = f
 end
@@ -673,8 +673,8 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        -- 1.3.3's news (TASK-056): the release before it, 1.3.2, is the floor, so 1.3.2's recap stays out
-        assert.same({ "One-click notes and a right-click menu" }, titles())
+        -- 1.4.0's news (TASK-057): the release before it, 1.3.3, is the floor
+        assert.same({ "Add a note by typing a name" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end
@@ -683,11 +683,11 @@ describe("Slash news (WN-slash)", function()
 
   it("WN-slash only the current version's news, though older news was never seen", function()
     load("forever", nil, { introSeen = true })
-    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.4.0", items = function() -- the list is oldest first
-      return { { title = "Title 1.4.0", text = "Text 1.4.0" } }
+    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.5.0", items = function() -- the list is oldest first
+      return { { title = "Title 1.5.0", text = "Text 1.5.0" } }
     end }
     run(CMD .. " news")
-    assert.same({ "Title 1.4.0" }, titles())
+    assert.same({ "Title 1.5.0" }, titles())
   end)
 
   it("WN-slash on Retail News-ArgentDawn opens that character's note and shows no card; Forever News Doomhammer too", function()
