@@ -29,6 +29,15 @@ local _, ns = ...
 --       note opens that note, asking first (Open it / Keep editing) when a standing or comment was
 --       entered. Unsaved, here, is a typed name, a standing or a comment. Any hide or switch of the
 --       window ends a check and hides its popups
+--   1.5.0 (TASK-058; the owner, 2026-12-28: "kao tabovi kod lika? 'my notes' i 'guild notes'"): while Guild sync runs
+--       (GuildSync.Enabled) and the selected guild has notes about the player (Rating.Guild), never for a new note by
+--       name nor the tour's practice, Blizzard's tabs (PanelTabButtonTemplate) sit under the window, as the list
+--       window's: "My note" and "Guild notes (N)". Every show starts on My note. Guild notes hides the note's body (its
+--       rows, Delete, Save, Cancel) and shows an inset with a scroll frame listing each guild note, newest first: the
+--       marker label in its lifted hue, the author and the date in Warm Muted (one line, cut), then the whole comment,
+--       white, wrapping (none when blank), GUILD_GAP apart; "History…" (bottom right) opens the History window.
+--       Switching keeps what was typed; My note focuses the field again. GuildSync.OnChange about the shown player
+--       (or anything) recounts and redraws; with no guild note left the tabs hide and My note shows
 --   NoteWindow.IsNew() -> bool  the window shows a new note by name
 --   NoteWindow.Close()  closes without saving, at once (the tour's own close)
 --   Cancel, the close button and Esc close without saving too, but with unsaved changes (outside
@@ -68,6 +77,7 @@ local L, Locale = ns.L, ns.Locale
 
 local NAME = "PlayerCodexNoteWindow"
 local WIDTH, HEIGHT = 340, 326 -- DESIGN.md note-window
+local TICK_ROW = 28 -- 1.5.0: Share with guild's row (a 32-unit box over the field's bottom gap)
 local CAUTION = 900 -- the counter turns Lifted Amber from here (NOTE-008)
 local MIN_BUTTON = 84 -- FitToText, at least this wide (DESIGN.md Buttons, LOC-006)
 local LINE = 14 -- the field's line (DESIGN.md Body)
@@ -77,6 +87,9 @@ local DETAILS = { "level", "race", "class", "guild" }
 local MARKER_KEYS = { markerShowIcon = true, markerShowWord = true, markerWordSource = true, markerWords = true }
 local NAME_LETTERS = 64 -- the name field (1.4.0)
 local NEW_DROP = 10 -- 1.4.0: a new note by name moves the body down by this and grows as much (a two-line result)
+local GUILD_TOP, GUILD_BOTTOM, GUILD_EDGE = 72, 40, 14 -- 1.5.0: the Guild notes inset, under the details line
+local GUILD_GAP, GUILD_LINE_GAP = 10, 2 -- between two guild notes; between a note's head and its comment
+local GUILD_WIDTH = WIDTH - 2 * GUILD_EDGE - 8 - 22 -- the list's column: the inset less its padding and the scroll bar
 
 -- DESIGN.md: selected-plate / selected-outline are Blizzard Gold at .08 / .55; idle icons
 -- at vertex .55; hover lifts to 40% grey at .85 with the label in #d8d0c2.
@@ -91,6 +104,7 @@ local subscribers = {}
 -- answer
 local state
 local selected = "neutral"
+local page = "mine" -- 1.5.0: the tab shown, "mine" or "guild"
 
 local function warmMuted()
   local c = Format.Colors.WarmMuted
@@ -133,6 +147,7 @@ end
 
 local function dirty()
   return (state.new == true and typedName() ~= "") or selected ~= state.status or typed() ~= state.comment
+    or (state.tick == true and (frame.ShareTick:GetChecked() == true) ~= state.shared)
 end
 
 -- The name the popups name: the typed one for a new note (nil, "unknown", when none is typed).
@@ -354,10 +369,21 @@ local function setBusy(on)
   frame.SaveButton:SetEnabled(not on)
 end
 
--- The body under the header (each region's one point), NEW_DROP lower in a new note by name.
+-- The body under the header (each region's one point), NEW_DROP lower in a new note by name; what sits under
+-- the note field TICK_ROW lower again while Share with guild shows (1.5.0).
 local function placeBody(dy)
-  for _, p in ipairs(frame.Body) do p[1]:SetPoint(p[2], p[3], p[4] - dy) end
-  frame:SetHeight(HEIGHT + dy)
+  local tick = state ~= nil and state.tick == true and TICK_ROW or 0
+  for _, p in ipairs(frame.Body) do p[1]:SetPoint(p[2], p[3], p[4] - dy - (p.belowTick and tick or 0)) end
+  frame:SetHeight(HEIGHT + dy + tick)
+end
+
+-- 1.5.0 (TASK-058): Share with guild shows while Guild sync runs, for a real note (not the tour's practice).
+local function paintTick()
+  local sync = ns.GuildSync -- Integrations load before UI
+  state.tick = state.context.practice ~= true and sync ~= nil and sync.Enabled() == true
+  frame.ShareTick:SetShown(state.tick)
+  frame.ShareTick:SetChecked(state.shared == true)
+  placeBody(state.new and NEW_DROP or 0)
 end
 
 -- The header: the name line and the details, or the name field, Check and the result line.
@@ -437,6 +463,113 @@ local onNameChanged = Guard.Safe(function(_, userInput)
 end)
 
 -- The context's readable value of a detail, else the note's.
+---------------------------------------------------------------------------
+-- 1.5.0 (TASK-058): the tabs, My note and Guild notes
+---------------------------------------------------------------------------
+-- The guild's notes about the shown player, newest first, or nil: none, Guild sync off, a new note by name, the tour.
+local function guildNotes()
+  if state == nil or state.key == nil or state.context.practice == true then return nil end -- a new note has no key
+  local sync = ns.GuildSync -- Integrations load before UI
+  if sync == nil or sync.Enabled() ~= true then return nil end
+  return ns.Rating.Guild(state.key)
+end
+
+local function hex(r, g, b)
+  return ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
+
+local function guildRow(i)
+  local row = frame.GuildRows[i]
+  if row then return row end
+  row = CreateFrame("Frame", nil, frame.GuildChild)
+  row:SetWidth(GUILD_WIDTH)
+  row.Head = row:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+  row.Head:SetPoint("TOPLEFT")
+  row.Head:SetWidth(GUILD_WIDTH)
+  row.Head:SetJustifyH("LEFT")
+  row.Head:SetWordWrap(false)
+  row.Body = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  row.Body:SetPoint("TOPLEFT", row.Head, "BOTTOMLEFT", 0, -GUILD_LINE_GAP)
+  row.Body:SetWidth(GUILD_WIDTH)
+  row.Body:SetJustifyH("LEFT")
+  row.Body:SetJustifyV("TOP")
+  frame.GuildRows[i] = row
+  return row
+end
+
+-- The list drawn afresh: each note's head (the marker label in its hue, the author, the date) and its whole comment.
+local function renderGuild(entries)
+  local now, y = time(), 0
+  local muted = hex(warmMuted())
+  for i, e in ipairs(entries) do
+    local row = guildRow(i)
+    local head = hex(Icons.TextColor(e.status)) .. Marker.TooltipLabel(e.status) .. "|r  " .. Format.Escape(e.authorName or "?")
+    local when = Format.Date(e.edited, now)
+    if when then head = head .. muted .. DOT .. when .. "|r" end
+    row.Head:SetText(head)
+    local comment = type(e.comment) == "string" and Util.trim(e.comment) or ""
+    row.Body:SetText(Format.Escape(comment))
+    row.Body:SetShown(comment ~= "")
+    local h = row.Head:GetStringHeight()
+    if comment ~= "" then h = h + GUILD_LINE_GAP + row.Body:GetStringHeight() end
+    row:SetHeight(h)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", frame.GuildChild, "TOPLEFT", 0, -y)
+    row:Show()
+    y = y + h + GUILD_GAP
+  end
+  for i = #entries + 1, #frame.GuildRows do frame.GuildRows[i]:Hide() end
+  frame.GuildChild:SetHeight(math.max(1, y - GUILD_GAP))
+end
+
+-- The page the chosen tab shows: the note's body, or the Guild notes list and History….
+local function paintPage()
+  local guild = page == "guild"
+  for _, p in ipairs(frame.Body) do p[1]:SetShown(not guild) end
+  frame.ShareTick:SetShown(not guild and state.tick == true)
+  frame.DeleteButton:SetShown(not guild and state.exists == true)
+  frame.SaveButton:SetShown(not guild)
+  frame.CancelButton:SetShown(not guild)
+  frame.GuildPanel:SetShown(guild)
+  frame.HistoryButton:SetShown(guild)
+  if guild then
+    field:ClearFocus()
+    renderGuild(state.guild)
+  end
+end
+
+-- The tabs while the guild has notes about the player (My note again when it has none), then the page.
+local function paintTabs()
+  local entries = guildNotes()
+  state.guild = entries
+  if entries == nil then page = "mine" end
+  for _, t in ipairs(frame.Tabs) do t:SetShown(entries ~= nil) end
+  if entries ~= nil then
+    frame.Tabs[2]:SetText(Locale.format("Guild notes (%d)", #entries))
+    for _, t in ipairs(frame.Tabs) do PanelTemplates_TabResize(t, 0) end
+    PanelTemplates_SetTab(frame, page == "guild" and 2 or 1)
+  end
+  paintPage()
+end
+
+local onTab = Guard.Safe(function(t)
+  page = t:GetID() == 2 and "guild" or "mine"
+  PanelTemplates_SetTab(frame, t:GetID())
+  paintPage()
+  if page == "mine" then field:SetFocus() end
+end)
+
+local openHistory = Guard.Safe(function()
+  if ns.HistoryWindow and state and state.key then ns.HistoryWindow.Open(state.key) end
+end)
+
+-- A guild change about the shown player (or anything): recount and redraw.
+local onGuildChange = Guard.Safe(function(keys)
+  if not frame:IsShown() or state == nil or state.new then return end
+  if type(keys) == "table" and not keys[state.key] then return end
+  paintTabs()
+end)
+
 local function detail(context, note, k)
   local v = context[k]
   if Guard.CanRead(v) and v ~= nil then return v end
@@ -453,8 +586,10 @@ local function show(key, context)
   state = {
     key = key, context = context, name = name, exists = note ~= nil,
     status = note and note.status or "neutral", comment = note and note.comment or "",
+    shared = note ~= nil and note.shared == true,
   }
   selected = state.status
+  paintTick()
   frame.Name:SetText(Format.Escape(name))
   frame.Name:SetTextColor(Format.ClassColor(details.class))
   frame.Details:SetText(Format.Details(details))
@@ -465,6 +600,8 @@ local function show(key, context)
   fit(text)
   field:SetText(text)
   paintAll()
+  page = "mine" -- 1.5.0: every show starts on My note
+  paintTabs()
   frame:Show()
   field:SetFocus()
   emit("open")
@@ -473,9 +610,10 @@ end
 -- 1.4.0: the new note by name, empty.
 local function showNew()
   resetCheck()
-  state = { new = true, context = {}, name = "", exists = false, status = "neutral", comment = "" }
+  state = { new = true, context = {}, name = "", exists = false, status = "neutral", comment = "", shared = false }
   selected = "neutral"
   setMode(true)
+  paintTick()
   nameBox:SetText("")
   nameBox:SetTextColor(1, 1, 1)
   -- an example name, as written in every locale (a name is never translated); set here, not in the build,
@@ -489,6 +627,8 @@ local function showNew()
   fit("")
   field:SetText("")
   paintAll()
+  page = "mine"
+  paintTabs() -- a new note by name has no tabs
   frame:Show()
   nameBox:SetFocus()
   emit("open")
@@ -536,6 +676,7 @@ end
 local function saveNew(key, name, info)
   if Store.Get(key) ~= nil then return toExisting(key) end -- a note made meanwhile (an import, a share)
   local fields = { name = name, status = selected, comment = typed() }
+  if state.tick then fields.shared = frame.ShareTick:GetChecked() == true end
   if info then
     for _, k in ipairs(DETAILS) do fields[k] = info[k] end
   end
@@ -579,6 +720,7 @@ local save = Guard.Safe(function()
   if state.new then return saveFlow() end
   if state.context.practice == true then return emit("save") end -- the tour's practice: nothing kept
   local fields = { name = state.name, status = selected, comment = typed() }
+  if state.tick then fields.shared = frame.ShareTick:GetChecked() == true end
   for _, k in ipairs(DETAILS) do fields[k] = state.context[k] end
   if Store.Save(state.key, fields) then
     emit("save")
@@ -727,9 +869,16 @@ local function build()
   local ink = Format.Colors.PlaceholderInk
   frame.Placeholder:SetTextColor(ink.r, ink.g, ink.b)
 
+  -- 1.5.0 (TASK-058): Share with guild, under the note field, left-aligned with it (hidden until paintTick)
+  frame.ShareTick = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+  frame.ShareTick:SetPoint("TOPLEFT", 12, -251)
+  frame.Body[#frame.Body + 1] = { frame.ShareTick, "TOPLEFT", 12, -251 }
+  frame.ShareTick.Text:SetText(L["Share with guild"])
+  frame.ShareTick:Hide()
+
   frame.Dates = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
   frame.Dates:SetPoint("TOPLEFT", 16, -260)
-  frame.Body[#frame.Body + 1] = { frame.Dates, "TOPLEFT", 16, -260 }
+  frame.Body[#frame.Body + 1] = { frame.Dates, "TOPLEFT", 16, -260, belowTick = true }
   frame.Dates:SetPoint("RIGHT", -16, 0)
   frame.Dates:SetJustifyH("LEFT")
   frame.Dates:SetWordWrap(false)
@@ -745,6 +894,35 @@ local function build()
   frame.CancelButton:SetPoint("BOTTOMRIGHT", frame.SaveButton, "BOTTOMLEFT", -8, 0)
   frame.CancelButton:SetScript("OnClick", close)
   nameBox.nextEditBox = editBox -- Tab: from the name to the comment (InputBoxTemplate's OnTabPressed)
+
+  -- 1.5.0 (TASK-058): Guild notes: an inset under the details line with a scroll frame, History…, and the tabs
+  frame.GuildPanel = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
+  frame.GuildPanel:SetPoint("TOPLEFT", GUILD_EDGE, -GUILD_TOP)
+  frame.GuildPanel:SetPoint("BOTTOMRIGHT", -GUILD_EDGE, GUILD_BOTTOM)
+  frame.GuildScroll = CreateFrame("ScrollFrame", nil, frame.GuildPanel, "ScrollFrameTemplate")
+  frame.GuildScroll:SetPoint("TOPLEFT", 8, -6)
+  frame.GuildScroll:SetPoint("BOTTOMRIGHT", -22, 6) -- the template's bar sits 6 right of it, 8 wide
+  frame.GuildScroll.ScrollBar:SetHideIfUnscrollable(true)
+  frame.GuildChild = CreateFrame("Frame", nil, frame.GuildScroll)
+  frame.GuildChild:SetSize(GUILD_WIDTH, 1)
+  frame.GuildScroll:SetScrollChild(frame.GuildChild)
+  frame.GuildRows = {}
+  frame.GuildPanel:Hide()
+  frame.HistoryButton = button(L["History…"])
+  frame.HistoryButton:SetPoint("BOTTOMRIGHT", -12, 10)
+  frame.HistoryButton:SetScript("OnClick", openHistory)
+  frame.HistoryButton:Hide()
+  for i, text in ipairs({ L["My note"], L["Guild notes"] }) do
+    local t = CreateFrame("Button", nil, frame, "PanelTabButtonTemplate") -- frame.Tabs[i] (parentArray)
+    t:SetID(i)
+    t:SetText(text)
+    t:SetScript("OnClick", onTab)
+    t:Hide()
+  end
+  frame.Tabs[1]:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, 2)
+  frame.Tabs[2]:SetPoint("TOPLEFT", frame.Tabs[1], "TOPRIGHT", 3, 0)
+  PanelTemplates_SetNumTabs(frame, 2)
+  if ns.GuildSync then ns.GuildSync.OnChange(onGuildChange) end
   setMode(false)
 
   Store.OnChange(function(kind, name)

@@ -93,6 +93,10 @@ ns.Locale.register("ruRU", {
     "Вы покинули группу. Хотите оценить её игроков?",
   ["Rate the players from your party?"] =
     "Оценить игроков вашей группы?",
+  ["Rate the player from your party?"] = "Оценить игрока вашей группы?",
+  ["Rate the player who left your group?"] = "Оценить игрока, покинувшего вашу группу?",
+  ["Player Codex no longer keeps this party: it keeps your last %d."] =
+    "Player Codex больше не хранит эту группу: он хранит последние %d.",
   ["Rate your whole party at once"] =
     "Оцените всю группу сразу",
   ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
@@ -124,8 +128,7 @@ ns.Locale.register("ruRU", {
   },
   ["%dd ago"] = { one = "%d д. назад", few = "%d д. назад", many = "%d д. назад" },
   ["%dw ago"] = { one = "%d нед. назад", few = "%d нед. назад", many = "%d нед. назад" },
-  ["%s %s: print the addon's state for a bug report"] =
-    "%s %s: выводит состояние модификации для отчета об ошибке",
+  ["%s %s: open a bug report to copy"] = "%s %s: открывает отчет об ошибке для копирования",
   ["%s %s: show the tour again"] = "%s %s: снова показывает обзор",
   ["%s <name>: open your note on that character"] = "%s <имя>: открывает вашу заметку об этом персонаже",
   ["%s adapter off: %s is missing"] = "Адаптер %s отключен: отсутствует %s",
@@ -150,6 +153,25 @@ ns.Locale.register("ruRU", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator загружен без своей рамки ссылок: там заметка при наведении не показывается",
   ["Client: %s (build %s, interface %s)"] = "Клиент: %s (сборка %s, интерфейс %s)",
+  ["Report a bug in one click"] = "Сообщить об ошибке в один клик",
+  ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
+    "Что-то не работает? Нажмите «Сообщить об ошибке…» в настройках или в меню кнопки у мини-карты. Отчет уже выделен: скопируйте его (Ctrl+C) и опубликуйте на странице Player Codex на CurseForge.",
+  ["Guild notes in the note window"] = "Заметки гильдии в окне заметки",
+  ["When your guildmates wrote about a player, the note window now has two tabs: My note and Guild notes. Guild notes shows each of their notes in full, and History… shows every change."] =
+    "Если согильдийцы писали об игроке, в окне заметки теперь две вкладки: «Моя заметка» и «Заметки гильдии». «Заметки гильдии» показывает каждую их заметку целиком, а «История…» – каждое изменение.",
+  ["[Rate] always opens the rating window"] = "[Оценить] всегда открывает окно оценки",
+  ["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] =
+    "Нажатие [Оценить] в чате теперь всегда открывает окно с игроками для оценки, даже если игрок один. Кроме того, Player Codex помнит ваши последние 20 групп, так что и более старая ссылка [Оценить] работает.",
+  ["My note"] = "Моя заметка",
+  ["Guild notes (%d)"] = "Заметки гильдии (%d)",
+  ["History…"] = "История…",
+  ["Close"] = "Закрыть",
+  ["Give this to the developer"] = "Передайте это разработчику",
+  ["Copy it with Ctrl+C (Cmd+C on a Mac) and post it on Player Codex's CurseForge page, with what you were doing."] =
+    "Скопируйте это (Ctrl+C, на Mac – Cmd+C) и опубликуйте на странице Player Codex на CurseForge, написав, что вы делали.",
+  ["Report a bug"] = "Сообщить об ошибке",
+  ["Report a bug…"] = "Сообщить об ошибке…",
+  ["Version: %s"] = "Версия: %s",
   ["Codex Note"] = "Заметка в атласе",
   ["Commands:"] = "Команды:",
   ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
@@ -247,6 +269,97 @@ ns.Locale.register("ruRU", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "Что нового",
   ["Hide the minimap button"] = "Скрыть кнопку у миникарты",
+  -- 1.5.0 (TASK-058): guild sync
+  ["Share notes with your guild automatically"] =
+    "Заметки для гильдии — автоматически",
+  ["Turn on Guild sync in the settings, then tick Share with guild on a note. Guildmates who use Player Codex see it beside their own notes, and you see theirs. It keeps itself up to date: nobody has to send anything."] =
+    "Включите синхронизацию с гильдией в настройках и отметьте «Делиться с гильдией» в заметке. Согильдийцы с Player Codex увидят её рядом со своими заметками, а вы — их заметки. Всё обновляется само: никому ничего не нужно отправлять.",
+  ["Guild notes, their history, and Ignore"] =
+    "Заметки гильдии, их история и игнорирование",
+  ["Your list of notes now has tabs: My notes, Guild notes and Received. Click a player in Guild notes to see every change, who wrote it and who brought it to you. If something looks wrong, ignore that change or that guildmate, and undo it later in the settings."] =
+    "В списке заметок теперь есть вкладки: «Мои заметки», «Заметки гильдии» и «Полученные». Нажмите на игрока в «Заметках гильдии», чтобы увидеть каждое изменение, кто его написал и кто его вам передал. Если что-то не так, игнорируйте это изменение или этого согильдийца, а отменить это можно позже в настройках.",
+  ["The command is now /playercodex"] =
+    "Теперь команда — /playercodex",
+  ["Type /playercodex to open your notes. The old /charactercodex still works."] =
+    "Введите /playercodex, чтобы открыть заметки. Старая команда /charactercodex тоже работает.",
+  ["%s on %s: %s"] =
+    "%s о %s: %s",
+  ["Guild notes come from your guildmates; Player Codex cannot prove who wrote them."] =
+    "Заметки гильдии приходят от согильдийцев; Player Codex не может доказать, кто их написал.",
+  ["Guild sync"] =
+    "Синхронизация с гильдией",
+  ["Ignored changes"] =
+    "Игнорируемые изменения",
+  ["Ignored guildmates"] =
+    "Игнорируемые согильдийцы",
+  ["No changes ignored"] =
+    "Нет игнорируемых изменений",
+  ["No one ignored"] =
+    "Никто не игнорируется",
+  ["Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs."] =
+    "Делится заметками с отметкой «Делиться с гильдией» с согильдийцами, у которых есть Player Codex, и показывает их заметки.",
+  ["Stop ignoring"] =
+    "Не игнорировать",
+  ["You are not in a guild."] =
+    "Вы не состоите в гильдии.",
+  ["Ignore"] =
+    "Игнорировать",
+  ["Ignore everything %s writes or brings? You can undo this in Settings."] =
+    "Игнорировать всё, что пишет или приносит %s? Это можно отменить в настройках.",
+  ["Ignore everything from %s"] =
+    "Игнорировать всё от %s",
+  ["Ignore this change"] =
+    "Игнорировать это изменение",
+  ["Ignored@@history: a change the player chose to ignore"] =
+    "Игнорируется",
+  ["Undo"] =
+    "Отменить",
+  ["Write your own note"] =
+    "Написать свою заметку",
+  ["Your guild: %s"] =
+    "Ваша гильдия: %s",
+  ["Your guild: %s (they disagree)"] =
+    "Ваша гильдия: %s (мнения расходятся)",
+  ["Your note"] =
+    "Ваша заметка",
+  ["changed the note@@history"] =
+    "изменил(а) заметку",
+  ["changed the rating@@history"] =
+    "изменил(а) оценку",
+  ["new note@@history: a guildmate wrote a note"] =
+    "новая заметка",
+  ["removed the note@@history"] =
+    "удалил(а) заметку",
+  ["· brought by %s"] =
+    "· передал(а) %s",
+  ["%d from your guild"] =
+    { one = "%d от вашей гильдии", few = "%d от вашей гильдии", many = "%d от вашей гильдии" },
+  ["%s, %s"] =
+    "%s, %s",
+  ["Guild notes"] =
+    "Заметки гильдии",
+  ["My notes"] =
+    "Мои заметки",
+  ["No guild notes yet."] =
+    "Заметок гильдии пока нет.",
+  ["Received@@the list window's tab: notes other players shared with you"] =
+    "Полученные",
+  ["Share the %d notes shown with your guild?"] =
+    { one = "Поделиться %d показанной заметкой с гильдией?", few = "Поделиться %d показанными заметками с гильдией?", many = "Поделиться %d показанными заметками с гильдией?" },
+  ["Stop sharing the %d notes shown with your guild?"] =
+    { one = "Перестать делиться %d показанной заметкой с гильдией?", few = "Перестать делиться %d показанными заметками с гильдией?", many = "Перестать делиться %d показанными заметками с гильдией?" },
+  ["Share with guild"] =
+    "Делиться с гильдией",
+  ["Shared with your guild."] =
+    "Доступна вашей гильдии.",
+  ["Stop sharing"] =
+    "Не делиться",
+  ["Stop sharing with your guild"] =
+    "Не делиться с гильдией",
+  ["Your guild@@the Share… menu: mark the notes shown Share with guild"] =
+    "Ваша гильдия",
+  ["Your guild@@tooltip: the header over the notes your guildmates shared"] =
+    "Ваша гильдия",
   -- 1.4.0 (TASK-057): add a note by typing a name
   ["Open it"] = "Открыть",
   ["Save anyway"] = "Сохранить все равно",
@@ -294,8 +407,8 @@ ns.Locale.register("ruRU", {
   ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
     "Щелчок показывает все ваши заметки. Правый щелчок открывает меню с настройками, обзором и новостями. Перетащите её, чтобы переместить.",
   ["All your notes"] = "Все ваши заметки",
-  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
-    "Все заметки в одном месте. Ищите по имени и фильтруйте по оценке. Введите /charactercodex, чтобы открыть их в любой момент.",
+  ["Every note in one place. Search by name and filter by rating. Type /playercodex to open it any time."] =
+    "Все заметки в одном месте. Ищите по имени и фильтруйте по оценке. Введите /playercodex, чтобы открыть их в любой момент.",
   ["Settings"] = "Настройки",
   ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
     "Выберите, как выглядят оценки, покажите или скройте кнопку у миникарты и импортируйте заметки из других модификаций. Эта страница находится в разделе Параметры > Модификации > Player Codex.",
@@ -358,8 +471,8 @@ ns.Locale.register("ruRU", {
   ["Turn on Show word to choose the words."] =
     "Включите «Показывать слово», чтобы выбрать слова.",
   ["Turn on a status filter to see notes."] = "Включите фильтр статуса, чтобы увидеть заметки.",
-  ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
-    "Укажите полное имя, например /charactercodex Thrall Doomhammer.",
+  ["Use the full name, for example /playercodex Thrall Doomhammer."] =
+    "Укажите полное имя, например /playercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Что вы хотите запомнить об этом игроке?",
   ["%s %s: show what's new"] = "%s %s: показывает, что нового",
   ["A short tour of Player Codex"] =
@@ -375,8 +488,8 @@ ns.Locale.register("ruRU", {
     "Пользовались iWillRemember, Global Ignore List, Blacklist Warden или Personal Player Notes? Вы можете скопировать их заметки в Player Codex. Откройте Параметры > Модификации > Player Codex и выберите модификацию в поле «Импорт из».",
   ["Paused in battlegrounds and arenas. Back when you leave."] =
     "Приостановлено на полях боя и аренах. Заработает снова, когда вы выйдете.",
-  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
-    "Впервые пользуетесь Player Codex или хотите освежить память? Обзор за несколько шагов покажет вам самое главное. Запустите его в любой момент командой /charactercodex tour или кнопкой «Показать обзор» в настройках Player Codex.",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /playercodex tour, or with Show the tour in the Player Codex settings."] =
+    "Впервые пользуетесь Player Codex или хотите освежить память? Обзор за несколько шагов покажет вам самое главное. Запустите его в любой момент командой /playercodex tour или кнопкой «Показать обзор» в настройках Player Codex.",
   ["Your ratings in player lists"] =
     "Ваши оценки в списках игроков",
   ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =

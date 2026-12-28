@@ -513,7 +513,7 @@ describe("Onboarding", function()
       assert.is_true(callout():IsShown())
     end)
 
-    it("OB-restart /charactercodex tour starts step 1 and prints nothing", function()
+    it("OB-restart /playercodex tour starts step 1 and prints nothing", function()
       done()
       local n = #fake.out
       env.SlashCmdList.PLAYERCODEX("tour")
@@ -572,7 +572,7 @@ describe("Onboarding", function()
       env.SlashCmdList.PLAYERCODEX(42) -- not text: the help
       local found = false
       for _, line in ipairs(fake.out) do
-        if line == "  /charactercodex tour: show the tour again" then found = true end
+        if line == "  /playercodex tour: show the tour again" then found = true end
       end
       assert.is_true(found)
     end)

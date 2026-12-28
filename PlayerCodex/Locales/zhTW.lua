@@ -68,6 +68,9 @@ ns.Locale.register("zhTW", {
     "你離開了隊伍。要評價隊伍中的玩家嗎？",
   ["Rate the players from your party?"] =
     "要評價你隊伍中的玩家嗎？",
+  ["Rate the player from your party?"] = "要評價你隊伍中的玩家嗎？",
+  ["Rate the player who left your group?"] = "要評價離開你隊伍的玩家嗎？",
+  ["Player Codex no longer keeps this party: it keeps your last %d."] = "Player Codex 已不再保存這個隊伍：只保存最近 %d 個。",
   ["Rate your whole party at once"] =
     "一次評價整個隊伍",
   ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
@@ -95,7 +98,7 @@ ns.Locale.register("zhTW", {
   ["%d you already have will be skipped."] = { other = "將略過%d則你已有的註記。" },
   ["%dd ago"] = { other = "%d天前" },
   ["%dw ago"] = { other = "%d週前" },
-  ["%s %s: print the addon's state for a bug report"] = "%s %s：輸出插件狀態，用於錯誤回報",
+  ["%s %s: open a bug report to copy"] = "%s %s：開啟可複製的錯誤回報",
   ["%s %s: show the tour again"] = "%s %s：再次顯示導覽",
   ["%s <name>: open your note on that character"] = "%s <名稱>：開啟你對該角色的註記",
   ["%s adapter off: %s is missing"] = "%s適配器已關閉：缺少%s",
@@ -118,6 +121,25 @@ ns.Locale.register("zhTW", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator已載入，但沒有其超連結框架：在那裡懸停不會顯示註記",
   ["Client: %s (build %s, interface %s)"] = "用戶端：%s（組建 %s，介面 %s）",
+  ["Report a bug in one click"] = "一鍵回報問題",
+  ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
+    "有功能不正常？在設定或小地圖按鈕的選單中點擊「回報問題…」。報告已經選取：用 Ctrl+C 複製，然後發到 Player Codex 的 CurseForge 頁面。",
+  ["Guild notes in the note window"] = "註記視窗中的公會註記",
+  ["When your guildmates wrote about a player, the note window now has two tabs: My note and Guild notes. Guild notes shows each of their notes in full, and History… shows every change."] =
+    "如果公會成員寫過某位玩家的註記，註記視窗現在會有兩個標籤頁：「我的註記」和「公會註記」。「公會註記」完整顯示他們的每則註記，「歷史紀錄…」顯示每次修改。",
+  ["[Rate] always opens the rating window"] = "[評價]總是開啟評價視窗",
+  ["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] =
+    "現在點擊聊天中的[評價]總會開啟待評價玩家的視窗，即使只有一名玩家。Player Codex 也會記住你最近的 20 個隊伍，所以較早的[評價]依然有效。",
+  ["My note"] = "我的註記",
+  ["Guild notes (%d)"] = "公會註記（%d）",
+  ["History…"] = "歷史紀錄…",
+  ["Close"] = "關閉",
+  ["Give this to the developer"] = "請把這些發給開發者",
+  ["Copy it with Ctrl+C (Cmd+C on a Mac) and post it on Player Codex's CurseForge page, with what you were doing."] =
+    "用 Ctrl+C（Mac 上為 Cmd+C）複製，發到 Player Codex 的 CurseForge 頁面，並說明你當時在做什麼。",
+  ["Report a bug"] = "回報問題",
+  ["Report a bug…"] = "回報問題…",
+  ["Version: %s"] = "版本：%s",
   ["Codex Note"] = "手冊註記",
   ["Commands:"] = "指令：",
   ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
@@ -202,6 +224,97 @@ ns.Locale.register("zhTW", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "新功能",
   ["Hide the minimap button"] = "隱藏小地圖按鈕",
+  -- 1.5.0 (TASK-058): guild sync
+  ["Share notes with your guild automatically"] =
+    "自動與公會共享註記",
+  ["Turn on Guild sync in the settings, then tick Share with guild on a note. Guildmates who use Player Codex see it beside their own notes, and you see theirs. It keeps itself up to date: nobody has to send anything."] =
+    "在設定中開啟公會同步，然後在註記上勾選「與公會共享」。使用 Player Codex 的公會成員會在自己的註記旁看到它，你也會看到他們的註記。一切自動保持最新，誰都不用手動傳送。",
+  ["Guild notes, their history, and Ignore"] =
+    "公會註記、歷史紀錄與忽略",
+  ["Your list of notes now has tabs: My notes, Guild notes and Received. Click a player in Guild notes to see every change, who wrote it and who brought it to you. If something looks wrong, ignore that change or that guildmate, and undo it later in the settings."] =
+    "註記列表現在有分頁：我的註記、公會註記和收到的。在公會註記中點擊一名玩家，就能看到每一次變更、誰寫的以及誰轉給你的。如果有不對勁的地方，可以忽略那次變更或那名公會成員，之後在設定中復原。",
+  ["The command is now /playercodex"] =
+    "指令現在是 /playercodex",
+  ["Type /playercodex to open your notes. The old /charactercodex still works."] =
+    "輸入 /playercodex 開啟你的註記。舊的 /charactercodex 依然可用。",
+  ["%s on %s: %s"] =
+    "%s 關於 %s：%s",
+  ["Guild notes come from your guildmates; Player Codex cannot prove who wrote them."] =
+    "公會註記來自你的公會成員；Player Codex 無法證明是誰寫的。",
+  ["Guild sync"] =
+    "公會同步",
+  ["Ignored changes"] =
+    "已忽略的變更",
+  ["Ignored guildmates"] =
+    "已忽略的公會成員",
+  ["No changes ignored"] =
+    "沒有忽略的變更",
+  ["No one ignored"] =
+    "沒有忽略任何人",
+  ["Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs."] =
+    "將你標記為「與公會共享」的註記分享給使用 Player Codex 的公會成員，並顯示他們的註記。",
+  ["Stop ignoring"] =
+    "取消忽略",
+  ["You are not in a guild."] =
+    "你不在公會中。",
+  ["Ignore"] =
+    "忽略",
+  ["Ignore everything %s writes or brings? You can undo this in Settings."] =
+    "忽略%s寫下或轉來的所有內容？可以在設定中復原。",
+  ["Ignore everything from %s"] =
+    "忽略來自%s的所有內容",
+  ["Ignore this change"] =
+    "忽略此變更",
+  ["Ignored@@history: a change the player chose to ignore"] =
+    "已忽略",
+  ["Undo"] =
+    "復原",
+  ["Write your own note"] =
+    "寫自己的註記",
+  ["Your guild: %s"] =
+    "你的公會：%s",
+  ["Your guild: %s (they disagree)"] =
+    "你的公會：%s（意見不一）",
+  ["Your note"] =
+    "你的註記",
+  ["changed the note@@history"] =
+    "修改了註記",
+  ["changed the rating@@history"] =
+    "修改了評價",
+  ["new note@@history: a guildmate wrote a note"] =
+    "新註記",
+  ["removed the note@@history"] =
+    "移除了註記",
+  ["· brought by %s"] =
+    "· 由%s轉來",
+  ["%d from your guild"] =
+    { other = "來自公會：%d" },
+  ["%s, %s"] =
+    "%s，%s",
+  ["Guild notes"] =
+    "公會註記",
+  ["My notes"] =
+    "我的註記",
+  ["No guild notes yet."] =
+    "還沒有公會註記。",
+  ["Received@@the list window's tab: notes other players shared with you"] =
+    "收到的",
+  ["Share the %d notes shown with your guild?"] =
+    { other = "與公會共享顯示的%d則註記？" },
+  ["Stop sharing the %d notes shown with your guild?"] =
+    { other = "停止與公會共享顯示的%d則註記？" },
+  ["Share with guild"] =
+    "與公會共享",
+  ["Shared with your guild."] =
+    "已與公會共享。",
+  ["Stop sharing"] =
+    "停止共享",
+  ["Stop sharing with your guild"] =
+    "停止與公會共享",
+  ["Your guild@@the Share… menu: mark the notes shown Share with guild"] =
+    "你的公會",
+  ["Your guild@@tooltip: the header over the notes your guildmates shared"] =
+    "你的公會",
   -- 1.4.0 (TASK-057): add a note by typing a name
   ["Open it"] = "開啟",
   ["Save anyway"] = "仍要儲存",
@@ -244,8 +357,8 @@ ns.Locale.register("zhTW", {
   ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
     "點擊它查看所有註記。右鍵點擊它開啟選單，其中有設定、導覽和新功能。拖曳它可以移動位置。",
   ["All your notes"] = "所有註記",
-  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
-    "所有註記都在一處。可依名字搜尋，依評價篩選。隨時輸入/charactercodex開啟。",
+  ["Every note in one place. Search by name and filter by rating. Type /playercodex to open it any time."] =
+    "所有註記都在一處。可依名字搜尋，依評價篩選。隨時輸入/playercodex開啟。",
   ["Settings"] = "設定",
   ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
     "選擇評價的顯示方式，顯示或隱藏小地圖按鈕，並從其他插件匯入註記。此頁面位於選項 > 插件 > Player Codex。",
@@ -305,8 +418,8 @@ ns.Locale.register("zhTW", {
   ["Took the caster ring as a rogue. Never group again."] = "身為盜賊卻拿走了法系戒指。再也不組了。",
   ["Turn on Show word to choose the words."] = "開啟「顯示文字」後可選擇文字。",
   ["Turn on a status filter to see notes."] = "開啟任一狀態過濾即可檢視註記。",
-  ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
-    "請輸入完整姓名，例如 /charactercodex Thrall Doomhammer。",
+  ["Use the full name, for example /playercodex Thrall Doomhammer."] =
+    "請輸入完整姓名，例如 /playercodex Thrall Doomhammer。",
   ["What should you remember about them?"] = "你想記住關於這名玩家的什麼？",
   ["%s %s: show what's new"] = "%s %s：顯示新功能",
   ["A short tour of Player Codex"] =
@@ -321,8 +434,8 @@ ns.Locale.register("zhTW", {
   ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
     "用過iWillRemember、Global Ignore List、Blacklist Warden或Personal Player Notes？你可以把它們的註記複製到Player Codex中。前往選項 > 插件 > Player Codex，在匯入來源中選擇該插件。",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "在戰場和競技場中暫停。離開後恢復。",
-  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
-    "初次使用Player Codex，或想複習一下？導覽會用幾個步驟帶你認識全部功能。隨時輸入/charactercodex tour，或在Player Codex設定中點擊顯示導覽即可開始。",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /playercodex tour, or with Show the tour in the Player Codex settings."] =
+    "初次使用Player Codex，或想複習一下？導覽會用幾個步驟帶你認識全部功能。隨時輸入/playercodex tour，或在Player Codex設定中點擊顯示導覽即可開始。",
   ["Your ratings in player lists"] =
     "玩家列表中的評價",
   ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =

@@ -74,7 +74,9 @@ describe("ListWindow", function()
     clock = NOW
     local db = opts.db
     if db == nil then db = { version = 1, client = c, notes = opts.notes or four() } end
-    ns, env, fake = ui.load({ client = c, files = opts.files or FILES, db = db, login = opts.login,
+    local files = opts.files
+    if files == nil then files = FILES elseif files == false then files = nil end
+    ns, env, fake = ui.load({ client = c, files = files, db = db, login = opts.login,
       globals = { time = function() return clock end } })
     T, State = env.Enum.AddOnRestrictionType, env.Enum.AddOnRestrictionState
   end
@@ -132,7 +134,7 @@ describe("ListWindow", function()
       assert.equals(0, timers())
       assert.is_nil(fake.find(function(w) return w.template == "WowScrollBoxList" end))
       ns.ListWindow.Close() -- before any Open: nothing to close
-      assert.is_true(fake.slashCommand("/charactercodex"))
+      assert.is_true(fake.slashCommand("/playercodex"))
       assert.is_true(frame():IsShown())
       assert.same({}, fake.out)
     end)
@@ -1432,6 +1434,13 @@ describe("ListWindow", function()
         n["thrall doomhammer"].created, n["rexxar misha"].created, n["ysolde"].created = NOW - 3 * DAY, NOW - 3 * DAY, NOW
         return n
       end
+      -- 1.5.0 (TASK-058): received notes and their lists live on the Received tab (the last one shown)
+      local function openReceived()
+        open()
+        local tabs = frame().Tabs
+        fake.click(tabs[#tabs])
+        fake.flush()
+      end
 
       it("shows no row without a received list", function()
         open()
@@ -1442,7 +1451,7 @@ describe("ListWindow", function()
 
       it("lists All notes, then each list newest first; a pick filters; Delete these asks, deletes, and the row goes", function()
         boot({ db = { version = 3, client = "forever", notes = received() } })
-        open()
+        openReceived()
         local dd, del = frame().Received, frame().DeleteReceived
         assert.is_true(dd:IsShown())
         assert.equals("WowStyle1DropdownTemplate", dd.template)
@@ -1450,6 +1459,10 @@ describe("ListWindow", function()
         assert.equals("Delete these", del:GetText())
         assert.is_false(del:IsEnabled())
         assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -100 }, frame().Inset.points[1])
+        -- Guild sync off: My notes and Received only, Received chained to My notes (1.5.0)
+        assert.is_false(frame().Tabs[2]:IsShown())
+        assert.same({ "TOPLEFT", frame().Tabs[1], "TOPRIGHT", 3, 0 }, frame().Tabs[3].points[1])
+        assert.equals("3 notes", frame().Count:GetText())
         local root = fake.openDropdown(dd)
         assert.same({ "All notes", "Garrosh, 29 Nov: 1 note", "Mirelle-ArgentDawn, 26 Nov: 2 notes" }, texts(root))
         assert.is_true(elements(root)[1]:IsSelected())
@@ -1464,7 +1477,7 @@ describe("ListWindow", function()
         fake.flush()
         assert.is_nil(ns.Store.Get("thrall doomhammer"))
         assert.is_nil(ns.Store.Get("rexxar misha"))
-        assert.same({ "jaina proudmoore", "ysolde" }, keys())
+        assert.same({ "ysolde" }, keys()) -- the Received tab: Garrosh's list is left
         assert.is_true(dd:IsShown())
         assert.is_false(del:IsEnabled())
         root = fake.openDropdown(dd)
@@ -1476,13 +1489,14 @@ describe("ListWindow", function()
         fake.flush()
         assert.is_false(dd:IsShown())
         assert.is_false(del:IsShown())
-        assert.same({ "jaina proudmoore" }, keys())
+        assert.same({ "jaina proudmoore" }, keys()) -- no received note left: back on My notes, no tabs
+        assert.is_false(frame().Tabs[3]:IsShown())
         assert.same({ "TOPLEFT", frame(), "TOPLEFT", 14, -60 }, frame().Inset.points[1])
       end)
 
       it("goes back to all notes when the chosen list empties another way (its note edited, so yours)", function()
         boot({ db = { version = 3, client = "forever", notes = received() } })
-        open()
+        openReceived()
         local root = fake.openDropdown(frame().Received)
         local picks = {}
         for _, e in root:EnumerateElementDescriptions() do picks[#picks + 1] = e end
@@ -1491,14 +1505,17 @@ describe("ListWindow", function()
         assert.same({ "ysolde" }, keys())
         ns.Store.Save("ysolde", { comment = "Mine now." })
         fake.flush()
-        assert.same({ "jaina proudmoore", "ysolde", "thrall doomhammer", "rexxar misha" }, keys()) -- saved now, as Jaina
+        assert.same({ "thrall doomhammer", "rexxar misha" }, keys()) -- Ysolde is yours now: My notes has her
         assert.is_false(frame().DeleteReceived:IsEnabled())
+        fake.click(frame().Tabs[1])
+        fake.flush()
+        assert.same({ "jaina proudmoore", "ysolde" }, keys())
       end)
 
       -- The owner (2026-12-09): as little memory as it can. Typing in the search box builds no new menu.
       it("builds the received menu again only when the lists change, not per keystroke", function()
         boot({ db = { version = 3, client = "forever", notes = received() } })
-        open()
+        openReceived()
         local gen = ui.spy(frame().Received, "GenerateMenu")
         typeSearch("r")
         fake.flush()
@@ -1512,7 +1529,7 @@ describe("ListWindow", function()
 
       it("Delete these with All notes chosen does nothing, and Cancel deletes nothing", function()
         boot({ db = { version = 3, client = "forever", notes = received() } })
-        open()
+        openReceived()
         fake.click(frame().DeleteReceived)
         assert.is_nil(popup())
         local root = fake.openDropdown(frame().Received)
@@ -1646,12 +1663,12 @@ describe("ListWindow", function()
 
   ---------------------------------------------------------------------------
   describe("SL slash (LIST-001)", function()
-    it("SL1 /charactercodex opens the list with the whole addon loaded; again raises it, never toggles", function()
+    it("SL1 /playercodex opens the list with the whole addon loaded; again raises it, never toggles", function()
       boot({ files = ui.FILES })
-      fake.slashCommand("/charactercodex")
+      fake.slashCommand("/playercodex")
       assert.is_true(frame():IsShown())
       local raised = frame().raised
-      fake.slashCommand("/charactercodex")
+      fake.slashCommand("/playercodex")
       assert.is_true(frame():IsShown())
       assert.is_true(frame().raised > raised)
       assert.same({}, fake.out)
@@ -1660,16 +1677,16 @@ describe("ListWindow", function()
     it("SL2 opens during a PvP match", function()
       boot({ files = ui.FILES })
       lock()
-      fake.slashCommand("/charactercodex")
+      fake.slashCommand("/playercodex")
       assert.is_true(frame():IsShown())
       assert.equals(4, #rows())
     end)
 
     it("SL3 the help lists the open-your-codex line", function()
       boot({ client = "retail", files = ui.FILES, notes = {} })
-      fake.slashCommand("/charactercodex Thrall Doomhammer")
+      fake.slashCommand("/playercodex Thrall Doomhammer")
       local listed = false
-      for _, line in ipairs(fake.out) do listed = listed or line == "  /charactercodex: open your codex" end
+      for _, line in ipairs(fake.out) do listed = listed or line == "  /playercodex: open your codex" end
       assert.is_true(listed)
     end)
   end)
@@ -1848,6 +1865,189 @@ describe("ListWindow", function()
       ns.ListWindow.Open()
       assert.equals(133, frame().AddNote:GetWidth())
       assert.equals(110, frame().Search:GetWidth())
+    end)
+  end)
+
+  ---------------------------------------------------------------------------
+  -- 1.5.0 (TASK-058; guild-sync design "Guild notes on your side", the owner's tabs): My notes and Guild notes.
+  describe("LG guild notes", function()
+    local book
+    local function entry(key, name, status, counter, comment)
+      return { key = key, name = name, status = status, comment = comment or "", counter = counter,
+        edited = NOW - counter * DAY }
+    end
+    -- The full TOC, Guild sync reported on, and a real GuildBook holding Mirela's and Ivan's notes.
+    local function guild(opts)
+      opts = opts or {}
+      boot({ files = false, notes = opts.notes })
+      book = ns.GuildBook.New({ guilds = {}, history = {}, ignored = { members = {}, ids = {}, changes = {} } }, {
+        now = function() return clock end, selfId = function() return nil end, isSelf = function() return false end,
+        key = ns.Names.Key })
+      book:Select("G")
+      local function apply(author, name, notes)
+        book:Apply("G", { author = author, name = name, lane = "open", from = 0, to = 99, notes = notes, gone = {} },
+          name:lower())
+      end
+      apply("abcdefgh", "Mirela", { entry("ninja boy", "Ninja Boy", "negative", 3, "ninja na Onyxiji"),
+        entry("good guy", "Good Guy", "positive", 1, "great tank") })
+      apply("qwertyui", "Ivan", { entry("ninja boy", "Ninja Boy", "negative", 2, "rude") })
+      ui.spy(ns.GuildSync, "Enabled", function() return opts.off ~= true end)
+      ui.spy(ns.GuildSync, "Book", function() return book end)
+      ns.Rating.SetGuild(book)
+    end
+    local function tab(i) return frame().Tabs[i] end
+    local function guildTab()
+      open()
+      fake.click(tab(2))
+      fake.flush()
+    end
+
+    it("LG-off: with Guild sync off there are no tabs and the list is the player's notes", function()
+      guild({ off = true })
+      open()
+      for _, t in ipairs(frame().Tabs or {}) do assert.is_false(t:IsShown()) end
+      assert.equals(4, #keys())
+    end)
+
+    it("LG-tabs: My notes (chosen) and Guild notes hang under the window, Blizzard's tabs", function()
+      guild()
+      open()
+      assert.equals(3, #frame().Tabs)
+      assert.equals("PanelTabButtonTemplate", tab(1).template)
+      assert.equals("My notes", tab(1):GetText())
+      assert.equals("Guild notes", tab(2):GetText())
+      assert.equals("Received", tab(3):GetText())
+      assert.is_true(tab(1):IsShown() and tab(2):IsShown())
+      assert.is_false(tab(3):IsShown()) -- no received note
+      assert.same({ "TOPLEFT", tab(1), "TOPRIGHT", 3, 0 }, tab(2).points[1])
+      assert.equals(1, frame().selectedTab)
+      assert.is_false(tab(1):IsEnabled())
+      assert.same({ "TOPLEFT", frame(), "BOTTOMLEFT", 11, 2 }, tab(1).points[1])
+      assert.equals(4, #keys())
+    end)
+
+    it("LG-rows: Guild notes lists the players the guild noted, newest first, with author and age and the newest comment", function()
+      guild()
+      guildTab()
+      assert.same({ "good guy", "ninja boy" }, keys())
+      local row = rows()[2]
+      assert.equals("Ninja Boy", row.Name:GetText())
+      assert.equals("Ivan, 2d ago", row.Date:GetText())
+      assert.equals("rude", row.Preview:GetText())
+      assert.equals(2, frame().selectedTab)
+      assert.equals("2 from your guild", frame().Count:GetText())
+      assert.is_false(frame().Share:IsShown())
+      assert.is_true(frame().AddNote:IsShown())
+      fake.hover(row)
+      assert.is_false(row.Delete:IsShown())
+    end)
+
+    it("LG-filter: the status toggles and the search narrow the guild's rows too", function()
+      guild()
+      guildTab()
+      fake.click(toggle("negative"))
+      fake.flush()
+      assert.same({ "good guy" }, keys())
+      fake.click(toggle("negative"))
+      typeSearch("ninja")
+      fake.flush()
+      assert.same({ "ninja boy" }, keys())
+    end)
+
+    it("LG-click: a guild row opens its history; a row of My notes the note window", function()
+      guild()
+      local history = { n = 0 }
+      ns.HistoryWindow = ns.HistoryWindow or { Open = function() end }
+      ui.spy(ns.HistoryWindow, "Open", function(key) history.n, history.key = history.n + 1, key end)
+      guildTab()
+      fake.click(rows()[1])
+      assert.equals(1, history.n)
+      assert.equals("good guy", history.key)
+      fake.click(tab(1))
+      fake.flush()
+      fake.click(rows()[1])
+      assert.is_true(ns.NoteWindow.IsShown())
+    end)
+
+    it("LG-back: My notes again shows the player's notes and Share…", function()
+      guild()
+      guildTab()
+      fake.click(tab(1))
+      fake.flush()
+      assert.equals(4, #keys())
+      assert.is_true(frame().Share:IsShown())
+      assert.equals("4 notes", frame().Count:GetText())
+    end)
+
+    it("LG-share: Share… offers Your guild and Stop sharing with your guild; each asks, then marks the notes shown", function()
+      guild()
+      open()
+      typeSearch("o")
+      fake.flush()
+      local shown = keys()
+      fake.click(frame().Share)
+      local root = fake.contextMenus[#fake.contextMenus].root
+      local items = {}
+      for _, e in root:EnumerateElementDescriptions() do items[#items + 1] = e end
+      local mine, stop
+      for _, e in ipairs(items) do
+        if e.text == "Your guild" then mine = e end
+        if e.text == "Stop sharing with your guild" then stop = e end
+      end
+      fake.clickMenu(mine)
+      local p = popup()
+      assert.equals(("Share the %d notes shown with your guild?"):format(#shown), p.text1)
+      fake.clickPopup(p, 1)
+      for _, k in ipairs(shown) do assert.is_true(ns.Store.Get(k).shared, k) end
+      fake.click(frame().Share)
+      root = fake.contextMenus[#fake.contextMenus].root
+      for _, e in root:EnumerateElementDescriptions() do if e.text == "Stop sharing with your guild" then stop = e end end
+      fake.clickMenu(stop)
+      p = popup()
+      assert.equals(("Stop sharing the %d notes shown with your guild?"):format(#shown), p.text1)
+      fake.clickPopup(p, 2)
+      assert.is_true(ns.Store.Get(shown[1]).shared)
+      fake.click(frame().Share)
+      root = fake.contextMenus[#fake.contextMenus].root
+      for _, e in root:EnumerateElementDescriptions() do if e.text == "Stop sharing with your guild" then stop = e end end
+      fake.clickMenu(stop)
+      fake.clickPopup(popup(), 1)
+      for _, k in ipairs(shown) do assert.is_nil(ns.Store.Get(k).shared, k) end
+    end)
+
+    it("LG-share-off: without Guild sync the Share… menu has no guild entries", function()
+      boot()
+      open()
+      fake.click(frame().Share)
+      local root = fake.contextMenus[#fake.contextMenus].root
+      for _, e in root:EnumerateElementDescriptions() do
+        assert.are_not.equal("Your guild", e.text)
+      end
+    end)
+
+    it("LG-mark: a shared note's row shows the guild mark, its tooltip says so; others none", function()
+      guild()
+      ns.Store.Save("thrall doomhammer", { shared = true })
+      open()
+      local marked
+      for _, r in ipairs(rows()) do
+        assert.equals(r.key == "thrall doomhammer", r.Shared:IsShown())
+        if r.key == "thrall doomhammer" then marked = r end
+      end
+      fake.hover(marked.Shared)
+      assert.equals("Shared with your guild.", tipText())
+      fake.hover(nil)
+      assert.is_false(fake.tooltip:IsShown())
+    end)
+
+    it("LG-refresh: a change in the guild's notes shows on the next frame", function()
+      guild()
+      guildTab()
+      book:Apply("G", { author = "zzzzzzzz", name = "Troll", lane = "open", from = 0, to = 1,
+        notes = { entry("new guy", "New Guy", "neutral", 0) }, gone = {} }, "troll")
+      ns.GuildSync.Changed(nil)
+      fake.flush()
+      assert.equals("new guy", keys()[1])
     end)
   end)
 end)

@@ -126,6 +126,20 @@ describe("GroupFinder", function()
       assert.same({ "garrosh hellscream", false }, { list[2].key, list[2].isLeader })
       assert.is_true(rawequal(ns.Store.Get("garrosh hellscream"), list[2].note))
     end)
+    it("RT-gf: lists a member only the guild noted, with the guild's view (1.5.0, TASK-058)", function()
+      boot(NOTES)
+      ns.Rating.SetGuild({ Status = function(_, k) return k == "trol llolo" and "negative" or nil end,
+        Entries = function(_, k) return k == "trol llolo" and { { authorName = "Mirela", status = "negative",
+          comment = "ninja", edited = 1, name = "Trol Llolo" } } or {} end })
+      F.results[1] = result("Thrallica Doomhammer", { "Garrosh Hellscream", "Trol Llolo" })
+      local list, total = GF.Noted(1)
+      assert.equals(3, total)
+      local trol
+      for _, e in ipairs(list) do if e.key == "trol llolo" then trol = e end end
+      assert.equals("negative", trol.note.status)
+      assert.equals("Mirela: ninja", trol.note.comment)
+    end)
+
     it("keeps a positive leader before a negative member", function()
       boot(NOTES)
       F.results[1] = result("Garrosh Hellscream", { "Sylvanas Windrunner" })

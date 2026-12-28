@@ -32,12 +32,19 @@ local _, ns = ...
 --   Guard.PassThrough(...)    returns its arguments (a generic fallback)
 --   Guard.IsWrapped(f)        f is a Safe wrapper (a raw lookup: safe on any value)
 --   Guard.Errors()            the ring entries, oldest first (a new list)
+--   Guard.UseLog(log, version)  (1.5.0; the owner, 2026-12-28) the ring moves into log, Store's
+--                             log section in the SavedVariables, so it outlasts a /reload and a
+--                             login: log's entries of the wrong shape dropped (a field of the
+--                             wrong type cleared), the ring's entries after them stamped with
+--                             version, the newest RING_SIZE kept; from then on each entry is
+--                             { time, msg, stack (its first STACK_MAX bytes), version }. Nothing
+--                             for a log that is no table
 --   Guard.Record(note)        a non-throw note for DebugReport (e.g. a self-disabled
 --                             adapter); never touches the ring
 --
 -- Report
 --   Guard.SetAdapterSource(fn)  fn() -> a list of adapter names for DebugReport
---   Guard.DebugReport()       the debug lines: client, build, secret restrictions,
+--   Guard.DebugReport()       the debug lines: the addon's version (UseLog's), client, build, secret restrictions,
 --                             each restriction's live state, the cached lock,
 --                             adapters, notes and recent errors
 local Guard = {}
@@ -47,6 +54,7 @@ local L = ns.L or setmetatable({}, { __index = function(_, k) return k end })
 local Locale = ns.Locale or { format = string.format }
 
 local RING_SIZE = 20
+Guard.STACK_MAX = 1000 -- a saved stack's bytes at most: the log stays small in the SavedVariables
 local NOTES_SIZE = 20
 local LOCKING = { "Encounter", "ChallengeMode", "PvPMatch", "Map", "Chat" }
 local ALL = { "Combat", "Encounter", "ChallengeMode", "PvPMatch", "Map", "Chat" }
@@ -82,6 +90,7 @@ end
 local tagged = setmetatable({}, { __mode = "k" })
 local ring = {}
 local notes = {}
+local version -- the addon's version, once UseLog has it
 local CAPTURED = {} -- marks what the xpcall handler returns
 
 -- The xpcall message handler: the error plus the stack where it was raised.
@@ -115,8 +124,9 @@ local function record(c)
   pcall(function()
     local err, stack = c, nil
     if type(c) == "table" and rawget(c, CAPTURED) then err, stack = c.err, c.stack end
+    if type(stack) == "string" and #stack > Guard.STACK_MAX then stack = stack:sub(1, Guard.STACK_MAX) end
     if #ring >= RING_SIZE then table.remove(ring, 1) end
-    ring[#ring + 1] = { time = now(), msg = message(err), stack = stack }
+    ring[#ring + 1] = { time = now(), msg = message(err), stack = stack, version = version }
   end)
 end
 
@@ -195,6 +205,26 @@ function Guard.Errors()
   local out = {}
   for i, e in ipairs(ring) do out[i] = e end
   return out
+end
+
+function Guard.UseLog(log, v)
+  if type(log) ~= "table" then return end
+  version = type(v) == "string" and v or nil
+  local kept = {}
+  for _, e in ipairs(log) do
+    if type(e) == "table" and type(e.time) == "number" and type(e.msg) == "string" then
+      if type(e.stack) ~= "string" then e.stack = nil end
+      if type(e.version) ~= "string" then e.version = nil end
+      kept[#kept + 1] = e
+    end
+  end
+  for _, e in ipairs(ring) do
+    if e.version == nil then e.version = version end
+    kept[#kept + 1] = e
+  end
+  for k in pairs(log) do log[k] = nil end
+  for i = math.max(1, #kept - RING_SIZE + 1), #kept do log[#log + 1] = kept[i] end
+  ring = log
 end
 
 function Guard.Record(note)
@@ -362,7 +392,7 @@ end
 
 local function clock(t)
   if type(date) == "function" then
-    local ok, s = pcall(date, "%H:%M:%S", t)
+    local ok, s = pcall(date, "%Y-%m-%d %H:%M:%S", t)
     if ok and type(s) == "string" then return s end
   end
   return tostring(t)
@@ -380,6 +410,7 @@ end
 function Guard.DebugReport()
   local lines = {
     L["Player Codex debug"],
+    Locale.format("Version: %s", shown(version)), -- 1.5.0: the report is meant to be sent (Report a bug)
     clientLine(),
     secretLine(),
     restrictionsLine(),
@@ -392,7 +423,7 @@ function Guard.DebugReport()
   end
   lines[#lines + 1] = Locale.format("Recent errors: %s", #ring > 0 and #ring or L["none"])
   for _, e in ipairs(ring) do
-    lines[#lines + 1] = "  [" .. clock(e.time) .. "] " .. e.msg
+    lines[#lines + 1] = "  [" .. clock(e.time) .. (e.version and ", " .. e.version or "") .. "] " .. e.msg
     local where = firstLine(e.stack)
     if where then lines[#lines + 1] = "    " .. where end
   end

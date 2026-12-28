@@ -589,8 +589,8 @@ describe("locale check: English left in a translation", function()
   it("ignores case, words under four letters, the names, conversions and escapes", function()
     assert.same({ "an English word: save" }, left("frFR", "Save", "SAVE"))
     assert.same({}, left("frFR", "Delete your note on %s?", "on %s du"))
-    assert.same({}, left("deDE", "Use the full name, for example /charactercodex Thrall Doomhammer.",
-      "Gebt den Namen ein, etwa /charactercodex Thrall Doomhammer."))
+    assert.same({}, left("deDE", "Use the full name, for example /playercodex Thrall Doomhammer.",
+      "Gebt den Namen ein, etwa /playercodex Thrall Doomhammer."))
     assert.same({}, left("deDE", "Player Codex", "Player Codex"))
     assert.same({}, left("deDE", "%s: %d", "%s: %d"))
   end)
@@ -619,8 +619,8 @@ describe("locale check: names kept as written", function()
   local function lost(client, en, text) return LC.nameProblems(client, en, text) end
 
   it("accepts a text that keeps every name of its English as written", function()
-    assert.same({}, lost("deDE", "Use the full name, for example /charactercodex Thrall Doomhammer.",
-      "Gebt den vollstaendigen Namen ein, zum Beispiel /charactercodex Thrall Doomhammer."))
+    assert.same({}, lost("deDE", "Use the full name, for example /playercodex Thrall Doomhammer.",
+      "Gebt den vollstaendigen Namen ein, zum Beispiel /playercodex Thrall Doomhammer."))
     assert.same({}, lost("frFR", "Player Codex", "Player Codex"))
     assert.same({}, lost("deDE", "Save", "Speichern"))
   end)
@@ -629,12 +629,12 @@ describe("locale check: names kept as written", function()
   for _, case in ipairs({
     { "Player Codex", "Full name unavailable here. Player Codex needs the full first and last name.",
       "Der volle Name fehlt. Spielerkodex braucht den Namen." },
-    { "/charactercodex", "Use the full name, for example /charactercodex Thrall Doomhammer.",
+    { "/playercodex", "Use the full name, for example /playercodex Thrall Doomhammer.",
       "Gebt den Namen ein, zum Beispiel /kodex Thrall Doomhammer." },
     { "/reload", "Enable it in the AddOns list, type /reload, then import.",
       "Aktiviert es, gebt /neuladen ein, dann importiert." },
     { "Chattynator", "Chattynator is loaded without its hyperlink frame", "Chatty ist ohne Link-Rahmen geladen" },
-    { "Thrall Doomhammer", "for example /charactercodex Thrall Doomhammer.", "etwa /charactercodex Thrall." },
+    { "Thrall Doomhammer", "for example /playercodex Thrall Doomhammer.", "etwa /playercodex Thrall." },
     { "Blizzard", "Paused while Blizzard restricts addons.", "Pausiert, solange Schnee Addons einschraenkt." },
   }) do
     it("reports " .. case[1] .. " changed inside a longer text", function()
@@ -649,8 +649,8 @@ describe("locale check: names kept as written", function()
   end)
 
   it("reports each changed name once, in the order of LC.NAMES", function()
-    assert.same({ "a name not kept as written: Thrall Doomhammer", "a name not kept as written: /charactercodex" },
-      lost("deDE", "/charactercodex Thrall Doomhammer", "/kodex Thrall"))
+    assert.same({ "a name not kept as written: Thrall Doomhammer", "a name not kept as written: /playercodex" },
+      lost("deDE", "/playercodex Thrall Doomhammer", "/kodex Thrall"))
   end)
 
   it("does not read one name out of another", function()
@@ -672,11 +672,12 @@ describe("locale check: names kept as written", function()
   end)
 
   it("lists the one documented exception and nothing else", function()
-    assert.same({ koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" } },
-      LC.NATIVE)
-    assert.same({ "Personal Player Notes", "/charactercodex tour", "Global Ignore List", "Thrall Doomhammer",
-      "Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex", "Chattynator", "Blizzard", "/reload", "/who" },
-      LC.NAMES)
+    -- 1.5.0 (TASK-058): Report a bug names CurseForge and the copy keys; German writes Strg for Ctrl
+    assert.same({ koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" },
+      deDE = { ["Ctrl+C"] = "Strg+C" } }, LC.NATIVE)
+    assert.same({ "Personal Player Notes", "/playercodex tour", "/charactercodex", "Global Ignore List", "Thrall Doomhammer",
+      "Blacklist Warden", "/playercodex", "iWillRemember", "Player Codex", "Chattynator", "Blizzard", "/reload", "/who",
+      "CurseForge", "Ctrl+C", "Cmd+C", "Mac" }, LC.NAMES)
   end)
 
   -- TASK-043: 1.0.0's news names four import sources; an addon's name is never translated.
@@ -693,14 +694,14 @@ describe("locale check: names kept as written", function()
   end)
 
   -- TASK-044: a typed command's word is part of the name, so a translated word is flagged.
-  it("flags /charactercodex tour with its word translated, and a translated /who; passes both kept", function()
-    local en = "Type /charactercodex tour, or look in /who."
-    assert.same({}, LC.nameProblems("deDE", en, "Gebt /charactercodex tour ein oder schaut in /who."))
-    assert.same({ "a name not kept as written: /charactercodex tour", "a name not kept as written: /charactercodex" },
-      LC.nameProblems("deDE", en, "Gebt /charactercodex rundgang ein oder schaut in /who."))
+  it("flags /playercodex tour with its word translated, and a translated /who; passes both kept", function()
+    local en = "Type /playercodex tour, or look in /who."
+    assert.same({}, LC.nameProblems("deDE", en, "Gebt /playercodex tour ein oder schaut in /who."))
+    assert.same({ "a name not kept as written: /playercodex tour", "a name not kept as written: /playercodex" },
+      LC.nameProblems("deDE", en, "Gebt /playercodex rundgang ein oder schaut in /who."))
     assert.same({ "a name not kept as written: /who" },
-      LC.nameProblems("ruRU", en, "Введите /charactercodex tour или посмотрите в /кто."))
-    assert.same({}, LC.englishLeft("ruRU", en, "Введите /charactercodex tour или посмотрите в /who."))
+      LC.nameProblems("ruRU", en, "Введите /playercodex tour или посмотрите в /кто."))
+    assert.same({}, LC.englishLeft("ruRU", en, "Введите /playercodex tour или посмотрите в /who."))
   end)
 end)
 
@@ -758,10 +759,10 @@ describe("locale check: translation policy over a tree", function()
   end)
   it("reports a name changed inside a text, once, with the file and the key", function()
     tree({
-      ["Core/Source.lua"] = 'local _, ns = ...\nlocal L = ns.L\nreturn function() return L["Open /charactercodex, then /reload"] end\n',
-      ["Locales/deDE.lua"] = luaFile("deDE", { ["Open /charactercodex, then /reload"] = "Oeffnet /kodex, dann /reload" }),
+      ["Core/Source.lua"] = 'local _, ns = ...\nlocal L = ns.L\nreturn function() return L["Open /playercodex, then /reload"] end\n',
+      ["Locales/deDE.lua"] = luaFile("deDE", { ["Open /playercodex, then /reload"] = "Oeffnet /kodex, dann /reload" }),
     }, true)
-    assert.same({ "Locales/deDE.lua: a name not kept as written: /charactercodex: Open /charactercodex, then /reload" },
+    assert.same({ "Locales/deDE.lua: a name not kept as written: /playercodex: Open /playercodex, then /reload" },
       (LC.checkLocales(root)))
   end)
   -- The key's English forms in the tree's Locale.lua: each form holds the name once, both together

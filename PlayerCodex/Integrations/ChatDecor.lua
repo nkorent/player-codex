@@ -41,12 +41,11 @@ local function paused()
   return Guard.IsChatLocked() or Store.Setting("chatIcons") ~= true
 end
 
--- The status of the note under key, or nil (one Store.Get).
+-- The rating under key, or nil: the player's own note, else the guild's (Rating.Status: one Store.Get and,
+-- with Guild sync on, one table read; no allocation).
 local function statusOf(key)
   if key == nil then return nil end
-  local note = Store.Get(key)
-  if note == nil then return nil end
-  return note.status
+  return ns.Rating.Status(key)
 end
 
 function ChatDecor.Decorate(text, status)

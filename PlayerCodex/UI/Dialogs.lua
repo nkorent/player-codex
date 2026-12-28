@@ -100,6 +100,31 @@ local function define()
     hideOnEscape = true,
     whileDead = true,
   }
+  -- 1.5.0 (TASK-058): Share with guild for the notes shown, and its undoing
+  StaticPopupDialogs.PLAYERCODEX_GUILD_SHARE = {
+    text = "",
+    button1 = L["Share"],
+    button2 = L["Cancel"],
+    OnAccept = accept,
+    hideOnEscape = true,
+    whileDead = true,
+  }
+  StaticPopupDialogs.PLAYERCODEX_IGNORE_MEMBER = {
+    text = "",
+    button1 = L["Ignore"],
+    button2 = L["Cancel"],
+    OnAccept = accept,
+    hideOnEscape = true,
+    whileDead = true,
+  }
+  StaticPopupDialogs.PLAYERCODEX_GUILD_UNSHARE = {
+    text = "",
+    button1 = L["Stop sharing"],
+    button2 = L["Cancel"],
+    OnAccept = accept,
+    hideOnEscape = true,
+    whileDead = true,
+  }
   StaticPopupDialogs.PLAYERCODEX_DISCARD_CHANGES = {
     text = "",
     button1 = L["Discard"],
@@ -186,6 +211,22 @@ end
 
 function Dialogs.ConfirmDelete(name, onConfirm)
   return show("PLAYERCODEX_DELETE_NOTE", Locale.format("Delete your note on %s?", shownName(name)), onConfirm)
+end
+
+-- 1.5.0 (TASK-058): on true asks to share the count notes shown with the guild, false to stop sharing them.
+function Dialogs.ConfirmGuildShare(count, on, onConfirm)
+  if on then
+    return show("PLAYERCODEX_GUILD_SHARE", Locale.plural(count, "Share the %d notes shown with your guild?",
+      Locale.number(count)), onConfirm)
+  end
+  return show("PLAYERCODEX_GUILD_UNSHARE", Locale.plural(count, "Stop sharing the %d notes shown with your guild?",
+    Locale.number(count)), onConfirm)
+end
+
+-- 1.5.0 (TASK-058): ignore everything a guildmate writes or brings (undone in Settings).
+function Dialogs.ConfirmIgnoreMember(name, onConfirm)
+  return show("PLAYERCODEX_IGNORE_MEMBER",
+    Locale.format("Ignore everything %s writes or brings? You can undo this in Settings.", shownName(name)), onConfirm)
 end
 
 function Dialogs.ConfirmDiscard(name, onConfirm)

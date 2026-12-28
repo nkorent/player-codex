@@ -22,7 +22,18 @@ local FRESH_SETTINGS = { chatIcons = true, tooltipNotes = true, windows = {}, lf
   markerShowWord = false, markerWordSource = "default", markerWords = { positive = "", neutral = "", negative = "" },
   listMarkers = true, introSeen = false, minimapButton = true, minimapAngle = 200,
   askAfterGroup = true, rateWatch = {}, -- 1.2.0 (TASK-051)
-  acceptShared = true } -- 1.3.0 (TASK-053)
+  acceptShared = true, -- 1.3.0 (TASK-053)
+  guildSync = false } -- 1.5.0 (TASK-058)
+-- 1.5.0 (TASK-058): the guild sync's sections every loaded store has.
+local SECTIONS = function()
+  return { counter = 0, own = {}, gone = {}, chars = {}, closed = { counter = 0, own = {}, gone = {} } }, {}, {},
+    { members = {}, ids = {}, changes = {} }
+end
+local function freshDb()
+  local sync, guilds, history, ignored = SECTIONS()
+  return { version = 4, client = "forever", notes = {}, settings = FRESH_SETTINGS, sync = sync, guilds = guilds,
+    history = history, ignored = ignored, log = {} }
+end
 local ADDON = "PlayerCodex"
 local CORE = ui.filesBefore("Core/Init.lua")
 CORE[#CORE + 1] = "Core/Init.lua"
@@ -82,7 +93,7 @@ describe("Init", function()
     function probe.fn()
       probe.runs = probe.runs + 1
       local Safe = ns.Guard.Safe
-      env.SLASH_PLAYERCODEX1 = "/charactercodex"
+      env.SLASH_PLAYERCODEX1 = "/playercodex"
       env.SlashCmdList.PLAYERCODEX = Safe(function() end)
       env.Menu.ModifyMenu("MENU_UNIT_PLAYER", Safe(function() end))
       env.ChatFrameUtil.AddSenderNameFilter(Safe(function(_, name) return name end))
@@ -154,7 +165,7 @@ describe("Init", function()
       assert.same(fixture("v0"), env.PlayerCodexDB)
       assert.is_nil(ns.Store.Get("thrall doomhammer"))
       addonLoaded()
-      assert.equals(3, env.PlayerCodexDB.version)
+      assert.equals(4, env.PlayerCodexDB.version)
       assert.equals("forever", env.PlayerCodexDB.client)
       assert.equals("Thrall Doomhammer", ns.Store.Get("thrall doomhammer").name)
     end)
@@ -167,7 +178,7 @@ describe("Init", function()
       assert.same(fixture("v0"), env.PlayerCodexDB)
       assert.equals(0, ns.Store.Count())
       addonLoaded("PlayerCodex-main")
-      assert.equals(3, env.PlayerCodexDB.version)
+      assert.equals(4, env.PlayerCodexDB.version)
       assert.equals("Thrall Doomhammer", ns.Store.Get("thrall doomhammer").name)
     end)
 
@@ -178,7 +189,7 @@ describe("Init", function()
         assert.same(fixture("v0"), env.PlayerCodexDB)
         assert.equals(0, ns.Store.Count())
         addonLoaded()
-        assert.equals(3, env.PlayerCodexDB.version)
+        assert.equals(4, env.PlayerCodexDB.version)
       end)
     end
 
@@ -190,7 +201,7 @@ describe("Init", function()
       assert.same(fixture("v0"), env.PlayerCodexDB)
       assert.same({}, ns.Guard.Errors())
       addonLoaded()
-      assert.equals(3, env.PlayerCodexDB.version)
+      assert.equals(4, env.PlayerCodexDB.version)
     end)
 
     it("migrates the SavedVariables table in place", function()
@@ -204,7 +215,7 @@ describe("Init", function()
       boot()
       assert.is_nil(env.PlayerCodexDB)
       addonLoaded()
-      assert.same({ version = 3, client = "forever", notes = {}, settings = FRESH_SETTINGS },
+      assert.same(freshDb(),
         env.PlayerCodexDB)
       assert.same({ "PlayerCodexDB" }, addon.writes(env))
       assert.is_true(ns.Store.Save("k", {}))
@@ -216,7 +227,7 @@ describe("Init", function()
         boot({ db = case[2] })
         assert.equals(case[2], env.PlayerCodexDB)
         addonLoaded()
-        assert.same({ version = 3, client = "forever", notes = {}, settings = FRESH_SETTINGS },
+        assert.same(freshDb(),
           env.PlayerCodexDB)
         assert.is_true(ns.Store.Save("k", {}))
         assert.equals("k", env.PlayerCodexDB.notes.k.name)
@@ -251,7 +262,7 @@ describe("Init", function()
     for _, pair in ipairs({ { "retail", "forever" }, { "forever", "retail" } }) do
       local stamp, client = pair[1], pair[2]
       it("keeps a store stamped " .. stamp .. " untouched on " .. client .. " and notes the mismatch for the debug report", function()
-        local db = fixture("v3")
+        local db = fixture("v4")
         db.client = stamp
         boot({ client = client, db = db })
         addonLoaded()
@@ -270,7 +281,7 @@ describe("Init", function()
     }
     for _, case in ipairs(stamps) do
       it("shows a stamp that is " .. case[1] .. " as unknown, notes it, and keeps it", function()
-        local db = fixture("v3")
+        local db = fixture("v4")
         db.client = case[2]
         boot({ db = db })
         addonLoaded()

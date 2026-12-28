@@ -14,8 +14,10 @@ local addonName, ns = ...
 -- Plunderstorm (Client.Supported() is false, NFR-013) Init does nothing at all. OnEvent
 -- runs under Guard.Safe.
 --   ADDON_LOADED(addonName)  once: Store.Load(PlayerCodexDB, ...) (the client assigns the
---                   SavedVariables just before), the result back into PlayerCodexDB; a
---                   store stamped for another client is kept and noted (Guard.Record).
+--                   SavedVariables just before), the result back into PlayerCodexDB, then
+--                   Guard.UseLog(Store.Section("log"), News.Current()) (1.5.0: the errors kept
+--                   in the SavedVariables); a store stamped for another client is kept and
+--                   noted (Guard.Record).
 --                   Other addons' ADDON_LOADED are ignored. A failed load is contained
 --                   and not retried: Store stays unbound and PlayerCodexDB as it was
 --   PLAYER_LOGIN    once: the player's realm, Names.Init, Format.Init, Guard.Start, each
@@ -51,6 +53,8 @@ end
 local function loadStore()
   local db, mismatch = Store.Load(PlayerCodexDB, { client = CLIENT, now = time, canRead = Guard.CanRead })
   PlayerCodexDB = db
+  -- 1.5.0 (the owner, 2026-12-28): Guard's errors kept in the SavedVariables, with the version
+  Guard.UseLog(Store.Section("log"), ns.News and ns.News.Current())
   if mismatch ~= nil then
     local shown = (mismatch == "forever" or mismatch == "retail") and mismatch or L["unknown"]
     Guard.Record(Locale.format("Saved notes come from another client (%s); kept as they are", shown))

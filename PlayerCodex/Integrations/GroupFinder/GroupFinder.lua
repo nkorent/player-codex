@@ -68,7 +68,7 @@ local function add(list, seen, name, isLeader)
   local key, full = Names.FromChatSender(name)
   if key == nil or not full or seen[key] then return end
   seen[key] = true
-  local note = Store.Get(key)
+  local note = ns.Rating.Note(key) -- the player's own note, else the guild's view (1.5.0, TASK-058)
   if note == nil then return end
   list[#list + 1] = { key = key, note = note, name = name, isLeader = isLeader }
 end

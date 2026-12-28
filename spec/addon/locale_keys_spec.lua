@@ -21,6 +21,9 @@ end
 -- nothing fails, so the list is always exactly what the lint flags. Never widen it to
 -- make a spec pass: wrap user-facing text in L / Locale.format / Locale.plural.
 local ALLOW = {
+  -- 1.5.0 (TASK-058): Blizzard's guild icon, a texture path (its file name has a space), never shown as text.
+  { file = "UI/ListWindow.lua", value = "Interface\\Icons\\achievement_guildperk_havegroup willtravel",
+    why = "a texture path" },
   -- Guard: Enum.AddOnRestrictionType keys (LOCKING / ALL). API identifiers; the debug
   -- report prints them as they are, in English, for bug reports.
   { file = "Core/Guard.lua", value = "Combat", why = "an Enum.AddOnRestrictionType key" },
@@ -95,6 +98,7 @@ local KEEP = {
     codex = "ENCOUNTER_JOURNAL frFR \"Codex des donjons\", PET_BATTLE_TRAP_ERR_5 \"votre codex\"",
     interface = "the French word (interface), debug report only", note = "NOTE_COLON frFR \"Note :\"",
     notes = "NOTE_COLON frFR \"Note :\" (plural)", options = "OPTIONS frFR \"Options\"",
+    page = "the French word (page): Report a bug's hint, \"la page CurseForge\" (1.5.0)",
     portrait = "HELPFRAME_REPORT_PLAYER_TEXT1 frFR \"portrait du personnage\"",
     combat = "COMBAT frFR \"Combat\" (TASK-038's combat reason)",
     restrictions = "the French word (restrictions), debug report only",
@@ -284,7 +288,7 @@ describe("Locale keys in the addon", function()
     assert.is_true(#want >= 24, #want .. " fixed strings found")
     local plural, plain = pluralAndPlainKeys()
     for _, s in ipairs(want) do
-      local key = s:gsub("^/charactercodex %a+:", "%%s %%s:"):gsub("^/charactercodex", "%%s"):gsub("^(Player Codex):$", "%1")
+      local key = s:gsub("^/playercodex %a+:", "%%s %%s:"):gsub("^/playercodex", "%%s"):gsub("^(Player Codex):$", "%1")
       assert(plain[key] or plural[key], "a DESIGN.md fixed string that is no key: " .. s)
     end
   end)
@@ -301,7 +305,7 @@ describe("Locale keys in the addon", function()
   end)
 
   -- D3: the names stay as written inside longer texts, in every locale (koKR, zhCN and zhTW
-  -- write Blizzard as their GlobalStrings do). A translated /charactercodex or /reload
+  -- write Blizzard as their GlobalStrings do). A translated /playercodex or /reload
   -- tells the player to type a command that does not exist.
   it("NM1 keep every name (D3) inside the texts that hold it, in every translation", function()
     local texts = {} -- { key = key, en = text of one form, form = form|nil }

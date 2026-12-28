@@ -538,7 +538,7 @@ describe("Compat", function()
       { "has no RegisterChatEvent", { prat = { register = false } } },
       { "has no Prat global", { login = false } },
     }) do
-      it("turns itself off and /charactercodex debug says why when Prat " .. case[1] .. " (AC3)", function()
+      it("turns itself off and /playercodex debug says why when Prat " .. case[1] .. " (AC3)", function()
         load(case[2])
         if case[2].login == false then
           fake.addons["Prat-3.0"] = true
@@ -778,11 +778,12 @@ describe("Compat", function()
       assert.equals("Adapters: none", report("Adapters:"))
     end)
 
-    it("/charactercodex debug prints the adapters that are on and why one is off", function()
+    -- 1.5.0 (TASK-058): with every file loaded the word opens Report a bug, the report in its box
+    it("/playercodex debug shows the adapters that are on and why one is off", function()
       load({ files = ui.FILES, elvui = true, prat = { register = false }, chattynator = true })
-      assert.is_true(fake.slashCommand("/charactercodex debug"))
+      assert.is_true(fake.slashCommand("/playercodex debug"))
       local printed = {}
-      for _, line in ipairs(out) do printed[line] = true end
+      for line in ns.ReportWindow.Text():gmatch("[^\n]+") do printed[line] = true end
       assert.is_true(printed["Adapters: ElvUI, Chattynator"])
       assert.is_true(printed["  - Prat adapter off: Prat.RegisterChatEvent is missing"])
       assert.same({}, env.errors)

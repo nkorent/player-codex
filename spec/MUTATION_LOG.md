@@ -8829,3 +8829,78 @@ of an env nothing else holds" and "lets go of a loaded client once the guard rin
 fail on the old helper; HL01 (the metatable memoized in a weak-keyed table) and HL02 (no log on the
 metatable) are KILLED by ui_spec (264 / 2; 14 / 0 / 252). layout_spec alone: 2.3 GB → 0.23 GB at
 its peak, 40 s as before; the whole suite: 2.8 GB → 0.49 GB at its peak, 219 s → 133 s.
+
+## Mutants added by TASK-058 (1.5.0): guild sync, the list's tabs, /playercodex (ST4, GB, SY, SE, GY, RT, GT, NG, LG, HW, SG, SL67, CB, N150, TB, LY97)
+
+Every run scoped to the specs that load the mutated file (tools/mutate.sh with MUTATE_SPECS).
+
+- ST401, ST403, ST404 (store_spec): KILLED (shared false leaving the mark; a bad sync id kept; Section handing out any table).
+- GB01-GB22 (guild_book_spec, rating_spec): 22 / 22 KILLED.
+- SY01-SY13 (sync_wire_spec): first run under the ids SW01-SW13, which the catalog already held for the settings
+  words: the runner took the old ones. Renamed SY. SY06 (no cap after decompressing) and SY10 (from at or past to)
+  survived: the cap test's payload failed the vetting anyway, and from = to always came with a note outside the range.
+  New tests SW-cap-first (a codec handing back 512 KB + 1 is never deserialized) and "from equal to to and nothing in
+  it" kill them. SY03 (a repeated chunk counted) is equivalent: the transfer then completes with a part missing, the
+  concatenation stops at the hole and the codec refuses it, so it is dropped either way; retired.
+- SE01-SE10, SE12-SE17 (sync_engine_spec, sync_sim_spec): 15 KILLED; SE14 (a stopped engine's jobs still run) survived
+  because reconcile and Hello check running again; SE-restart (a HELLO scheduled before Stop never runs after the next
+  Start) kills it. SE11 was not written: an always-scheduled "behind" HELLO checks again when it fires, equivalent.
+- GY02-GY05, GY07-GY11 (guild_sync_spec): first under GS ids the release workflow's mutants already held; renamed GY,
+  9 / 9 KILLED.
+- RT02-RT04 (rating_spec), CD07 rewritten onto Rating.Status (rating_spec, chatdecor_spec): KILLED.
+- GT01, GT02 (note_tooltip_spec); NG01-NG04 (note_window_spec); LG01-LG07 (list_window_spec); HW01, HW03-HW05
+  (history_window_spec; HW02 not written: when the deliverer is the author, ignoring either names the same member);
+  SG01-SG04 (settings_spec); SL67 (slash_spec, globals_spec; first SL27, an existing id); CB01, CB02 (encoding_spec);
+  N15001 (news_spec): all KILLED.
+- TB01-TB06 (ui_spec: the PanelTabButtonTemplate fake, PanelTemplates_TabResize / SetNumTabs / SetTab, Frame IDs) and
+  LY97 (layout.inside holding a tab's text to the window; text_spec LA1e): KILLED; TB02 first survived (the test's
+  tab text was under the 70 the two sides give) and TB2 now uses a longer text.
+
+Re-anchored (their code moved): CD07, UT14, UT37, SL26, LY40, DK83, WN71, DN16, TS01, ST304, MB11, ST301, ST306, SR01,
+LW01, LW02, LW08, LW12, LW14, LW27, LW28, LW31, LW46, LW47, LW102-LW104, LC15, LC47, LC76, SU06, AS03: all KILLED
+(LY40 by spec/harness/text_spec.lua, as before). CD06 retired: statusOf's nil guard moved into Rating.Status, where a
+nil key reads nil anyway.
+
+Broken since 1.4.0 and re-anchored here: NW88, NW108, NW109, NW168, NW170, NW172, NW173, NW176, NW191-NW194, NW209,
+OB05, DL13, DL14. TASK-057 duplicated their lines (OpenNew beside Open, saveNew beside save, the Open it popup beside
+Discard), so each old text occurred twice and tools/mutate.sh refused them; the anchor check of that branch only
+looked for texts that were gone. Each now carries the lines around it; all 16 KILLED. The anchor check now fails on a
+text that occurs twice as well as on one that is gone.
+
+Final review (self-review, no subagent), four findings fixed test-first, then mutated:
+- SE18 (publishing before the roster is known; sync_engine_spec SE-ready, guild_sync_spec GS-roster), SE19 and GB23 (a
+  relayed open lane keeping notes about current members, Delta's skip ignored; SE-relay-member), GY12 (joining a guild
+  says no HELLO; GS-join), GY13 (the roster never trusted), GY14 and GY15 (an owed withdrawal never paid on joining, or
+  queued again on every event; GS-withdraw-later, which holds the queue under a lockdown so a second copy would show):
+  all KILLED. GY15 first survived: the test's queue sent at once, so a duplicate never stayed in it.
+- Re-anchored after the fixes and KILLED: GB12, SE16, GY07.
+
+Afterwards (owner "moze", 2026-12-28, a side review): a member's alt in the guild received the note about the main, and
+the guild notes being account-wide, the main then saw it too. Store's sync.chars records each character of the account
+at its login; GuildBook takes isSelf(key) for any of them and Forget(key) drops what the alts kept. GB07 re-anchored and
+GB24-GB28 (guild_book_spec GB-alts, GB-forget: a tombstone kept, Forget keeping the history, the ignored changes or the
+entries, or clearing the slot without the count), ST405, ST406 (store_spec ST4-chars, ST4-repair), GY16-GY18
+(guild_sync_spec GS-alts: the character never recorded, its alts' notes never forgotten, only the logged-in character
+counted): all KILLED.
+
+Then (the owner, 2026-12-28): a guild note in a tooltip wraps at the tooltip's edge, cut to three lines of 34 columns.
+GT03-GT08 (note_tooltip_spec GT-one, GT-wrap, GT-cut, GT-cut-icon, GT-trim: no wrap, one line, 40 columns, the icon
+not counted, the comment not trimmed, the cut comment not escaped): all KILLED.
+
+Then (the owner, 2026-12-28): Guard's error ring kept in the SavedVariables (Store's log section, Guard.UseLog at
+ADDON_LOADED), each entry stamped with the version, its stack cut to 1000 bytes; the debug report shows the date.
+EL01-EL14 (guard_spec EL-use, EL-move, EL-keep, EL-cap, EL-repair, EL-stack, EL-none; slash_spec DB3, EL-relog;
+store_spec ST4-section, ST4-repair; init_spec's store shapes): all KILLED. G41 and IN53 re-anchored and KILLED.
+
+Then (the owner, 2026-12-28: "i za jednog igraca otvori popis. nek je same experience"; "ili da pamti 20 grupa"):
+[Rate] for one player shows the card under a heading for one; 20 parties kept, not 3; a party no longer kept says so in
+Blizzard's yellow message. RL31 and RL36 (the note window for one, 1.2.1's) and PT28 (one member's note window)
+re-written for the card; PT26, PT27 and PT29 re-anchored; RK01-RK04 (rate_card_spec RC-one, RC-party;
+group_watch_spec GW-parties, GW-bad-state): all KILLED.
+
+Then (the owner, 2026-12-28): Report a bug (a window with the debug report selected to copy; /playercodex debug, a
+settings button beside Show the tour, a minimap menu entry; the report's second line names the version) and the note
+window's tabs My note / Guild notes. BR01-BR19 (report_window_spec, slash_spec DBW1-3, guard_spec EL-version,
+settings_spec BR-settings, layout_spec BR-settings-layout, minimap_button_spec MB-menu) and GN01-GN18
+(note_window_guild_spec NG-*, note_window_spec): all KILLED (19 of 19, 18 of 18). SL05-SL07, TR35, TR62, WN70, DK40,
+DK82, DK84, NW108 and NW109 re-anchored to the changed lines, all KILLED again.

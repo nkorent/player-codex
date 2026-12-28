@@ -48,6 +48,12 @@ end
 -- The English forms of every plural key (the key is the "other" form).
 Locale.ENGLISH_PLURALS = {
   ["%d notes"] = { one = "%d note", other = "%d notes" },
+  -- 1.5.0 (TASK-058): guild sync
+  ["Share the %d notes shown with your guild?"] = { one = "Share the %d note shown with your guild?",
+    other = "Share the %d notes shown with your guild?" },
+  ["Stop sharing the %d notes shown with your guild?"] = { one = "Stop sharing the %d note shown with your guild?",
+    other = "Stop sharing the %d notes shown with your guild?" },
+  ["%d from your guild"] = { one = "%d from your guild", other = "%d from your guild" },
   ["%d days ago"] = { one = "%d day ago", other = "%d days ago" },
   ["%d weeks ago"] = { one = "%d week ago", other = "%d weeks ago" },
   ["%dd ago"] = { one = "%dd ago", other = "%dd ago" },

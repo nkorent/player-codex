@@ -356,6 +356,91 @@ describe("Guard", function()
     end)
   end)
 
+  -- 1.5.0 (the owner, 2026-12-28: "imamo logs file sto ne? sto ne moze u njega zapisati"): the ring lives in
+  -- the SavedVariables (Store's log section, handed over by Init), so /playercodex debug still shows an
+  -- error from before a /reload or a login, with the version that caught it.
+  describe("error log", function()
+    -- 1.5.0 (TASK-058): the report names the version, since Report a bug sends it to the developer
+    it("EL-version: the report's second line names the version UseLog was given, unknown before", function()
+      assert.equals("Version: unknown", Guard.DebugReport()[2])
+      Guard.UseLog({}, "1.5.0")
+      assert.equals("Version: 1.5.0", Guard.DebugReport()[2])
+      assert.equals("Player Codex debug", Guard.DebugReport()[1])
+    end)
+
+    it("EL-use: records into the table it is given, stamped with the version", function()
+      local log = {}
+      Guard.UseLog(log, "1.5.0")
+      Guard.Safe(throw("boom"))()
+      local ring = expectErrors(1)
+      assert.equals(log[1], ring[1])
+      assert.equals("boom", log[1].msg)
+      assert.equals("1.5.0", log[1].version)
+    end)
+
+    it("EL-move: an error caught before the log is handed over moves into it, stamped", function()
+      Guard.Safe(throw("early"))()
+      local log = {}
+      Guard.UseLog(log, "1.5.0")
+      assert.equals(1, #log)
+      assert.equals("early", log[1].msg)
+      assert.equals("1.5.0", log[1].version)
+      assert.equals(log[1], expectErrors(1)[1])
+    end)
+
+    it("EL-keep: the log's earlier errors stay first, and the newest 20 are kept", function()
+      local log = {}
+      for i = 1, 19 do log[i] = { time = i, msg = "old" .. i, version = "1.4.0" } end
+      Guard.UseLog(log, "1.5.0")
+      Guard.Safe(throw("new1"))()
+      Guard.Safe(throw("new2"))()
+      local ring = expectErrors(20)
+      assert.equals(20, #log)
+      assert.equals("old2", ring[1].msg)
+      assert.equals("1.4.0", ring[1].version)
+      assert.equals("new2", ring[20].msg)
+      assert.equals("1.5.0", ring[20].version)
+    end)
+
+    it("EL-cap: a saved log longer than 20 keeps its newest 20", function()
+      local log = {}
+      for i = 1, 25 do log[i] = { time = i, msg = "old" .. i } end
+      Guard.UseLog(log, "1.5.0")
+      local ring = expectErrors(20)
+      assert.equals(20, #log)
+      assert.equals("old6", ring[1].msg)
+      assert.equals("old25", ring[20].msg)
+    end)
+
+    it("EL-repair: an entry of the wrong shape is dropped, a field of the wrong type cleared", function()
+      local log = { "x", { time = 1, msg = "a" }, { time = "2", msg = "b" }, { time = 3 },
+        { time = 4, msg = "d", stack = 5, version = 6 }, { time = 5, msg = "e", stack = "s", version = "1.4.0" } }
+      Guard.UseLog(log, "1.5.0")
+      local ring = expectErrors(3)
+      assert.same({ "a", "d", "e" }, { ring[1].msg, ring[2].msg, ring[3].msg })
+      assert.is_nil(ring[2].stack)
+      assert.is_nil(ring[2].version)
+      assert.equals("s", ring[3].stack)
+      assert.equals("1.4.0", ring[3].version)
+      assert.equals(3, #log)
+    end)
+
+    it("EL-stack: a stack is kept to its first STACK_MAX bytes", function()
+      load({ globals = { debugstack = function() return ("x"):rep(5000) end } })
+      Guard.UseLog({}, "1.5.0")
+      Guard.Safe(throw("boom"))()
+      assert.equals(1000, Guard.STACK_MAX)
+      assert.equals(Guard.STACK_MAX, #expectErrors(1)[1].stack)
+    end)
+
+    it("EL-none: without a table the errors stay in memory", function()
+      Guard.UseLog(nil, "1.5.0")
+      Guard.UseLog("log", "1.5.0")
+      Guard.Safe(throw("boom"))()
+      assert.equals("boom", expectErrors(1)[1].msg)
+    end)
+  end)
+
   describe("CanRead", function()
     it("asks canaccessvalue when it exists", function()
       local calls = fake.secretCalls
@@ -788,7 +873,7 @@ describe("Guard", function()
         "Adapters: none",
         "Notes:\n  - ElvUI adapter disabled: CH missing",
         "Recent errors: 1",
-        "  [00:20:34] boom",
+        "  [1970-01-01 00:20:34] boom",
       }) do shows(line, text) end
     end)
 

@@ -76,6 +76,48 @@ describe("Tooltip", function()
   end
   local function postCall() return fake.tooltipPostCalls[U][1] end
 
+  -- 1.5.0 (TASK-058): the guild's notes, read through Rating (a stand-in book here: GuildBook's own spec
+  -- covers the book).
+  describe("RT-unit the guild's notes", function()
+    local function book(entries)
+      return {
+        Status = function(_, key)
+          local es = key == "thrall doomhammer" and entries or nil
+          if not es then return nil end
+          for _, e in ipairs(es) do if e.status ~= es[1].status then return "neutral" end end
+          return es[1].status
+        end,
+        Entries = function(_, key) return key == "thrall doomhammer" and entries or {} end,
+      }
+    end
+    local MIRELA = { authorName = "Mirela", status = "negative", comment = "ninja", edited = 2, name = "Thrall Doomhammer" }
+    local IVAN = { authorName = "Ivan", status = "positive", comment = "ok", edited = 1, name = "Thrall Doomhammer" }
+    local function plain(text) return (text:gsub("|T[^|]*|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+    it("a player only the guild noted gets the gap, the guild's rating, then the guild block", function()
+      load({ db = db({}) })
+      ns.Rating.SetGuild(book({ MIRELA, IVAN }))
+      local added = hover()
+      assert.same({ " " }, added[1])
+      assert.same(statusLine("neutral"), added[2])
+      assert.same({ " " }, added[3])
+      assert.equals("Your guild", added[4][1])
+      assert.truthy(plain(added[5][1]):find("Mirela: ninja", 1, true))
+      assert.truthy(plain(added[6][1]):find("Ivan: ok", 1, true))
+      assert.equals(6, #added)
+    end)
+
+    it("a player with the player's own note gets that note, then the guild block", function()
+      load({ db = db({ ["thrall doomhammer"] = note("positive", "Healed us.") }) })
+      ns.Rating.SetGuild(book({ MIRELA }))
+      local added = hover()
+      assert.same(statusLine("positive"), added[2])
+      assert.equals("Healed us.", added[3][1])
+      assert.equals("Your guild", added[5][1])
+      assert.equals(6, #added)
+    end)
+  end)
+
   describe("a noted player (TIP-001, TIP-002)", function()
     for _, status in ipairs({ "positive", "neutral", "negative" }) do
       it("gains a gap, the " .. status .. " status line and the comment, after Blizzard's lines", function()

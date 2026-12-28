@@ -68,6 +68,10 @@ ns.Locale.register("koKR", {
     "파티를 떠났습니다. 파티원을 평가하시겠습니까?",
   ["Rate the players from your party?"] =
     "파티원을 평가하시겠습니까?",
+  ["Rate the player from your party?"] = "파티원을 평가하시겠습니까?",
+  ["Rate the player who left your group?"] = "파티를 떠난 플레이어를 평가하시겠습니까?",
+  ["Player Codex no longer keeps this party: it keeps your last %d."] =
+    "Player Codex에 이 파티가 더 이상 없습니다. 최근 파티 %d개만 보관합니다.",
   ["Rate your whole party at once"] =
     "파티 전체를 한 번에 평가",
   ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
@@ -95,7 +99,7 @@ ns.Locale.register("koKR", {
   ["%d you already have will be skipped."] = { other = "이미 있는 쪽지 %d개는 건너뜁니다." },
   ["%dd ago"] = { other = "%d일 전" },
   ["%dw ago"] = { other = "%d주 전" },
-  ["%s %s: print the addon's state for a bug report"] = "%s %s: 오류 보고용으로 애드온 상태를 출력합니다",
+  ["%s %s: open a bug report to copy"] = "%s %s: 복사할 오류 보고서를 엽니다",
   ["%s %s: show the tour again"] = "%s %s: 둘러보기를 다시 표시합니다",
   ["%s <name>: open your note on that character"] = "%s <이름>: 해당 캐릭터에 대한 쪽지를 엽니다",
   ["%s adapter off: %s is missing"] = "%s 어댑터 꺼짐: %s 없음",
@@ -119,6 +123,25 @@ ns.Locale.register("koKR", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator가 하이퍼링크 프레임 없이 불러와졌습니다: 그곳에서는 마우스를 올려도 쪽지가 표시되지 않습니다",
   ["Client: %s (build %s, interface %s)"] = "클라이언트: %s (빌드 %s, 인터페이스 %s)",
+  ["Report a bug in one click"] = "클릭 한 번으로 오류 보고",
+  ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
+    "무언가 제대로 작동하지 않나요? 설정이나 미니맵 버튼 메뉴에서 오류 보고…를 클릭하세요. 보고서는 이미 선택되어 있습니다. Ctrl+C로 복사해 Player Codex의 CurseForge 페이지에 올려 주세요.",
+  ["Guild notes in the note window"] = "쪽지 창의 길드 쪽지",
+  ["When your guildmates wrote about a player, the note window now has two tabs: My note and Guild notes. Guild notes shows each of their notes in full, and History… shows every change."] =
+    "길드원이 어떤 플레이어에 대해 쪽지를 남겼다면, 이제 쪽지 창에 내 쪽지와 길드 쪽지 두 개의 탭이 있습니다. 길드 쪽지에서는 각 쪽지를 전부 볼 수 있고, 기록…에서는 모든 변경 사항을 볼 수 있습니다.",
+  ["[Rate] always opens the rating window"] = "[평가]는 항상 평가 창을 엽니다",
+  ["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] =
+    "이제 대화창에서 [평가]를 클릭하면 평가할 플레이어가 한 명뿐이어도 항상 평가 창이 열립니다. 또한 Player Codex가 최근 파티 20개를 기억하므로 예전 [평가]도 계속 작동합니다.",
+  ["My note"] = "내 쪽지",
+  ["Guild notes (%d)"] = "길드 쪽지 (%d)",
+  ["History…"] = "기록…",
+  ["Close"] = "닫기",
+  ["Give this to the developer"] = "개발자에게 전달해 주세요",
+  ["Copy it with Ctrl+C (Cmd+C on a Mac) and post it on Player Codex's CurseForge page, with what you were doing."] =
+    "Ctrl+C(Mac에서는 Cmd+C)로 복사해 Player Codex의 CurseForge 페이지에 올리고, 무엇을 하던 중이었는지도 적어 주세요.",
+  ["Report a bug"] = "오류 보고",
+  ["Report a bug…"] = "오류 보고…",
+  ["Version: %s"] = "버전: %s",
   ["Codex Note"] = "도감 쪽지",
   ["Commands:"] = "명령어:",
   ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
@@ -205,6 +228,97 @@ ns.Locale.register("koKR", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "새 소식",
   ["Hide the minimap button"] = "미니맵 버튼 숨기기",
+  -- 1.5.0 (TASK-058): guild sync
+  ["Share notes with your guild automatically"] =
+    "길드와 쪽지를 자동으로 공유",
+  ["Turn on Guild sync in the settings, then tick Share with guild on a note. Guildmates who use Player Codex see it beside their own notes, and you see theirs. It keeps itself up to date: nobody has to send anything."] =
+    "설정에서 길드 동기화를 켜고 쪽지에 '길드와 공유'를 체크하세요. Player Codex를 쓰는 길드원은 자기 쪽지 옆에서 그 쪽지를 보고, 당신도 그들의 쪽지를 봅니다. 저절로 최신 상태가 유지되어 아무도 따로 보낼 필요가 없습니다.",
+  ["Guild notes, their history, and Ignore"] =
+    "길드 쪽지, 기록, 무시",
+  ["Your list of notes now has tabs: My notes, Guild notes and Received. Click a player in Guild notes to see every change, who wrote it and who brought it to you. If something looks wrong, ignore that change or that guildmate, and undo it later in the settings."] =
+    "쪽지 목록에 이제 탭이 있습니다: 내 쪽지, 길드 쪽지, 받은 쪽지. 길드 쪽지에서 플레이어를 클릭하면 모든 변경과 누가 썼는지, 누가 전달했는지 볼 수 있습니다. 이상해 보이면 그 변경이나 그 길드원을 무시하고, 나중에 설정에서 되돌릴 수 있습니다.",
+  ["The command is now /playercodex"] =
+    "명령어가 /playercodex로 바뀌었습니다",
+  ["Type /playercodex to open your notes. The old /charactercodex still works."] =
+    "/playercodex를 입력하면 쪽지가 열립니다. 예전 /charactercodex도 그대로 작동합니다.",
+  ["%s on %s: %s"] =
+    "%s 님이 %s에 대해: %s",
+  ["Guild notes come from your guildmates; Player Codex cannot prove who wrote them."] =
+    "길드 쪽지는 길드원에게서 옵니다. Player Codex는 누가 썼는지 증명할 수 없습니다.",
+  ["Guild sync"] =
+    "길드 동기화",
+  ["Ignored changes"] =
+    "무시한 변경",
+  ["Ignored guildmates"] =
+    "무시한 길드원",
+  ["No changes ignored"] =
+    "무시한 변경 없음",
+  ["No one ignored"] =
+    "무시한 사람 없음",
+  ["Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs."] =
+    "'길드와 공유'로 표시한 쪽지를 Player Codex를 쓰는 길드원과 공유하고, 그들의 쪽지를 보여 줍니다.",
+  ["Stop ignoring"] =
+    "무시 해제",
+  ["You are not in a guild."] =
+    "길드에 속해 있지 않습니다.",
+  ["Ignore"] =
+    "무시",
+  ["Ignore everything %s writes or brings? You can undo this in Settings."] =
+    "%s 님이 쓰거나 전달하는 모든 것을 무시할까요? 설정에서 되돌릴 수 있습니다.",
+  ["Ignore everything from %s"] =
+    "%s 님의 모든 것 무시",
+  ["Ignore this change"] =
+    "이 변경 무시",
+  ["Ignored@@history: a change the player chose to ignore"] =
+    "무시됨",
+  ["Undo"] =
+    "되돌리기",
+  ["Write your own note"] =
+    "내 쪽지 쓰기",
+  ["Your guild: %s"] =
+    "내 길드: %s",
+  ["Your guild: %s (they disagree)"] =
+    "내 길드: %s (의견이 다름)",
+  ["Your note"] =
+    "내 쪽지",
+  ["changed the note@@history"] =
+    "쪽지를 바꿈",
+  ["changed the rating@@history"] =
+    "평가를 바꿈",
+  ["new note@@history: a guildmate wrote a note"] =
+    "새 쪽지",
+  ["removed the note@@history"] =
+    "쪽지를 지움",
+  ["· brought by %s"] =
+    "· %s 님이 전달",
+  ["%d from your guild"] =
+    { other = "길드에서 %d명" },
+  ["%s, %s"] =
+    "%s, %s",
+  ["Guild notes"] =
+    "길드 쪽지",
+  ["My notes"] =
+    "내 쪽지",
+  ["No guild notes yet."] =
+    "아직 길드 쪽지가 없습니다.",
+  ["Received@@the list window's tab: notes other players shared with you"] =
+    "받은 쪽지",
+  ["Share the %d notes shown with your guild?"] =
+    { other = "표시된 쪽지 %d개를 길드와 공유할까요?" },
+  ["Stop sharing the %d notes shown with your guild?"] =
+    { other = "표시된 쪽지 %d개의 길드 공유를 중단할까요?" },
+  ["Share with guild"] =
+    "길드와 공유",
+  ["Shared with your guild."] =
+    "길드와 공유 중입니다.",
+  ["Stop sharing"] =
+    "공유 중단",
+  ["Stop sharing with your guild"] =
+    "길드 공유 중단",
+  ["Your guild@@the Share… menu: mark the notes shown Share with guild"] =
+    "내 길드",
+  ["Your guild@@tooltip: the header over the notes your guildmates shared"] =
+    "내 길드",
   -- 1.4.0 (TASK-057): add a note by typing a name
   ["Open it"] = "열기",
   ["Save anyway"] = "그래도 저장",
@@ -251,8 +365,8 @@ ns.Locale.register("koKR", {
   ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
     "클릭하면 모든 쪽지를 봅니다. 오른쪽 클릭하면 애드온 설정, 둘러보기, 새 소식이 있는 메뉴가 열립니다. 끌어서 옮길 수 있습니다.",
   ["All your notes"] = "모든 쪽지",
-  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
-    "모든 쪽지를 한곳에서 봅니다. 이름으로 찾고 평가로 거를 수 있습니다. 언제든 /charactercodex를 입력해 여세요.",
+  ["Every note in one place. Search by name and filter by rating. Type /playercodex to open it any time."] =
+    "모든 쪽지를 한곳에서 봅니다. 이름으로 찾고 평가로 거를 수 있습니다. 언제든 /playercodex를 입력해 여세요.",
   ["Settings"] = "애드온 설정",
   ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
     "평가가 보이는 방식을 고르고, 미니맵 버튼을 표시하거나 숨기고, 다른 애드온의 쪽지를 가져오세요. 이 페이지는 설정 > 애드온 > Player Codex에 있습니다.",
@@ -314,8 +428,8 @@ ns.Locale.register("koKR", {
     "도적인데 주문 시전자용 반지를 가져감. 다시는 파티 안 함.",
   ["Turn on Show word to choose the words."] = "단어를 고르려면 '단어 표시'를 켜세요.",
   ["Turn on a status filter to see notes."] = "쪽지를 보려면 상태 필터를 켜세요.",
-  ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
-    "전체 이름을 입력하세요. 예: /charactercodex Thrall Doomhammer",
+  ["Use the full name, for example /playercodex Thrall Doomhammer."] =
+    "전체 이름을 입력하세요. 예: /playercodex Thrall Doomhammer",
   ["What should you remember about them?"] = "이 플레이어에 대해 무엇을 기억하고 싶으신가요?",
   ["%s %s: show what's new"] = "%s %s: 새 소식을 표시합니다",
   ["A short tour of Player Codex"] =
@@ -330,8 +444,8 @@ ns.Locale.register("koKR", {
   ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
     "iWillRemember, Global Ignore List, Blacklist Warden 또는 Personal Player Notes를 사용하셨나요? 그 쪽지를 Player Codex로 복사할 수 있습니다. 설정 > 애드온 > Player Codex로 가서 가져올 애드온에서 애드온을 고르세요.",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "전장과 투기장에서는 일시 중지됩니다. 나가면 다시 작동합니다.",
-  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
-    "Player Codex가 처음이거나 다시 살펴보고 싶으신가요? 둘러보기가 몇 단계로 모든 것을 보여 드립니다. 언제든 /charactercodex tour를 입력하거나 Player Codex 설정에서 둘러보기 표시를 눌러 시작하세요.",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /playercodex tour, or with Show the tour in the Player Codex settings."] =
+    "Player Codex가 처음이거나 다시 살펴보고 싶으신가요? 둘러보기가 몇 단계로 모든 것을 보여 드립니다. 언제든 /playercodex tour를 입력하거나 Player Codex 설정에서 둘러보기 표시를 눌러 시작하세요.",
   ["Your ratings in player lists"] =
     "플레이어 목록에 표시되는 평가",
   ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =

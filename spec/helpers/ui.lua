@@ -349,6 +349,9 @@ end
 function W:SetFontString(fs) self.fontString = fs end
 function W:GetFontString() return self.fontString end
 function W:GetText() return self.text end
+-- 1.5.0 (TASK-058): a frame's id (Frame:SetID / GetID, 0 until set, as the client gives it).
+function W:SetID(id) self.id = id end
+function W:GetID() return self.id or 0 end
 
 -- 1.2.0 (TASK-051): a chat frame's line, kept in fake.chat (ScrollingMessageFrame).
 function W:AddMessage(text, r, g, b, id)
@@ -1023,6 +1026,29 @@ end
 
 ui.LINE_HEIGHT = 14 -- DESIGN.md Body: GameFontHighlight on a 14-unit line
 
+-- PanelTemplates_TabResize (Mainline/SharedUIPanelTemplates.lua:477-512, Forever = live): the text's width
+-- reset, the tab its text width + 20 + padding, held between minWidth (else both sides' widths) and maxWidth;
+-- an absoluteSize wins (never under the sides).
+function ui.tabResize(tab, padding, absoluteSize, minWidth, maxWidth)
+  tab.Text:SetWidth(0)
+  local textWidth = tab.Text:GetStringWidth()
+  local width = textWidth + 20 + (padding or 0)
+  local sides = tab.Left:GetWidth() + tab.Right:GetWidth()
+  minWidth = minWidth or sides
+  if absoluteSize then
+    width = absoluteSize < sides and sides or absoluteSize
+    textWidth = width - 20 - (padding or 0)
+  elseif maxWidth and width > maxWidth then
+    width = maxWidth
+    textWidth = width - 20 - (padding or 0)
+  elseif minWidth and width < minWidth then
+    width = minWidth
+    textWidth = width - 20 - (padding or 0)
+  end
+  tab.Text:SetWidth(textWidth)
+  tab:SetWidth(width)
+end
+
 ui.TEMPLATES = {
   -- SecureUIPanelTemplates.xml:39-85 (UIPanelButtonNoTooltipTemplate: 40x22,
   -- fitTextCanWidthDecrease, fitTextWidthPadding 40, mixin UIButtonFitToTextBehaviorMixin,
@@ -1211,6 +1237,48 @@ ui.TEMPLATES = {
   end,
   -- SharedUIPanelTemplates.xml:711-720 (live :684-693): the portrait base plus $parentInset
   -- (InsetFrameTemplate) at TOPLEFT 4, -60 and BOTTOMRIGHT -6, 26.
+  -- 1.5.0 (TASK-058): Mainline/SharedUIPanelTemplates.xml:932-1010 (Forever = live): a Button 10x32 in its
+  -- parent's .Tabs (parentArray), motion scripts while disabled; the BACKGROUND textures LeftActive,
+  -- RightActive, MiddleActive, Left, Right, Middle (atlas sizes: the fake gives each side 35 wide and 36
+  -- high, unverified: in-game checklist) and their HIGHLIGHT copies; .Text (ButtonText, CENTER 0, 2),
+  -- NormalFont GameFontNormalSmall, Highlight and Disabled GameFontHighlightSmall. Its mixin
+  -- (SharedUIPanelTemplates.lua:251-281): OnShow runs PanelTemplates_TabResize with the parent's
+  -- tabPadding, minTabWidth and maxTabWidth; OnEnter shows the text in a tooltip only when it is truncated.
+  PanelTabButtonTemplate = function(w, fake)
+    w:SetSize(10, 32)
+    w:SetMotionScriptsWhileDisabled(true)
+    local parent = w:GetParent()
+    parent.Tabs = parent.Tabs or {}
+    parent.Tabs[#parent.Tabs + 1] = w
+    for _, key in ipairs({ "LeftActive", "RightActive", "MiddleActive", "Left", "Right", "Middle",
+      "LeftHighlight", "MiddleHighlight", "RightHighlight" }) do
+      local t = w:CreateTexture(nil, key:find("Highlight") and "HIGHLIGHT" or "BACKGROUND")
+      t:SetSize(key:find("Middle") and 1 or 35, 36)
+      w[key] = t
+    end
+    w.LeftActive:SetPoint("TOPLEFT", -1, 0)
+    w.RightActive:SetPoint("TOPRIGHT", 8, 0)
+    w.Left:SetPoint("TOPLEFT", -3, 0)
+    w.Right:SetPoint("TOPRIGHT", 7, 0)
+    w.Text = w:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    w.Text:SetPoint("CENTER", 0, 2)
+    w:SetFontString(w.Text)
+    w.normalFontObject, w.disabledFontObject = "GameFontNormalSmall", "GameFontHighlightSmall"
+    w.scripts.OnShow = function(self)
+      local pp = self:GetParent()
+      ui.tabResize(self, pp.tabPadding, nil, pp.minTabWidth, pp.maxTabWidth)
+    end
+    w.scripts.OnEnter = function(self)
+      local tip = fake.tooltip
+      tip:Hide()
+      if self.Text:IsTruncated() then
+        tip:SetOwner(self, "ANCHOR_RIGHT")
+        tip:SetText(self.Text:GetText())
+        tip:Show()
+      end
+    end
+    w.scripts.OnLeave = function() fake.tooltip:Hide() end
+  end,
   ButtonFrameTemplate = function(w, fake)
     portraitBase(w, fake)
     w.Inset = fake.newFrame("Frame", w.name and (w.name .. "Inset"), w, "InsetFrameTemplate")
@@ -1864,6 +1932,47 @@ local function newClient(client)
     end,
   }
   scrollbox.install(g, fake) -- ScrollBoxConstants, the list view, ScrollUtil.InitScrollBoxListWithScrollBar
+  -- 1.5.0 (TASK-058): the tab helpers, ported from Mainline/SharedUIPanelTemplates.lua:441-650 (Forever; live
+  -- :308-517, the same): a tab is frame.Tabs[i]; the selected one is disabled with its active textures shown
+  -- and its text at CENTER 0, -3; the others enabled, their normal textures shown, text at CENTER 0, 2.
+  g.PanelTemplates_TabResize = ui.tabResize
+  g.PanelTemplates_GetSelectedTab = function(frame) return frame.selectedTab end
+  local function selectTab(tab)
+    tab.Left:Hide(); tab.Middle:Hide(); tab.Right:Hide()
+    tab:Disable()
+    tab:SetDisabledFontObject("GameFontHighlightSmall")
+    tab.Text:SetPoint("CENTER", tab, "CENTER", tab.selectedTextX or 0, tab.selectedTextY or -3)
+    tab.LeftActive:Show(); tab.MiddleActive:Show(); tab.RightActive:Show()
+    if fake.tooltip:IsOwned(tab) then fake.tooltip:Hide() end
+  end
+  local function deselectTab(tab)
+    tab.Left:Show(); tab.Middle:Show(); tab.Right:Show()
+    tab:Enable()
+    tab.Text:SetPoint("CENTER", tab, "CENTER", tab.deselectedTextX or 0, tab.deselectedTextY or 2)
+    tab.LeftActive:Hide(); tab.MiddleActive:Hide(); tab.RightActive:Hide()
+  end
+  g.PanelTemplates_SelectTab, g.PanelTemplates_DeselectTab = selectTab, deselectTab
+  g.PanelTemplates_UpdateTabs = function(frame)
+    if not frame.selectedTab then return end
+    for i = 1, frame.numTabs do
+      local tab = frame.Tabs[i]
+      if tab.isDisabled then
+        tab:Disable()
+      elseif i == frame.selectedTab then
+        selectTab(tab)
+      else
+        deselectTab(tab)
+      end
+    end
+  end
+  g.PanelTemplates_SetTab = function(frame, id)
+    frame.selectedTab = id
+    g.PanelTemplates_UpdateTabs(frame)
+  end
+  g.PanelTemplates_SetNumTabs = function(frame, n)
+    frame.numTabs = n
+    for i = 2, n do frame.Tabs[i]:SetPoint("TOPLEFT", frame.Tabs[i - 1], "TOPRIGHT", 3, 0) end
+  end
   -- Blizzard_SharedXMLBase/AnchorUtil.lua:58-60.
   g.CreateAnchor = function(point, relativeTo, relativePoint, x, y)
     return { point = point, relativeTo = relativeTo, relativePoint = relativePoint or point, x = x or 0, y = y or 0 }
@@ -2040,6 +2149,18 @@ local function newClient(client)
   g.DEFAULT_CHAT_FRAME = g.ChatFrame1
   g.ChatTypeInfo = { SYSTEM = { r = 1, g = 1, b = 0, id = 1 } }
   fake.chat = {}
+  -- 1.5.0 (TASK-058): UIErrorsFrame, the messages at the top of the screen
+  -- (Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.lua:159-172, live :178-191): AddExternalWarningMessage(text)
+  -- in YELLOW_FONT_COLOR and AddExternalErrorMessage(text) in RED_FONT_COLOR, each kept in fake.uiErrors as
+  -- { text, kind = "warning" | "error" }.
+  g.UIErrorsFrame = newWidget("Frame", "UIErrorsFrame", g.UIParent)
+  fake.uiErrors = {}
+  function g.UIErrorsFrame.AddExternalWarningMessage(_, text)
+    fake.uiErrors[#fake.uiErrors + 1] = { text = text, kind = "warning" }
+  end
+  function g.UIErrorsFrame.AddExternalErrorMessage(_, text)
+    fake.uiErrors[#fake.uiErrors + 1] = { text = text, kind = "error" }
+  end
   fake.clickLink = function(link, text, button, frame)
     if type(link) ~= "string" or link:match("^([^:]*)") ~= "addon" then return false end
     g.EventRegistry:TriggerEvent("SetItemRef", link, text, button, frame or g.ChatFrame1)

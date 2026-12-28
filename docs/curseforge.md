@@ -1,8 +1,8 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.4.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.5.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 >
-> The pictures are `docs/images/*.png`, seven of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
+> The pictures are `docs/images/*.png`, nine of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
 
 ## Summary (short description field)
 
@@ -61,9 +61,9 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
   - **Retail:** a marker after the title of a Premade Groups search result whose leader, or a member the game names, is noted, and the same list at the end of its tooltip. In your own listing, noted applicants get a marker before their name, and hovering the name shows your note.
 
   Turn it off with "Show notes in the Group Finder". Player Codex never hides, sorts or declines anyone.
-- **A short tour.** The first time you log in, and after an update until you have taken it or skipped it, a welcome card with two example notes offers an eight-step tour with "Back" and "Next": it opens each window for you, rings what to click and lets you practise a note without saving it. Start it again any time with "Show the tour" in the settings or `/charactercodex tour`.
-- **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too. Each change is explained in plain words: what is new, where to find it and how it helps you. Missed several updates? It lists them all, the newest first, and scrolls. `/charactercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
-- **Rate your group.** When a party member you have no note on leaves after 5 minutes together, or you remove such a player from your party, a line in chat asks "Do you want to rate them?" with a [Rate] link. When you leave the party yourself, one line asks "You left your party. Do you want to rate them?", and its [Rate] opens a card with everyone who was in the party; players you already rated show their rating, so you can change it. Nothing pops up on its own: the link opens the note window for one player, or the card for several, where you pick each rating and click "Save". Not in raids, battlegrounds or arenas.
+- **A short tour.** The first time you log in, and after an update until you have taken it or skipped it, a welcome card with two example notes offers an eight-step tour with "Back" and "Next": it opens each window for you, rings what to click and lets you practise a note without saving it. Start it again any time with "Show the tour" in the settings or `/playercodex tour`.
+- **What's new.** After an update, players who already have notes see once what the new version adds, after the tour when the tour shows too. Each change is explained in plain words: what is new, where to find it and how it helps you. Missed several updates? It lists them all, the newest first, and scrolls. `/playercodex news` shows it again. Neither card opens in combat, in a battleground or an arena: it waits.
+- **Rate your group.** When a party member you have no note on leaves after 5 minutes together, or you remove such a player from your party, a line in chat asks "Do you want to rate them?" with a [Rate] link. When you leave the party yourself, one line asks "You left your party. Do you want to rate them?", and its [Rate] opens a card with everyone who was in the party; players you already rated show their rating, so you can change it. Nothing pops up on its own: the link opens the card, for one player too, where you pick each rating and click "Save" ("Note" opens the note window). The links of your last 20 parties work; an older one says so at the top of the screen. Not in raids, battlegrounds or arenas.
 
 ![Leave a party: one line in chat, and its [Rate] opens a card with everyone who was in it](https://media.forgecdn.net/attachments/2374/97/rate-party-png.png)
 
@@ -74,10 +74,20 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 ![The import preview: every note that comes in, with Cancel and Import](https://media.forgecdn.net/attachments/2374/96/import-preview-png.png)
 
 - **Settings in one scrolling column.** Options > AddOns > Player Codex: "Show ratings in chat", "Show notes in player tooltips", "Show notes in the Group Finder", "Show ratings in player lists", "Ask to rate players who leave your group", "Accept shared notes", "Show the minimap button" (click the button for all your notes, right-click it for a small menu with the settings, the tour and what's new; Player Codex is also listed in the game's Addon Compartment at the minimap's top right, and minimap button collectors take its button), how ratings look, the status, "Show the tour" and the import. The page scrolls inside the Options window when it does not fit.
-- **Your whole codex at a glance.** Type `/charactercodex` to search and filter all your notes, then edit or delete them.
+- **Your whole codex at a glance.** Type `/playercodex` to search and filter all your notes, then edit or delete them.
 - **Add a note by name.** In the list of your notes, click **Add note…** and type a character's full name. Player Codex checks it with /who and fills in their class, race, level and guild; if they are not online, you can still save the note.
 
 ![Your codex: search and filter every note](https://media.forgecdn.net/attachments/2374/98/codex-list-png.png)
+
+- **Share notes with your guild, automatically (new in 1.5.0).** Turn on **Guild sync** in the settings and tick **Share with guild** on the notes your guild should see.
+  - Guildmates with Guild sync on get them by themselves, and you get theirs. Nobody has to send anything, and a note reaches a guildmate even while its author is offline.
+  - Guild notes stay apart from yours. Your own note decides your rating; with none, the guild's rating shows, Neutral when guildmates disagree, and tooltips list every guild note with its author.
+  - A note about a member of your guild is not sent to that member. Their alts in the guild can still get it until that character has logged in once with 1.5.0.
+  - The note window gets two tabs when your guild wrote about that player: **My note** and **Guild notes**, which shows each guildmate's note in full, with **History…**.
+  - The list of your notes gets tabs: **My notes**, **Guild notes** and **Received**. Click a player under Guild notes for the history of every change: who wrote it and who brought it to you. **Ignore** a change or a guildmate, and **Undo** it any time.
+
+![Your guild's notes in the tooltip, under your own](images/guild-tooltip.png)
+![Every change to a player's guild notes, who wrote it and who brought it](images/guild-history.png)
 
 - **Import from other addons.** Bring your notes and ratings over from Character Notes, iWillRemember (WoW Forever only), Global Ignore List, Blacklist Warden or Personal Player Notes, after a preview that lists every note that will be imported and counts what will be skipped. The addon must be loaded (enabled in the AddOns list) during the import.
   - **Character Notes:** ratings −1, 0 and +1 become negative, neutral and positive.
@@ -91,18 +101,20 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 - **Looks like it belongs.** It uses Blizzard's own windows, buttons and tooltips, so it matches the game's look in both Forever and Retail.
 - **Color-blind friendly.** A rating is never color alone: each standing's icon has its own shape, and the word names it.
 - **11 languages.** It follows your game client's language: English, German, French, Spanish (EU and Latin America), Brazilian Portuguese, Italian, Russian, Korean, and Simplified and Traditional Chinese.
-- **Private.** Notes stay on your computer, saved account-wide and shared by all your characters on that client. Player Codex sends notes only when you share them, and only to the players you pick.
+- **Private.** Notes stay on your computer, saved account-wide and shared by all your characters on that client. Player Codex sends notes only when you share them, and only to the players you pick, or, with Guild sync on, the notes you mark Share with guild to your guild.
 - **Chat addons.** It works with Blizzard's chat, ElvUI (with its chat module on), Prat and Chattynator. In Glass the ratings show, but hovering a name shows no note, because Glass gives addons no way to react to hovering.
 
 ### Commands
 
 | Command | What it does |
 |---|---|
-| `/charactercodex` | Open your codex (all notes, search, filters) |
-| `/charactercodex <name>` | Open the note for a player |
-| `/charactercodex debug` | Show the addon's status, for bug reports |
-| `/charactercodex news` | Show what's new in this version |
-| `/charactercodex tour` | Show the tour again |
+| `/playercodex` | Open your codex (all notes, search, filters) |
+| `/playercodex <name>` | Open the note for a player |
+| `/playercodex debug` | Open a bug report to copy (also "Report a bug…" in the settings and the minimap button's menu) |
+| `/playercodex news` | Show what's new in this version |
+| `/playercodex tour` | Show the tour again |
+
+`/charactercodex`, the command's name before 1.5.0, still works.
 
 ### Switching from Character Notes
 
@@ -114,7 +126,7 @@ The same steps import from iWillRemember, Global Ignore List, Blacklist Warden o
 
 ### Known limitations
 
-- During PvP matches, dungeons, raids and boss encounters, chat ratings, hover notes, tooltip notes, Group Finder markers and the player lists' markers pause until it ends. The right-click entries, the note window and `/charactercodex` keep working.
+- During PvP matches, dungeons, raids and boss encounters, chat ratings, hover notes, tooltip notes, Group Finder markers and the player lists' markers pause until it ends. The right-click entries, the note window and `/playercodex` keep working.
 - On WoW Forever a note needs the player's full “First Surname”.
 - Add note… checks a name with /who, which finds only characters online right now (on Retail probably not the other faction or realms outside your realm group). A name it cannot find can still be saved as you typed it.
 - The standing buttons are picked with the mouse; they take no keyboard focus.
@@ -124,7 +136,8 @@ The same steps import from iWillRemember, Global Ignore List, Blacklist Warden o
 - The import reads another addon's notes only while that addon is loaded; Character Notes' CSV export is not supported.
 - WoW Forever and Retail keep separate notes.
 - Sharing needs Player Codex 1.3.0 or later on both sides, and an offer reaches only players who take offers from you (party members, friends, guild members).
+- Guild sync needs Player Codex 1.5.0 or later on each guildmate's side. Guild notes come from your guildmates, and Player Codex cannot prove who wrote them; the history shows who brought each change.
 
 ### Bugs and translations
 
-Found a problem? Post it on this project page with the output of `/charactercodex debug`. Translations were drafted for all 11 languages, and corrections from native speakers are very welcome.
+Found a problem? Click **Report a bug…** in the settings or the minimap button's menu (or type `/playercodex debug`), copy the text with Ctrl+C and post it on this project page with what you were doing: it shows the last errors Player Codex caught, even from before a /reload or a login. Translations were drafted for all 11 languages, and corrections from native speakers are very welcome.

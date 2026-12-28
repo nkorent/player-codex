@@ -221,6 +221,15 @@ describe("ChatDecor", function()
         assert.equals(1, get.n)
       end)
 
+      it("RT-chat: a sender only the guild noted gets the guild's marker", function()
+        local key = ns.Names.FromChatSender(SENDER[c].none)
+        ns.Rating.SetGuild({ Status = function(_, k) return k == key and "negative" or nil end,
+          Entries = function() return {} end })
+        assert.equals(ICON.negative .. "Thrall", line("CHAT_MSG_SAY", "Thrall", SENDER[c].none))
+        ns.Rating.SetGuild(nil)
+        assert.equals("Thrall", line("CHAT_MSG_SAY", "Thrall", SENDER[c].none))
+      end)
+
       it("returns a name that is no string as it is", function()
         assert.is_nil(ns.ChatDecor.DecorateSender(nil, SENDER[c].positive))
         assert.equals(42, ns.ChatDecor.DecorateSender(42, SENDER[c].positive))

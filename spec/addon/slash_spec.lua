@@ -1,4 +1,4 @@
--- Slash (CMD-001..004, NFR-006, SAFE-009): /charactercodex through the client's own
+-- Slash (CMD-001..004, NFR-006, SAFE-009): /playercodex through the client's own
 -- dispatch (fake.slashCommand: ChatFrameEditBox.lua:218-293, the lists imported as
 -- ChatFrameUtil.lua:809-834 does), the note window spied through its real Open, the
 -- debug report built by the real Guard. A secret msg cannot come through the dispatch
@@ -15,17 +15,17 @@ for _, f in ipairs({ "Core/Init.lua", "Integrations/Slash.lua", "Integrations/Wh
   FILES[#FILES + 1] = f
 end
 
-local CMD = "/charactercodex"
+local CMD = "/playercodex"
 local PREFIX = "|cffffd100Player Codex:|r "
-local FULL_NAME = PREFIX .. "Use the full name, for example /charactercodex Thrall Doomhammer."
+local FULL_NAME = PREFIX .. "Use the full name, for example /playercodex Thrall Doomhammer."
 local HELP = {
   PREFIX .. "Commands:",
-  "  /charactercodex <name>: open your note on that character",
-  "  /charactercodex debug: print the addon's state for a bug report",
-  "  /charactercodex news: show what's new", -- TASK-044
-  "  /charactercodex tour: show the tour again", -- TASK-038
+  "  /playercodex <name>: open your note on that character",
+  "  /playercodex debug: open a bug report to copy",
+  "  /playercodex news: show what's new", -- TASK-044
+  "  /playercodex tour: show the tour again", -- TASK-038
 }
-local LIST_LINE = "  /charactercodex: open your codex"
+local LIST_LINE = "  /playercodex: open your codex"
 local LOCALES = { "enUS", "enGB", "deDE", "frFR", "esES", "esMX", "ptBR", "itIT", "ruRU", "koKR", "zhCN", "zhTW" }
 -- The debug report's title each translation file registers, read from the file (not
 -- through L), so a client that falls back to English fails RG3.
@@ -57,7 +57,7 @@ describe("Slash", function()
     opts = opts or {}
     client = client or "forever"
     ns, env, fake, out = ui.load({ client = client, files = FILES, login = opts.login, globals = opts.globals,
-      db = { version = 1, client = client, notes = opts.notes or {} } })
+      db = opts.db or { version = 1, client = client, notes = opts.notes or {} } })
     if ns.NoteWindow then open = ui.spy(ns.NoteWindow, "Open") end -- calls through: the real window opens
     return ns, env, fake
   end
@@ -98,15 +98,18 @@ describe("Slash", function()
       assert.same({}, env.errors)
     end)
 
-    it("registers one Guard.Safe handler under one name and nothing else (RG2)", function()
+    it("registers one Guard.Safe handler under /playercodex and, from 1.5.0, /charactercodex too (RG2)", function()
       load()
       assert.is_true(ns.Guard.IsWrapped(fake.slashCmds.PLAYERCODEX))
-      assert.is_nil(env.SLASH_PLAYERCODEX2)
+      assert.equals("/charactercodex", env.SLASH_PLAYERCODEX2)
+      assert.equals("/charactercodex", ns.Slash.ALIAS)
+      assert.is_nil(env.SLASH_PLAYERCODEX3)
       assert.is_true(run(CMD .. " debug"))
+      assert.is_true(rawequal(fake.slashImported.PLAYERCODEX, env.hash_SlashCmdList["/PLAYERCODEX"]))
       assert.is_true(rawequal(fake.slashImported.PLAYERCODEX, env.hash_SlashCmdList["/CHARACTERCODEX"]))
       local n = 0
       for _ in pairs(env.hash_SlashCmdList) do n = n + 1 end
-      assert.equals(1, n)
+      assert.equals(2, n)
       assert.same({}, fake.senderNameFilters)
       assert.same({}, fake.messageEventFilters)
       assert.same({}, fake.menuCallbacks)
@@ -116,11 +119,12 @@ describe("Slash", function()
     end)
 
     for _, code in ipairs(LOCALES) do
-      it("is /charactercodex in " .. code .. " (RG3)", function()
+      it("is /playercodex in " .. code .. " (RG3)", function()
         load("forever", { globals = { GetLocale = function() return code end } })
         assert.equals(CMD, env.SLASH_PLAYERCODEX1)
-        assert.is_true(run("/CharacterCodex debug"))
+        assert.is_true(run("/PlayerCodex debug"))
         assert.equals(DEBUG_TITLE[code] or "Player Codex debug", out[1])
+        assert.is_true(run("/CharacterCodex debug"))
       end)
     end
 
@@ -272,26 +276,67 @@ describe("Slash", function()
     end)
   end)
 
+  -- 1.5.0 (TASK-058; the owner, 2026-12-28): with the Report a bug window loaded (as in the game), the word opens
+  -- it, with the report selected to copy, and prints nothing: chat can't be copied. The tests below load no window,
+  -- so the word prints the report instead (it does so whenever the window can't open).
+  describe("the Report a bug window", function()
+    local function loadWithWindow(client)
+      local files = {}
+      for _, f in ipairs(FILES) do files[#files + 1] = f end
+      files[#files + 1] = "UI/ReportWindow.lua"
+      ns, env, fake, out = ui.load({ client = client or "forever", files = files,
+        db = { version = 1, client = client or "forever", notes = {} } })
+    end
+
+    for _, client in ipairs({ "forever", "retail" }) do
+      it("opens it on " .. client .. " and prints nothing (DBW1)", function()
+        loadWithWindow(client)
+        for _, typed in ipairs({ "debug", "DEBUG", "  Debug  " }) do
+          assert.is_true(run(CMD .. " " .. typed))
+          assert.is_true(env.PlayerCodexReportWindow:IsShown())
+          env.PlayerCodexReportWindow:Hide()
+        end
+        assert.same({}, out)
+        assert.equals(table.concat(ns.Guard.DebugReport(), "\n"), ns.ReportWindow.Text())
+      end)
+    end
+
+    it("prints the report when the window can't open (DBW2)", function()
+      loadWithWindow()
+      ns.ReportWindow.Open = function() return false end
+      run(CMD .. " debug")
+      assert.same(ns.Guard.DebugReport(), out)
+    end)
+
+    it("prints the report when opening it fails (DBW3)", function()
+      loadWithWindow()
+      contained.assert_contained(function() run(CMD .. " debug") end, failing({ ns.ReportWindow, "Open" }))
+      assert.equals("Player Codex debug", out[1])
+    end)
+  end)
+
+  -- 1.5.0 (TASK-058): line 2 names the addon's version, so each line after it is one further down.
   describe("the debug report", function()
     it("prints exactly Guard.DebugReport(), one line each (DB1)", function()
       load()
       run(CMD .. " debug")
       assert.same(ns.Guard.DebugReport(), out)
+      assert.equals("Version: " .. ns.News.Current(), out[2])
     end)
 
     it("lists the PvPMatch state and the cached lock (DB2)", function()
       load()
       fake.changeRestriction(T().PvPMatch, true)
       run(CMD .. " debug")
-      assert.matches("PvPMatch=on", out[4], 1, true)
-      assert.equals("Chat locked (cached): yes", out[5])
+      assert.matches("PvPMatch=on", out[5], 1, true)
+      assert.equals("Chat locked (cached): yes", out[6])
       fake.flush()
       fake.changeRestriction(T().PvPMatch, false)
       fake.flush()
       clear()
       run(CMD .. " debug")
-      assert.equals("Restrictions: Combat=off, Encounter=off, ChallengeMode=off, PvPMatch=off, Map=off, Chat=off", out[4])
-      assert.equals("Chat locked (cached): no", out[5])
+      assert.equals("Restrictions: Combat=off, Encounter=off, ChallengeMode=off, PvPMatch=off, Map=off, Chat=off", out[5])
+      assert.equals("Chat locked (cached): no", out[6])
     end)
 
     it("lists the last recorded error (DB3)", function()
@@ -299,26 +344,41 @@ describe("Slash", function()
       contained.assert_contained(function() run(CMD .. " Thrall Doomhammer") end, failing({ ns.Names, "Key" }))
       run(CMD .. " debug")
       assert.equals("Recent errors: 1", out[#out - 2])
-      assert.matches("^  %[%d%d:%d%d:%d%d%] .*" .. escaped(contained.MARKER) .. "$", out[#out - 1])
+      assert.matches("^  %[%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d, " .. escaped(ns.News.Current()) .. "%] .*"
+        .. escaped(contained.MARKER) .. "$", out[#out - 1])
+    end)
+
+    -- 1.5.0 (the owner, 2026-12-28): the errors are kept in the SavedVariables.
+    it("EL-relog: lists an error caught before a login, from the saved log", function()
+      load()
+      contained.assert_contained(function() run(CMD .. " Thrall Doomhammer") end, failing({ ns.Names, "Key" }))
+      assert.equals(1, #env.PlayerCodexDB.log)
+      load("forever", { db = env.PlayerCodexDB }) -- the same SavedVariables at the next login
+      local ring = ns.Guard.Errors()
+      assert.equals(1, #ring)
+      guard_ring.acknowledge(ring[1])
+      run(CMD .. " debug")
+      assert.equals("Recent errors: 1", out[#out - 2])
+      assert.matches(escaped(contained.MARKER) .. "$", out[#out - 1])
     end)
 
     it("shows the HasSecretRestrictions flag (DB4)", function()
       load()
       fake.secretRestrictions = true
       run(CMD .. " debug")
-      assert.equals("Secret restrictions: yes", out[3])
+      assert.equals("Secret restrictions: yes", out[4])
       fake.secretRestrictions = false
       clear()
       run(CMD .. " debug")
-      assert.equals("Secret restrictions: no", out[3])
+      assert.equals("Secret restrictions: no", out[4])
     end)
 
     it("shows Guard.Record's notes (DB5)", function()
       load()
       ns.Guard.Record("ElvUI adapter disabled: spec")
       run(CMD .. " debug")
-      assert.equals("Notes:", out[7])
-      assert.equals("  - ElvUI adapter disabled: spec", out[8])
+      assert.equals("Notes:", out[8])
+      assert.equals("  - ElvUI adapter disabled: spec", out[9])
     end)
 
     it("prints no secret and raises nothing when every input is secret (DB6)", function()
@@ -335,9 +395,9 @@ describe("Slash", function()
       run(CMD .. " debug")
       assert.same({}, env.errors)
       assert.equals(1, #ns.Guard.Errors())
-      assert.equals("Client: unknown (build unknown, interface unknown)", out[2])
-      assert.equals("Secret restrictions: unknown", out[3])
-      assert.equals("  - (unreadable)", out[8])
+      assert.equals("Client: unknown (build unknown, interface unknown)", out[3])
+      assert.equals("Secret restrictions: unknown", out[4])
+      assert.equals("  - (unreadable)", out[9])
       assert.matches("%] %(unreadable%)$", out[#out - 1])
     end)
 
@@ -501,7 +561,7 @@ describe("Slash", function()
       load()
       ns.Locale._use("deDE")
       ns.Locale.register("deDE", {
-        ["Use the full name, for example /charactercodex Thrall Doomhammer."] = "Vollen Namen nutzen",
+        ["Use the full name, for example /playercodex Thrall Doomhammer."] = "Vollen Namen nutzen",
         ["Commands:"] = "Befehle:",
         ["%s <name>: open your note on that character"] = "%s <Name>: Notiz",
         ["Player Codex debug"] = "Player Codex Fehlerbericht",
@@ -513,9 +573,9 @@ describe("Slash", function()
       -- the prefix too is translated when the reply is printed, not at file load
       assert.equals("|cffffd100Player Codex -|r Vollen Namen nutzen", out[1])
       assert.equals("|cffffd100Player Codex -|r Befehle:", out[2])
-      assert.equals("  /charactercodex <Name>: Notiz", out[3])
-      assert.equals("  /charactercodex news: show what's new", out[5]) -- TASK-044; no German key here
-      assert.equals("  /charactercodex tour: show the tour again", out[6]) -- TASK-038; no German key here
+      assert.equals("  /playercodex <Name>: Notiz", out[3])
+      assert.equals("  /playercodex news: show what's new", out[5]) -- TASK-044; no German key here
+      assert.equals("  /playercodex tour: show the tour again", out[6]) -- TASK-038; no German key here
       assert.equals("Player Codex Fehlerbericht", out[7])
     end)
   end)
@@ -637,7 +697,7 @@ describe("Slash tour (OB-restart)", function()
   it("OB-restart the help lists the tour line last", function()
     load()
     env.SlashCmdList.PLAYERCODEX(42) -- not text: the help
-    assert.equals("  /charactercodex tour: show the tour again", out[#out])
+    assert.equals("  /playercodex tour: show the tour again", out[#out])
   end)
 end)
 
@@ -673,8 +733,10 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        -- 1.4.0's news (TASK-057): the release before it, 1.3.3, is the floor
-        assert.same({ "Add a note by typing a name" }, titles())
+        -- 1.5.0's news (TASK-058): the release before it, 1.4.0, is the floor
+        assert.same({ "Share notes with your guild automatically", "Guild notes, their history, and Ignore",
+          "The command is now /playercodex", "Guild notes in the note window", "Report a bug in one click",
+          "[Rate] always opens the rating window" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end
@@ -683,11 +745,11 @@ describe("Slash news (WN-slash)", function()
 
   it("WN-slash only the current version's news, though older news was never seen", function()
     load("forever", nil, { introSeen = true })
-    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.5.0", items = function() -- the list is oldest first
-      return { { title = "Title 1.5.0", text = "Text 1.5.0" } }
+    ns.News.RELEASES[#ns.News.RELEASES + 1] = { version = "1.6.0", items = function() -- the list is oldest first
+      return { { title = "Title 1.6.0", text = "Text 1.6.0" } }
     end }
     run(CMD .. " news")
-    assert.same({ "Title 1.5.0" }, titles())
+    assert.same({ "Title 1.6.0" }, titles())
   end)
 
   it("WN-slash on Retail News-ArgentDawn opens that character's note and shows no card; Forever News Doomhammer too", function()
@@ -744,6 +806,6 @@ describe("Slash news (WN-slash)", function()
   it("WN-slash the help lists the news line before the tour line", function()
     load()
     env.SlashCmdList.PLAYERCODEX(42) -- not text: the help
-    assert.equals("  /charactercodex news: show what's new", out[#out - 1])
+    assert.equals("  /playercodex news: show what's new", out[#out - 1])
   end)
 end)

@@ -186,11 +186,16 @@ end
 -- DR-018 (1.3.0, TASK-053): the share's addon messages, in Integrations/Share.lua only, and only as
 -- C_ChatInfo.SendAddonMessage(...) and C_ChatInfo.RegisterAddonMessagePrefix(...) calls; anything
 -- of the send rule left on the line (SendChatMessage, BNSendWhisper, a bare or aliased call) fails.
-local SEND_FILE = "PlayerCodex/Integrations/Share%.lua$"
+-- Share.lua (1.3.0, DR-018) and GuildSync.lua (1.5.0, DR-019) are the only files that send.
+local SEND_FILES = { "PlayerCodex/Integrations/Share%.lua$", "PlayerCodex/Integrations/GuildSync%.lua$" }
 local SEND_FORMS = { "%f[%w_]C_ChatInfo%.SendAddonMessage%s*%(", "%f[%w_]C_ChatInfo%.RegisterAddonMessagePrefix%s*%(" }
 
 local function allowedSend(file, line)
-  if not file:find(SEND_FILE) then return false end
+  local allowed = false
+  for _, pattern in ipairs(SEND_FILES) do
+    if file:find(pattern) then allowed = true end
+  end
+  if not allowed then return false end
   local rest = line
   for _, form in ipairs(SEND_FORMS) do rest = rest:gsub(form, "") end
   return not matchesRule(TEXT_RULES.send, rest)

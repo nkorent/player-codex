@@ -66,8 +66,9 @@ describe("purity", function()
     assert.same({ "ChatTypeInfo", "DEFAULT_CHAT_FRAME", "EventRegistry" }, clientReads("PlayerCodex/UI/RateLine.lua"))
   end)
 
-  it("RateCard reads exactly CreateFrame, GameTooltip and UIParent, besides Lua's own", function()
-    assert.same({ "CreateFrame", "GameTooltip", "UIParent" }, clientReads("PlayerCodex/UI/RateCard.lua"))
+  -- 1.5.0 (TASK-058): UIErrorsFrame says a party no longer kept can't be rated (the owner, 2026-12-28)
+  it("RateCard reads exactly CreateFrame, GameTooltip, UIErrorsFrame and UIParent, besides Lua's own", function()
+    assert.same({ "CreateFrame", "GameTooltip", "UIErrorsFrame", "UIParent" }, clientReads("PlayerCodex/UI/RateCard.lua"))
   end)
 
   -- TASK-053: the conflict pages build through Welcome (Welcome.Card, Text, Button).
@@ -92,6 +93,22 @@ describe("purity", function()
   -- TASK-053: the share's messages are pure core.
   it("ShareWire reads no global but Lua's own", function()
     assert.same({}, clientReads("PlayerCodex/Core/ShareWire.lua"))
+  end)
+
+  it("GuildBook reads no global but Lua's own (bit included: the client's copy)", function()
+    assert.same({}, clientReads("PlayerCodex/Core/GuildBook.lua"))
+  end)
+
+  it("SyncWire reads no global but Lua's own: the codec comes in", function()
+    assert.same({}, clientReads("PlayerCodex/Core/SyncWire.lua"))
+  end)
+
+  it("SyncEngine reads no global but Lua's own: the clock, timers, random source and sending come in", function()
+    assert.same({}, clientReads("PlayerCodex/Core/SyncEngine.lua"))
+  end)
+
+  it("Rating reads no global but Lua's own", function()
+    assert.same({}, clientReads("PlayerCodex/Core/Rating.lua"))
   end)
 
   it("Marker reads no global but Lua's own (MK-pure)", function()
@@ -227,8 +244,10 @@ describe("purity", function()
   end)
 
   -- 1.1.2 (TASK-050): C_Timer, for the window an Esc hid with unsaved changes, back on the next frame
+  -- 1.5.0 (TASK-058): Blizzard's PanelTemplates for the My note / Guild notes tabs
   it("NoteWindow reads exactly the frame globals it builds with, besides Lua's own", function()
-    assert.same({ "C_Timer", "CreateAnchor", "CreateFrame", "GameTooltip", "ScrollUtil", "UIParent", "UISpecialFrames", "time" },
+    assert.same({ "C_Timer", "CreateAnchor", "CreateFrame", "GameTooltip", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab",
+      "PanelTemplates_TabResize", "ScrollUtil", "UIParent", "UISpecialFrames", "time" },
       clientReads("PlayerCodex/UI/NoteWindow.lua"))
   end)
 
@@ -280,7 +299,9 @@ describe("purity", function()
     -- anchor, ONB-REQ-021); it never writes to it
     -- 1.1.0 (TASK-047): the example menu anchors itself above it the same way, reading only
     -- 1.2.0 (TASK-051, NFR-006 amended by the owner): the rate line prints to the default chat frame
+    -- 1.5.0 (TASK-058, the owner, 2026-12-28): a click on an old party's [Rate] says so in UIErrorsFrame, not in chat
     assert.same({ "PlayerCodex/Integrations/Slash.lua reads print", "PlayerCodex/UI/ExampleMenu.lua reads SELECTED_CHAT_FRAME",
+      "PlayerCodex/UI/RateCard.lua reads UIErrorsFrame",
       "PlayerCodex/UI/RateLine.lua reads DEFAULT_CHAT_FRAME", "PlayerCodex/UI/Tour.lua reads SELECTED_CHAT_FRAME" }, seen)
   end)
 
@@ -315,10 +336,17 @@ describe("purity", function()
       "Minimap", "Settings" }, clientReads("PlayerCodex/UI/MinimapButton.lua"))
   end)
 
+  it("HistoryWindow reads exactly the frame globals it builds with, besides Lua's own (1.5.0, TASK-058)", function()
+    assert.same({ "CreateFrame", "CreateIndexRangeDataProvider", "CreateScrollBoxListLinearView", "MenuUtil",
+      "ScrollUtil", "UIParent", "UISpecialFrames", "date", "time" }, clientReads("PlayerCodex/UI/HistoryWindow.lua"))
+  end)
+
   it("ListWindow reads exactly the frame globals it builds with, besides Lua's own", function()
-    -- 1.3.0 (TASK-053): IsInGroup for the share menu's Party, MenuUtil for that menu
+    -- 1.3.0 (TASK-053): IsInGroup for the share menu's Party, MenuUtil for that menu; 1.5.0 (TASK-058): Blizzard's
+    -- tab helpers for My notes, Guild notes and Received
     assert.same({ "C_Timer", "CreateFrame", "CreateIndexRangeDataProvider", "CreateScrollBoxListLinearView",
-      "GameTooltip", "IsInGroup", "MenuUtil", "ScrollUtil", "Settings", "UIParent", "UISpecialFrames", "time" },
+      "GameTooltip", "IsInGroup", "MenuUtil", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab", "ScrollUtil",
+      "Settings", "UIParent", "UISpecialFrames", "time" },
       clientReads("PlayerCodex/UI/ListWindow.lua"))
   end)
 

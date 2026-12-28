@@ -19,7 +19,7 @@ Store.items = {}
 PlayerCodexDB = PlayerCodexDB or {}
 PlayerCodexCharDB = {}
 function PlayerCodex_OnAddonCompartmentClick() end
-SLASH_PLAYERCODEX1 = "/charactercodex"
+SLASH_PLAYERCODEX1 = "/playercodex"
 SLASH_PLAYERCODEX2 = "/codex"
 SlashCmdList.PLAYERCODEX = function() end
 SlashCmdList["PLAYERCODEX"] = Helper

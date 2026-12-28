@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- ListWindow (DR-009; DESIGN.md List Window, Empty State): the "Player Codex" list /charactercodex
+-- ListWindow (DR-009; DESIGN.md List Window, Empty State): the "Player Codex" list /playercodex
 -- opens (LIST-001). Built from Blizzard templates on the first Open, never at file load; at load
 -- it only hands Slash its opener.
 --   ListWindow.Open()   shows (and raises) the list and renders it at once
@@ -78,8 +78,15 @@ local lists, chosenList = {}, nil -- Store.Lists() at the snapshot; the received
 local listsChanged = true -- the received menu is built again only then (a keystroke builds nothing)
 local notes, keys, shown = {}, {}, {} -- the Store.All() snapshot, its keys newest first, the filtered keys
 local folded = {} -- key -> { name, comment } folded for matching, filled as a search reaches the note
+local guildFolded = {} -- the same for the Guild notes tab (1.5.0)
 local on = { positive = true, neutral = true, negative = true }
 local stale, pending, refilter = true, false, false
+-- 1.5.0 (TASK-058): the tabs, shown while Guild sync runs; "mine" or "guild". The Guild notes tab reads
+-- GuildSync's book through Rating.GuildView; guildKeys is its snapshot, newest edit first.
+local tab, tabsShown, guildOn, guildKeys, mineCount = "mine", false, false, {}, 0
+local TABS = { "mine", "guild", "received" } -- 1.5.0: My notes, Guild notes, Received (the owner's order)
+local GUILD_MARK = "Interface\\Icons\\achievement_guildperk_havegroup willtravel" -- Blizzard's own (ClubFinder)
+local MARK = 12 -- the shared mark's size
 
 local function color(c) return c.r, c.g, c.b end
 
@@ -101,10 +108,30 @@ local function newer(a, b)
 end
 
 local function snapshot()
-  notes, keys, folded = Store.All(), {}, {}
-  for key in pairs(notes) do keys[#keys + 1] = key end
+  notes, keys, folded, guildFolded = Store.All(), {}, {}, {}
+  mineCount = 0
+  for key, note in pairs(notes) do
+    keys[#keys + 1] = key
+    if note.list == nil then mineCount = mineCount + 1 end
+  end
   table.sort(keys, newer)
   lists = Store.Lists()
+  guildKeys = {}
+  local sync = ns.GuildSync
+  guildOn = sync ~= nil and sync.Enabled() == true
+  tabsShown = guildOn or #lists > 0
+  if (tab == "guild" and not guildOn) or (tab == "received" and #lists == 0) then tab = "mine" end
+  local book = guildOn and sync.Book()
+  if book then
+    for _, key in ipairs(book:Keys()) do
+      if ns.Rating.GuildView(key) then guildKeys[#guildKeys + 1] = key end
+    end
+    table.sort(guildKeys, function(a, b)
+      local x, y = ns.Rating.GuildView(a).updated, ns.Rating.GuildView(b).updated
+      if x ~= y then return x > y end
+      return a < b
+    end)
+  end
   local still = false
   for _, l in ipairs(lists) do
     if l.list == chosenList then still = true end
@@ -126,11 +153,12 @@ local function anyOn() return on.positive or on.neutral or on.negative end
 -- The note's name and comment folded, once per snapshot: a keystroke would otherwise fold
 -- every note again (milliseconds of string work at 5,000 notes with long comments, NFR-009).
 local function foldedText(key)
-  local text = folded[key]
+  local cache = tab == "guild" and guildFolded or folded
+  local text = cache[key]
   if not text then
-    local note = notes[key]
-    text = { name = Util.fold(note.name), comment = Util.fold(note.comment) }
-    folded[key] = text
+    local note = tab == "guild" and ns.Rating.GuildView(key) or notes[key]
+    text = { name = Util.fold(note.name or key), comment = Util.fold(tab == "guild" and note.text or note.comment) }
+    cache[key] = text
   end
   return text
 end
@@ -139,9 +167,12 @@ local function filter()
   shown = {}
   if not anyOn() then return end
   local find = needle()
-  for _, key in ipairs(keys) do
-    local note = notes[key]
-    if on[note.status] and (chosenList == nil or note.list == chosenList) then
+  local guild = tab == "guild"
+  for _, key in ipairs(guild and guildKeys or keys) do
+    local note = guild and ns.Rating.GuildView(key) or notes[key]
+    local inTab = guild or (tab == "mine" and note.list == nil)
+      or (tab == "received" and note.list ~= nil and (chosenList == nil or note.list == chosenList))
+    if note and on[note.status] and inTab then
       if find == "" then
         shown[#shown + 1] = key
       else
@@ -157,14 +188,21 @@ end
 -- Rows (the ScrollBox's element initializer)
 local function hover(row, over)
   row.Wash:SetShown(over)
-  row.Delete:SetShown(over)
-  local right = over and -30 or -12
+  row.Delete:SetShown(over and not row.guild)
+  local right = (over and not row.guild) and -30 or -12
+  row.Shared:SetPoint("TOPRIGHT", right, -7)
+  if row.Shared:IsShown() then right = right - MARK - 4 end
   row.Date:SetPoint("TOPRIGHT", right, -6)
   -- a top edge on both sides: a RIGHT point is the row's vertical centre, above the preview's top
   row.Preview:SetPoint("TOPRIGHT", right, -PREVIEW_TOP)
 end
 
-local onRowClick = Guard.Safe(function(row) ns.NoteWindow.Open(row.key) end)
+local onRowClick = Guard.Safe(function(row)
+  if row.guild and ns.HistoryWindow then return ns.HistoryWindow.Open(row.key) end
+  ns.NoteWindow.Open(row.key)
+end)
+local onMarkEnter = Guard.Safe(function(mark) tip(mark, L["Shared with your guild."]) end)
+local onMarkLeave = Guard.Safe(untip)
 local onRowEnter = Guard.Safe(function(row) hover(row, true) end)
 local onRowLeave = Guard.Safe(function(row)
   if not row:IsMouseOver() then hover(row, false) end
@@ -201,6 +239,16 @@ local function buildRow(row)
   row.Preview:SetJustifyH("LEFT")
   row.Preview:SetWordWrap(false)
   row.Preview:SetTextColor(color(Format.Colors.PreviewInk))
+  -- 1.5.0: the Share with guild mark, a 12-unit icon left of the date, its own tooltip
+  row.Shared = CreateFrame("Frame", nil, row)
+  row.Shared:SetSize(MARK, MARK)
+  row.Shared.Icon = row.Shared:CreateTexture(nil, "ARTWORK")
+  row.Shared.Icon:SetAllPoints()
+  row.Shared.Icon:SetTexture(GUILD_MARK)
+  row.Shared.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  row.Shared:EnableMouse(true)
+  row.Shared:SetScript("OnEnter", onMarkEnter)
+  row.Shared:SetScript("OnLeave", onMarkLeave)
   row.Delete = CreateFrame("Button", nil, row, "UIPanelCloseButton")
   row.Delete:SetSize(Icons.SIZES.row, Icons.SIZES.row)
   row.Delete:SetPoint("TOPRIGHT", -8, -18)
@@ -215,8 +263,10 @@ end
 local initRow = Guard.Safe(function(row, index)
   if not row.Icon then buildRow(row) end
   local key = shown[index]
-  local note = notes[key]
-  row.key = key
+  local guild = tab == "guild"
+  local note = guild and ns.Rating.GuildView(key) or notes[key]
+  row.key, row.guild = key, guild
+  row.Shared:SetShown(not guild and note.shared == true)
   local status, icon, word = note.status, Marker.ShowIcon(), Marker.ShowWord()
   local x = icon and TEXT_X or ICON_X
   row.Icon:SetTexture(Icons.Path(status))
@@ -235,8 +285,10 @@ local initRow = Guard.Safe(function(row, index)
   if k and not full then name = name .. " " .. NO_SURNAME end
   row.Name:SetText(name)
   row.Name:SetTextColor(Format.ClassColor(note.class))
-  row.Date:SetText(note.updated > 0 and Format.CompactAge(note.updated, time()) or "")
-  row.Preview:SetText(Format.Escape((Format.Truncate(note.comment, 1, PREVIEW))))
+  local age = (note.updated or 0) > 0 and Format.CompactAge(note.updated, time()) or ""
+  if guild then age = Locale.format("%s, %s", Format.Escape(note.author), age) end
+  row.Date:SetText(age)
+  row.Preview:SetText(Format.Escape((Format.Truncate(guild and note.text or note.comment, 1, PREVIEW))))
   hover(row, row:IsMouseOver())
 end)
 
@@ -351,7 +403,7 @@ local function layout(empty, paused)
   search:SetShown(not empty)
   for _, b in ipairs(frame.Toggles) do b:SetShown(not empty) end
   -- the received lists' row, under the search box while any list holds notes
-  local received = not empty and #lists > 0
+  local received = not empty and #lists > 0 and tab == "received"
   frame.Received:SetShown(received)
   frame.DeleteReceived:SetShown(received)
   if received then
@@ -391,8 +443,31 @@ local function paintCount()
     else frame.Count:SetTextColor(color(Format.Colors.WarmMuted)) end
     return
   end
-  frame.Count:SetText(Locale.plural(#keys, "%d notes"))
+  if tab == "guild" then
+    frame.Count:SetText(Locale.plural(#guildKeys, "%d from your guild", Locale.number(#guildKeys)))
+  else
+    local n = not tabsShown and #keys or tab == "mine" and mineCount or #keys - mineCount
+    frame.Count:SetText(Locale.plural(n, "%d notes"))
+  end
   frame.Count:SetTextColor(color(Format.Colors.WarmMuted))
+end
+
+-- 1.5.0 (TASK-058): the tabs under the window while Guild sync runs or a received note exists, only the
+-- ones with something to show chained from the left (Blizzard's PanelTemplates keep the chosen one lit).
+local function paintTabs()
+  local want = { mine = tabsShown, guild = tabsShown and guildOn, received = tabsShown and #lists > 0 }
+  local last, chosen
+  for i, name in ipairs(TABS) do
+    local t = frame.Tabs[i]
+    t:SetShown(want[name])
+    if want[name] then
+      t:ClearAllPoints()
+      if last then t:SetPoint("TOPLEFT", last, "TOPRIGHT", 3, 0) else t:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, 2) end
+      last = t
+    end
+    if name == tab then chosen = i end
+  end
+  PanelTemplates_SetTab(frame, chosen)
 end
 
 local function paintShare(paused)
@@ -408,7 +483,9 @@ end
 local function render()
   if stale then snapshot() end
   local paused = Guard.IsChatLocked()
-  local empty = #keys == 0
+  local empty = #keys == 0 and tab ~= "guild"
+  paintTabs()
+  frame.Share:SetShown(tab ~= "guild")
   if empty then refreshImport(paused) end -- the window's height counts the import line
   layout(empty, paused)
   paintCount()
@@ -424,7 +501,9 @@ local function render()
   refilter = false
   scrollBox:SetDataProvider(CreateIndexRangeDataProvider(#shown), retain)
   if #shown == 0 then
-    frame.Hint:SetText(anyOn() and L["No notes match your search."] or L["Turn on a status filter to see notes."])
+    local none = tab == "guild" and #guildKeys == 0
+    frame.Hint:SetText(none and L["No guild notes yet."]
+      or anyOn() and L["No notes match your search."] or L["Turn on a status filter to see notes."])
     frame.Hint:Show()
   end
 end
@@ -487,6 +566,16 @@ local onName = function(name) offer(name) end
 local onPlayer = Guard.Safe(function()
   ns.Dialogs.ShareWho(math.min(#shown, MAX_SHARE), onName)
 end)
+-- 1.5.0 (TASK-058): Share with guild for the notes shown (each a Store save, so the sync publishes them).
+local function markShown(on)
+  local marked = {}
+  for i, key in ipairs(shown) do marked[i] = key end
+  ns.Dialogs.ConfirmGuildShare(#marked, on, function()
+    for _, key in ipairs(marked) do Store.Save(key, { shared = on }) end
+  end)
+end
+local onGuildShare = Guard.Safe(function() markShown(true) end)
+local onGuildUnshare = Guard.Safe(function() markShown(false) end)
 local partyTip = Guard.Safe(function() GameTooltip:SetText(L["Not in a party."], 1, 1, 1, 1, true) end)
 local shareMenu = Guard.Safe(function(_, root)
   local n = math.min(#shown, MAX_SHARE)
@@ -498,6 +587,10 @@ local shareMenu = Guard.Safe(function(_, root)
   party:SetEnabled(grouped)
   if not grouped then party:SetTooltip(partyTip) end
   root:CreateButton(L["A player…"], onPlayer)
+  if guildOn then -- 1.5.0: mark the notes shown Share with guild, or take the mark off
+    root:CreateButton(L["Your guild@@the Share… menu: mark the notes shown Share with guild"], onGuildShare)
+    root:CreateButton(L["Stop sharing with your guild"], onGuildUnshare)
+  end
 end)
 local onShare = Guard.Safe(function(b)
   if not b:IsEnabled() or Guard.IsChatLocked() then return end
@@ -538,6 +631,17 @@ local onDeleteReceived = Guard.Safe(function()
   end)
 end)
 local onShareChange = function() schedule() end
+local TAB_TEXT = { mine = L["My notes"], guild = L["Guild notes"],
+  received = L["Received@@the list window's tab: notes other players shared with you"] }
+local onTab = Guard.Safe(function(t)
+  tab = TABS[t:GetID()]
+  if search:HasFocus() then search:ClearFocus() end
+  schedule(true)
+end)
+local onGuildChange = function()
+  stale = true
+  schedule(true)
+end
 
 function ListWindow.SetImportSource(s)
   if source or type(s) ~= "table" or type(s.List) ~= "function" or type(s.State) ~= "function"
@@ -703,6 +807,16 @@ local function build()
   frame.DeleteReceived:SetScript("OnClick", onDeleteReceived)
   frame.DeleteReceived:Hide()
   if ns.Share then ns.Share.OnChange(onShareChange) end
+  -- 1.5.0 (TASK-058): My notes, Guild notes, Received: Blizzard's tabs under the window
+  for i, name in ipairs(TABS) do
+    local t = CreateFrame("Button", nil, frame, "PanelTabButtonTemplate") -- frame.Tabs[i] (parentArray)
+    t:SetText(TAB_TEXT[name])
+    t:SetScript("OnClick", onTab)
+    t:SetID(i)
+    t:Hide()
+  end
+  PanelTemplates_SetNumTabs(frame, #TABS)
+  if ns.GuildSync then ns.GuildSync.OnChange(onGuildChange) end
 
   Store.OnChange(onStore)
   Guard.OnChange(onGuard)

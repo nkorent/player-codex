@@ -8,14 +8,22 @@ local _, ns = ...
 --   { version = 1, client = "forever" | "retail",
 --     notes = { [key] = { name, status, comment, class, race, level, guild, created,
 --                         updated, source = "codex" | "characternotes" | "iwillremember" |
---                         "globalignorelist" | "blacklistwarden" | "personalplayernotes" } },
+--                         "globalignorelist" | "blacklistwarden" | "personalplayernotes",
+--                         shared = true | absent (Share with guild, 1.5.0) } },
 --     settings = { chatIcons = true, tooltipNotes = true, windows = {}, lfgNotes = true,
 --                  markerShowIcon = true, markerShowWord = false, markerWordSource = "default",
 --                  markerWords = { positive = "", neutral = "", negative = "" },
 --                  introSeen = false, listMarkers = true, newsSeen = "0.3.0" | absent,
 --                  askAfterGroup = true, rateWatch = {} (GroupWatch's state, 1.2.0),
 --                  acceptShared = true (offers of shared notes taken, 1.3.0),
---                  minimapButton = true, minimapAngle = 200 } }
+--                  minimapButton = true, minimapAngle = 200, guildSync = false (1.5.0) },
+--     the guild sync's sections (1.5.0, TASK-058; GuildBook and SyncEngine own their contents):
+--     sync = { id = 8 lower-case letters | absent, counter = whole >= 0, own = {}, gone = {} (the open
+--              lane), closed = { counter, own = {}, gone = {} } (the closed lane: notes about guildmates),
+--              chars = { [key] = true } (the account's characters, each recorded at its login: no guild
+--              note about any of them is kept) },
+--     guilds = {}, history = {}, ignored = { members = {}, ids = {}, changes = {} },
+--     log = {} (Guard's last errors, 1.5.0: Guard.UseLog owns its contents) }
 --
 --   Store.VERSION, Store.STEPS[v](db)  the schema version, and the step that upgrades a
 --                            version v - 1 store to v in place. Step 2 (1.0.1, TASK-046,
@@ -32,11 +40,15 @@ local _, ns = ...
 --   Store.Load(db, opts) -> db, mismatch  Migrate(db, opts.client), then bind the result;
 --                            opts.now (time) and opts.canRead (Guard.CanRead) required,
 --                            else db as it was and nothing bound
+--   Store.Section(name) -> table | nil  the bound store's sync, guilds, history, ignored or log table
+--                            itself (Migrate makes each a table, the tables inside them too); nil
+--                            for any other name or while unbound
 --   Store.Get(key)           the stored note (read only: change it through Save), or nil
 --   Store.Save(key, fields) -> ok  merges the readable, valid fields; created and source
 --                            on the first save, updated on every save; the comment cut to
 --                            MAX_COMMENT characters (and 4 x MAX_COMMENT bytes), never
---                            inside one
+--                            inside one; shared true marks the note Share with guild, false
+--                            clears the mark, anything else (or no field) leaves it
 --   Store.Delete(key) -> ok, Store.All() -> a new { [key] = note }, Store.Count()
 --   Store.WORD_SOURCES       the rating word sources, { "default", "custom" } (MARK-004)
 --   Store.Setting(name), Store.SetSetting(name, v) -> ok  the settings of DEFAULTS; v must
@@ -63,7 +75,7 @@ ns.Store = Store
 
 local Guard, Format = ns.Guard, ns.Format
 
-Store.VERSION = 3
+Store.VERSION = 4
 Store.STEPS = {}
 Store.STEPS[2] = function(store)
   if type(store.settings) == "table" then store.settings.introSeen = false end
@@ -71,6 +83,9 @@ end
 -- Step 3 (1.3.0, TASK-053): the received lists' mark (note fields from and list, source "shared");
 -- additive, no older note has either field, and repair vets them.
 Store.STEPS[3] = function() end
+-- Step 4 (1.5.0, TASK-058): the guild sync's sections and the shared mark; additive, Migrate makes
+-- the sections on every load (repair) and no older note is shared.
+Store.STEPS[4] = function() end
 Store.MAX_LIST, Store.MAX_FROM = 32, 64 -- bytes of a list's id and a sender's name
 Store.MAX_COMMENT = 1000
 
@@ -87,7 +102,11 @@ local DEFAULTS = {
   minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button, shown, its place in degrees
   askAfterGroup = true, rateWatch = {}, -- 1.2.0 (TASK-051): the rate line on; GroupWatch's own state (it vets it)
   acceptShared = true, -- 1.3.0 (TASK-053): offers of shared notes are taken (from party, friends and guild)
+  guildSync = false, -- 1.5.0 (TASK-058): Guild sync off
 }
+-- The guild sync's sections (TASK-058) and the tables each must hold.
+local SECTIONS = { sync = { "own", "gone", "chars" }, guilds = {}, history = {}, ignored = { "members", "ids", "changes" },
+  log = {} }
 local OPTIONAL = { newsSeen = "string" } -- settings without a default: that type or absent
 local WORDS = { "positive", "neutral", "negative" } -- the keys of markerWords
 Store.WORD_SOURCES = { "default", "custom" }
@@ -139,6 +158,30 @@ local function repair(key, note)
   if not finite(note.created) then note.created = 0 end
   if not finite(note.updated) then note.updated = 0 end
   note.list, note.from = markOf(note.list, note.from)
+  if note.shared ~= true then note.shared = nil end
+end
+
+-- The guild sync's sections, each a table holding its tables; sync.id only as 8 lower-case letters, each
+-- lane's counter only as a whole number from 0 up (else 0), the closed lane a table with its own tables.
+local function repairSections(store)
+  for name, inner in pairs(SECTIONS) do
+    if type(store[name]) ~= "table" then store[name] = {} end
+    for _, t in ipairs(inner) do
+      if type(store[name][t]) ~= "table" then store[name][t] = {} end
+    end
+  end
+  local sync = store.sync
+  if not (type(sync.id) == "string" and #sync.id == 8 and sync.id:find("^%l+$")) then sync.id = nil end
+  for k, v in pairs(sync.chars) do
+    if type(k) ~= "string" or k == "" or v ~= true then sync.chars[k] = nil end
+  end
+  if type(sync.closed) ~= "table" then sync.closed = {} end
+  for _, lane in ipairs({ sync, sync.closed }) do
+    local c = lane.counter
+    if not (finite(c) and c >= 0 and c % 1 == 0) then lane.counter = 0 end
+    if type(lane.own) ~= "table" then lane.own = {} end
+    if type(lane.gone) ~= "table" then lane.gone = {} end
+  end
 end
 
 function Store.Migrate(store, client)
@@ -172,6 +215,7 @@ function Store.Migrate(store, client)
   if not WORD_SOURCE[settings.markerWordSource] then settings.markerWordSource = "default" end
   local words = settings.markerWords
   for _, status in ipairs(WORDS) do words[status] = Format.CleanWord(words[status]) end
+  repairSections(store)
 
   local mismatch
   if CLIENTS[client] then
@@ -239,6 +283,11 @@ function Store.Get(key)
   return noteOf(key)
 end
 
+function Store.Section(name)
+  if not db or type(name) ~= "string" or SECTIONS[name] == nil then return nil end
+  return db[name]
+end
+
 function Store.Save(key, fields)
   if not canRead(key) or type(key) ~= "string" or key == "" then return false end
   if type(fields) ~= "table" then fields = {} end
@@ -261,6 +310,10 @@ function Store.Save(key, fields)
   local list, from = fields.list, fields.from
   if not canRead(list) or not canRead(from) then list, from = nil, nil end
   note.list, note.from = markOf(list, from)
+  local shared = fields.shared
+  if canRead(shared) then
+    if shared == true then note.shared = true elseif shared == false then note.shared = nil end
+  end
   note.updated = t
   notify("save", key)
   return true

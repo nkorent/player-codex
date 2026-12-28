@@ -44,7 +44,8 @@ local M6 = { lfgNotes = true, markerShowIcon = true, markerShowWord = false, mar
   markerWords = { positive = "", neutral = "", negative = "" }, listMarkers = true, introSeen = false,
   minimapButton = true, minimapAngle = 200, -- 1.1.0 (TASK-047): the minimap button
   askAfterGroup = true, rateWatch = {}, -- 1.2.0 (TASK-051): the rate line on, GroupWatch's state
-  acceptShared = true } -- 1.3.0 (TASK-053): offers of shared notes taken
+  acceptShared = true, -- 1.3.0 (TASK-053): offers of shared notes taken
+  guildSync = false } -- 1.5.0 (TASK-058): Guild sync off
 local function settings(t)
   local out = deepcopy(M6)
   for k, v in pairs(t) do out[k] = v end
@@ -73,11 +74,12 @@ describe("Store", function()
 
   describe("Migrate", function()
     local function freshStore(client)
-      return { version = 3, client = client, notes = {}, settings = FRESH }
+      return { version = 4, client = client, notes = {}, settings = FRESH, sync = { counter = 0, own = {}, gone = {}, chars = {}, closed = { counter = 0, own = {}, gone = {} } },
+        guilds = {}, history = {}, ignored = { members = {}, ids = {}, changes = {} }, log = {} }
     end
 
     for _, case in ipairs({ { "nil", nil }, { "{}", {} }, { "42", 42 }, { '"x"', "x" }, { "true", true }, { "false", false } }) do
-      it("makes a fresh version 3 store of " .. case[1], function()
+      it("makes a fresh version 4 store of " .. case[1], function()
         local db, mismatch = Store.Migrate(case[2], "forever")
         assert.same(freshStore("forever"), db)
         assert.is_nil(mismatch)
@@ -91,28 +93,32 @@ describe("Store", function()
 
     it("upgrades the unversioned fixture", function()
       local db = Store.Migrate(fixture("v0"), "forever")
-      assert.equals(3, db.version)
+      assert.equals(4, db.version)
       assert.equals("forever", db.client)
       assert.same(fixture("v0").notes, db.notes)
       assert.same(settings({ chatIcons = false, tooltipNotes = true, windows = {} }), db.settings)
     end)
 
-    it("leaves the complete version 3 fixture exactly as it is", function()
-      assert.same(fixture("v3"), (Store.Migrate(fixture("v3"), "forever")))
+    it("leaves the complete version 4 fixture exactly as it is", function()
+      assert.same(fixture("v4"), (Store.Migrate(fixture("v4"), "forever")))
     end)
 
-    it("upgrades the complete version 2 fixture to version 3, the rest as it was (step 3 is additive)", function()
-      assert.same(fixture("v3"), (Store.Migrate(fixture("v2"), "forever")))
+    it("ST4-step upgrades the complete version 3 fixture to version 4, the rest as it was (step 4 is additive)", function()
+      assert.same(fixture("v4"), (Store.Migrate(fixture("v3"), "forever")))
+    end)
+
+    it("upgrades the complete version 2 fixture to version 4, the rest as it was (steps 3 and 4 are additive)", function()
+      assert.same(fixture("v4"), (Store.Migrate(fixture("v2"), "forever")))
     end)
 
     -- Step 2 (1.0.1, TASK-046, PRD-ONB-REQ-037): 1.0.0 recorded the tour as seen when the What's
     -- new card closed, so every store from before 1.0.1 has the tour not seen once.
     for _, seen in ipairs({ true, false }) do
-      it("step 2 upgrades the version 1 fixture with introSeen " .. tostring(seen) .. ": introSeen false, version 3, the rest as it was", function()
+      it("step 2 upgrades the version 1 fixture with introSeen " .. tostring(seen) .. ": introSeen false, version 4, the rest as it was", function()
         local t = fixture("v1")
         t.settings.introSeen = seen
         t.settings.newsSeen = "1.0.0"
-        local want = fixture("v3")
+        local want = fixture("v4")
         want.settings.newsSeen = "1.0.0"
         assert.same(want, (Store.Migrate(t, "forever")))
       end)
@@ -127,12 +133,12 @@ describe("Store", function()
     it("step 2 on a store whose settings are no table: no error, the defaults after it", function()
       for _, bad in ipairs({ 42, "x", true }) do
         local db = Store.Migrate({ version = 1, settings = bad }, "forever")
-        assert.equals(3, db.version)
+        assert.equals(4, db.version)
         assert.is_false(db.settings.introSeen)
       end
     end)
 
-    for _, name in ipairs({ "v0", "v1", "v2", "v3", "malformed", "newer", "corrupt" }) do
+    for _, name in ipairs({ "v0", "v1", "v2", "v3", "v4", "malformed", "newer", "corrupt" }) do
       it("is idempotent on the " .. name .. " fixture", function()
         local once, m1 = Store.Migrate(fixture(name), "forever")
         local snapshot = deepcopy(once)
@@ -157,13 +163,13 @@ describe("Store", function()
 
     describe("versions", function()
       for _, case in ipairs(UNVERSIONED) do
-        it("reads " .. case[1] .. " version as unversioned and makes it 3, keeping every note", function()
+        it("reads " .. case[1] .. " version as unversioned and makes it 4, keeping every note", function()
           local note = { name = "K", status = "negative", comment = "c", created = 1, updated = 2, source = "codex" }
           local finished, db = budget.within(function()
             return Store.Migrate({ version = case[2], notes = { k = deepcopy(note) } }, "forever")
           end)
           assert.is_true(finished)
-          assert.equals(3, db.version)
+          assert.equals(4, db.version)
           assert.same({ k = note }, db.notes)
         end)
       end
@@ -364,14 +370,14 @@ describe("Store", function()
       end
 
       it("reports no mismatch for a store stamped with the client", function()
-        local db, mismatch = Store.Migrate(fixture("v3"), "forever")
+        local db, mismatch = Store.Migrate(fixture("v4"), "forever")
         assert.equals("forever", db.client)
         assert.is_nil(mismatch)
       end)
 
       for _, pair in ipairs({ { "retail", "forever" }, { "forever", "retail" } }) do
         it("keeps a store stamped " .. pair[1] .. " on " .. pair[2] .. ", every note untouched, and reports the stamp", function()
-          local t = fixture("v3")
+          local t = fixture("v4")
           t.client = pair[1]
           local before = deepcopy(t)
           local db, mismatch = Store.Migrate(t, pair[2])
@@ -416,7 +422,7 @@ describe("Store", function()
 
   describe("Load", function()
     it("migrates, binds and returns the store and the mismatch", function()
-      local t = fixture("v3")
+      local t = fixture("v4")
       t.client = "retail"
       local db, mismatch = load(t)
       assert.is_true(rawequal(t, db))
@@ -446,7 +452,7 @@ describe("Store", function()
     end
 
     it("binds the store a second Load gives", function()
-      load(fixture("v3"))
+      load(fixture("v4"))
       load({ notes = { other = { name = "Other" } } })
       assert.is_nil(Store.Get("thrall doomhammer"))
       assert.equals("Other", Store.Get("other").name)
@@ -993,7 +999,7 @@ describe("Store", function()
     end
     -- the complete v1 fixture with listMarkers set to v (nil: absent, as in a 0.2.x store)
     local function stored(v)
-      local db = fixture("v3")
+      local db = fixture("v4")
       db.settings.listMarkers = v
       return db
     end
@@ -1006,7 +1012,7 @@ describe("Store", function()
 
     it("SW-store a 0.2.x store, without the key, gains true on its first load and keeps everything else", function()
       local db = load(stored(nil))
-      assert.same(fixture("v3"), db)
+      assert.same(fixture("v4"), db)
       assert.is_true(Store.Setting("listMarkers"))
     end)
 
@@ -1023,7 +1029,7 @@ describe("Store", function()
       { "a table", {} } }) do
       it("SW-store " .. bad[1] .. " is repaired to true, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v3"), db)
+        assert.same(fixture("v4"), db)
         assert.is_true(Store.Setting("listMarkers"))
       end)
     end
@@ -1062,7 +1068,7 @@ describe("Store", function()
   -- rule: false by default, so a 0.2.x store gains false and its player sees the card once.
   describe("OB-store introSeen", function()
     local function stored(v)
-      local db = fixture("v3")
+      local db = fixture("v4")
       db.settings.introSeen = v
       return db
     end
@@ -1075,7 +1081,7 @@ describe("Store", function()
 
     it("OB-store a 0.2.x store, without the key, gains false on its first load and keeps everything else", function()
       local db = load(stored(nil))
-      assert.same(fixture("v3"), db)
+      assert.same(fixture("v4"), db)
       assert.is_false(Store.Setting("introSeen"))
     end)
 
@@ -1092,7 +1098,7 @@ describe("Store", function()
       { "a table", {} } }) do
       it("OB-store " .. bad[1] .. " is repaired to false, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v3"), db)
+        assert.same(fixture("v4"), db)
         assert.is_false(Store.Setting("introSeen"))
       end)
     end
@@ -1114,7 +1120,7 @@ describe("Store", function()
   -- fresh store gets none, anything that is not a string is dropped.
   describe("WN-store newsSeen", function()
     local function stored(v)
-      local db = fixture("v3")
+      local db = fixture("v4")
       db.settings.newsSeen = v
       return db
     end
@@ -1123,8 +1129,8 @@ describe("Store", function()
       local db = load(nil)
       assert.is_nil(Store.Setting("newsSeen"))
       assert.is_nil(db.settings.newsSeen)
-      db = load(fixture("v3"))
-      assert.same(fixture("v3"), db)
+      db = load(fixture("v4"))
+      assert.same(fixture("v4"), db)
       assert.is_nil(Store.Setting("newsSeen"))
     end)
 
@@ -1140,7 +1146,7 @@ describe("Store", function()
     for _, bad in ipairs({ { "a boolean", true }, { "a number", 3 }, { "a table", { "0.3.0" } } }) do
       it("WN-store " .. bad[1] .. " is dropped, the rest of the store untouched", function()
         local db = load(stored(bad[2]))
-        assert.same(fixture("v3"), db)
+        assert.same(fixture("v4"), db)
         assert.is_nil(Store.Setting("newsSeen"))
       end)
     end
@@ -1187,11 +1193,11 @@ describe("Store", function()
   describe("ST3 the received lists' mark", function()
     local function mark(list, from) return { status = "negative", source = "shared", list = list, from = from } end
 
-    it("ST3-step migrates a version 2 store to version 3 with its notes unchanged", function()
+    it("ST3-step migrates a version 2 store to version 4 with its notes unchanged", function()
       local v2 = fixture("v2")
       local notes = deepcopy(v2.notes)
       local db = Store.Migrate(v2, "forever")
-      assert.equals(3, db.version)
+      assert.equals(4, db.version)
       assert.same(notes, db.notes)
     end)
 
@@ -1260,6 +1266,140 @@ describe("Store", function()
     end)
   end)
 
+  -- 1.5.0 (TASK-058; guild-sync design): the Share with guild mark, the Guild sync setting and the
+  -- sections the guild sync keeps (sync, guilds, history, ignored).
+  describe("ST4 guild sync", function()
+    local SECTIONS = { "sync", "guilds", "history", "ignored", "log" } -- log: Guard's errors (1.5.0, the owner)
+    local function empty()
+      return { sync = { counter = 0, own = {}, gone = {}, chars = {}, closed = { counter = 0, own = {}, gone = {} } }, guilds = {}, history = {},
+        ignored = { members = {}, ids = {}, changes = {} }, log = {} }
+    end
+
+    it("ST4-sections: a version 3 store gains the four empty sections, its notes unchanged", function()
+      local v3 = fixture("v3")
+      local notes = deepcopy(v3.notes)
+      local db = Store.Migrate(v3, "forever")
+      assert.equals(4, db.version)
+      assert.same(notes, db.notes)
+      for name, want in pairs(empty()) do assert.same(want, db[name]) end
+    end)
+
+    it("ST4-keep: sections that hold data are kept as they are", function()
+      local t = fixture("v4")
+      t.sync = { id = "abcdefgh", counter = 7, own = { k = { counter = 7, sum = "0123456789abcdef" } }, gone = { j = 3 },
+        chars = { ["mirela-argentdawn"] = true, ["ivan-argentdawn"] = true },
+        closed = { counter = 2, own = { m = { counter = 2, sum = "fedcba9876543210" } }, gone = {} } }
+      t.guilds = { ["G@R"] = { authors = {} } }
+      t.history = { ["G@R"] = { k = { { at = 1 } } } }
+      t.ignored = { members = { ivan = true }, ids = { qwertyui = true }, changes = { s = { at = 1 } } }
+      t.log = { { time = 1, msg = "boom", version = "1.5.0" } }
+      local before = deepcopy(t)
+      assert.same(before, (Store.Migrate(t, "forever")))
+    end)
+
+    for _, bad in ipairs({ 42, "x", true }) do
+      it("ST4-repair: a section, or a table inside one, that is " .. tostring(bad) .. " becomes empty", function()
+        local t = fixture("v4")
+        for _, name in ipairs(SECTIONS) do t[name] = bad end
+        local db = Store.Migrate(t, "forever")
+        for name, want in pairs(empty()) do assert.same(want, db[name]) end
+        local u = fixture("v4")
+        u.sync = { counter = "x", own = bad, gone = bad, chars = bad } -- 42 is a counter (ST4-counter); "x" is not
+        u.ignored = { members = bad, ids = bad, changes = bad }
+        db = Store.Migrate(u, "forever")
+        assert.same(empty().sync, db.sync)
+        local w = fixture("v4")
+        w.sync.closed = bad
+        assert.same(empty().sync, Store.Migrate(w, "forever").sync)
+        local x = fixture("v4")
+        x.sync.closed = { counter = "x", own = bad, gone = bad }
+        assert.same(empty().sync, Store.Migrate(x, "forever").sync)
+        assert.same(empty().ignored, db.ignored)
+      end)
+    end
+
+    for _, case in ipairs({ { "ABCDEFGH", false }, { "abc", false }, { "abcdefghi", false }, { 12345678, false },
+      { "abcdefgh", true }, { "zzzzzzzz", true } }) do
+      it("ST4-id: sync.id " .. tostring(case[1]) .. " is " .. (case[2] and "kept" or "dropped"), function()
+        local t = fixture("v4")
+        t.sync.id = case[1]
+        local db = Store.Migrate(t, "forever")
+        if case[2] then assert.equals(case[1], db.sync.id) else assert.is_nil(db.sync.id) end
+      end)
+    end
+
+    it("ST4-chars: the account's characters keep only text keys marked true (1.5.0 review: alts)", function()
+      local t = fixture("v4")
+      t.sync.chars = { ["mirela-argentdawn"] = true, ["ivan-argentdawn"] = "yes", [3] = true, [""] = true, x = false }
+      assert.same({ ["mirela-argentdawn"] = true }, Store.Migrate(t, "forever").sync.chars)
+    end)
+
+    it("ST4-counter: a lane counter that is no whole number from 0 up is 0", function()
+      for _, bad in ipairs({ -1, 1.5, INF, 0 / 0, "3" }) do
+        local t = fixture("v4")
+        t.sync.counter = bad
+        t.sync.closed.counter = bad
+        local db = Store.Migrate(t, "forever")
+        assert.equals(0, db.sync.counter)
+        assert.equals(0, db.sync.closed.counter)
+      end
+    end)
+
+    it("ST4-shared: Save takes shared true and false, and ignores anything else", function()
+      load(fixture("v4"))
+      assert.is_true(Store.Save("k", { shared = true }))
+      assert.is_true(Store.Get("k").shared)
+      Store.Save("k", { comment = "x" })
+      assert.is_true(Store.Get("k").shared)
+      for _, other in ipairs({ "yes", 1, {}, "true" }) do
+        Store.Save("k", { shared = other })
+        assert.is_true(Store.Get("k").shared)
+      end
+      Store.Save("k", { shared = false })
+      assert.is_nil(Store.Get("k").shared)
+      Store.Save("j", { shared = "yes" })
+      assert.is_nil(Store.Get("j").shared)
+    end)
+
+    it("ST4-shared-secret: an unreadable shared is vetted and ignored", function()
+      load(fixture("v4"))
+      Store.Save("k", { shared = true })
+      local s = secret.new("boolean")
+      assert.is_true(Store.Save("k", { shared = s }))
+      assert.is_true(calls.vetted(s))
+      assert.is_true(Store.Get("k").shared)
+    end)
+
+    it("ST4-repair-shared: repair keeps shared true and drops anything else", function()
+      local t = fixture("v4")
+      t.notes["thrall doomhammer"].shared = true
+      t.notes["jaina proudmoore"].shared = "x"
+      t.notes["élune dupré"].shared = false
+      local db = Store.Migrate(t, "forever")
+      assert.is_true(db.notes["thrall doomhammer"].shared)
+      assert.is_nil(db.notes["jaina proudmoore"].shared)
+      assert.is_nil(db.notes["élune dupré"].shared)
+    end)
+
+    it("ST4-setting: guildSync defaults to false and takes only a boolean", function()
+      load({})
+      assert.is_false(Store.Setting("guildSync"))
+      assert.is_true(Store.SetSetting("guildSync", true))
+      assert.is_true(Store.Setting("guildSync"))
+      assert.is_false(Store.SetSetting("guildSync", "on"))
+      assert.is_true(Store.Setting("guildSync"))
+    end)
+
+    it("ST4-section: Section returns the bound store's own tables, nil for any other name or unbound", function()
+      for _, name in ipairs(SECTIONS) do assert.is_nil(Store.Section(name)) end
+      local db = load(fixture("v4"))
+      for _, name in ipairs(SECTIONS) do assert.is_true(rawequal(db[name], Store.Section(name))) end
+      for _, other in ipairs({ "notes", "settings", "version", "client", 1, nil }) do
+        assert.is_nil(Store.Section(other))
+      end
+    end)
+  end)
+
   describe("OnChange", function()
     local heard
     local function listener(name)
@@ -1267,7 +1407,7 @@ describe("Store", function()
     end
     before_each(function()
       heard = {}
-      load(fixture("v3"))
+      load(fixture("v4"))
     end)
 
     it("tells every subscriber, in order, about a save, a delete and a changed setting", function()

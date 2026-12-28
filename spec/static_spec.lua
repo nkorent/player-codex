@@ -491,7 +491,8 @@ describe("vet order", function()
     end
     local _, calls = code:gsub("Guard%.Safe%(", "")
     assert.equals(calls, n) -- no wrapper of a named function slips past the pattern
-    assert.equals(31, n) -- TASK-053: the shared notes' toggle; TASK-051: the rate line's toggle; TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
+    assert.equals(39, n) -- 1.5.0: Report a bug…'s click; TASK-058: Guild sync's toggle, Stop ignoring, Undo, and the two callbacks of each ignored
+    -- entry (memberEntry, changeEntry), made with each menu; TASK-053: the shared notes' toggle; TASK-051: the rate line's toggle; TASK-047: the minimap box's toggle; TASK-032: 12 at file load, 2 per explained control and 8 per word box, built once;
     -- TASK-038: the tour button's click and the canvas's combat OnEvent; TASK-040: askList at file load
     -- and the three per-entry menu callbacks, built once per source
   end)
@@ -678,6 +679,17 @@ describe("the send rule", function()
       'local result = C_ChatInfo.SendAddonMessage(PREFIX, text, "WHISPER", target)',
       'C_ChatInfo.SendAddonMessage( PREFIX, text, channel)',
     }, "\n") .. "\n"))
+  end)
+
+  it("SH-rule passes them in GuildSync.lua too (1.5.0, TASK-058; DR-019), and nowhere else", function()
+    local src = table.concat({
+      'C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)',
+      'local r = C_ChatInfo.SendAddonMessage(PREFIX, item.text, item.channel, item.target)',
+    }, "\n") .. "\n"
+    assert.same({}, sends("PlayerCodex/Integrations/GuildSync.lua", src))
+    assert.same({ 1, 2 }, sends("PlayerCodex/Integrations/GuildSyncX.lua", src))
+    assert.same({ 1, 2 }, sends("PlayerCodex/Core/GuildSync.lua", src))
+    assert.same({ 1 }, sends("PlayerCodex/Integrations/GuildSync.lua", 'SendChatMessage("hi", "GUILD")\n'))
   end)
 
   it("SH-rule fails them anywhere else, and chat, a bare call or Battle.net whispers in Share.lua too", function()

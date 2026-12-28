@@ -35,8 +35,9 @@ describe("Minimap button", function()
   local function list() return env.PlayerCodexListWindow end
   -- 1.3.3 (TASK-056; the owner, 2026-12-13: "mislio sam na padajuci izbornik", and the items they
   -- picked): the right-click menu, each element as kind:text.
+  -- 1.5.0 (TASK-058; the owner, 2026-12-28): "Report a bug…" under "What's new".
   local MENU = { "title:Player Codex", "button:All your notes", "button:Settings", "button:Show the tour",
-    "button:What's new", "divider:", "button:Hide the minimap button" }
+    "button:What's new", "button:Report a bug…", "divider:", "button:Hide the minimap button" }
   local function shape(root)
     local out = {}
     for i, e in ipairs(root.elements) do out[i] = e.kind .. ":" .. (e.text or "") end
@@ -201,8 +202,21 @@ describe("Minimap button", function()
       pick("What's new")
       local c = env.PlayerCodexWhatsNew
       assert.is_true(c:IsShown())
-      assert.equals("Add a note by typing a name", c.Items[1].Title:GetText())
-      assert.is_false(c.Items[2] ~= nil and c.Items[2].Title:IsShown())
+      assert.equals("Share notes with your guild automatically", c.Items[1].Title:GetText()) -- 1.5.0's six
+      assert.equals("[Rate] always opens the rating window", c.Items[6].Title:GetText())
+      assert.is_false(c.Items[7] ~= nil and c.Items[7].Title:IsShown())
+    end)
+
+    it("MB-menu Report a bug… opens the Report a bug window, also in combat (never greyed)", function()
+      boot({})
+      pick("Report a bug…")
+      assert.is_true(env.PlayerCodexReportWindow:IsShown())
+      env.PlayerCodexReportWindow:Hide()
+      fake.enterCombat()
+      fake.flush()
+      pick("Report a bug…")
+      assert.is_true(env.PlayerCodexReportWindow:IsShown())
+      assert.same({}, env.errors)
     end)
 
     -- PRD-NFR-REQ-006: Player Codex prints only for a slash command, so the menu prints no reason:

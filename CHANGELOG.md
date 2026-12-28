@@ -1,5 +1,54 @@
 # Changelog
 
+## 1.5.0, 2026-12-28
+
+Your guild can now share notes automatically, and the list of your notes has tabs. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.4.0:** nothing to do. Your notes and settings carry over, every note stays private until you share it, and Guild sync is off until you turn it on. At your first login the What's new card shows these changes once.
+
+### New
+
+- **Guild sync** in the settings (Options, AddOns, Player Codex), off by default. Turn it on in a guild and:
+  - **Share with guild**, a tick under the note in the note window, marks a note for your guild. A new note is private.
+  - Guildmates with Guild sync on get your shared notes by themselves, and you get theirs. Nobody sends anything: a change reaches everyone online within seconds, and everyone else the next time they are online with any member who has it, even when you are not.
+  - Guild notes stay apart from yours. Your own note on a player always decides your rating; with none, the guild's rating shows, and **Neutral** when your guildmates disagree. Tooltips list the guild's notes under yours, with their authors.
+  - A note about a member of your guild is not sent to that member (see Known issues for their alts).
+  - Turning Guild sync off withdraws your notes from the guild and removes the guild's notes from your computer.
+- **Guild notes in the note window.** While Guild sync is on and your guild has notes about a player, the note window has two tabs under it: **My note** (your note, as before) and **Guild notes (N)**, which lists each guildmate's note in full, newest first, with **History…**. It always opens on My note, and switching keeps what you typed.
+- **Tabs** under the list of your notes: **My notes**, **Guild notes** (while Guild sync is on) and **Received** (the notes other players shared with you, with the received lists and Delete these, which used to sit above the list).
+- **Report a bug…** in the settings (right of Show the tour) and in the minimap button's menu opens a window with the debug report already selected: copy it with Ctrl+C (Cmd+C on a Mac) and post it on the CurseForge page with what you were doing. WoW's chat can't be copied, so this replaces a screenshot.
+- **Share…** in the list has two more entries while Guild sync is on: **Your guild** marks every note shown Share with guild, **Stop sharing with your guild** takes the mark off. Each asks first.
+- **History.** Click a player in Guild notes to see every change that reached you: when, who wrote it, what changed, and **· brought by** whoever delivered it when that was not the author.
+  - Hover a change for **Ignore**: **Ignore this change** hides it, and the same change is dropped whenever it comes again; **Ignore everything from** a member hides all they wrote or brought.
+  - An ignored change stays in the history, greyed, with **Undo**. The settings list ignored guildmates (**Stop ignoring**) and ignored changes (**Undo**).
+
+### Changed
+
+- **The command is now `/playercodex`.**
+  - Before: `/charactercodex`.
+  - Now: `/playercodex` opens the list of your notes; `/charactercodex` still works, so macros and habits keep going.
+  - Everything else is the same: "Show the tour" in the settings or `/playercodex tour` starts the tour again, and `/playercodex news` shows the What's new card.
+- **Received notes have their own tab.** Before: notes other players shared with you sat among yours, with the received lists' dropdown above the list. Now: they are on the Received tab, the dropdown with them; My notes holds the rest.
+- **The promise in the description.** Before: notes are sent only when you share them, only to the players you pick. Now: also, with Guild sync on, the notes you mark Share with guild to your guild.
+- **[Rate] always opens the card.**
+  - Before: [Rate] for one player opened the note window, which could look like an empty window with no one to rate.
+  - Now: it opens the same card as for several players, headed "Rate the player who left your group?" or "Rate the player from your party?". Pick a rating and click Save, or click Note to write about them.
+- **Older party lines still work.** Before: only the last three parties' [Rate] links worked, and an older one did nothing. Now: the last 20 work, and an older one says "Player Codex no longer keeps this party: it keeps your last 20." at the top of the screen.
+- **`/playercodex debug` opens Report a bug and remembers errors.** Before: it printed the report in chat, with the errors Player Codex caught since the last /reload or login. Now: it opens the Report a bug window, the report selected to copy, with the version on its second line; and the last 20 errors are kept in Player Codex's saved variables, each with its date and the version that caught it, so a problem from before a /reload or a login still shows.
+
+### Known issues
+
+- Guild notes come from your guildmates, and Player Codex cannot prove who wrote them: a guildmate with a changed addon could pass a note off as someone else's. The history names who brought each change, and the true author's Player Codex puts their own notes right the next time they are online.
+- Guild sync was not tried with several real players before this release: the size of a message the guild channel takes, the server's pace for it, and the tabs' exact look are for the in-game checklist (GS-01 to GS-10).
+- Player Codex learns your characters as each one logs in. Until a character has logged in once with 1.5.0, your alts in the same guild can receive guild notes about it and show them. Characters on another account are never linked.
+- Sharing needs Player Codex 1.3.0 or later on both sides; Guild sync needs 1.5.0 or later.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.4.0, 2026-12-26
 
 You can now add a note for a player by typing their name, and Player Codex checks the name with /who. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.

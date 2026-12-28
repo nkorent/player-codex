@@ -159,6 +159,48 @@ describe("ChatHover", function()
       end)
     end
 
+    -- 1.5.0 (TASK-058): the guild's notes, through Rating (a stand-in book: GuildBook has its own spec).
+    local function guildOf(entries)
+      return {
+        Status = function(_, key)
+          if key ~= c.key then return nil end
+          for _, e in ipairs(entries) do if e.status ~= entries[1].status then return "neutral" end end
+          return entries[1].status
+        end,
+        Entries = function(_, key) return key == c.key and entries or {} end,
+      }
+    end
+    local function plain(text) return (text:gsub("|T[^|]*|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+    it("RT-hover: a player only the guild noted shows their name, the guild's rating, the details and the guild block", function()
+      boot()
+      ns.Store.Delete(c.key)
+      ns.Rating.SetGuild(guildOf({ { authorName = "Mirela", status = "negative", comment = "ninja", edited = NOW - 86400,
+        name = "Vexmora Ashgrave", class = "WARRIOR", race = "Orc", level = 60 } }))
+      hover()
+      local texts = {}
+      for i, l in ipairs(fake.tooltip.lines) do texts[i] = plain(l[1]) end
+      assert.truthy(texts[1]:find("Vexmora Ashgrave", 1, true))
+      assert.equals("Negative", texts[2])
+      assert.truthy(texts[3]:find("Orc", 1, true))
+      assert.equals(" ", texts[4])
+      assert.equals("Your guild", texts[5])
+      assert.truthy(texts[6]:find("Mirela: ninja", 1, true))
+      assert.truthy(texts[7]:find("Player Codex", 1, true))
+      assert.equals(7, #texts)
+    end)
+
+    it("RT-hover-own: the player's own note keeps its comment, then the guild block before the source line", function()
+      boot()
+      ns.Rating.SetGuild(guildOf({ { authorName = "Mirela", status = "negative", comment = "ninja", edited = 1 } }))
+      hover()
+      local lines = fake.tooltip.lines
+      local n = #lines
+      assert.truthy(plain(lines[n][1]):find("Player Codex", 1, true))
+      assert.truthy(plain(lines[n - 1][1]):find("Mirela: ninja", 1, true))
+      assert.equals("Your guild", plain(lines[n - 2][1]))
+    end)
+
     it("reads the name colour from RAID_CLASS_COLORS when shown, white for an unknown class", function()
       boot()
       env.RAID_CLASS_COLORS.WARLOCK.r = 0.25
@@ -579,9 +621,9 @@ describe("ChatHover", function()
       hover()
       assert.is_nil(fake.callbacks["ChatFrame.OnHyperlinkClick"])
       assert.is_nil(fake.tooltip.link)
-      -- the whole TOC: Store's SavedVariables, Slash's command name and the minimap button (1.1.1),
+      -- the whole TOC: Store's SavedVariables, Slash's command names (the second from 1.5.0) and the minimap button (1.1.1),
       -- nothing of ChatHover
-      assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "PlayerCodexMinimapButton" }, addon.writes(env))
+      assert.same({ "PlayerCodexDB", "SLASH_PLAYERCODEX1", "SLASH_PLAYERCODEX2", "PlayerCodexMinimapButton" }, addon.writes(env))
       for _, path in ipairs({ "PlayerCodex/Integrations/ChatHover.lua", "PlayerCodex/UI/NoteTooltip.lua" }) do
         local f = assert(io.open(path, "rb"))
         local code = rules.lex(f:read("*a"))

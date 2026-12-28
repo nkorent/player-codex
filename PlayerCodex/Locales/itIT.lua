@@ -80,6 +80,10 @@ ns.Locale.register("itIT", {
     "Hai lasciato il tuo gruppo. Vuoi valutarne i giocatori?",
   ["Rate the players from your party?"] =
     "Valutare i giocatori del tuo gruppo?",
+  ["Rate the player from your party?"] = "Valutare il giocatore del tuo gruppo?",
+  ["Rate the player who left your group?"] = "Valutare il giocatore che ha lasciato il tuo gruppo?",
+  ["Player Codex no longer keeps this party: it keeps your last %d."] =
+    "Player Codex non conserva più questo gruppo: conserva i tuoi ultimi %d.",
   ["Rate your whole party at once"] =
     "Valuta tutto il tuo gruppo in una volta",
   ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
@@ -110,8 +114,7 @@ ns.Locale.register("itIT", {
   },
   ["%dd ago"] = { one = "%d g fa", other = "%d g fa" },
   ["%dw ago"] = { one = "%d sett. fa", other = "%d sett. fa" },
-  ["%s %s: print the addon's state for a bug report"] =
-    "%s %s: mostra lo stato dell'add-on per una segnalazione di errore",
+  ["%s %s: open a bug report to copy"] = "%s %s: apre una segnalazione di errore da copiare",
   ["%s %s: show the tour again"] = "%s %s: mostra di nuovo la visita guidata",
   ["%s <name>: open your note on that character"] = "%s <nome>: apre la tua nota su quel personaggio",
   ["%s adapter off: %s is missing"] = "Adattatore %s disattivato: %s mancante",
@@ -135,6 +138,25 @@ ns.Locale.register("itIT", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator è caricato senza il suo riquadro dei collegamenti: lì nessuna nota al passaggio del cursore",
   ["Client: %s (build %s, interface %s)"] = "Client: %s (build %s, interfaccia %s)",
+  ["Report a bug in one click"] = "Segnala un errore con un clic",
+  ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
+    "Qualcosa non funziona? Fai clic su Segnala un errore… nelle impostazioni o nell'elenco di opzioni del pulsante della minimappa. Il rapporto è già selezionato: copialo con Ctrl+C e pubblicalo sulla pagina CurseForge di Player Codex.",
+  ["Guild notes in the note window"] = "Le note di gilda nella finestra della nota",
+  ["When your guildmates wrote about a player, the note window now has two tabs: My note and Guild notes. Guild notes shows each of their notes in full, and History… shows every change."] =
+    "Quando i tuoi compagni di gilda hanno scritto su un giocatore, la finestra della nota ora ha due schede: La mia nota e Note di gilda. Note di gilda mostra ogni loro nota per intero, e Cronologia… ogni modifica.",
+  ["[Rate] always opens the rating window"] = "[Valuta] apre sempre la finestra di valutazione",
+  ["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] =
+    "Un clic su [Valuta] in chat ora apre sempre la finestra con i giocatori da valutare, anche quando ce n'è solo uno. Player Codex inoltre ricorda i tuoi ultimi 20 gruppi, così anche un [Valuta] più vecchio funziona ancora.",
+  ["My note"] = "La mia nota",
+  ["Guild notes (%d)"] = "Note di gilda (%d)",
+  ["History…"] = "Cronologia…",
+  ["Close"] = "Chiudi",
+  ["Give this to the developer"] = "Invia questo allo sviluppatore",
+  ["Copy it with Ctrl+C (Cmd+C on a Mac) and post it on Player Codex's CurseForge page, with what you were doing."] =
+    "Copialo con Ctrl+C (Cmd+C su Mac) e pubblicalo sulla pagina CurseForge di Player Codex, insieme a ciò che stavi facendo.",
+  ["Report a bug"] = "Segnala un errore",
+  ["Report a bug…"] = "Segnala un errore…",
+  ["Version: %s"] = "Versione: %s",
   ["Codex Note"] = "Nota del diario",
   ["Commands:"] = "Comandi:",
   ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
@@ -223,6 +245,97 @@ ns.Locale.register("itIT", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "Novità",
   ["Hide the minimap button"] = "Nascondi il pulsante della minimappa",
+  -- 1.5.0 (TASK-058): guild sync
+  ["Share notes with your guild automatically"] =
+    "Condividi le note con la tua gilda in automatico",
+  ["Turn on Guild sync in the settings, then tick Share with guild on a note. Guildmates who use Player Codex see it beside their own notes, and you see theirs. It keeps itself up to date: nobody has to send anything."] =
+    "Attiva la sincronizzazione gilda nelle impostazioni, poi spunta «Condividi con la gilda» su una nota. I compagni di gilda che usano Player Codex la vedono accanto alle proprie note, e tu vedi le loro. Si aggiorna da sola: nessuno deve inviare niente.",
+  ["Guild notes, their history, and Ignore"] =
+    "Note di gilda, la loro cronologia e Ignora",
+  ["Your list of notes now has tabs: My notes, Guild notes and Received. Click a player in Guild notes to see every change, who wrote it and who brought it to you. If something looks wrong, ignore that change or that guildmate, and undo it later in the settings."] =
+    "L'elenco delle note ora ha delle schede: Le mie note, Note di gilda e Ricevute. Fai clic su un giocatore in Note di gilda per vedere ogni modifica, chi l'ha scritta e chi te l'ha portata. Se qualcosa non torna, ignora quella modifica o quel compagno, e annullalo più tardi nelle impostazioni.",
+  ["The command is now /playercodex"] =
+    "Il comando ora è /playercodex",
+  ["Type /playercodex to open your notes. The old /charactercodex still works."] =
+    "Scrivi /playercodex per aprire le tue note. Il vecchio /charactercodex funziona ancora.",
+  ["%s on %s: %s"] =
+    "%s su %s: %s",
+  ["Guild notes come from your guildmates; Player Codex cannot prove who wrote them."] =
+    "Le note di gilda arrivano dai tuoi compagni di gilda; Player Codex non può dimostrare chi le ha scritte.",
+  ["Guild sync"] =
+    "Sincronizzazione gilda",
+  ["Ignored changes"] =
+    "Modifiche ignorate",
+  ["Ignored guildmates"] =
+    "Compagni di gilda ignorati",
+  ["No changes ignored"] =
+    "Nessuna modifica ignorata",
+  ["No one ignored"] =
+    "Nessuno ignorato",
+  ["Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs."] =
+    "Condivide le note segnate con «Condividi con la gilda» con i compagni di gilda che usano Player Codex, e mostra le loro.",
+  ["Stop ignoring"] =
+    "Smetti di ignorare",
+  ["You are not in a guild."] =
+    "Non sei in una gilda.",
+  ["Ignore"] =
+    "Ignora",
+  ["Ignore everything %s writes or brings? You can undo this in Settings."] =
+    "Ignorare tutto ciò che %s scrive o porta? Puoi annullarlo nelle impostazioni.",
+  ["Ignore everything from %s"] =
+    "Ignora tutto da %s",
+  ["Ignore this change"] =
+    "Ignora questa modifica",
+  ["Ignored@@history: a change the player chose to ignore"] =
+    "Ignorata",
+  ["Undo"] =
+    "Annulla",
+  ["Write your own note"] =
+    "Scrivi la tua nota",
+  ["Your guild: %s"] =
+    "La tua gilda: %s",
+  ["Your guild: %s (they disagree)"] =
+    "La tua gilda: %s (pareri diversi)",
+  ["Your note"] =
+    "La tua nota",
+  ["changed the note@@history"] =
+    "ha modificato la nota",
+  ["changed the rating@@history"] =
+    "ha modificato la valutazione",
+  ["new note@@history: a guildmate wrote a note"] =
+    "nuova nota",
+  ["removed the note@@history"] =
+    "ha rimosso la nota",
+  ["· brought by %s"] =
+    "· portata da %s",
+  ["%d from your guild"] =
+    { one = "%d dalla tua gilda", other = "%d dalla tua gilda" },
+  ["%s, %s"] =
+    "%s, %s",
+  ["Guild notes"] =
+    "Note di gilda",
+  ["My notes"] =
+    "Le mie note",
+  ["No guild notes yet."] =
+    "Ancora nessuna nota di gilda.",
+  ["Received@@the list window's tab: notes other players shared with you"] =
+    "Ricevute",
+  ["Share the %d notes shown with your guild?"] =
+    { one = "Condividere la %d nota mostrata con la tua gilda?", other = "Condividere le %d note mostrate con la tua gilda?" },
+  ["Stop sharing the %d notes shown with your guild?"] =
+    { one = "Smettere di condividere la %d nota mostrata con la tua gilda?", other = "Smettere di condividere le %d note mostrate con la tua gilda?" },
+  ["Share with guild"] =
+    "Condividi con la gilda",
+  ["Shared with your guild."] =
+    "Condivisa con la tua gilda.",
+  ["Stop sharing"] =
+    "Smetti di condividere",
+  ["Stop sharing with your guild"] =
+    "Smetti di condividere con la gilda",
+  ["Your guild@@the Share… menu: mark the notes shown Share with guild"] =
+    "La tua gilda",
+  ["Your guild@@tooltip: the header over the notes your guildmates shared"] =
+    "La tua gilda",
   -- 1.4.0 (TASK-057): add a note by typing a name
   ["Open it"] = "Aprila",
   ["Save anyway"] = "Salva comunque",
@@ -270,8 +383,8 @@ ns.Locale.register("itIT", {
   ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
     "Fai clic per vedere tutte le tue note. Fai clic destro per le opzioni: impostazioni, visita guidata e novità. Trascinalo per spostarlo.",
   ["All your notes"] = "Tutte le tue note",
-  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
-    "Tutte le note in un unico posto. Cerca per nome e filtra per valutazione. Scrivi /charactercodex per aprirle quando vuoi.",
+  ["Every note in one place. Search by name and filter by rating. Type /playercodex to open it any time."] =
+    "Tutte le note in un unico posto. Cerca per nome e filtra per valutazione. Scrivi /playercodex per aprirle quando vuoi.",
   ["Settings"] = "Impostazioni",
   ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
     "Scegli l'aspetto delle valutazioni, mostra o nascondi il pulsante della minimappa e importa note da altri add-on. Trovi questa pagina in Opzioni > Add-on > Player Codex.",
@@ -333,8 +446,8 @@ ns.Locale.register("itIT", {
     "Ha preso l'anello da incantatore giocando da ladro. Mai più in gruppo.",
   ["Turn on Show word to choose the words."] = "Attiva «Mostra parola» per scegliere le parole.",
   ["Turn on a status filter to see notes."] = "Attiva un filtro di stato per vedere le note.",
-  ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
-    "Usa il nome completo, ad esempio /charactercodex Thrall Doomhammer.",
+  ["Use the full name, for example /playercodex Thrall Doomhammer."] =
+    "Usa il nome completo, ad esempio /playercodex Thrall Doomhammer.",
   ["What should you remember about them?"] = "Cosa vuoi ricordare di questo giocatore?",
   ["%s %s: show what's new"] = "%s %s: mostra le novità",
   ["A short tour of Player Codex"] =
@@ -350,8 +463,8 @@ ns.Locale.register("itIT", {
     "Usavi iWillRemember, Global Ignore List, Blacklist Warden o Personal Player Notes? Puoi copiare le loro note in Player Codex. Vai in Opzioni > Add-on > Player Codex e scegli l'add-on sotto Importa da.",
   ["Paused in battlegrounds and arenas. Back when you leave."] =
     "In pausa nei campi di battaglia e nelle arene. Torna disponibile quando esci.",
-  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
-    "Nuovo su Player Codex o vuoi un ripasso? La visita guidata ti mostra tutto in pochi passaggi. Avviala quando vuoi digitando /charactercodex tour, oppure con Mostra la visita guidata nelle impostazioni di Player Codex.",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /playercodex tour, or with Show the tour in the Player Codex settings."] =
+    "Nuovo su Player Codex o vuoi un ripasso? La visita guidata ti mostra tutto in pochi passaggi. Avviala quando vuoi digitando /playercodex tour, oppure con Mostra la visita guidata nelle impostazioni di Player Codex.",
   ["Your ratings in player lists"] =
     "Le tue valutazioni negli elenchi dei giocatori",
   ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =

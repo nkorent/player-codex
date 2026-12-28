@@ -66,7 +66,7 @@ function ChatHover.Show(owner, linkData)
   if not Guard.CanRead(linkData) or not Guard.CanRead(owner) then return end
   local key = Names.FromLink(linkData)
   if key == nil then return end
-  local note = Store.Get(key)
+  local note = ns.Rating.Note(key) -- the player's own note, else the guild's view (1.5.0, TASK-058)
   if note == nil then return end
   local NoteTooltip, tip = ns.NoteTooltip, GameTooltip -- UI/ loads after Integrations/
   local status, muted, ink = note.status, Format.Colors.WarmMuted, Format.Colors.SourceInk
@@ -81,8 +81,11 @@ function ChatHover.Show(owner, linkData)
   tip:AddDoubleLine(word, date, r, g, b, muted.r, muted.g, muted.b)
   local details = Format.Details(note)
   if details ~= "" then tip:AddLine(details, muted.r, muted.g, muted.b, true) end
-  NoteTooltip.AddGap(tip)
-  NoteTooltip.AddComment(tip, note.comment, ChatHover.MAX_LINES, ChatHover.LINE_CHARS)
+  if not note.guildOnly then
+    NoteTooltip.AddGap(tip)
+    NoteTooltip.AddComment(tip, note.comment, ChatHover.MAX_LINES, ChatHover.LINE_CHARS)
+  end
+  NoteTooltip.AddGuildBlock(tip, ns.Rating.Guild(key))
   tip:AddLine(("|T%s:%d|t %s"):format(Icons.LOGO, LOGO_SIZE, L["Player Codex"]), ink.r, ink.g, ink.b)
   tip:Show()
 end

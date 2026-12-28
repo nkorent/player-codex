@@ -122,7 +122,7 @@ local function hover(row)
   if not Guard.CanRead(row) then return end
   local who = current[row]
   if who == nil then return end
-  local note = Store.Get(who.key)
+  local note = ns.Rating.Note(who.key) -- the player's own note, else the guild's view (1.5.0, TASK-058)
   if note == nil then return end
   local tip = GameTooltip
   local visible = yes(tip:IsShown())
@@ -138,7 +138,8 @@ local function hover(row)
     tip:AddLine(Format.Escape(who.name), r, g, b, true)
     shown[row] = true
   end
-  ns.NoteTooltip.AddNoteBlock(tip, note, NOTE_LINES, NOTE_COLUMNS)
+  ns.NoteTooltip.AddNoteBlock(tip, note.guildOnly and { status = note.status } or note, NOTE_LINES, NOTE_COLUMNS)
+  ns.NoteTooltip.AddGuildBlock(tip, ns.Rating.Guild(who.key))
   tip:Show()
 end
 hover = Guard.Safe(hover)
@@ -202,7 +203,7 @@ local function draw(surface, row, elementData)
     leave(row)
     if yes(row:IsMouseOver()) then hover(row) end
   end
-  local note = who and Store.Get(who.key)
+  local note = who and ns.Rating.Note(who.key)
   if note then who.class = classOf(surface, row, elementData) end
   local opts = note and optsFor(surface, row)
   local MarkerSlot, slot = ns.MarkerSlot, slots[row]

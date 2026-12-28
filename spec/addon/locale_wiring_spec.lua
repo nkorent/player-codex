@@ -164,7 +164,9 @@ describe("Locale wiring", function()
   -- The esMX file's regional terms (glossary.md; the header of esMX.lua): each key with the
   -- word the esMX client uses there. Adding or dropping one is a deliberate edit of this list.
   local REGIONAL = {
-    ["%s %s: print the addon's state for a bug report"] = "reporte",
+    ["%s %s: open a bug report to copy"] = "reporte",
+    ["Report a bug"] = "Reportar", -- 1.5.0 (TASK-058)
+    ["Report a bug…"] = "Reportar",
     ["Added %s"] = "Agregada",
     -- TASK-040: the import block's addons (ADDONS esMX "Accesorios")
     ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] = "Accesorios",
@@ -221,7 +223,7 @@ describe("Locale wiring", function()
     table.sort(keys)
     table.sort(want)
     assert.same(want, keys)
-    assert.equals(23, #keys) -- TASK-057: the new note's paused line names the addons; TASK-056: the 1.3.3 news names the addon menu; TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
+    assert.equals(25, #keys) -- 1.5.0 (TASK-058): Report a bug and its menu entry; TASK-057: the new note's paused line names the addons; TASK-056: the 1.3.3 news names the addon menu; TASK-055: the rewritten news, six naming addons, four old ones out; TASK-040: three import lines; TASK-044: the What's new PvP sentence; TASK-043: the import news; TASK-047: tour steps 5 and 8 (1.0.x's Skip, step 5 and step 6 retired); TASK-048: 1.1.1's compartment news
   end)
 
   it("WT3c registers the esMX overrides for the esMX client alone", function()
@@ -317,12 +319,21 @@ describe("Locale on each client", function()
         assert.equals(T["Edit Codex Note"], root.elements[#root.elements].text)
         add(root.elements[#root.elements].text)
 
-        assert.is_true(fake.slashCommand("/charactercodex debug"))
-        assert.equals(T["Player Codex debug"], out[1])
+        -- 1.5.0 (TASK-058): the word opens Report a bug, the report selected in it
+        assert.is_true(fake.slashCommand("/playercodex debug"))
+        local report = env.PlayerCodexReportWindow
+        assert.equals(T["Report a bug"], report:GetTitleText():GetText())
+        assert.equals(T["Give this to the developer"], report.Heading:GetText())
+        assert.equals(T["Close"], report.CloseReport:GetText())
+        assert.equals(T["Player Codex debug"], ns.ReportWindow.Text():match("^[^\n]*"))
+        for _, s in ipairs({ report:GetTitleText():GetText(), report.Heading:GetText(), report.Hint:GetText(),
+          report.CloseReport:GetText() }) do add(s) end
+        for line in ns.ReportWindow.Text():gmatch("[^\n]+") do add(line) end
+        report:Hide()
         local n = #out
-        assert.is_true(fake.slashCommand("/charactercodex Thrall"))
+        assert.is_true(fake.slashCommand("/playercodex Thrall"))
         assert.equals(GOLD .. T[PREFIX_KEY]:format(T["Player Codex"]) .. "|r "
-          .. T["Use the full name, for example /charactercodex Thrall Doomhammer."], out[n + 1])
+          .. T["Use the full name, for example /playercodex Thrall Doomhammer."], out[n + 1])
         for _, line in ipairs(out) do add(line) end
         collect()
         assertNoEnglish(englishPieces(T), texts, client)
@@ -330,7 +341,7 @@ describe("Locale on each client", function()
 
       it("CL2 sees " .. client .. " text and no English in the list window, the settings panel and the paused strip", function()
         boot()
-        assert.is_true(fake.slashCommand("/charactercodex")) -- the empty list
+        assert.is_true(fake.slashCommand("/playercodex")) -- the empty list
         local list = env.PlayerCodexListWindow
         assert.equals(T["Player Codex"], list:GetTitleText():GetText())
         assert.equals(T["Your codex is empty"], list.Empty.Title:GetText())

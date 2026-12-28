@@ -12,8 +12,9 @@ ns.Locale.register("esMX", {
     "Tu valoración aparece junto a su nombre en el chat, en las descripciones emergentes, en el Buscador de grupos y en las listas de jugadores. Pasa el cursor sobre el nombre para leer tu nota. En las partidas JcJ, las valoraciones se pausan hasta que termina la partida.",
   ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
     "Elige cómo se ven las valoraciones, muestra u oculta el botón del minimapa e importa notas de otros accesorios. Encontrarás esta página en Opciones > Accesorios > Player Codex.",
-  ["%s %s: print the addon's state for a bug report"] =
-    "%s %s: muestra el estado del accesorio para un reporte de errores",
+  ["Report a bug"] = "Reportar un error",
+  ["Report a bug…"] = "Reportar un error…",
+  ["%s %s: open a bug report to copy"] = "%s %s: abre un reporte de errores para copiar",
   ["%s isn't loaded. Enable it in the AddOns list, type /reload, then import."] =
     "%s no está cargado. Actívalo en Accesorios, escribe /reload y luego importa.",
   ["Added %s"] = "Agregada: %s",

@@ -44,7 +44,7 @@ slash reply prefix is a key of its own (`%s:@@a slash reply's prefix: …`) so F
 
 Player Codex (the addon: list title, chat prefix, tooltip source line, `## Title-<code>`),
 Character Notes and Chattynator (other addons), Thrall Doomhammer (the example name),
-`/charactercodex`, `/reload` (SLASH_RELOAD1 or 2 is `/reload` in all 11 locales), and
+`/playercodex`, `/reload` (SLASH_RELOAD1 or 2 is `/reload` in all 11 locales), and
 Blizzard in the Latin locales and ruRU (koKR and zh write 블리자드 / 暴雪, as their
 GlobalStrings do). Never translated: player names, comments, class and race names, stock
 menu entries; the debug report's restriction identifiers (Combat, Encounter, Map, Chat).

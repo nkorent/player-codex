@@ -374,10 +374,10 @@ describe("tools/check-docs.lua", function()
         D.unknownQuoted(src({ '"Player Codex"', '"Nope"', '"edited today" "No."' }), SOURCES))
     end)
 
-    local CFG = { addon = { ["/charactercodex"] = true }, other = { ["/reload"] = true, ["/who"] = true },
+    local CFG = { addon = { ["/playercodex"] = true }, other = { ["/reload"] = true, ["/who"] = true },
       subs = { debug = true } }
-    for _, text in ipairs({ "`/charactercodex`", "`/charactercodex debug`", "`/charactercodex Debug`",
-      "`/charactercodex <name>`", "`/CharacterCodex  Thrall   Doomhammer`", "`/charactercodex thrall-doomhammer`",
+    for _, text in ipairs({ "`/playercodex`", "`/playercodex debug`", "`/playercodex Debug`",
+      "`/playercodex <name>`", "`/PlayerCodex  Thrall   Doomhammer`", "`/playercodex thrall-doomhammer`",
       "`/reload`", "Type `/reload` or /who now.", "in Interface/AddOns/PlayerCodex and docs/curseforge.md",
       "(/who results), 1000 / 1000 and _forever_/WTF", "say \"/who\" or “/who”", "see https://example.com/who",
     }) do
@@ -387,12 +387,12 @@ describe("tools/check-docs.lua", function()
     end
 
     for _, case in ipairs({
-      { "`/charactercodex dbg`", "line 1: /charactercodex takes no 'dbg': it is not a subcommand and does not look like a name" },
-      { "`/charactercodex status`", "takes no 'status'" },
+      { "`/playercodex dbg`", "line 1: /playercodex takes no 'dbg': it is not a subcommand and does not look like a name" },
+      { "`/playercodex status`", "takes no 'status'" },
       { "type /codex reload", "line 1: /codex is not a command of the addon or one of Blizzard's the docs may name" },
       { "`/foo bar`", "line 1: /foo is not a command" },
       { "x\nsee /nothing here", "line 2: /nothing is not a command" },
-      { "`/Reload` and `/CHARACTERCODEX dbg`", "/CHARACTERCODEX takes no 'dbg'" },
+      { "`/Reload` and `/PLAYERCODEX dbg`", "/PLAYERCODEX takes no 'dbg'" },
     }) do
       it("names the problem in '" .. case[1]:gsub("\n", " | ") .. "' (CK30)", function()
         local got = D.commandProblems(case[1], CFG)
@@ -575,7 +575,7 @@ describe("the release's docs", function()
     assert.is_true(#help >= 3) -- <name>, debug, and the list (TASK-013)
     for _, path in ipairs(DOCS) do
       local listed = {}
-      for cmd in section(read(path), "Commands"):gmatch("`(/charactercodex[^`]*)`") do listed[#listed + 1] = cmd end
+      for cmd in section(read(path), "Commands"):gmatch("`(/playercodex[^`]*)`") do listed[#listed + 1] = cmd end
       assert.same(sorted(help), sorted(listed), path)
     end
   end)
@@ -592,7 +592,7 @@ describe("the release's docs", function()
       i = i + 1
     end
     assert.is_true(next(cfg.addon) ~= nil)
-    for _, line in ipairs(out) do -- "/charactercodex debug: ..." names its subcommand
+    for _, line in ipairs(out) do -- "/playercodex debug: ..." names its subcommand
       local sub = line:match("^%s+/%S+ (%a+): ")
       if sub then cfg.subs[sub:lower()] = true end
     end
@@ -614,7 +614,7 @@ describe("the release's docs", function()
       shown[#shown + 1] = w.Text:GetText()
     end
     shown[#shown + 1] = fake.named("PlayerCodexSettingsImport"):GetText()
-    assert.equals(10, #shown) -- 1.1.0: "Show the minimap button"; 1.2.0: "Ask to rate players who leave your group"; 1.3.0: "Accept shared notes"
+    assert.equals(11, #shown) -- 1.1.0: "Show the minimap button"; 1.2.0: "Ask to rate players who leave your group"; 1.3.0: "Accept shared notes"; 1.5.0: "Guild sync"
     local named = {}
     for label in section(read("README.md"), "Settings"):gmatch("\n%- %*%*(.-)%*%*") do named[#named + 1] = label end
     assert.same(sorted(shown), sorted(named))
@@ -635,7 +635,7 @@ describe("the release's docs", function()
       assert.equals(state == "on", checked[label], label .. " is not " .. state .. " by default")
       stated = stated + 1
     end
-    assert.equals(9, stated) -- 1.1.0: the minimap button; 1.2.0: the rate line; 1.3.0: shared notes
+    assert.equals(10, stated) -- 1.1.0: the minimap button; 1.2.0: the rate line; 1.3.0: shared notes; 1.5.0: Guild sync
     -- "Options, AddOns, <page>" and "Options > AddOns > <page>" lead to the page registered (1.0.1:
     -- ">" for the arrow the game's fonts lack, the docs as the addon's own text; an arrow left over
     -- is caught too)
@@ -1061,13 +1061,23 @@ describe("the release's docs", function()
     fake.settings.open()
     fake.settings.select(fake.settings.added[1])
     local button = fake.named("PlayerCodexSettingsTour"):GetText()
+    -- either command name the addon registers: /playercodex, and /charactercodex (the name until 1.5.0,
+    -- still registered), so a release's older lines stay true
+    local function either(kind, sub)
+      return function(text)
+        for _, cmd in ipairs({ "/playercodex", "/charactercodex" }) do
+          if describes(text, kind, { "`" .. cmd .. " " .. sub .. "`" }) then return true end
+        end
+        return false
+      end
+    end
     for _, path in ipairs(PUBLIC) do
       local text = read(path)
       -- one line gives both ways to start the tour again, one names the card with its command
-      assert.is_true(describes(text, '"' .. button .. '"', { "`/charactercodex tour`" }),
-        path .. ' has no line with "' .. button .. '" and /charactercodex tour')
-      assert.is_true(describes(text, "What's new", { "`/charactercodex news`" }),
-        path .. " has no line with the What's new card and /charactercodex news")
+      assert.is_true(either('"' .. button .. '"', "tour")(text),
+        path .. ' has no line with "' .. button .. '" and /playercodex tour')
+      assert.is_true(either("What's new", "news")(text),
+        path .. " has no line with the What's new card and /playercodex news")
     end
   end)
 

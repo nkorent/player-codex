@@ -7,15 +7,18 @@ local _, ns = ...
 -- Store.Setting("windows").RateCard (WindowPosition), at the top centre (TOP 0, -250) the first time.
 -- Nothing protected, so it opens in combat and while Blizzard restricts addons (a click, as Codex
 -- Note).
---   RateCard.Open(key) -> opened  GroupWatch.Rows(key): one player alone (1.2.1, the owner) opens
---       the note window for them with the captured details (NoteWindow.Open's result; a card still
---       shown hides); several draw the card afresh: key's row first, then the others who got a line
---       in the last hour, newest first, MAX_ROWS at most. false for a key that is no text
+--   RateCard.Open(key) -> opened  GroupWatch.Rows(key) drawn afresh: key's row first, then the others
+--       who got a line in the last hour, newest first, MAX_ROWS at most, under "Rate the players who left
+--       your group?", or "Rate the player who left your group?" for one (1.5.0, the owner, 2026-12-28: "i za
+--       jednog igraca otvori popis. nek je same experience"; 1.2.1 to 1.4.x opened the note window for one,
+--       which read as an empty window). false for a key that is no text
 --   RateCard.OpenParty(id) -> opened  1.3.1 (TASK-054; the owner, 2026-12-10: "kad kliknes ti se otvara
 --       window sa svima koji su bili s tobom u partiju iz kojeg si izasao ... taj window imas vec, pa
 --       reusaj"): the party line's link. GroupWatch.Party(id): every member of the party you left,
---       sorted by name, under "Rate the players from your party?"; one member opens the note window
---       as above; false, nothing opened, for a party GroupWatch no longer keeps
+--       sorted by name, under "Rate the players from your party?" ("Rate the player from your party?" for
+--       one, as above); false, nothing opened, for a party GroupWatch no longer keeps, saying so in Blizzard's
+--       yellow message at the top of the screen (UIErrorsFrame:AddExternalWarningMessage; 1.5.0, the owner,
+--       2026-12-28: an old line scrolled up in chat), but not for an id that is no number
 --   RateCard.Hide()  hides it
 -- A row: the name (the entry's, else its note's, else the key) in its class colour, cut on one
 -- line; under it the note window's details line (Format.Details) in Warm Muted; the three status
@@ -30,7 +33,7 @@ ns.RateCard = RateCard
 
 local Guard, Store, Format, Icons, Marker, GroupWatch = ns.Guard, ns.Store, ns.Format, ns.Icons, ns.Marker, ns.GroupWatch
 local WindowPosition, Hairline, Util = ns.WindowPosition, ns.Hairline, ns.Util
-local L = ns.L
+local L, Locale = ns.L, ns.Locale
 
 local NAME = "PlayerCodexRateCard"
 local WIDTH, EDGE = 420, 20
@@ -219,16 +222,7 @@ local function render(entries)
   frame:SetHeight(-y + BUTTON_H + BUTTON_EDGE)
 end
 
--- 1.2.1 (TASK-052, the owner): one player to rate opens the note window itself, with the details
--- captured in the group; the card is for several.
-local function openNote(e)
-  if frame then frame:Hide() end
-  local context = {}
-  for _, f in ipairs(DETAILS) do context[f] = e[f] end
-  return ns.NoteWindow.Open(e.key, context)
-end
-
--- The card drawn afresh for entries (two or more) under text.
+-- The card drawn afresh for entries under text.
 local function show(entries, text)
   if not frame then build() end
   heading:SetText(text)
@@ -242,15 +236,18 @@ end
 function RateCard.Open(key)
   if not Guard.CanRead(key) or type(key) ~= "string" or key == "" then return false end
   local entries = GroupWatch.Rows(key)
-  if #entries == 1 then return openNote(entries[1]) end
-  return show(entries, L["Rate the players who left your group?"])
+  return show(entries, #entries == 1 and L["Rate the player who left your group?"] or L["Rate the players who left your group?"])
 end
 
 function RateCard.OpenParty(id)
+  if type(id) ~= "number" then return false end
   local members = GroupWatch.Party(id)
-  if members == nil or #members == 0 then return false end
-  if #members == 1 then return openNote(members[1]) end
-  return show(members, L["Rate the players from your party?"])
+  if members == nil or #members == 0 then
+    UIErrorsFrame:AddExternalWarningMessage(Locale.format("Player Codex no longer keeps this party: it keeps your last %d.",
+      GroupWatch.MAX_PARTIES))
+    return false
+  end
+  return show(members, #members == 1 and L["Rate the player from your party?"] or L["Rate the players from your party?"])
 end
 
 function RateCard.Hide()

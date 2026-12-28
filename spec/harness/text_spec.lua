@@ -425,6 +425,19 @@ describe("layout checks", function()
     assert.same({ '"y" is 10.00 outside the window' }, shifted(-10, 0)) -- left of it
   end)
 
+  it("LA1e inside: a text on one of Blizzard's panel tabs is held to its tab, not to the window (1.5.0)", function()
+    local function under(template)
+      local fake, env = client()
+      local root = frame(fake, env.UIParent, 100, 100, "CENTER")
+      local tab = frame(fake, root, 50, 30, "TOPLEFT", 0, -100) -- under the window, as the tabs hang
+      tab.template = template
+      str(tab, "y", "TOPLEFT"):SetSize(50, 30)
+      return layout.inside(fake, root)
+    end
+    assert.same({}, under("PanelTabButtonTemplate"))
+    assert.same({ '"y" is 30.00 outside the window' }, under(nil))
+  end)
+
   it("LA1d inside: a hair over (rounding) passes, half a unit over does not", function()
     assert.same({}, overflow(function(fs) fs:SetWidth(100 + layout.EPS / 2) end))
     assert.same({ '"x" is 0.50 outside its parent' }, overflow(function(fs) fs:SetWidth(100.5) end))

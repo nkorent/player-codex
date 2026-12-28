@@ -34,8 +34,12 @@ local function onUnitTooltip(tooltip)
   local name, second = UnitName(unit)
   if not Guard.CanRead(name) or not Guard.CanRead(second) then return end
   local key = Names.FromParts(name, second)
-  local note = Store.Get(key)
-  if note then ns.NoteTooltip.AddNoteBlock(tooltip, note, COMMENT_LINES, COMMENT_WIDTH) end
+  -- the player's own note, else the guild's rating alone (1.5.0, TASK-058), then the guild's notes
+  local note = ns.Rating.Note(key)
+  if note == nil then return end
+  local NoteTooltip = ns.NoteTooltip
+  NoteTooltip.AddNoteBlock(tooltip, note.guildOnly and { status = note.status } or note, COMMENT_LINES, COMMENT_WIDTH)
+  NoteTooltip.AddGuildBlock(tooltip, ns.Rating.Guild(key))
 end
 
 local postCall = Guard.Safe(onUnitTooltip)

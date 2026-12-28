@@ -31,6 +31,10 @@ local _, ns = ...
 --     is disabled with its reason in its tooltip, the template drawing its label in
 --     GameFontDisable (ONB-REQ-025); the canvas frame refreshes on PLAYER_REGEN_DISABLED and
 --     _ENABLED (a frame later, when InCombatLockdown() reads the new state);
+--   "Report a bug…" (1.5.0, TASK-058; the owner, 2026-12-28): PlayerCodexSettingsReport, a UIPanelButtonTemplate
+--     button (FitToText, at least 84, at most the column less two insets) REPORT_GAP right of the tour button, or
+--     ROW_GAP under it at its left edge when the row would pass the column less two insets; never disabled (the
+--     window it opens, ns.ReportWindow.Open read at call time, is nothing protected);
 --   the import block (TASK-040, DESIGN.md Import Block; hidden until Import hands over its source,
 --     or while its List fails): the heading "Import from other addons" (GameFontHighlight), the
 --     description (Warm Muted, wrapping), then one row: the gold label "Import from", the client's
@@ -102,6 +106,7 @@ local LABEL_GAP = 12 -- between the widest status label and the word boxes
 local BOX_WIDTH = 180 -- twelve wide ChatFontNormal letters (14 each) and the caret
 local ICON_GAP, WORD_GAP = 4, 8 -- between the previewed icons (DESIGN filters) and words
 local MIN_BUTTON = 84 -- DESIGN.md Buttons: FitToText, at least 84 ("Show the tour", "Import")
+local REPORT_GAP = 8 -- 1.5.0: between "Show the tour" and "Report a bug…" (DESIGN.md Buttons)
 local DROPDOWN_W, DROPDOWN_H = 180, 25 -- DESIGN Import Block; WowStyle1DropdownTemplate is 120 x 25
 local SOURCE_GAP, HELP_SIZE, HELP_GAP, IMPORT_GAP = 16, 16, 6, 12 -- label > dropdown > "?" > Import (DESIGN)
 local UNDER_GAP, BUTTON_H = 8, 22 -- Import under the dropdown's art when the row would pass the block
@@ -117,8 +122,14 @@ local frame, categoryID, source
 local started, ready, pending = false, false, false
 local scroll, child, statusTop, boxesRoom
 local chat, tips, lfg, lists, ask, accept, minimap, showIcon, showWord, wordsDefault, wordsCustom, lookLabel
+-- 1.5.0 (TASK-058): Guild sync, its line, and the ignored guildmates and changes (a dropdown and a button each)
+local guildSync, memberDrop, stopButton, changeDrop, undoButton
+local chosenMember, chosenChange -- the picked ignored member's key, the picked ignored change's checksum
+local paintGuild, buildGuild -- defined with the build
+local ignores, ignoresHeight -- the ignores' block at the column's end, and its height
 local boxes, hints, labels = {}, {}, {}
 local statusName, state, count, block, heading, about, button, reason, tour
+local report -- 1.5.0 (TASK-058): Report a bug…, beside the tour
 local importLabel, dropdown, help
 local entries, chosen, picked -- the last List(); the chosen id; the player's last pick
 local isPicked, onPick, onWhy = {}, {}, {} -- per entry index, Guard.Safe each, made once
@@ -342,12 +353,23 @@ local function relayout()
     - count:GetStringHeight()
   tour:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)
   bottom = bottom - SECTION_GAP - tour:GetHeight()
+  -- 1.5.0: Report a bug… right of the tour, or under it when the row would pass the column less two insets
+  report:ClearAllPoints()
+  if tour:GetWidth() + REPORT_GAP + report:GetWidth() <= COLUMN - 2 * LABEL_X then
+    report:SetPoint("TOPLEFT", tour, "TOPRIGHT", REPORT_GAP, 0)
+  else
+    report:SetPoint("TOPLEFT", tour, "BOTTOMLEFT", 0, -ROW_GAP)
+    bottom = bottom - ROW_GAP - report:GetHeight()
+  end
   block:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)
   if block:IsShown() then
     local h = layoutImport(COLUMN - 2 * LABEL_X)
     block:SetHeight(h)
     bottom = bottom - SECTION_GAP - h
   end
+  -- 1.5.0: the ignores under everything, while any are kept
+  ignores:SetPoint("TOPLEFT", child, "TOPLEFT", LABEL_X, bottom - SECTION_GAP)
+  if ignores:IsShown() then bottom = bottom - SECTION_GAP - ignoresHeight end
   child:SetHeight(-bottom)
 end
 
@@ -407,6 +429,7 @@ end
 local function refresh()
   if not ready then return end -- a build that failed partway leaves no widgets to fill
   paintControls()
+  paintGuild()
   paintTour()
   local text, r, g, b = status()
   state:SetText(text)
@@ -456,6 +479,12 @@ local toggleAsk = Guard.Safe(function()
 end)
 -- 1.3.0 (TASK-053): offers of shared notes; Share reads it at each offer
 local toggleAccept = Guard.Safe(function() toggle("acceptShared", accept) end)
+-- 1.5.0: Guild sync goes through GuildSync (on starts it, off withdraws and clears); the box shows the setting
+local toggleGuild = Guard.Safe(function()
+  local on = Store.Setting("guildSync") ~= true
+  if ns.GuildSync then ns.GuildSync.SetEnabled(on) else Store.SetSetting("guildSync", on) end
+  guildSync:SetChecked(Store.Setting("guildSync") == true)
+end)
 local toggleMinimap = Guard.Safe(function() toggle("minimapButton", minimap) end)
 local clickIcon = Guard.Safe(function() choose("markerShowIcon", not Marker.ShowIcon()) end)
 local clickWord = Guard.Safe(function() choose("markerShowWord", not Marker.ShowWord()) end)
@@ -465,6 +494,11 @@ local clickCustom = Guard.Safe(function() choose("markerWordSource", "custom") e
 local startTour = Guard.Safe(function()
   if Guard.IsChatLocked() or inCombat() then return end
   ns.Tour.Start()
+end)
+
+-- 1.5.0 (TASK-058): the Report a bug window (read at call time), whatever the restriction or combat state.
+local openReport = Guard.Safe(function()
+  if ns.ReportWindow then ns.ReportWindow.Open() end
 end)
 
 local startImport = Guard.Safe(function()
@@ -640,6 +674,117 @@ local function buildImport()
   block:Hide()
 end
 
+---------------------------------------------------------------------------
+-- 1.5.0 (TASK-058): Guild sync and the ignores
+---------------------------------------------------------------------------
+local function guildBook() return ns.GuildSync and ns.GuildSync.Book() end
+
+-- An entry's menu callbacks, made with the menu: none reads what the game hands it (SAFE-009).
+local function memberEntry(key)
+  return Guard.Safe(function() return key == chosenMember end), Guard.Safe(function()
+    chosenMember = key
+    stopButton:SetEnabled(true)
+  end)
+end
+local function changeEntry(sum)
+  return Guard.Safe(function() return sum == chosenChange end), Guard.Safe(function()
+    chosenChange = sum
+    undoButton:SetEnabled(true)
+  end)
+end
+local onStop = Guard.Safe(function()
+  if chosenMember == nil or not ns.GuildSync then return end
+  local key = chosenMember
+  chosenMember = nil
+  ns.GuildSync.Unignore(key)
+end)
+local onUndo = Guard.Safe(function()
+  local b = guildBook()
+  if chosenChange == nil or b == nil then return end
+  local sum = chosenChange
+  chosenChange = nil
+  b:UndoChange(sum)
+  ns.GuildSync.Changed(nil)
+end)
+
+-- The two dropdowns again from the book: the picked entry kept while it is there, else the first.
+paintGuild = function()
+  guildSync:SetChecked(Store.Setting("guildSync") == true)
+  local inGuild = ns.GuildSync ~= nil and ns.GuildSync.GuildKey() ~= nil
+  local why = L["Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs."]
+  if not inGuild then why = why .. " " .. L["You are not in a guild."] end
+  guildSync.reason = why .. "\n\n" .. L["Guild notes come from your guildmates; Player Codex cannot prove who wrote them."]
+  if guildSync:IsMouseOver() then tip(guildSync) end
+  local b = guildBook()
+  local people = b and b:IgnoredMembers() or {}
+  local found = false
+  local root = memberDrop:CreateDefaultRootMenuDescription()
+  for _, m in ipairs(people) do
+    local isOn, pick = memberEntry(m.key)
+    root:CreateRadio(Format.Escape(m.name), isOn, pick, m.key)
+    if m.key == chosenMember then found = true end
+  end
+  if not found then chosenMember = people[1] and people[1].key end
+  memberDrop:SetDefaultText(GREY_TEXT .. L["No one ignored"] .. "|r")
+  memberDrop:RegisterMenu(root)
+  stopButton:SetEnabled(chosenMember ~= nil)
+  local list = b and b:IgnoredChanges() or {}
+  found = false
+  root = changeDrop:CreateDefaultRootMenuDescription()
+  for _, c in ipairs(list) do
+    local word = c.status and Marker.Word(c.status) or ""
+    local isOn, pick = changeEntry(c.sum)
+    root:CreateRadio(Locale.format("%s on %s: %s", Format.Escape(c.name or "?"), Format.Escape(c.player or c.key or "?"),
+      Format.Escape(word)), isOn, pick, c.sum)
+    if c.sum == chosenChange then found = true end
+  end
+  if not found then chosenChange = list[1] and list[1].sum end
+  changeDrop:SetDefaultText(GREY_TEXT .. L["No changes ignored"] .. "|r")
+  changeDrop:RegisterMenu(root)
+  undoButton:SetEnabled(chosenChange ~= nil)
+  ignores:SetShown(people[1] ~= nil or list[1] ~= nil)
+end
+
+-- One ignore row in the block: its title, then the dropdown and its button (the dropdown's art reaches 7
+-- above its frame and 9 under it). Returns the dropdown, the button and the row's height.
+local function dropRow(parent, top, name, text, buttonName, buttonText, onClick)
+  local title = fontString(parent, "GameFontNormal")
+  title:SetText(text)
+  title:SetPoint("TOPLEFT", 0, -top)
+  local drop = CreateFrame("DropdownButton", name, parent, "WowStyle1DropdownTemplate")
+  drop:SetSize(DROPDOWN_W, DROPDOWN_H)
+  drop:SetPoint("TOPLEFT", ART_SIDE, -(top + title:GetStringHeight() + 4 + 7))
+  local b = CreateFrame("Button", buttonName, parent, "UIPanelButtonTemplate")
+  b:SetText(buttonText)
+  b:FitToText()
+  b:SetWidth(math.max(MIN_BUTTON, b:GetWidth()))
+  b:SetPoint("LEFT", drop, "RIGHT", ART_SIDE + IMPORT_GAP, 0)
+  b:SetScript("OnClick", onClick)
+  return drop, b, title:GetStringHeight() + 4 + 7 + DROPDOWN_H + ART_BELOW
+end
+
+-- The Guild sync toggle sits with the others; what it does, whether the player is in a guild and that
+-- authorship cannot be proved are its tooltip. The ignores are a block at the column's end, shown only
+-- while anyone or any change is ignored (relayout places it).
+buildGuild = function()
+  guildSync = explained(row(checkbox("PlayerCodexSettingsGuildSync", L["Guild sync"], LABEL_X, toggleGuild),
+    LABEL_X, 0, CHECK_ROW))
+  guildSync.tipTitle = L["Guild sync"]
+end
+
+local function buildIgnores()
+  ignores = CreateFrame("Frame", nil, child)
+  ignores:SetWidth(COLUMN - 2 * LABEL_X)
+  local h1, h2
+  memberDrop, stopButton, h1 = dropRow(ignores, 0, "PlayerCodexSettingsIgnoredMembers", L["Ignored guildmates"],
+    "PlayerCodexSettingsStopIgnoring", L["Stop ignoring"], onStop)
+  changeDrop, undoButton, h2 = dropRow(ignores, h1 + ROW_GAP, "PlayerCodexSettingsIgnoredChanges", L["Ignored changes"],
+    "PlayerCodexSettingsUndoIgnore", L["Undo"], onUndo)
+  ignoresHeight = h1 + ROW_GAP + h2
+  ignores:SetHeight(ignoresHeight)
+  ignores:Hide()
+end
+
 local function build()
   scroll = CreateFrame("ScrollFrame", "PlayerCodexSettingsScroll", frame, "ScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT")
@@ -670,6 +815,7 @@ local function build()
     LABEL_X, 0, CHECK_ROW)
   accept = row(checkbox("PlayerCodexSettingsAcceptShared", L["Accept shared notes"], LABEL_X, toggleAccept),
     LABEL_X, 0, CHECK_ROW)
+  buildGuild()
   minimap = row(checkbox("PlayerCodexSettingsMinimap", L["Show the minimap button"], LABEL_X, toggleMinimap),
     LABEL_X, 0, CHECK_ROW)
 
@@ -714,8 +860,14 @@ local function build()
   tour:FitToText()
   tour:SetWidth(math.min(COLUMN - 2 * LABEL_X, math.max(MIN_BUTTON, tour:GetWidth())))
   tour:SetScript("OnClick", startTour)
+  report = CreateFrame("Button", "PlayerCodexSettingsReport", child, "UIPanelButtonTemplate")
+  report:SetText(L["Report a bug…"])
+  report:FitToText()
+  report:SetWidth(math.min(COLUMN - 2 * LABEL_X, math.max(MIN_BUTTON, report:GetWidth())))
+  report:SetScript("OnClick", openReport)
 
   buildImport()
+  buildIgnores()
   ready = true
 end
 
@@ -761,6 +913,7 @@ ns.Init.Register("Settings", function()
   categoryID = category:GetID()
   Guard.OnChange(changed)
   Store.OnChange(changed)
+  if ns.GuildSync then ns.GuildSync.OnChange(changed) end -- 1.5.0: the ignores and the guild line
   -- combat enables and disables "Show the tour": refreshed a frame later, when InCombatLockdown()
   -- reads the new state (it still reads false during PLAYER_REGEN_DISABLED)
   frame:RegisterEvent("PLAYER_REGEN_DISABLED")

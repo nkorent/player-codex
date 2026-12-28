@@ -21,7 +21,7 @@ local _, ns = ...
 --         { party = id, at, members = { entry, ... } } (the members sorted by name, ignoring case,
 --         then by key), when one member would have had a line of their own (the rule below; those
 --         members count as asked: their entries join the lines). Every member is on it, the
---         newcomer and a player the codex has too. Kept for Party, the last MAX_PARTIES
+--         newcomer and a player the codex has too. Kept for Party, the last MAX_PARTIES (20)
 --       kind "raid" (a raid, a battleground or an arena): the roster and kicks are dropped,
 --         nothing is announced
 --     A leaver is announced when the two of you were together MIN_TOGETHER seconds or more,
@@ -45,7 +45,7 @@ GroupWatch.MIN_TOGETHER = 300 -- 5 minutes in the party together
 GroupWatch.KICK_WINDOW = 120 -- long enough for a Dungeon Finder kick vote
 GroupWatch.QUIET = 3600 -- one line per player per hour
 GroupWatch.MAX_ROWS = 5
-GroupWatch.MAX_PARTIES = 3 -- the parties whose link still opens the card
+GroupWatch.MAX_PARTIES = 20 -- the parties whose link still opens the card (3 until 1.5.0; the owner, 2026-12-28)
 
 local DETAILS = { "name", "class", "race", "level", "guild" }
 

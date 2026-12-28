@@ -34,7 +34,7 @@ News.RELEASES = {
       { title = L["Your ratings in player lists"],
         text = L["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] },
       { title = L["A short tour of Player Codex"],
-        text = L["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] },
+        text = L["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /playercodex tour, or with Show the tour in the Player Codex settings."] },
       { title = L["Ratings pause during PvP"],
         text = L["In PvP matches, and whenever Blizzard restricts addons, ratings in chat and in player lists pause. They come back as soon as it ends. Your notes are never lost, and Codex Note keeps working the whole time."] },
       { title = L["Bring your notes from other addons"],
@@ -123,6 +123,25 @@ News.RELEASES = {
     return {
       { title = L["Add a note by typing a name"],
         text = L["Click Add note… in your list of notes and type a character's name. Player Codex checks the name with /who and fills in their class, race, level and guild. If they are not online, you can still save the note."] },
+    }
+  end },
+  -- 1.5.0: guild sync, the list's tabs, the command's new name, guild notes in the note window, Report a bug,
+  -- [Rate] for one player (TASK-058)
+  { version = "1.5.0", items = function()
+    return {
+      { title = L["Share notes with your guild automatically"],
+        text = L["Turn on Guild sync in the settings, then tick Share with guild on a note. Guildmates who use Player Codex see it beside their own notes, and you see theirs. It keeps itself up to date: nobody has to send anything."] },
+      { title = L["Guild notes, their history, and Ignore"],
+        text = L["Your list of notes now has tabs: My notes, Guild notes and Received. Click a player in Guild notes to see every change, who wrote it and who brought it to you. If something looks wrong, ignore that change or that guildmate, and undo it later in the settings."] },
+      { title = L["The command is now /playercodex"],
+        text = L["Type /playercodex to open your notes. The old /charactercodex still works."] },
+      -- the owner, 2026-12-28: guild notes in the note window, Report a bug, [Rate] for one player
+      { title = L["Guild notes in the note window"],
+        text = L["When your guildmates wrote about a player, the note window now has two tabs: My note and Guild notes. Guild notes shows each of their notes in full, and History… shows every change."] },
+      { title = L["Report a bug in one click"],
+        text = L["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] },
+      { title = L["[Rate] always opens the rating window"],
+        text = L["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] },
     }
   end },
 }

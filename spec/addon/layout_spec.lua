@@ -398,6 +398,50 @@ for _, P in ipairs(layout.profiles()) do
         end
       end)
 
+      -- 1.5.0 (TASK-058): the History window with long names, comments and its Ignore and note buttons
+      it("LH1 the History window: every text inside, none overlapping, its buttons clear of each other", function()
+        boot({ db = db({}) })
+        local book = ns.GuildBook.New({ guilds = {}, history = {}, ignored = ns.Store.Section("ignored") }, {
+          now = function() return NOW end, selfId = function() return nil end, isSelf = function() return false end,
+          key = ns.Names.Key })
+        book:Select("G")
+        ui.spy(ns.GuildSync, "Book", function() return book end)
+        ns.Rating.SetGuild(book)
+        local long = ("lorem ipsum dolor sit amet "):rep(6)
+        for i, who in ipairs({ "Verylongname Verylongsurnamexyz", "Anotherlongname Surnamelongerxyz" }) do
+          book:Apply("G", { author = ("%08d"):format(i):gsub("%d", function(c) return string.char(97 + c) end),
+            name = who, lane = "open", from = 0, to = 1, gone = {},
+            notes = { { key = "player01 longsurname", name = "Player01 Longsurnamexyzabc", status = "negative",
+              comment = long, counter = 1, edited = NOW } } }, "someone else", "Someoneelse Longsurnamexyz")
+        end
+        ns.HistoryWindow.Open("player01 longsurname")
+        local f = env.PlayerCodexHistoryWindow
+        assert.is_true(f:IsShown())
+        local row = f.ScrollBox:GetFrames()[1]
+        fake.hover(row)
+        fits(f)
+        assert.same({}, layout.apart(fake, { row.Ignore, row.Via }))
+      end)
+
+      -- 1.5.0 (TASK-058): My notes, Guild notes and Received under the window, in every locale
+      it("LL6 the three tabs fit their texts and stay within the window's width", function()
+        boot({ db = db(many(3)) })
+        local book = { Keys = function() return {} end, Status = function() return nil end, Entries = function() return {} end }
+        ui.spy(ns.GuildSync, "Enabled", function() return true end)
+        ui.spy(ns.GuildSync, "Book", function() return book end)
+        ns.Store.Save("someone", { name = "Someone", list = "aaaaaa-1", from = "Mirelle" })
+        ns.ListWindow.Open()
+        local f = env.PlayerCodexListWindow
+        local last
+        for i = 1, 3 do
+          local t = f.Tabs[i]
+          assert.is_true(t:IsShown())
+          assert.is_true(t.Text:GetStringWidth() + 20 <= t:GetWidth() + EPS, "a tab's text cut: " .. t:GetText())
+          last = t
+        end
+        assert.is_true(right(fake, last) <= right(fake, f) + EPS, "the tabs pass the window")
+      end)
+
       it("LL1 list mode with long names and comments: every text inside, none overlapping", function()
         local f = openList({ notes = many(12) })
         assert.is_true(#f.ScrollBox:GetFrames() > 0)
@@ -481,6 +525,8 @@ for _, P in ipairs(layout.profiles()) do
           n.list = i % 2 == 0 and "aaaaaa-1795700000" or "bbbbbb-1795900000"
         end
         local f = openList({ notes = notes })
+        fake.click(f.Tabs[3]) -- 1.5.0: the received lists live on the Received tab
+        fake.flush()
         assert.is_true(f.Received:IsShown())
         local root = fake.openDropdown(f.Received)
         local picks = {}
@@ -770,13 +816,41 @@ for _, P in ipairs(layout.profiles()) do
       end)
 
       -- DESIGN.md Layout: a toggle's label starts at its box, a wrapped second line too
+      -- 1.5.0 (TASK-058): the ignores' block at the column's end, with long names in every locale
+      it("LS-ignores the ignored guildmates and changes: inside, apart, buttons clear of the dropdowns' art", function()
+        local f = openSettings({})
+        local book = ns.GuildSync.Book()
+        book:Select("G")
+        book:IgnoreMember("verylong-x", "Verylongname Verylongsurnamexyz")
+        book:Apply("G", { author = "abcdefgh", name = "Anotherlongname Surnamelongerxyz", lane = "open", from = 0, to = 1,
+          gone = {}, notes = { { key = "player01 longsurname", name = "Player01 Longsurnamexyzabc", status = "negative",
+          comment = "x", counter = 1 } } }, "y", "Y")
+        book:IgnoreChange("player01 longsurname", book:History("player01 longsurname")[1].sum)
+        ns.GuildSync.Changed(nil)
+        fake.flush()
+        local members = fake.named("PlayerCodexSettingsIgnoredMembers")
+        assert.is_true(members:IsVisible())
+        -- the column scrolls: its regions stay inside the scroll child (LY-settings' rule), apart from each other
+        local column = env.PlayerCodexSettingsScroll:GetScrollChild()
+        assert.same({}, layout.inside(fake, column))
+        assert.same({}, layout.apart(fake, column))
+        local _, cb = fake.rect(column)
+        assert.is_true(select(2, fake.rect(fake.named("PlayerCodexSettingsUndoIgnore"))) >= cb - EPS, "Undo under the column")
+        for _, pair in ipairs({ { "PlayerCodexSettingsIgnoredMembers", "PlayerCodexSettingsStopIgnoring" },
+          { "PlayerCodexSettingsIgnoredChanges", "PlayerCodexSettingsUndoIgnore" } }) do
+          local drop, b = fake.named(pair[1]), fake.named(pair[2])
+          assert.is_true(right(fake, drop) + 8 <= left(fake, b) + EPS, pair[2] .. " on the dropdown's art")
+          assert.is_true(right(fake, b) <= right(fake, f) + EPS, pair[2] .. " past the canvas")
+        end
+      end)
+
       it("LS5 the check box labels are drawn from their left edge, not centred in their 284 width", function()
         local f = openSettings({})
         local labels = {}
         for _, fs in ipairs(layout.texts(f)) do
           if fs:GetParent().kind == "CheckButton" then labels[#labels + 1] = fs end
         end
-        assert.equals(11, #labels) -- seven toggles (1.1.0: the minimap button; 1.2.0: the rate line; 1.3.0: shared notes), Show icon, Show word and the two radios
+        assert.equals(12, #labels) -- eight toggles (1.1.0: the minimap button; 1.2.0: the rate line; 1.3.0: shared notes; 1.5.0: Guild sync), Show icon, Show word and the two radios
         for _, fs in ipairs(labels) do assert.near(0, indent(fake, fs), EPS, fs:GetText()) end
       end)
 
@@ -1020,11 +1094,11 @@ for _, P in ipairs(layout.profiles()) do
       -- WN-widest (TASK-044; DESIGN.md What's New Card, LOC-006): the What's new card's texts stay
       -- inside it, apart, above the buttons, which fit their texts. TASK-055 (1.3.2): the card is 420
       -- wide, the news in a 366-unit column (the scroll bar right of it, inside the 20 edge) that
-      -- scrolls once the card would pass 600; checked with 1.4.0's and 1.3.3's news, 1.3.2's and its recap
-      -- (newsSeen 1.3.1: eight items, four labels; TASK-057) and with every release's (20 items, 10 labels),
+      -- scrolls once the card would pass 600; checked with 1.5.0's, 1.4.0's and 1.3.3's news, 1.3.2's and its
+      -- recap (newsSeen 1.3.1: eleven items, five labels; TASK-058) and with every release's (23 items, 11 labels),
       -- on the 768-high screen.
-      for _, case in ipairs({ { "1.4.0's and 1.3.3's news, 1.3.2's and its recap", "1.3.1", 8, 4 },
-        { "every release's news", nil, 20, 10 } }) do
+      for _, case in ipairs({ { "1.5.0's, 1.4.0's and 1.3.3's news, 1.3.2's and its recap", "1.3.1", 14, 5 },
+        { "every release's news", nil, 26, 11 } }) do
         it("WN-widest the What's new card with " .. case[1] .. ": inside, apart, in its column, the buttons fitted, on the screen", function()
           local d = db()
           d.version, d.settings.introSeen, d.settings.newsSeen = 2, true, case[2]
@@ -1306,6 +1380,28 @@ describe("overlong translations", function()
     assert.equals(651 - 32, b:GetWidth())
     assert.near(16, left(fake, b) - left(fake, column), EPS)
     assert.near(left(fake, column) + 651 - 16, right(fake, b), EPS)
+  end)
+
+  -- 1.5.0 (TASK-058): "Report a bug…" beside "Show the tour" while the row fits the column less two insets, else
+  -- under it, 12 down at x 16, and the import block 16 under it.
+  it("BR-settings-layout Report a bug… beside Show the tour, and under it when the row would pass the column", function()
+    load({ ["Show the tour"] = "Rundgang anzeigen", ["Report a bug…"] = "Fehler melden…" }, { db = db() })
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    local t, r, column = env.PlayerCodexSettingsTour, env.PlayerCodexSettingsReport, env.PlayerCodexSettingsScroll:GetScrollChild()
+    assert.near(right(fake, t) + 8, left(fake, r), EPS)
+    assert.near(top(fake, t), top(fake, r), EPS)
+    assert.is_true(right(fake, r) <= left(fake, column) + 651 - 16 + EPS)
+    load({ ["Report a bug…"] = ("Fehlerbericht "):rep(30) }, { db = db() })
+    fake.settings.open()
+    fake.settings.select(fake.settings.added[1])
+    t, r, column = env.PlayerCodexSettingsTour, env.PlayerCodexSettingsReport, env.PlayerCodexSettingsScroll:GetScrollChild()
+    local block = env.PlayerCodexSettingsImport:GetParent()
+    assert.equals(651 - 32, r:GetWidth())
+    assert.near(16, left(fake, r) - left(fake, column), EPS)
+    assert.near(bottom(fake, t) - 12, top(fake, r), EPS)
+    assert.near(bottom(fake, r) - 16, top(fake, block), EPS)
+    assert.same({}, layout.apart(fake, { t, r, block }))
   end)
 
   it("LL7 list: a long paused line is cut at two lines, a long instruction grows the empty window", function()

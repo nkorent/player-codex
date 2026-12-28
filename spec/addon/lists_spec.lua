@@ -149,6 +149,17 @@ describe("the player-list core", function()
       assert.is_false(marked(W.row(2)))
     end)
 
+    it("RT-list: a row only the guild noted gets the guild's marker (1.5.0, TASK-058)", function()
+      local key = B:lower() .. "-argentdawn"
+      ns.Rating.SetGuild({ Status = function(_, k) return k == key and "negative" or nil end,
+        Entries = function(_, k) return k == key and { { authorName = "Mirela", status = "negative", comment = "x", edited = 1,
+          name = B } } or {} end })
+      W.results = { info(A), info(B) }
+      W.update()
+      ns.Lists.Attach("T", W.box, recorder())
+      assert.is_true(marked(W.row(2)))
+    end)
+
     it("LC-attach a second ScrollBox gets its own surface; the walk of one never draws for the other", function()
       local rec1, rec2 = recorder(), recorder()
       W.results = { info(A) }

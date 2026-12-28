@@ -68,6 +68,9 @@ ns.Locale.register("zhCN", {
     "你离开了队伍。要评价队伍中的玩家吗？",
   ["Rate the players from your party?"] =
     "要评价你队伍中的玩家吗？",
+  ["Rate the player from your party?"] = "要评价你队伍中的玩家吗？",
+  ["Rate the player who left your group?"] = "要评价离开你队伍的玩家吗？",
+  ["Player Codex no longer keeps this party: it keeps your last %d."] = "Player Codex 已不再保存这个队伍：只保存最近 %d 个。",
   ["Rate your whole party at once"] =
     "一次评价整个队伍",
   ["When you leave a party, you now get one message in chat instead of one per player. Click [Rate] in it and a window opens with everyone from that party. Pick a rating for each player and click Save. Players you rated before show their current rating, so you can change it."] =
@@ -95,7 +98,7 @@ ns.Locale.register("zhCN", {
   ["%d you already have will be skipped."] = { other = "将跳过%d条你已有的备注。" },
   ["%dd ago"] = { other = "%d天前" },
   ["%dw ago"] = { other = "%d周前" },
-  ["%s %s: print the addon's state for a bug report"] = "%s %s：输出插件状态，用于错误报告",
+  ["%s %s: open a bug report to copy"] = "%s %s：打开可复制的错误报告",
   ["%s %s: show the tour again"] = "%s %s：再次显示导览",
   ["%s <name>: open your note on that character"] = "%s <名字>：打开你对该角色的备注",
   ["%s adapter off: %s is missing"] = "%s适配器已关闭：缺少%s",
@@ -118,6 +121,25 @@ ns.Locale.register("zhCN", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator已加载，但没有其超链接框体：在那里悬停不会显示备注",
   ["Client: %s (build %s, interface %s)"] = "客户端：%s（版本号 %s，界面 %s）",
+  ["Report a bug in one click"] = "一键报告问题",
+  ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
+    "有功能不正常？在设置或小地图按钮的菜单中点击“报告问题…”。报告已经选中：用 Ctrl+C 复制，然后发到 Player Codex 的 CurseForge 页面。",
+  ["Guild notes in the note window"] = "备注窗口中的公会备注",
+  ["When your guildmates wrote about a player, the note window now has two tabs: My note and Guild notes. Guild notes shows each of their notes in full, and History… shows every change."] =
+    "如果公会成员写过某个玩家的备注，备注窗口现在会有两个标签页：“我的备注”和“公会备注”。“公会备注”完整显示他们的每条备注，“历史记录…”显示每次修改。",
+  ["[Rate] always opens the rating window"] = "[评价]总是打开评价窗口",
+  ["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] =
+    "现在点击聊天中的[评价]总会打开待评价玩家的窗口，即使只有一名玩家。Player Codex 还会记住你最近的 20 个队伍，所以较早的[评价]依然有效。",
+  ["My note"] = "我的备注",
+  ["Guild notes (%d)"] = "公会备注（%d）",
+  ["History…"] = "历史记录…",
+  ["Close"] = "关闭",
+  ["Give this to the developer"] = "请把这些发给开发者",
+  ["Copy it with Ctrl+C (Cmd+C on a Mac) and post it on Player Codex's CurseForge page, with what you were doing."] =
+    "用 Ctrl+C（Mac 上为 Cmd+C）复制，发到 Player Codex 的 CurseForge 页面，并说明你当时在做什么。",
+  ["Report a bug"] = "报告问题",
+  ["Report a bug…"] = "报告问题…",
+  ["Version: %s"] = "版本：%s",
   ["Codex Note"] = "手册备注",
   ["Commands:"] = "命令：",
   ["Copy notes and ratings from another notes addon. A player you already have in Player Codex keeps your note, unless the addon rates them worse: then it asks you."] =
@@ -202,6 +224,97 @@ ns.Locale.register("zhCN", {
   -- 1.3.3 (TASK-056): the minimap button's menu
   ["What's new"] = "新内容",
   ["Hide the minimap button"] = "隐藏小地图按钮",
+  -- 1.5.0 (TASK-058): guild sync
+  ["Share notes with your guild automatically"] =
+    "自动与公会共享备注",
+  ["Turn on Guild sync in the settings, then tick Share with guild on a note. Guildmates who use Player Codex see it beside their own notes, and you see theirs. It keeps itself up to date: nobody has to send anything."] =
+    "在设置中打开公会同步，然后在备注上勾选“与公会共享”。使用 Player Codex 的公会成员会在自己的备注旁看到它，你也会看到他们的备注。一切自动保持最新，谁都不用手动发送。",
+  ["Guild notes, their history, and Ignore"] =
+    "公会备注、历史记录与忽略",
+  ["Your list of notes now has tabs: My notes, Guild notes and Received. Click a player in Guild notes to see every change, who wrote it and who brought it to you. If something looks wrong, ignore that change or that guildmate, and undo it later in the settings."] =
+    "备注列表现在有标签页：我的备注、公会备注和收到的。在公会备注中点击一名玩家，就能看到每一次更改、谁写的以及谁转给你的。如果有不对劲的地方，可以忽略那次更改或那名公会成员，之后在设置中撤销。",
+  ["The command is now /playercodex"] =
+    "命令现在是 /playercodex",
+  ["Type /playercodex to open your notes. The old /charactercodex still works."] =
+    "输入 /playercodex 打开你的备注。旧的 /charactercodex 依然可用。",
+  ["%s on %s: %s"] =
+    "%s 关于 %s：%s",
+  ["Guild notes come from your guildmates; Player Codex cannot prove who wrote them."] =
+    "公会备注来自你的公会成员；Player Codex 无法证明是谁写的。",
+  ["Guild sync"] =
+    "公会同步",
+  ["Ignored changes"] =
+    "已忽略的更改",
+  ["Ignored guildmates"] =
+    "已忽略的公会成员",
+  ["No changes ignored"] =
+    "没有忽略的更改",
+  ["No one ignored"] =
+    "没有忽略任何人",
+  ["Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs."] =
+    "将你标记为“与公会共享”的备注分享给使用 Player Codex 的公会成员，并显示他们的备注。",
+  ["Stop ignoring"] =
+    "取消忽略",
+  ["You are not in a guild."] =
+    "你不在公会中。",
+  ["Ignore"] =
+    "忽略",
+  ["Ignore everything %s writes or brings? You can undo this in Settings."] =
+    "忽略%s写下或转来的所有内容？可以在设置中撤销。",
+  ["Ignore everything from %s"] =
+    "忽略来自%s的所有内容",
+  ["Ignore this change"] =
+    "忽略此更改",
+  ["Ignored@@history: a change the player chose to ignore"] =
+    "已忽略",
+  ["Undo"] =
+    "撤销",
+  ["Write your own note"] =
+    "写自己的备注",
+  ["Your guild: %s"] =
+    "你的公会：%s",
+  ["Your guild: %s (they disagree)"] =
+    "你的公会：%s（意见不一）",
+  ["Your note"] =
+    "你的备注",
+  ["changed the note@@history"] =
+    "修改了备注",
+  ["changed the rating@@history"] =
+    "修改了评价",
+  ["new note@@history: a guildmate wrote a note"] =
+    "新备注",
+  ["removed the note@@history"] =
+    "移除了备注",
+  ["· brought by %s"] =
+    "· 由%s转来",
+  ["%d from your guild"] =
+    { other = "来自公会：%d" },
+  ["%s, %s"] =
+    "%s，%s",
+  ["Guild notes"] =
+    "公会备注",
+  ["My notes"] =
+    "我的备注",
+  ["No guild notes yet."] =
+    "还没有公会备注。",
+  ["Received@@the list window's tab: notes other players shared with you"] =
+    "收到的",
+  ["Share the %d notes shown with your guild?"] =
+    { other = "与公会共享显示的%d条备注？" },
+  ["Stop sharing the %d notes shown with your guild?"] =
+    { other = "停止与公会共享显示的%d条备注？" },
+  ["Share with guild"] =
+    "与公会共享",
+  ["Shared with your guild."] =
+    "已与公会共享。",
+  ["Stop sharing"] =
+    "停止共享",
+  ["Stop sharing with your guild"] =
+    "停止与公会共享",
+  ["Your guild@@the Share… menu: mark the notes shown Share with guild"] =
+    "你的公会",
+  ["Your guild@@tooltip: the header over the notes your guildmates shared"] =
+    "你的公会",
   -- 1.4.0 (TASK-057): add a note by typing a name
   ["Open it"] = "打开",
   ["Save anyway"] = "仍然保存",
@@ -244,8 +357,8 @@ ns.Locale.register("zhCN", {
   ["Click it to see all your notes. Right-click it for a menu with the settings, the tour and what's new. Drag it to move it."] =
     "点击它查看所有备注。右键点击它打开菜单，其中有设置、导览和新内容。拖动它可以移动位置。",
   ["All your notes"] = "所有备注",
-  ["Every note in one place. Search by name and filter by rating. Type /charactercodex to open it any time."] =
-    "所有备注都在一处。可按名字搜索，按评价筛选。随时输入/charactercodex打开。",
+  ["Every note in one place. Search by name and filter by rating. Type /playercodex to open it any time."] =
+    "所有备注都在一处。可按名字搜索，按评价筛选。随时输入/playercodex打开。",
   ["Settings"] = "设置",
   ["Choose how ratings look, show or hide the minimap button, and import notes from other addons. Find this page under Options > AddOns > Player Codex."] =
     "选择评价的显示方式，显示或隐藏小地图按钮，并从其他插件导入备注。此页面位于选项 > 插件 > Player Codex。",
@@ -306,8 +419,8 @@ ns.Locale.register("zhCN", {
     "身为潜行者却拿走了法系戒指。再也不组了。",
   ["Turn on Show word to choose the words."] = "开启“显示文字”后可选择文字。",
   ["Turn on a status filter to see notes."] = "开启任一状态过滤即可查看备注。",
-  ["Use the full name, for example /charactercodex Thrall Doomhammer."] =
-    "请输入完整姓名，例如 /charactercodex Thrall Doomhammer。",
+  ["Use the full name, for example /playercodex Thrall Doomhammer."] =
+    "请输入完整姓名，例如 /playercodex Thrall Doomhammer。",
   ["What should you remember about them?"] = "你想记住关于这名玩家的什么？",
   ["%s %s: show what's new"] = "%s %s：显示新内容",
   ["A short tour of Player Codex"] =
@@ -322,8 +435,8 @@ ns.Locale.register("zhCN", {
   ["Used iWillRemember, Global Ignore List, Blacklist Warden or Personal Player Notes before? You can copy their notes into Player Codex. Go to Options > AddOns > Player Codex and pick the addon under Import from."] =
     "用过iWillRemember、Global Ignore List、Blacklist Warden或Personal Player Notes？你可以把它们的备注复制到Player Codex中。前往选项 > 插件 > Player Codex，在导入来源中选择该插件。",
   ["Paused in battlegrounds and arenas. Back when you leave."] = "在战场和竞技场中暂停。离开后恢复。",
-  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /charactercodex tour, or with Show the tour in the Player Codex settings."] =
-    "初次使用Player Codex，或想重温一下？导览会用几个步骤带你了解全部功能。随时输入/charactercodex tour，或在Player Codex设置中点击显示导览即可开始。",
+  ["New to Player Codex, or want a refresher? The tour shows you around in a few steps. Start it any time by typing /playercodex tour, or with Show the tour in the Player Codex settings."] =
+    "初次使用Player Codex，或想重温一下？导览会用几个步骤带你了解全部功能。随时输入/playercodex tour，或在Player Codex设置中点击显示导览即可开始。",
   ["Your ratings in player lists"] =
     "玩家列表中的评价",
   ["Your ratings now also show in the /who list, in Recent Allies and in your guild's member list. Hover a name in any of them to read your note about that player."] =

@@ -290,14 +290,17 @@ end
 -- The names every locale writes as they are: the addon, a chat addon, the example name, the
 -- commands and the company. Longest first. (TASK-040: no key names Character Notes any more;
 -- the import sources' names reach the texts as a %s, never a key.) TASK-044: the typed
--- command "/charactercodex tour" (its word is never translated) and "/who" (SLASH_WHO2 "/who"
+-- command "/playercodex tour" (its word is never translated) and "/who" (SLASH_WHO2 "/who"
 -- in every client's GlobalStrings). TASK-043: the four import sources 1.0.0's news names in its
 -- line, addons' names as written in every locale (glossary).
-LC.NAMES = { "Personal Player Notes", "/charactercodex tour", "Global Ignore List", "Thrall Doomhammer",
-  "Blacklist Warden", "/charactercodex", "iWillRemember", "Player Codex", "Chattynator", "Blizzard", "/reload", "/who" }
+LC.NAMES = { "Personal Player Notes", "/playercodex tour", "/charactercodex", "Global Ignore List", "Thrall Doomhammer",
+  "Blacklist Warden", "/playercodex", "iWillRemember", "Player Codex", "Chattynator", "Blizzard", "/reload", "/who",
+  -- 1.5.0 (TASK-058): Report a bug's hint names the site and the keys as written
+  "CurseForge", "Ctrl+C", "Cmd+C", "Mac" }
 -- What a client writes for a name instead (D3: koKR and zh write Blizzard as their
 -- GlobalStrings do); every other name stays as it is in every locale.
-LC.NATIVE = { koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" } }
+LC.NATIVE = { koKR = { Blizzard = "블리자드" }, zhCN = { Blizzard = "暴雪" }, zhTW = { Blizzard = "暴雪" },
+  deDE = { ["Ctrl+C"] = "Strg+C" } } -- 1.5.0: German keyboards and the German client's key names write Strg
 -- The locales written in Latin script; the others (ruRU, koKR, zhCN, zhTW) may hold no
 -- Latin letter beyond LC.NAMES and their own KEEP tokens.
 LC.LATIN = { deDE = true, frFR = true, esES = true, esMX = true, ptBR = true, itIT = true }
@@ -326,7 +329,7 @@ end
 
 -- The names of en (LC.NAMES) that text does not hold as many times as written, as a list
 -- of reasons in LC.NAMES order. Longest first, and a name found is not read again inside
--- another, so "Thrall Doomhammer" inside "/charactercodex Thrall Doomhammer" is read once.
+-- another, so "Thrall Doomhammer" inside "/playercodex Thrall Doomhammer" is read once.
 function LC.nameProblems(client, en, text)
   local out, native = {}, LC.NATIVE[client] or NONE
   for _, name in ipairs(LC.NAMES) do

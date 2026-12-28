@@ -359,22 +359,23 @@ describe("GroupWatch", function()
     end)
   end)
 
-  describe("GW-parties three kept parties", function()
+  -- 1.5.0 (TASK-058; the owner, 2026-12-28: "ili da pamti 20 grupa, da"): twenty kept, not three, so an
+  -- older party line scrolled up in chat still opens its card.
+  describe("GW-parties twenty kept parties", function()
     local function end_(at, key)
       party(at, { [key] = { name = key } })
       t = at + 300
       return GW.Roster("none", {})[1].party
     end
 
-    it("drops the oldest party at the fourth", function()
-      assert.equals(1, end_(1000, "a"))
-      assert.equals(2, end_(2000, "b"))
-      assert.equals(3, end_(3000, "c"))
-      assert.equals(4, end_(4000, "d"))
+    it("drops the oldest party at the twenty-first", function()
+      for i = 1, 20 do assert.equals(i, end_(1000 * i, "p" .. i)) end
+      assert.same({ "p1" }, keys(GW.Party(1)))
+      assert.equals(21, end_(21000, "p21"))
       assert.is_nil(GW.Party(1))
-      assert.same({ "b" }, keys(GW.Party(2)))
-      assert.same({ "d" }, keys(GW.Party(4)))
-      assert.equals(3, #state.parties)
+      assert.same({ "p2" }, keys(GW.Party(2)))
+      assert.same({ "p21" }, keys(GW.Party(21)))
+      assert.equals(20, #state.parties)
     end)
 
     it("keeps them past the hour", function()
@@ -499,13 +500,14 @@ describe("GroupWatch", function()
       assert.equals(5, GW.Roster("none", {})[1].party)
     end)
 
-    it("keeps only the last three of more saved parties", function()
+    it("keeps only the last twenty of more saved parties", function()
       local saved = { parties = {} }
-      for i = 1, 5 do saved.parties[i] = { party = i, at = i, members = { { key = "p" .. i } } } end
+      for i = 1, 22 do saved.parties[i] = { party = i, at = i, members = { { key = "p" .. i } } } end
       boot(saved)
       assert.is_nil(GW.Party(2))
       assert.same({ "p3" }, keys(GW.Party(3)))
-      assert.same({ "p5" }, keys(GW.Party(5)))
+      assert.same({ "p22" }, keys(GW.Party(22)))
+      assert.equals(20, #saved.parties)
     end)
 
     it("starts with no parties from a parties field that is no table", function()

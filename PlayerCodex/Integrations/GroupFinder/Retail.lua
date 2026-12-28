@@ -123,7 +123,7 @@ local function noteFor(appID, memberIdx)
   if name == nil then return nil end
   local key, full = Names.FromChatSender(name)
   if key == nil or not full then return nil end
-  return Store.Get(key)
+  return ns.Rating.Note(key) -- the player's own note, else the guild's view (1.5.0, TASK-058)
 end
 
 -- Where Blizzard's update anchored the name and its room up to the right anchor, or nil when a

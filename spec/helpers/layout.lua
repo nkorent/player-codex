@@ -83,11 +83,22 @@ local function holder(fs)
   return p
 end
 
+-- A text on one of Blizzard's panel tabs (PanelTabButtonTemplate): the tabs hang under the window's
+-- bottom edge by design (1.5.0, TASK-058), so such a text is held to its tab, not to the window.
+local function onTab(fs)
+  local p = fs:GetParent()
+  while p do
+    if p.template == "PanelTabButtonTemplate" then return true end
+    p = p:GetParent()
+  end
+  return false
+end
+
 function layout.inside(fake, root)
   local problems, cache = {}, {}
   for _, fs in ipairs(layout.texts(root)) do
     local l, b, r, t = fake.rect(fs, cache)
-    for _, h in ipairs({ holder(fs), root }) do
+    for _, h in ipairs(onTab(fs) and { holder(fs) } or { holder(fs), root }) do
       local pl, pb, pr, pt = fake.rect(h, cache)
       local over = math.max(pl - l, r - pr, pb - b, t - pt)
       if over > layout.EPS then

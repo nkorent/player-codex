@@ -7,7 +7,8 @@ local _, ns = ...
 -- "lijevi klik mora otvorit codex popis. a desni izbornik", "mislio sam na padajuci izbornik"):
 -- until then a click opened the settings and a right-click the list. The menu
 -- (MenuUtil.CreateContextMenu, at the cursor) is "Player Codex", then "All your notes", "Settings",
--- "Show the tour", "What's new", a divider and "Hide the minimap button" ("Show the minimap button"
+-- "Show the tour", "What's new", "Report a bug…" (1.5.0: the Report a bug window, never greyed), a divider and
+-- "Hide the minimap button" ("Show the minimap button"
 -- while it is hidden, as the compartment's menu finds it). Player Codex prints only for a slash
 -- command (PRD-NFR-REQ-006), so what cannot run now is greyed with the reason as its tooltip: the
 -- tour in combat, the news in combat, a battleground or an arena (as the slash words refuse them).
@@ -98,6 +99,9 @@ local onNews = Guard.Safe(function()
 end)
 local onHideButton = Guard.Safe(function() Store.SetSetting("minimapButton", false) end)
 local onShowButton = Guard.Safe(function() Store.SetSetting("minimapButton", true) end)
+local onReport = Guard.Safe(function()
+  if ns.ReportWindow then ns.ReportWindow.Open() end
+end)
 local combatTip = Guard.Safe(function(tooltip)
   tooltip:SetText(L["Paused during combat. Back when it ends."], 1, 1, 1, 1, true)
 end)
@@ -120,6 +124,7 @@ local generate = Guard.Safe(function(_, root)
   pausable(root:CreateButton(L["Show the tour"], onTour), combat and combatTip or nil)
   local news = root:CreateButton(L["What's new"], onNews)
   if combat then pausable(news, combatTip) elseif not ns.Tour.CanShowCard() then pausable(news, pvpTip) end
+  root:CreateButton(L["Report a bug…"], onReport) -- 1.5.0 (TASK-058): never greyed, the window is nothing protected
   root:CreateDivider()
   if Store.Setting("minimapButton") == true then
     root:CreateButton(L["Hide the minimap button"], onHideButton)

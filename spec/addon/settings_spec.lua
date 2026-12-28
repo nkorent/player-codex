@@ -1540,7 +1540,9 @@ describe("SettingsPanel", function()
       local accept = fake.named("PlayerCodexSettingsAcceptShared") -- 1.3.0 (TASK-053)
       assert.equals(bottom(lists), top(ask))
       assert.equals(bottom(ask), top(accept))
-      assert.equals(bottom(accept), top(minimap))
+      local guild = fake.named("PlayerCodexSettingsGuildSync") -- 1.5.0 (TASK-058)
+      assert.equals(bottom(accept), top(guild))
+      assert.equals(bottom(guild), top(minimap))
       assert.equals(bottom(minimap) - 16, top(look))
       assert.equals(bottom(look) - 4, top(iconBox()))
       assert.equals(bottom(iconBox()), top(wordBox()))
@@ -1733,7 +1735,7 @@ describe("SettingsPanel", function()
 
   describe("SW-toggle the fourth toggle (SET-002/003, SOC-001)", function()
     for _, c in ipairs({ "forever", "retail" }) do
-      it("SW-toggle seven toggles top to bottom, chat, tooltips, Group Finder, player lists, the rate line, shared notes, the minimap button, all on for a fresh store (" .. c .. ")", function()
+      it("SW-toggle eight toggles top to bottom, chat, tooltips, Group Finder, player lists, the rate line, shared notes, Guild sync (off), the minimap button, all but Guild sync on for a fresh store (" .. c .. ")", function()
         load({ client = c })
         show()
         local minimap = fake.named("PlayerCodexSettingsMinimap") -- 1.1.0 (TASK-047)
@@ -1741,14 +1743,15 @@ describe("SettingsPanel", function()
         local accept = fake.named("PlayerCodexSettingsAcceptShared") -- 1.3.0 (TASK-053)
         assert.equals("Ask to rate players who leave your group", ask.Text:GetText())
         assert.equals("Accept shared notes", accept.Text:GetText())
-        local order = { chat(), tips(), lfg(), lists(), ask, accept, minimap }
+        local guild = fake.named("PlayerCodexSettingsGuildSync") -- 1.5.0 (TASK-058): off by default
+        local order = { chat(), tips(), lfg(), lists(), ask, accept, guild, minimap }
         for i, b in ipairs(order) do
-          assert.is_true(b:GetChecked(), "toggle " .. i)
+          assert.equals(b ~= guild, b:GetChecked(), "toggle " .. i)
           assert.equals(16, inColumn(b))
           if i > 1 then assert.equals(bottom(order[i - 1]), top(b)) end -- check rows touch
         end
         assert.equals(bottom(minimap) - 16, top(fake.text("How ratings look")))
-        assert.equals(9, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
+        assert.equals(10, #fake.findAll(function(w) return w.template == "UICheckButtonTemplate" end))
       end)
     end
 
@@ -2188,6 +2191,42 @@ describe("SettingsPanel", function()
   local COMBAT_TOUR = "Paused during combat. Back when it ends."
   local function tour() return fake.named("PlayerCodexSettingsTour") end
 
+  -- 1.5.0 (TASK-058; the owner, 2026-12-28: a button that reports a bug): "Report a bug…" right of "Show the tour",
+  -- never disabled (the window is nothing protected); its click opens the Report a bug window.
+  local REPORT_FILES = {}
+  for _, f in ipairs(TOUR_FILES) do REPORT_FILES[#REPORT_FILES + 1] = f end
+  REPORT_FILES[#REPORT_FILES + 1] = "UI/ReportWindow.lua"
+  local function report() return fake.named("PlayerCodexSettingsReport") end
+
+  describe("BR-settings the Report a bug… button", function()
+    it("BR-settings a UIPanelButtonTemplate button right of Show the tour, 8 apart, FitToText, at least 84", function()
+      load({ files = REPORT_FILES })
+      show()
+      assert.equals("UIPanelButtonTemplate", report().template)
+      assert.equals("Report a bug…", report():GetText())
+      assert.near(math.max(84, report():GetTextWidth() + 40), report():GetWidth(), 1e-6)
+      local p, rel, rp, x, y = report():GetPoint(1)
+      assert.same({ "TOPLEFT", tour(), "TOPRIGHT", 8, 0 }, { p, rel, rp, x, y })
+      assert.is_true(report():IsVisible())
+    end)
+
+    it("BR-settings its click opens the Report a bug window, also locked and in combat", function()
+      load({ files = REPORT_FILES })
+      show()
+      fake.click(report())
+      assert.is_true(env.PlayerCodexReportWindow:IsShown())
+      env.PlayerCodexReportWindow:Hide()
+      lock()
+      fake.enterCombat()
+      fake.flush()
+      assert.is_true(report():IsEnabled())
+      assert.is_nil(reasonOf(report()))
+      fake.click(report())
+      assert.is_true(env.PlayerCodexReportWindow:IsShown())
+      assert.same({}, env.errors)
+    end)
+  end)
+
   describe("OB-restart the Show the tour button (SET-018, ONB-REQ-025)", function()
     it("OB-restart a UIPanelButtonTemplate button, FitToText, at least 84; its click starts the tour at step 1", function()
       load({ files = TOUR_FILES })
@@ -2303,6 +2342,115 @@ describe("SettingsPanel", function()
       ns.SettingsPanel.SetImportSource(newSource(true, "x", "positive"))
       fake.flush()
       assert.near(top(column()) - bottom(reason()), column():GetHeight(), 1e-6)
+    end)
+  end)
+
+  -- 1.5.0 (TASK-058; guild-sync design "Turning it on and off", "History and Ignore"): Guild sync and the ignores.
+  describe("SG guild sync", function()
+    local book
+    local function loadAll(opts)
+      opts = opts or {}
+      load({ files = ui.filesBefore("UI/ListWindow.lua") })
+      book = ns.GuildSync.Book()
+    end
+    local function guildBox() return fake.named("PlayerCodexSettingsGuildSync") end
+    local function members() return fake.named("PlayerCodexSettingsIgnoredMembers") end
+    local function stop() return fake.named("PlayerCodexSettingsStopIgnoring") end
+    local function changes() return fake.named("PlayerCodexSettingsIgnoredChanges") end
+    local function undo() return fake.named("PlayerCodexSettingsUndoIgnore") end
+    local function picks(dd)
+      local root = fake.openDropdown(dd)
+      local out = {}
+      for _, e in root:EnumerateElementDescriptions() do out[#out + 1] = e end
+      return out
+    end
+
+    it("SG-toggle: Guild sync, unchecked, calls GuildSync.SetEnabled with the new state", function()
+      loadAll()
+      local calls = ui.spy(ns.GuildSync, "SetEnabled")
+      show()
+      assert.equals("Guild sync", guildBox().Text:GetText())
+      assert.is_false(guildBox():GetChecked())
+      fake.click(guildBox())
+      assert.equals(1, calls.n)
+      assert.is_true(calls.calls[1][1])
+    end)
+
+    it("SG-tip: the toggle's tooltip says what it does, that the player is not in a guild while so, and the authorship", function()
+      loadAll()
+      show()
+      local function tipText()
+        local out = {}
+        for _, l in ipairs(fake.tooltip.lines) do out[#out + 1] = l[1] end
+        return table.concat(out, "\n")
+      end
+      fake.hover(guildBox())
+      local t = tipText()
+      assert.truthy(t:find("Guild sync", 1, true))
+      assert.truthy(t:find("Shares the notes you mark Share with guild with guildmates who use Player Codex, and shows theirs.", 1, true))
+      assert.truthy(t:find("You are not in a guild.", 1, true))
+      assert.truthy(t:find("cannot prove who wrote them", 1, true))
+      fake.hover(nil)
+      fake.inGuild = true
+      fake.units.player.guild = { "Horde Elite", "Member", 3 }
+      fake.fire("PLAYER_GUILD_UPDATE", "player")
+      fake.flush()
+      fake.hover(guildBox())
+      assert.is_nil(tipText():find("You are not in a guild.", 1, true))
+    end)
+
+    it("SG-block: the ignores' block shows only while anyone or any change is ignored", function()
+      loadAll()
+      show()
+      assert.is_false(members():IsVisible())
+      book:IgnoreMember("troll-x", "Troll")
+      ns.GuildSync.Changed(nil)
+      fake.flush()
+      assert.is_true(members():IsVisible())
+      assert.is_true(changes():IsVisible())
+    end)
+
+    it("SG-members: the ignored guildmates, or No one ignored; Stop ignoring takes the picked one back", function()
+      loadAll()
+      show()
+      assert.equals("|cff7f7f7fNo one ignored|r", members():GetText())
+      assert.is_false(stop():IsEnabled())
+      book:IgnoreMember("troll-x", "Troll")
+      book:IgnoreMember("ivan-x", "Ivan")
+      ns.GuildSync.Changed(nil)
+      fake.flush()
+      local items = picks(members())
+      assert.equals("Ivan", items[1].text)
+      assert.equals("Troll", items[2].text)
+      local un = ui.spy(ns.GuildSync, "Unignore")
+      fake.clickMenu(items[2])
+      fake.flush()
+      assert.is_true(stop():IsEnabled())
+      fake.click(stop())
+      assert.equals(1, un.n)
+      assert.equals("troll-x", un.calls[1][1])
+    end)
+
+    it("SG-changes: the ignored changes as author on player: rating, or No changes ignored; Undo takes one back", function()
+      loadAll()
+      show()
+      assert.equals("|cff7f7f7fNo changes ignored|r", changes():GetText())
+      assert.is_false(undo():IsEnabled())
+      book:Select("G")
+      book:Apply("G", { author = "abcdefgh", name = "Mirela", lane = "open", from = 0, to = 1, gone = {},
+        notes = { { key = "ninja boy", name = "Ninja Boy", status = "negative", comment = "x", counter = 1 } } }, "mirela", "Mirela")
+      local sum = book:History("ninja boy")[1].sum
+      book:IgnoreChange("ninja boy", sum)
+      ns.GuildSync.Changed(nil)
+      fake.flush()
+      local items = picks(changes())
+      assert.equals("Mirela on Ninja Boy: Negative", items[1].text)
+      fake.clickMenu(items[1])
+      fake.flush()
+      fake.click(undo())
+      assert.same({}, book:IgnoredChanges())
+      fake.flush()
+      assert.equals("|cff7f7f7fNo changes ignored|r", changes():GetText())
     end)
   end)
 end)

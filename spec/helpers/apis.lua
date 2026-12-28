@@ -30,6 +30,10 @@
 --   fake.group, fake.uninvited  the player's group and the kicks (see The group below)
 --   fake.prefixes, fake.addonSent, fake.chatLockdown, fake.addonResult, fake.receiveAddon,
 --   fake.ignored, fake.friends, fake.guildMembers  addon messages, friends and the guild (TASK-053)
+--   fake.inGuild                IsInGuild() (TASK-058); GUILD addon messages give NotInGuild without it
+--   fake.encodingErrors, fake.decompressNil  C_EncodingUtil (TASK-058; spec/helpers/encoding.lua): every
+--                               call raises while encodingErrors is set; DecompressString returns nil
+--                               instead of raising on bad input while decompressNil is set
 --   fake.settings               { categories = { cat... }, added = { cat... },
 --                                 opened = { cat... }, panel, canvas, current,
 --                                 open(), select(cat), close() } (the Settings section)
@@ -884,6 +888,7 @@ function M.install(g, fake, client)
     if type(text) ~= "string" or #text > 255 then return R.InvalidMessage end
     if chatType == "WHISPER" and (type(target) ~= "string" or target == "") then return R.TargetRequired end
     if GROUP_CHATS[chatType] and not (fake.group and fake.group.kind) then return R.NotInGroup end
+    if chatType == "GUILD" and not fake.inGuild then return R.NotInGuild end
     local result = fake.addonResult
     if type(result) == "function" then result = result(prefix, text, chatType, target) end
     if result == nil then result = R.Success end
@@ -942,10 +947,51 @@ function M.install(g, fake, client)
     end
     fake.fire("WHO_LIST_UPDATE")
   end
+  -- IsInGuild() (TASK-058; a global on both clients, GuildUtil): fake.inGuild. A GUILD addon message out of
+  -- a guild gives NotInGuild (SendAddonMessage above).
+  fake.inGuild = false
+  g.IsInGuild = api("IsInGuild", function() return fake.inGuild == true end)
+  -- C_GuildInfo.GuildRoster() (GuildInfoDocumentation.lua:166, Forever = live): asks the server for the roster;
+  -- GUILD_ROSTER_UPDATE follows when it comes (a spec fires it). fake.rosterAsked counts the asks.
+  fake.rosterAsked = 0
   g.C_GuildInfo = g.C_GuildInfo or {}
+  g.C_GuildInfo.GuildRoster = api("C_GuildInfo.GuildRoster", function() fake.rosterAsked = fake.rosterAsked + 1 end)
   g.C_GuildInfo.MemberExistsByName = api("C_GuildInfo.MemberExistsByName", function(name)
     return fake.guildMembers[name] == true
   end)
+
+  -------------------------------------------------------------------------
+  -- C_EncodingUtil (TASK-058; EncodingUtilDocumentation.lua, Forever 1.60.1 = live): CBOR and Deflate's
+  -- stand-in from spec/helpers/encoding.lua (real CBOR, PackBits with a checksum), Base64 not used.
+  --   Enum.CompressionMethod { Deflate = 0, Zlib = 1, Gzip = 2 }, Enum.CompressionLevel { Default = 0,
+  --   OptimizeForSpeed = 1, OptimizeForSize = 2 }
+  -------------------------------------------------------------------------
+  local encoding = require("spec.helpers.encoding")
+  fake.encodingErrors, fake.decompressNil = false, false
+  g.Enum.CompressionMethod = { Deflate = 0, Zlib = 1, Gzip = 2 }
+  g.Enum.CompressionLevel = { Default = 0, OptimizeForSpeed = 1, OptimizeForSize = 2 }
+  local function encodingCall(name, fn)
+    return api("C_EncodingUtil." .. name, function(...)
+      if fake.encodingErrors then error("C_EncodingUtil." .. name .. " failed", 0) end
+      return fn(...)
+    end)
+  end
+  g.C_EncodingUtil = {
+    SerializeCBOR = encodingCall("SerializeCBOR", function(v) return encoding.SerializeCBOR(v) end),
+    DeserializeCBOR = encodingCall("DeserializeCBOR", function(s) return encoding.DeserializeCBOR(s) end),
+    CompressString = encodingCall("CompressString", function(s, method)
+      if method ~= nil and method ~= 0 then error("only Deflate is faked", 0) end
+      return encoding.CompressString(s)
+    end),
+    DecompressString = encodingCall("DecompressString", function(s, method)
+      if method ~= nil and method ~= 0 then error("only Deflate is faked", 0) end
+      if fake.decompressNil then
+        local ok, out = pcall(encoding.DecompressString, s)
+        return ok and out or nil
+      end
+      return encoding.DecompressString(s)
+    end),
+  }
 
   g.C_PartyInfo = g.C_PartyInfo or {}
   g.C_PartyInfo.UninviteUnit = api("C_PartyInfo.UninviteUnit", function(name, reason, exact)
