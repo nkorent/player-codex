@@ -1,6 +1,6 @@
 # CurseForge listing — Player Codex
 
-> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.5.0 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
+> The text of CurseForge project 1837735. Paste the summary into the project's summary field and everything under “Description” into its description, with the editor set to Markdown. Checked against the 1.5.1 build; spec/tools/check_docs_spec.lua keeps the commands, languages and chat addons in line with the code.
 >
 > The pictures are `docs/images/*.png`, nine of them, each used once below, linked from the project's Images tab on CurseForge (media.forgecdn.net). A new picture is uploaded there and its link put in its place. Check Preview before saving: every picture must show.
 
@@ -82,7 +82,7 @@ Built from the ground up for Blizzard's new addon restrictions. **No Lua errors 
 - **Share notes with your guild, automatically (new in 1.5.0).** Turn on **Guild sync** in the settings and tick **Share with guild** on the notes your guild should see.
   - Guildmates with Guild sync on get them by themselves, and you get theirs. Nobody has to send anything, and a note reaches a guildmate even while its author is offline.
   - Guild notes stay apart from yours. Your own note decides your rating; with none, the guild's rating shows, Neutral when guildmates disagree, and tooltips list every guild note with its author.
-  - A note about a member of your guild is not sent to that member. Their alts in the guild can still get it until that character has logged in once with 1.5.0.
+  - A note about a member of your guild is not sent to that member, and Player Codex drops guildmates' notes about any of your characters in your guild (1.5.1). An alt outside the guild is known once it has logged in with 1.5.0 or later.
   - The note window gets two tabs when your guild wrote about that player: **My note** and **Guild notes**, which shows each guildmate's note in full, with **History…**.
   - The list of your notes gets tabs: **My notes**, **Guild notes** and **Received**. Click a player under Guild notes for the history of every change: who wrote it and who brought it to you. **Ignore** a change or a guildmate, and **Undo** it any time.
 

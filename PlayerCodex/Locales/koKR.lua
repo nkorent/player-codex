@@ -123,6 +123,9 @@ ns.Locale.register("koKR", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator가 하이퍼링크 프레임 없이 불러와졌습니다: 그곳에서는 마우스를 올려도 쪽지가 표시되지 않습니다",
   ["Client: %s (build %s, interface %s)"] = "클라이언트: %s (빌드 %s, 인터페이스 %s)",
+  ["Guild notes about your own characters"] = "내 캐릭터에 대한 길드 쪽지",
+  ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
+    "이제 Player Codex가 길드원 중 누가 내 캐릭터인지 게임에 확인합니다. 그중 한 캐릭터에 대한 길드원의 쪽지는 내 다른 캐릭터에 더 이상 보관되지 않으며, 이미 보관된 쪽지는 삭제됩니다.",
   ["Report a bug in one click"] = "클릭 한 번으로 오류 보고",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "무언가 제대로 작동하지 않나요? 설정이나 미니맵 버튼 메뉴에서 오류 보고…를 클릭하세요. 보고서는 이미 선택되어 있습니다. Ctrl+C로 복사해 Player Codex의 CurseForge 페이지에 올려 주세요.",

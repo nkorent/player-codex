@@ -121,6 +121,9 @@ ns.Locale.register("zhTW", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator已載入，但沒有其超連結框架：在那裡懸停不會顯示註記",
   ["Client: %s (build %s, interface %s)"] = "用戶端：%s（組建 %s，介面 %s）",
+  ["Guild notes about your own characters"] = "關於你自己角色的公會註記",
+  ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
+    "Player Codex 現在會向遊戲確認公會中哪些成員是你自己的角色。公會成員對其中某個角色寫的註記不會再保存在你的其他角色上，已經保存的也會被刪除。",
   ["Report a bug in one click"] = "一鍵回報問題",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "有功能不正常？在設定或小地圖按鈕的選單中點擊「回報問題…」。報告已經選取：用 Ctrl+C 複製，然後發到 Player Codex 的 CurseForge 頁面。",

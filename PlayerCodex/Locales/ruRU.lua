@@ -153,6 +153,9 @@ ns.Locale.register("ruRU", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator загружен без своей рамки ссылок: там заметка при наведении не показывается",
   ["Client: %s (build %s, interface %s)"] = "Клиент: %s (сборка %s, интерфейс %s)",
+  ["Guild notes about your own characters"] = "Заметки гильдии о ваших персонажах",
+  ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
+    "Теперь Player Codex узнает у игры, какие члены вашей гильдии – ваши собственные персонажи. Заметка согильдийца об одном из них больше не сохраняется на других ваших персонажах, а уже сохраненная удаляется.",
   ["Report a bug in one click"] = "Сообщить об ошибке в один клик",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "Что-то не работает? Нажмите «Сообщить об ошибке…» в настройках или в меню кнопки у мини-карты. Отчет уже выделен: скопируйте его (Ctrl+C) и опубликуйте на странице Player Codex на CurseForge.",

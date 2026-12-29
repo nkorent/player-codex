@@ -144,6 +144,13 @@ News.RELEASES = {
         text = L["Clicking [Rate] in chat now always opens the window with the players to rate, also when there is only one. Player Codex also remembers your last 20 parties, so an older [Rate] still works."] },
     }
   end },
+  -- 1.5.1: guild notes about the player's own characters (TASK-059; the owner, 2026-12-29)
+  { version = "1.5.1", items = function()
+    return {
+      { title = L["Guild notes about your own characters"],
+        text = L["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

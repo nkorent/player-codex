@@ -362,6 +362,133 @@ describe("GuildSync", function()
     assert.same({}, back.ns.GuildSync.Book():History(main))
   end)
 
+  -- 1.5.1 (TASK-059; the owner, 2026-12-29: "moze tu provjeru u 1.5.1"): the game names the guild members that are
+  -- characters of the player's account (C_Club's guild roster, C_AccountInfo.IsGUIDRelatedToLocalAccount: the owner's
+  -- in-game /run of 2026-12-29 read them without an error). A guild note about one of them goes and never comes
+  -- back, though that character never logged in with 1.5.x. ClubDocumentation.lua: GetGuildClubId (nilable),
+  -- GetClubMembers(clubId) -> member ids and GetMemberInfo(clubId, id) -> { name, guid }, both secret in a chat
+  -- lockdown; AccountInfoDocumentation.lua: IsGUIDRelatedToLocalAccount(guid) -> bool, a secret guid refused.
+  local function account(c, members, mine, opts)
+    opts = opts or {}
+    local ids, info, calls = {}, {}, { members = 0, asked = {} }
+    for i, m in ipairs(members) do
+      ids[i] = "member" .. i
+      info[ids[i]] = { name = m[1], guid = m[2] }
+    end
+    c.env.C_Club = {
+      GetGuildClubId = function() if opts.noClub then return nil end return "7" end,
+      GetClubMembers = function(club)
+        assert(club == "7")
+        calls.members = calls.members + 1
+        local out = {}
+        for i, id in ipairs(ids) do out[i] = id end
+        return out
+      end,
+      GetMemberInfo = function(club, id)
+        assert(club == "7")
+        return info[id]
+      end,
+    }
+    c.env.C_AccountInfo = { IsGUIDRelatedToLocalAccount = function(guid)
+      assert(not secret.is(guid), "a secret guid reached IsGUIDRelatedToLocalAccount")
+      calls.asked[#calls.asked + 1] = guid
+      return mine[guid] == true
+    end }
+    return calls, ids, info
+  end
+  local function inGuild(c)
+    c.fake.inGuild, c.fake.units.player.guild = true, GUILD
+    c.fake.guildMembers["Ivan-ArgentDawn"] = true -- the author of the notes received below stays a member
+    c.fake.fire("PLAYER_GUILD_UPDATE", "player")
+  end
+
+  it("GS-account: a guild member the game names as the player's own: its guild notes go at the roster, and later ones are dropped", function()
+    local alt = client("Ninjaalt")
+    inGuild(alt)
+    local main, dina = alt.ns.Names.Key("Ninjaboy-ArgentDawn"), alt.ns.Names.Key("Dina-ArgentDawn")
+    receive(alt, "D", data("open", { entry(main, "Ninjaboy-ArgentDawn", "negative", 1),
+      entry(dina, "Dina-ArgentDawn", "positive", 2) }), "GUILD")
+    run(1)
+    assert.equals("negative", alt.ns.Rating.Status(main)) -- not known as the account's yet
+    local calls = account(alt, { { "Ninjaalt", "Player-1-A" }, { "Ninjaboy", "Player-1-B" }, { "Dina", "Player-1-D" } },
+      { ["Player-1-A"] = true, ["Player-1-B"] = true })
+    alt.changes = {}
+    alt.fake.fire("GUILD_ROSTER_UPDATE")
+    run(1)
+    assert.is_nil(alt.ns.Rating.Status(main))
+    assert.same({}, alt.ns.GuildSync.Book():History(main))
+    assert.equals("positive", alt.ns.Rating.Status(dina))
+    assert.is_true(alt.env.PlayerCodexDB.sync.chars[main])
+    assert.is_nil(alt.env.PlayerCodexDB.sync.chars[dina])
+    local heard = false
+    for _, keys in ipairs(alt.changes) do if keys == "all" or keys[main] then heard = true end end
+    assert.is_true(heard, "the subscribers hear the change")
+    receive(alt, "D", data("open", { entry(main, "Ninjaboy-ArgentDawn", "negative", 3) }, { from = 2, to = 3 }), "GUILD")
+    run(1)
+    assert.is_nil(alt.ns.Rating.Status(main))
+    alt.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(1, calls.members) -- read once a guild and session
+    assert.same({ "Player-1-A", "Player-1-B", "Player-1-D" }, calls.asked)
+  end)
+
+  it("GS-account-wait: no guild club yet, an empty member list or a chat lockdown: read at a later roster update", function()
+    local a = client("Ninjaalt")
+    inGuild(a)
+    local main = a.ns.Names.Key("Ninjaboy-ArgentDawn")
+    local calls = account(a, { { "Ninjaboy", "Player-1-B" } }, { ["Player-1-B"] = true }, { noClub = true })
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(0, calls.members)
+    local ids = select(2, account(a, {}, {}))
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.is_nil(a.env.PlayerCodexDB.sync.chars[main])
+    calls = account(a, { { "Ninjaboy", "Player-1-B" } }, { ["Player-1-B"] = true })
+    a.fake.changeRestriction(a.env.Enum.AddOnRestrictionType.Chat, true)
+    run(0.1) -- fake.flush would never end here: the sync's timers queue again
+    assert.is_true(a.ns.Guard.IsChatLocked())
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(0, calls.members)
+    a.fake.changeRestriction(a.env.Enum.AddOnRestrictionType.Chat, false)
+    run(0.1)
+    assert.is_false(a.ns.Guard.IsChatLocked())
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(1, calls.members)
+    assert.is_true(a.env.PlayerCodexDB.sync.chars[main])
+    assert.same({}, ids)
+  end)
+
+  it("GS-account-safe: a secret or missing name or guid is passed over; a client without the calls learns nothing, raising nothing", function()
+    local a = client("Ninjaalt")
+    inGuild(a)
+    local calls, _, info = account(a, { { "Ninjaboy", "Player-1-B" }, { "Dina", "Player-1-D" }, { "Ivan", "Player-1-I" } },
+      { ["Player-1-B"] = true, ["Player-1-D"] = true, ["Player-1-I"] = true })
+    info.member1.guid = secret.new("string")
+    info.member2.name = secret.new("string")
+    info.member3 = nil
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(1, calls.members)
+    assert.same({}, calls.asked)
+    assert.is_nil(a.env.PlayerCodexDB.sync.chars[a.ns.Names.Key("Ninjaboy-ArgentDawn")])
+    assert.is_nil(a.env.PlayerCodexDB.sync.chars[a.ns.Names.Key("Dina-ArgentDawn")])
+    local b = client("Mirela")
+    b.env.C_AccountInfo = nil
+    inGuild(b)
+    b.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.same({}, b.ns.Guard.Errors())
+    assert.same({}, b.env.errors)
+  end)
+
+  it("GS-account-guild: another guild is read again", function()
+    local a = client("Ninjaalt")
+    inGuild(a)
+    local calls = account(a, { { "Ninjaboy", "Player-1-B" } }, { ["Player-1-B"] = true })
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(1, calls.members)
+    a.fake.units.player.guild = { "Other Guild", "Member", 3 }
+    a.fake.fire("PLAYER_GUILD_UPDATE", "player")
+    a.fake.fire("GUILD_ROSTER_UPDATE")
+    assert.equals(2, calls.members)
+  end)
+
   it("GS-join: with sync on, joining a guild later says HELLO to it at once (Final review)", function()
     local a = client("Mirela")
     join(a)

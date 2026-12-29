@@ -8904,3 +8904,9 @@ window's tabs My note / Guild notes. BR01-BR19 (report_window_spec, slash_spec D
 settings_spec BR-settings, layout_spec BR-settings-layout, minimap_button_spec MB-menu) and GN01-GN18
 (note_window_guild_spec NG-*, note_window_spec): all KILLED (19 of 19, 18 of 18). SL05-SL07, TR35, TR62, WN70, DK40,
 DK82, DK84, NW108 and NW109 re-anchored to the changed lines, all KILLED again.
+
+Then 1.5.1 (TASK-059; the owner, 2026-12-29: "moze tu provjeru u 1.5.1"): the guild members the game names as the
+account's (C_AccountInfo.IsGUIDRelatedToLocalAccount over C_Club's guild roster) join sync.chars and their guild
+notes go. AQ01-AQ06 and AQ08-AQ11 (guild_sync_spec GS-account, GS-account-wait, GS-account-safe, GS-account-guild):
+all KILLED. AQ07 (the subscribers not told) SURVIVED: the roster update that runs the read always ends in
+notify(nil), so the read's own notify was redundant; it was removed with the mutant. DN16 re-anchored to 1.5.1, KILLED.

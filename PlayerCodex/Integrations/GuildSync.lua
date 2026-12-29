@@ -26,6 +26,9 @@ local _, ns = ...
 -- Store: a save or delete of a note marked shared, or one the sync published, runs SyncEngine:OwnChanged.
 -- Nothing of the player's own is published before the first GUILD_ROSTER_UPDATE (asked for with
 --   C_GuildInfo.GuildRoster at start): until then MemberExistsByName may not know a member.
+-- The account's characters (1.5.1): at a roster update, the guild members the game names as the player's own
+--   (C_AccountInfo.IsGUIDRelatedToLocalAccount over C_Club's guild roster) join sync.chars and their guild notes go;
+--   once a guild and session (learnAccount below).
 -- Guild events (GUILD_ROSTER_UPDATE, PLAYER_GUILD_UPDATE): SyncEngine:RosterChanged; leaving the guild stops
 --   every send (the engine's guild() is nil); joining one (or another) selects it and says HELLO at once; with
 --   sync off, a WITHDRAW still owed from an earlier session goes once the player is in a guild.
@@ -50,6 +53,7 @@ local lastGuild -- the guild the engine last spoke to: joining another says HELL
 local owed = false -- a WITHDRAW from an earlier session is in the queue
 local rosterReady = false -- a GUILD_ROSTER_UPDATE came since sync started: MemberExistsByName can be trusted
 local offline = {} -- whisper targets that came back TargetOffline
+local accountRead = false -- 1.5.1: the guild's members of the player's account were read this session
 
 local function readable(v)
   if Guard.CanRead(v) then return v end
@@ -256,7 +260,7 @@ end
 local function start()
   if running or not GuildSync.Enabled() then return end
   running = true
-  rosterReady = false
+  rosterReady, accountRead = false, false
   lastGuild = GuildSync.GuildKey()
   book:Select(lastGuild)
   local ask = type(C_GuildInfo) == "table" and C_GuildInfo.GuildRoster
@@ -289,6 +293,38 @@ function GuildSync.Unignore(key)
   notify(nil)
 end
 
+-- 1.5.1 (TASK-059; the owner, 2026-12-29: "moze tu provjeru u 1.5.1"): the guild members the game names as
+-- characters of the player's account (C_AccountInfo.IsGUIDRelatedToLocalAccount over C_Club's guild roster, as the
+-- owner's in-game /run read them) join sync.chars, and what the book kept about them goes (book:Forget), though they
+-- never logged in with 1.5.x. Read once a guild and session: at a roster update outside a chat lockdown (C_Club's
+-- member calls answer secrets then), once the guild's club lists members; a secret or missing name or guid is passed
+-- over (a secret guid is refused by the call); a client without these calls reads nothing.
+local learnAccount = Guard.Safe(function()
+  if accountRead or locked() then return end
+  local club, account = C_Club, C_AccountInfo
+  if type(club) ~= "table" or type(club.GetGuildClubId) ~= "function" or type(account) ~= "table"
+    or type(account.IsGUIDRelatedToLocalAccount) ~= "function" then
+    accountRead = true
+    return
+  end
+  local id = readable(club.GetGuildClubId())
+  if id == nil then return end
+  local members = readable(club.GetClubMembers(id))
+  if type(members) ~= "table" or members[1] == nil then return end
+  accountRead = true
+  for _, member in ipairs(members) do
+    local info = Guard.CanRead(member) and club.GetMemberInfo(id, member)
+    if type(info) == "table" and Guard.CanReadAll(info.name, info.guid) and type(info.name) == "string"
+      and type(info.guid) == "string" and readable(account.IsGUIDRelatedToLocalAccount(info.guid)) == true then
+      local key = Names.Key(info.name)
+      if key ~= nil and sync.chars[key] ~= true then
+        sync.chars[key] = true
+        book:Forget(key)
+      end
+    end
+  end
+end) -- the roster update that called it ends in notify(nil): Rating's views and the windows follow
+
 ---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
@@ -307,10 +343,11 @@ local onEvent = Guard.Safe(function(_, event, prefix, text, channel, sender)
       return
     end
     if guild ~= lastGuild then -- joined a guild (or another one): its notes, and a HELLO to it now
-      lastGuild, rosterReady = guild, false
+      lastGuild, rosterReady, accountRead = guild, false, false
       book:Select(guild)
       engine:Hello()
     end
+    if event == "GUILD_ROSTER_UPDATE" then learnAccount() end
     if event == "GUILD_ROSTER_UPDATE" and not rosterReady then
       rosterReady = true
       engine:OwnChanged() -- the player's own notes, each in its lane, now that members are known

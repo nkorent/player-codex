@@ -121,6 +121,9 @@ ns.Locale.register("zhCN", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator已加载，但没有其超链接框体：在那里悬停不会显示备注",
   ["Client: %s (build %s, interface %s)"] = "客户端：%s（版本号 %s，界面 %s）",
+  ["Guild notes about your own characters"] = "关于你自己角色的公会备注",
+  ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
+    "Player Codex 现在会向游戏确认公会中哪些成员是你自己的角色。公会成员对其中某个角色写的备注不会再保存在你的其他角色上，已经保存的也会被删除。",
   ["Report a bug in one click"] = "一键报告问题",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "有功能不正常？在设置或小地图按钮的菜单中点击“报告问题…”。报告已经选中：用 Ctrl+C 复制，然后发到 Player Codex 的 CurseForge 页面。",

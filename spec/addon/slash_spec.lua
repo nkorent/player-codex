@@ -733,10 +733,8 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        -- 1.5.0's news (TASK-058): the release before it, 1.4.0, is the floor
-        assert.same({ "Share notes with your guild automatically", "Guild notes, their history, and Ignore",
-          "The command is now /playercodex", "Guild notes in the note window", "Report a bug in one click",
-          "[Rate] always opens the rating window" }, titles())
+        -- 1.5.1's news (TASK-059): the release before it, 1.5.0, is the floor
+        assert.same({ "Guild notes about your own characters" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end

@@ -202,9 +202,8 @@ describe("Minimap button", function()
       pick("What's new")
       local c = env.PlayerCodexWhatsNew
       assert.is_true(c:IsShown())
-      assert.equals("Share notes with your guild automatically", c.Items[1].Title:GetText()) -- 1.5.0's six
-      assert.equals("[Rate] always opens the rating window", c.Items[6].Title:GetText())
-      assert.is_false(c.Items[7] ~= nil and c.Items[7].Title:IsShown())
+      assert.equals("Guild notes about your own characters", c.Items[1].Title:GetText()) -- 1.5.1's one
+      assert.is_false(c.Items[2] ~= nil and c.Items[2].Title:IsShown())
     end)
 
     it("MB-menu Report a bug… opens the Report a bug window, also in combat (never greyed)", function()

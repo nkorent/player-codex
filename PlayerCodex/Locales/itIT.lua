@@ -138,6 +138,9 @@ ns.Locale.register("itIT", {
   ["Chattynator is loaded without its hyperlink frame: no note on hover there"] =
     "Chattynator è caricato senza il suo riquadro dei collegamenti: lì nessuna nota al passaggio del cursore",
   ["Client: %s (build %s, interface %s)"] = "Client: %s (build %s, interfaccia %s)",
+  ["Guild notes about your own characters"] = "Note di gilda sui tuoi personaggi",
+  ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
+    "Player Codex ora chiede al gioco quali membri della tua gilda sono tuoi personaggi. La nota di un compagno di gilda su uno di loro non viene più conservata sugli altri tuoi personaggi, e quella già conservata viene rimossa.",
   ["Report a bug in one click"] = "Segnala un errore con un clic",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "Qualcosa non funziona? Fai clic su Segnala un errore… nelle impostazioni o nell'elenco di opzioni del pulsante della minimappa. Il rapporto è già selezionato: copialo con Ctrl+C e pubblicalo sulla pagina CurseForge di Player Codex.",

@@ -8756,7 +8756,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.5.0]==], new = [==[## Version: 1.4.0]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.5.1]==], new = [==[## Version: 1.5.0]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -10020,4 +10020,33 @@ end)]==], new = [==[local onReport = Guard.Safe(function() end)]==] },
 ]==], new = [==[]==] },
   { id = "GN18", file = "PlayerCodex/UI/NoteWindow.lua", desc = [==[a tab click does not mark its tab]==], old = [==[  paintPage()
   if page == "mine" then field:SetFocus() end]==], new = [==[  if page == "mine" then field:SetFocus() end]==] },
+  -- 1.5.1 (TASK-059, the owner, 2026-12-29): the guild members the game names as the account's
+  { id = "AQ01", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[the account read at every roster update]==], old = [==[  if accountRead or locked() then return end
+  local club, account]==], new = [==[  if locked() then return end
+  local club, account]==] },
+  { id = "AQ02", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[the account read in a chat lockdown]==], old = [==[  if accountRead or locked() then return end
+  local club, account]==], new = [==[  if accountRead then return end
+  local club, account]==] },
+  { id = "AQ03", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[a secret name or guid asked about]==], old = [==[Guard.CanReadAll(info.name, info.guid) and type(info.name)]==], new = [==[type(info.name)]==] },
+  { id = "AQ04", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[an empty member list counts as read]==], old = [==[  if type(members) ~= "table" or members[1] == nil then return end
+  accountRead = true
+]==], new = [==[  accountRead = true
+  if type(members) ~= "table" or members[1] == nil then return end
+]==] },
+  { id = "AQ05", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[the account's guild notes kept]==], old = [==[        sync.chars[key] = true
+        book:Forget(key)
+]==], new = [==[        sync.chars[key] = true
+]==] },
+  { id = "AQ06", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[the account's characters not remembered]==], old = [==[        sync.chars[key] = true
+        book:Forget(key)
+]==], new = [==[        book:Forget(key)
+]==] },
+  { id = "AQ08", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[another guild not read again]==], old = [==[      lastGuild, rosterReady, accountRead = guild, false, false]==], new = [==[      lastGuild, rosterReady = guild, false]==] },
+  { id = "AQ09", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[every member taken as the account's]==], old = [==[and readable(account.IsGUIDRelatedToLocalAccount(info.guid)) == true then]==], new = [==[then]==] },
+  { id = "AQ10", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[no guild club, still read]==], old = [==[  local id = readable(club.GetGuildClubId())
+  if id == nil then return end
+]==], new = [==[  local id = readable(club.GetGuildClubId())
+]==] },
+  { id = "AQ11", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[the roster update reads no account]==], old = [==[    if event == "GUILD_ROSTER_UPDATE" then learnAccount() end
+]==], new = [==[]==] },
 }

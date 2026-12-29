@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.5.1, 2026-12-29
+
+Guild notes about your own characters stay off your other characters. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
+
+**Upgrading from 1.5.0:** nothing to do. Your notes and settings carry over. At your first login the What's new card shows this change once.
+
+### Changed
+
+- **Guild notes about your own characters.**
+  - Before: Player Codex learned your characters one by one, as each logged in with 1.5.0. A guildmate's note about a character you had not played since could still show on your other characters in the same guild.
+  - Now: it also asks the game which members of your guild are your characters, and drops guildmates' notes about them, also the ones it kept before.
+
+### Known issues
+
+- A character of yours outside your guild is learned only when it logs in with 1.5.0 or later; until then, a guildmate's note about it can show on your characters in the guild. Characters on another account are never linked.
+- Guild notes come from your guildmates, and Player Codex cannot prove who wrote them: a guildmate with a changed addon could pass a note off as someone else's. The history names who brought each change, and the true author's Player Codex puts their own notes right the next time they are online.
+- Guild sync was not tried with several real players before this release: the size of a message the guild channel takes, the server's pace for it, and the tabs' exact look are for the in-game checklist (GS-01 to GS-11).
+- Sharing needs Player Codex 1.3.0 or later on both sides; Guild sync needs 1.5.0 or later.
+- Retail's Premade Groups may not name a group's members; such a search result then reflects its leader only, and its right-click menu may name nobody before you sign up.
+- Retail: hovering an applicant's role icons shows no note; hover the name.
+- Recent Allies: when an item in a row's tooltip loads late, the game redraws the tooltip without your note; hover the row again.
+- Glass: hovering a name shows no note, because Glass gives addons no way to react to hovering.
+- The standing buttons take no keyboard focus; pick them with the mouse.
+
+
 ## 1.5.0, 2026-12-28
 
 Your guild can now share notes automatically, and the list of your notes has tabs. For WoW Forever 1.60.1 and Retail 12.1.5 and 12.1.7.
