@@ -142,6 +142,9 @@ ns.Locale.register("deDE", {
   ["Guild notes about your own characters"] = "Gildennotizen über Eure eigenen Charaktere",
   ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
     "Player Codex fragt jetzt das Spiel, welche Mitglieder Eurer Gilde Eure eigenen Charaktere sind. Die Notiz eines Gildenmitglieds über einen davon wird auf Euren anderen Charakteren nicht mehr behalten, und eine schon behaltene wird entfernt.",
+  ["No rating request after a layer swap"] = "Keine Bewertungsfrage nach einem Ebenenwechsel",
+  ["When you remove a player from your party in the open world, for example after a layer swap, Player Codex now asks you to rate them only if they were in your party for 5 minutes. In a dungeon, removing a player still asks at once. Players still in your party are also no longer taken for gone when the game briefly cannot show their names."] =
+    "Entfernt Ihr in der offenen Welt einen Spieler aus Eurer Gruppe, etwa nach einem Ebenenwechsel, fragt Player Codex jetzt nur dann, ob Ihr ihn bewerten möchtet, wenn er 5 Minuten in Eurer Gruppe war. In einem Dungeon kommt die Frage weiterhin sofort. Spieler, die noch in Eurer Gruppe sind, gelten außerdem nicht mehr als gegangen, wenn das Spiel ihre Namen kurz nicht anzeigen kann.",
   ["Report a bug in one click"] = "Fehler mit einem Klick melden",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "Funktioniert etwas nicht? Klickt in den Einstellungen oder im Menü der Minikartenschaltfläche auf „Fehler melden…“. Der Bericht ist schon markiert: Kopiert ihn mit Strg+C und postet ihn auf der CurseForge-Seite von Player Codex.",

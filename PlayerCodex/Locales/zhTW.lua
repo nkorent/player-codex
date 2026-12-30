@@ -124,6 +124,9 @@ ns.Locale.register("zhTW", {
   ["Guild notes about your own characters"] = "關於你自己角色的公會註記",
   ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
     "Player Codex 現在會向遊戲確認公會中哪些成員是你自己的角色。公會成員對其中某個角色寫的註記不會再保存在你的其他角色上，已經保存的也會被刪除。",
+  ["No rating request after a layer swap"] = "切換位面後不再詢問評價",
+  ["When you remove a player from your party in the open world, for example after a layer swap, Player Codex now asks you to rate them only if they were in your party for 5 minutes. In a dungeon, removing a player still asks at once. Players still in your party are also no longer taken for gone when the game briefly cannot show their names."] =
+    "在野外將玩家移出隊伍時（例如切換位面後），Player Codex現在只會在對方已在隊伍中滿5分鐘時詢問你是否要評價。在地城中移出玩家，仍會立即詢問。此外，當遊戲短暫無法顯示隊友名字時，仍在隊伍中的玩家不會再被當作已離開。",
   ["Report a bug in one click"] = "一鍵回報問題",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "有功能不正常？在設定或小地圖按鈕的選單中點擊「回報問題…」。報告已經選取：用 Ctrl+C 複製，然後發到 Player Codex 的 CurseForge 頁面。",

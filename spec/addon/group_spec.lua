@@ -199,9 +199,62 @@ for _, c in ipairs(CLIENTS) do
         group(1500, "party", { P.thrall })
         assert.same({}, announced)
       end)
+
+      -- 1.5.2 (TASK-060): the unreadable read reached GroupWatch as an empty party, so after 5 minutes
+      -- together every member got a line though no one had left.
+      it("takes no one for gone at a secret read after 5 minutes together", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        local hidden = people(c).thrall
+        hidden.name = secret.new("string")
+        group(1400, "party", { hidden, P.jaina })
+        assert.same({}, announced)
+        group(1410, "party", { P.thrall, P.jaina })
+        assert.same({}, announced)
+      end)
+    end)
+
+    -- 1.5.2 (TASK-060): a party member whose name the client has not got yet reads UNKNOWNOBJECT
+    -- (after joining, or when a layer change reloads the units): the names count as unreadable,
+    -- so no one is taken for gone and "Unknown" is never a member.
+    describe("RG-unknown", function()
+      local function unknown(who)
+        local u = people(c)[who]
+        u.name, u.second = "Unknown", nil
+        return u
+      end
+
+      it("does not take a member shown as Unknown for a moment for one who left", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        group(1400, "party", { unknown("thrall"), P.jaina }) -- a layer change: Thrall's name not back yet
+        assert.same({}, announced)
+        group(1410, "party", { P.thrall, P.jaina })
+        assert.same({}, announced)
+        group(1500, "party", { P.jaina }) -- now he leaves: together since 1000
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+
+      it("never tracks Unknown as a member: a newcomer is counted from their name", function()
+        group(1000, "party", { unknown("thrall") })
+        group(1100, "party", { unknown("thrall"), unknown("jaina") })
+        assert.same({}, ns.Store.Setting("rateWatch").members)
+        group(1350, "party", { P.thrall, P.jaina }) -- the names arrive
+        group(1400, "party", { P.jaina }) -- Thrall gone within 5 minutes of his name
+        assert.same({}, announced)
+      end)
+
+      it("ends the group as usual while a name is Unknown, with the members last seen", function()
+        group(1000, "party", { P.thrall })
+        group(1290, "party", { unknown("thrall") })
+        group(1600, nil, {})
+        assert.same({}, announced) -- last seen at 1000: under 5 minutes together
+      end)
     end)
 
     describe("RG-kick", function()
+      -- 1.5.2 (TASK-060; the owner, 2026-12-30, after a layer swap: "dodaj tih 5 min"): a kick counts in
+      -- an instance only (a dungeon's kick vote); in the open world the 5 minutes together decide.
+      before_each(function() fake.instanceType = "party" end)
+
       it("counts a kick from the game's menu, the original still running first", function()
         group(1000, "party", { P.thrall })
         clock = 1010
@@ -219,6 +272,68 @@ for _, c in ipairs(CLIENTS) do
         assert.same({ KEY[c].thrall }, keys())
       end)
 
+      for _, instance in ipairs({ "scenario", "raid" }) do
+        it("counts a kick in a " .. instance .. " instance, the group a party", function()
+          fake.instanceType = instance
+          group(1000, "party", { P.thrall })
+          clock = 1010
+          env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+          group(1040, "party", {})
+          assert.same({ KEY[c].thrall }, keys())
+        end)
+      end
+
+      it("does not count a kick in the open world: a layer swap's player gone within 5 minutes gets no line", function()
+        fake.instanceType = "none"
+        group(1000, "party", { P.thrall, P.jaina })
+        clock = 1060
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        assert.equals(1, #fake.uninvited) -- the kick itself still goes through
+        group(1070, "party", { P.jaina })
+        assert.same({}, announced)
+      end)
+
+      it("does not count an open-world kick when the group ends with it", function()
+        fake.instanceType = "none"
+        group(1000, "party", { P.thrall })
+        clock = 1060
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        group(1070, nil, {}) -- a party of two: the kick ends it
+        assert.same({}, announced)
+      end)
+
+      it("still announces a player kicked in the open world after 5 minutes together", function()
+        fake.instanceType = "none"
+        group(1000, "party", { P.thrall, P.jaina })
+        clock = 1290
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        group(1300, "party", { P.jaina })
+        assert.same({ KEY[c].thrall }, keys())
+      end)
+
+      it("uses where the kick was made: a kick in the world, then a dungeon, counts nothing", function()
+        fake.instanceType = "none"
+        group(1000, "party", { P.thrall, P.jaina })
+        clock = 1010
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        fake.instanceType = "party"
+        group(1040, "party", { P.jaina })
+        assert.same({}, announced)
+      end)
+
+      it("does not count a kick when where it was made is secret or cannot be read", function()
+        group(1000, "party", { P.thrall, P.jaina })
+        clock = 1010
+        env.IsInInstance = function() return true, secret.new("string") end
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        env.IsInInstance = function() error("boom") end
+        env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
+        env.IsInInstance = function() return true, "party" end
+        group(1040, "party", { P.jaina })
+        assert.same({}, announced)
+        assert.same({}, ns.Guard.Errors())
+      end)
+
       it("ignores a kick whose name is secret or no string", function()
         group(1000, "party", { P.thrall })
         clock = 1010
@@ -233,6 +348,7 @@ for _, c in ipairs(CLIENTS) do
     describe("RG-off", function()
       it("does nothing while the setting is off", function()
         boot({ askAfterGroup = false })
+        fake.instanceType = "party" -- where a kick counts
         group(1000, "party", { P.thrall })
         clock = 1010
         env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
@@ -256,6 +372,7 @@ for _, c in ipairs(CLIENTS) do
 
       it("does not count a kick made while the setting was off", function()
         boot({ askAfterGroup = false })
+        fake.instanceType = "party" -- where a kick counts
         group(1000, "party", { P.thrall })
         clock = 1010
         env.C_PartyInfo.UninviteUnit(KICK_NAME[c])
@@ -379,6 +496,7 @@ for _, c in ipairs(CLIENTS) do
       end)
 
       it("contains a failure in the kick's post-hook, and the kick still goes through", function()
+        fake.instanceType = "party" -- where a kick is recorded
         group(1000, "party", { P.thrall })
         contained.assert_contained(function() env.C_PartyInfo.UninviteUnit(KICK_NAME[c]) end,
           { ns = ns, env = env, fail = { { ns.GroupWatch, "Kicked" } } })

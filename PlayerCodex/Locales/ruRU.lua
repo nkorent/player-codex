@@ -156,6 +156,9 @@ ns.Locale.register("ruRU", {
   ["Guild notes about your own characters"] = "Заметки гильдии о ваших персонажах",
   ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
     "Теперь Player Codex узнает у игры, какие члены вашей гильдии – ваши собственные персонажи. Заметка согильдийца об одном из них больше не сохраняется на других ваших персонажах, а уже сохраненная удаляется.",
+  ["No rating request after a layer swap"] = "Без вопроса об оценке после смены слоя",
+  ["When you remove a player from your party in the open world, for example after a layer swap, Player Codex now asks you to rate them only if they were in your party for 5 minutes. In a dungeon, removing a player still asks at once. Players still in your party are also no longer taken for gone when the game briefly cannot show their names."] =
+    "Если вы исключаете игрока из группы в открытом мире, например после смены слоя, Player Codex теперь предлагает его оценить, только если он пробыл в группе 5 минут. В подземелье исключение игрока по-прежнему сразу вызывает вопрос. Кроме того, игроки, которые всё ещё в группе, больше не считаются ушедшими, когда игра на миг не может показать их имена.",
   ["Report a bug in one click"] = "Сообщить об ошибке в один клик",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "Что-то не работает? Нажмите «Сообщить об ошибке…» в настройках или в меню кнопки у мини-карты. Отчет уже выделен: скопируйте его (Ctrl+C) и опубликуйте на странице Player Codex на CurseForge.",

@@ -733,8 +733,8 @@ describe("Slash news (WN-slash)", function()
         load(client, nil, { introSeen = true, newsSeen = "1.0.0" })
         run(CMD .. " " .. typed)
         assert.is_true(card():IsShown(), typed)
-        -- 1.5.1's news (TASK-059): the release before it, 1.5.0, is the floor
-        assert.same({ "Guild notes about your own characters" }, titles())
+        -- 1.5.2's news (TASK-060): the release before it, 1.5.1, is the floor
+        assert.same({ "No rating request after a layer swap" }, titles())
         assert.same({}, out)
         assert.equals(0, open.n)
       end

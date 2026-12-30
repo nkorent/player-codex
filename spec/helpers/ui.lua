@@ -1911,6 +1911,10 @@ local function newClient(client)
   fake.instanceType = "none"
   g.IsInInstance = function() return fake.instanceType ~= "none", fake.instanceType end
   g.SEARCH = "Search" -- GlobalStrings (C side), enUS
+  -- UNKNOWNOBJECT: what UnitName answers for a unit whose name the client has not got yet (a party
+  -- member who just joined or whom a layer change reloaded); Blizzard's own raid frames skip it
+  -- (Blizzard_RaidUI.lua:705-706). GlobalStrings, enUS; a fake unit with name = "Unknown" is one.
+  g.UNKNOWNOBJECT = "Unknown"
   -- IsShiftKeyDown() -> down (InputDocumentation.lua:236-243); fake.shift sets it
   g.IsShiftKeyDown = function() return fake.isShiftKeyDown() end
   -- ScrollUtil (Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua): the scroll bar is bound

@@ -8910,3 +8910,8 @@ account's (C_AccountInfo.IsGUIDRelatedToLocalAccount over C_Club's guild roster)
 notes go. AQ01-AQ06 and AQ08-AQ11 (guild_sync_spec GS-account, GS-account-wait, GS-account-safe, GS-account-guild):
 all KILLED. AQ07 (the subscribers not told) SURVIVED: the roster update that runs the read always ends in
 notify(nil), so the read's own notify was redundant; it was removed with the mutant. DN16 re-anchored to 1.5.1, KILLED.
+
+Then 1.5.2 (TASK-060; the owner, 2026-12-30, after a layer swap: "dodaj tih 5 min"): a kick counts in an instance
+only, a party member named UNKNOWNOBJECT makes the read unreadable, and an unreadable read reaches GroupWatch as nil
+(it was an empty party, so every member counted as gone). KW01-KW07 (group_spec RG-kick, RG-unknown, RG-secret,
+purity_spec): all KILLED (7 of 7). RG06 and MEM08 re-anchored to the changed lines, DN16 to 1.5.2, all KILLED again.

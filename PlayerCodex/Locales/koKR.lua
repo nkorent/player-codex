@@ -126,6 +126,9 @@ ns.Locale.register("koKR", {
   ["Guild notes about your own characters"] = "내 캐릭터에 대한 길드 쪽지",
   ["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] =
     "이제 Player Codex가 길드원 중 누가 내 캐릭터인지 게임에 확인합니다. 그중 한 캐릭터에 대한 길드원의 쪽지는 내 다른 캐릭터에 더 이상 보관되지 않으며, 이미 보관된 쪽지는 삭제됩니다.",
+  ["No rating request after a layer swap"] = "레이어 변경 후 평가 요청 없음",
+  ["When you remove a player from your party in the open world, for example after a layer swap, Player Codex now asks you to rate them only if they were in your party for 5 minutes. In a dungeon, removing a player still asks at once. Players still in your party are also no longer taken for gone when the game briefly cannot show their names."] =
+    "필드에서 파티원을 내보내면(예: 레이어 변경 후) 이제 Player Codex는 그 플레이어가 파티에 5분 이상 있었을 때만 평가할지 묻습니다. 던전에서 내보내면 지금처럼 바로 묻습니다. 또한 게임이 잠시 이름을 표시하지 못할 때 아직 파티에 있는 플레이어를 떠난 것으로 여기지 않습니다.",
   ["Report a bug in one click"] = "클릭 한 번으로 오류 보고",
   ["Something not working? Click Report a bug… in the settings or in the minimap button's menu. The report is already selected: copy it with Ctrl+C and post it on Player Codex's CurseForge page."] =
     "무언가 제대로 작동하지 않나요? 설정이나 미니맵 버튼 메뉴에서 오류 보고…를 클릭하세요. 보고서는 이미 선택되어 있습니다. Ctrl+C로 복사해 Player Codex의 CurseForge 페이지에 올려 주세요.",

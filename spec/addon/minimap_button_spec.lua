@@ -202,7 +202,7 @@ describe("Minimap button", function()
       pick("What's new")
       local c = env.PlayerCodexWhatsNew
       assert.is_true(c:IsShown())
-      assert.equals("Guild notes about your own characters", c.Items[1].Title:GetText()) -- 1.5.1's one
+      assert.equals("No rating request after a layer swap", c.Items[1].Title:GetText()) -- 1.5.2's one
       assert.is_false(c.Items[2] ~= nil and c.Items[2].Title:IsShown())
     end)
 

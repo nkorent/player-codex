@@ -8756,7 +8756,7 @@ end]==] },
   { id = "DN13", file = "PlayerCodex/Core/News.lua", desc = [==[News: an entry for a version ahead of the TOC]==], old = [==[{ version = "1.0.0", items = function()]==], new = [==[{ version = "1.1.0", items = function()]==] },
   { id = "DN14", file = "README.md", desc = [==[README: the release steps do not name the News entry]==], old = [==[add the release's News entry to `PlayerCodex/Core/News.lua` (the version]==], new = [==[add the release's News entry (the version]==] },
   { id = "DN15", file = "docs/testing/in-game-checklist.md", desc = [==[checklist: the release step does not name the News file]==], old = [==[one entry at the end of `News.RELEASES` in `PlayerCodex/Core/News.lua`,]==], new = [==[one entry at the end of `News.RELEASES`,]==] },
-  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.5.1]==], new = [==[## Version: 1.5.0]==] },
+  { id = "DN16", file = "PlayerCodex/PlayerCodex_Mainline.toc", desc = [==[TOC: the previous version]==], old = [==[## Version: 1.5.2]==], new = [==[## Version: 1.5.1]==] },
   { id = "DN17", file = "CHANGELOG.md", desc = [==[CHANGELOG: the Retail applicant's right-click entry is not named]==], old = [==[  - Retail: right-click a Premade Groups search result, or an applicant to your own listing.]==], new = [==[  - Retail: right-click a Premade Groups search result.]==] },
   { id = "DN18", file = "docs/curseforge.md", desc = [==[curseforge.md: Recent Allies without a marker]==], old = [==[  - **Recent Allies** on both clients, and its card view on Retail: a marker in front of the name.]==], new = [==[  - **Recent Allies** on both clients, and its card view on Retail.]==] },
   { id = "DN19", file = "CHANGELOG.md", desc = [==[CHANGELOG: the /who list names Forever's Who window only]==], old = [==[with the marker right after the name; on Retail the Who tab, with the marker in front of the name]==], new = [==[with the marker right after the name; on Retail its list, with the marker in front of the name]==] },
@@ -9050,7 +9050,7 @@ local function meta(env) metas[env] = metas[env] or getmetatable(env) return met
   { id = "RG03", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a battleground counted]==], old = [==[  if instanceType == "pvp" or instanceType == "arena" then return "raid" end]==], new = [==[  if instanceType == "arena" then return "raid" end]==] },
   { id = "RG04", file = "PlayerCodex/Integrations/Group.lua", desc = [==[an arena counted]==], old = [==[  if instanceType == "pvp" or instanceType == "arena" then return "raid" end]==], new = [==[  if instanceType == "pvp" then return "raid" end]==] },
   { id = "RG05", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the setting ignored by the events]==], old = [==[  if not entered or not enabled() then return end]==], new = [==[  if not entered then return end]==] },
-  { id = "RG06", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the setting ignored by the kick]==], old = [==[  if not enabled() or not Guard.CanRead(name) or type(name) ~= "string" then return end]==], new = [==[  if not Guard.CanRead(name) or type(name) ~= "string" then return end]==] },
+  { id = "RG06", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the setting ignored by the kick]==], old = [==[  if not enabled() or not Guard.CanRead(name) or type(name) ~= "string" or not instanced() then return end]==], new = [==[  if not Guard.CanRead(name) or type(name) ~= "string" or not instanced() then return end]==] },
   { id = "RG07", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a secret name skips its unit and reads on]==], old = [==[    if not Guard.CanRead(name) or not Guard.CanRead(second) then return nil end]==], new = [==[    if not Guard.CanRead(name) or not Guard.CanRead(second) then name = nil end]==] },
   { id = "RG08", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a reload starts a new session]==], old = [==[    if Guard.CanRead(isInitialLogin) and isInitialLogin == true then GroupWatch.NewSession() end]==], new = [==[    GroupWatch.NewSession()]==] },
   { id = "RG09", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a login keeps the past session's party]==], old = [==[isInitialLogin == true then GroupWatch.NewSession() end]==], new = [==[isInitialLogin == true then end]==] },
@@ -9282,7 +9282,7 @@ local function meta(env) metas[env] = metas[env] or getmetatable(env) return met
 end]==], new = [==[local function drop()
   state.members, state.kicks = {}, {}
 end]==] },
-  { id = "MEM08", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a new empty table for a raid's read]==], old = [==[  local entries = GroupWatch.Roster(k, k == "party" and members() or NOBODY)]==], new = [==[  local entries = GroupWatch.Roster(k, k == "party" and members() or {})]==] },
+  { id = "MEM08", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a new empty table for a raid's read]==], old = [==[  local party = NOBODY]==], new = [==[  local party = {}]==] },
   -- TASK-053 (1.3.0) Task 6: the share UI.
   { id = "SU01", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Party enabled outside a party]==], old = [==[  party:SetEnabled(grouped)]==], new = [==[  party:SetEnabled(true)]==] },
   { id = "SU02", file = "PlayerCodex/UI/ListWindow.lua", desc = [==[Party's reason never shown]==], old = [==[  if not grouped then party:SetTooltip(partyTip) end
@@ -10049,4 +10049,17 @@ end)]==], new = [==[local onReport = Guard.Safe(function() end)]==] },
 ]==] },
   { id = "AQ11", file = "PlayerCodex/Integrations/GuildSync.lua", desc = [==[the roster update reads no account]==], old = [==[    if event == "GUILD_ROSTER_UPDATE" then learnAccount() end
 ]==], new = [==[]==] },
+  -- 1.5.2 (TASK-060, the owner, 2026-12-30): a kick counts in an instance only; a name not got yet is unreadable
+  { id = "KW01", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a kick counts in the open world]==], old = [==[type(name) ~= "string" or not instanced() then return end]==], new = [==[type(name) ~= "string" then return end]==] },
+  { id = "KW02", file = "PlayerCodex/Integrations/Group.lua", desc = [==[the open world taken for an instance]==], old = [==[type(instanceType) == "string" and instanceType ~= "none"
+]==], new = [==[type(instanceType) == "string"
+]==] },
+  { id = "KW03", file = "PlayerCodex/Integrations/Group.lua", desc = [==[IsInInstance called bare at a kick (a raising one escapes into the ring)]==], old = [==[  local ok, _, instanceType = pcall(IsInInstance)
+  return ok and]==], new = [==[  local ok, _, instanceType = true, IsInInstance()
+  return ok and]==] },
+  { id = "KW04", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a secret instance type at a kick read without a vet]==], old = [==[  return ok and Guard.CanRead(instanceType) and type(instanceType)]==], new = [==[  return ok and type(instanceType)]==] },
+  { id = "KW05", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a name not got yet read as a member]==], old = [==[    if name == unknown() then return nil end -- not got yet: as unreadable (1.5.2)
+]==], new = [==[]==] },
+  { id = "KW06", file = "PlayerCodex/Integrations/Group.lua", desc = [==[a name not got yet skipped, the rest of the party read]==], old = [==[    if name == unknown() then return nil end]==], new = [==[    if name == unknown() then name = nil end]==] },
+  { id = "KW07", file = "PlayerCodex/Integrations/Group.lua", desc = [==[an unreadable party handed on as an empty one]==], old = [==[  if k == "party" then party = members() end]==], new = [==[  if k == "party" then party = members() or NOBODY end]==] },
 }

@@ -1097,8 +1097,8 @@ for _, P in ipairs(layout.profiles()) do
       -- scrolls once the card would pass 600; checked with 1.5.0's, 1.4.0's and 1.3.3's news, 1.3.2's and its
       -- recap (newsSeen 1.3.1: eleven items, five labels; TASK-058) and with every release's (23 items, 11 labels),
       -- on the 768-high screen.
-      for _, case in ipairs({ { "1.5.1's, 1.5.0's, 1.4.0's and 1.3.3's news, 1.3.2's and its recap", "1.3.1", 15, 6 },
-        { "every release's news", nil, 27, 12 } }) do
+      for _, case in ipairs({ { "1.5.2's, 1.5.1's, 1.5.0's, 1.4.0's and 1.3.3's news, 1.3.2's and its recap", "1.3.1", 16, 7 },
+        { "every release's news", nil, 28, 13 } }) do
         it("WN-widest the What's new card with " .. case[1] .. ": inside, apart, in its column, the buttons fitted, on the screen", function()
           local d = db()
           d.version, d.settings.introSeen, d.settings.newsSeen = 2, true, case[2]

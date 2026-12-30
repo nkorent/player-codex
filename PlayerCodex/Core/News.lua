@@ -151,6 +151,13 @@ News.RELEASES = {
         text = L["Player Codex now asks the game which members of your guild are your own characters. A guildmate's note about one of them is no longer kept on your other characters, and one kept before is removed."] },
     }
   end },
+  -- 1.5.2: a kick in the open world counts after 5 minutes; Unknown names (TASK-060; the owner, 2026-12-30)
+  { version = "1.5.2", items = function()
+    return {
+      { title = L["No rating request after a layer swap"],
+        text = L["When you remove a player from your party in the open world, for example after a layer swap, Player Codex now asks you to rate them only if they were in your party for 5 minutes. In a dungeon, removing a player still asks at once. Players still in your party are also no longer taken for gone when the game briefly cannot show their names."] },
+    }
+  end },
 }
 
 -- The three numbers of a well-formed version, or nil.

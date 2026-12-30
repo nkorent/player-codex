@@ -57,9 +57,11 @@ describe("purity", function()
   end)
 
   -- TASK-051: the party, the kind of group and the kick's post-hook; the clock for GroupWatch.
+  -- 1.5.2 (TASK-060): UNKNOWNOBJECT, the name of a unit not known yet.
   it("Group reads exactly its group, unit, frame, hook and clock globals, besides Lua's own", function()
-    assert.same({ "C_PartyInfo", "CreateFrame", "GetGuildInfo", "IsInGroup", "IsInInstance", "IsInRaid", "UnitClass",
-      "UnitIsPlayer", "UnitLevel", "UnitName", "UnitRace", "hooksecurefunc", "time" }, clientReads("PlayerCodex/Integrations/Group.lua"))
+    assert.same({ "C_PartyInfo", "CreateFrame", "GetGuildInfo", "IsInGroup", "IsInInstance", "IsInRaid", "UNKNOWNOBJECT",
+      "UnitClass", "UnitIsPlayer", "UnitLevel", "UnitName", "UnitRace", "hooksecurefunc", "time" },
+      clientReads("PlayerCodex/Integrations/Group.lua"))
   end)
 
   it("RateLine reads exactly the chat frame, its colours and EventRegistry, besides Lua's own", function()

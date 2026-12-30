@@ -15,14 +15,18 @@ local _, ns = ...
 -- While Store.Setting("askAfterGroup") is on, each event reads, in this order: the kind ("raid"
 -- in a raid, a battleground or an arena; "none" out of a group; else "party"; an unreadable answer,
 -- or an IsInInstance that raises, reads nothing), then party1..party4 by UnitName through
--- Guard.CanRead (a secret name or second part: members nil and no unit read after it), each
+-- Guard.CanRead (a secret name or second part, or UNKNOWNOBJECT, a name the client has not got yet
+-- (1.5.2): members nil, so GroupWatch keeps the last roster, and no unit read after it), each
 -- member's details as the menu reads them
 -- (Menu.lua:137-147); a unit UnitIsPlayer says is no player (a follower dungeon's NPC, a Delves
 -- companion) is left out. Nothing is read before the first PLAYER_ENTERING_WORLD (the client can
 -- send GROUP_ROSTER_UPDATE at login before it); its isInitialLogin starts a new session
 -- (GroupWatch.NewSession, whatever the setting) before the read; a /reload keeps the clocks. onKick keys a readable
 -- string name with Names.Key (the menu's "Name-Realm", "Name" or Forever's "First Surname",
--- UnitPopupUtils.lua:121-135) and only records it.
+-- UnitPopupUtils.lua:121-135) and only records it, and only in an instance (IsInInstance's type
+-- readable and not "none": a dungeon's kick vote; 1.5.2, TASK-060, the owner, 2026-12-30, after a
+-- layer swap: "dodaj tih 5 min"); a kick in the open world, or where the type is unreadable, is a
+-- leave like any other (a line after 5 minutes together).
 local Group = {}
 ns.Group = Group
 
@@ -72,6 +76,13 @@ local function details(i, unit, name, second)
   return d
 end
 
+-- UnitName's answer for a unit whose name the client has not got yet (UNKNOWNOBJECT, "Unknown" in
+-- enUS; Blizzard_RaidUI.lua:705-706 skips it), or false on a client without it.
+local function unknown()
+  local u = UNKNOWNOBJECT
+  return type(u) == "string" and u
+end
+
 -- The readable party ({ [key] = details }), or nil at the first unreadable name.
 local function members()
   local out = answer
@@ -79,6 +90,7 @@ local function members()
   for i, unit in ipairs(UNITS) do
     local name, second = UnitName(unit)
     if not Guard.CanRead(name) or not Guard.CanRead(second) then return nil end
+    if name == unknown() then return nil end -- not got yet: as unreadable (1.5.2)
     if type(name) == "string" and name ~= "" then
       local okPlayer, player = pcall(UnitIsPlayer, unit) -- a follower or a companion is no player
       if okPlayer and Guard.CanRead(player) and player == true then
@@ -93,7 +105,9 @@ end
 local function read()
   local k = kind()
   if k == nil then return end
-  local entries = GroupWatch.Roster(k, k == "party" and members() or NOBODY)
+  local party = NOBODY
+  if k == "party" then party = members() end -- nil when a name is unreadable: the last roster stays
+  local entries = GroupWatch.Roster(k, party)
   for _, e in ipairs(entries) do
     if announce then announce(e) end
   end
@@ -108,8 +122,16 @@ local onEvent = Guard.Safe(function(_, event, isInitialLogin)
   read()
 end)
 
+-- Whether a kick now is made in an instance (a dungeon, a scenario or a Delve, a raid's instance):
+-- a readable instance type that is not "none". In the open world, where a layer swap's player is
+-- removed a minute after joining, a kick counts only through the 5 minutes together (1.5.2).
+local function instanced()
+  local ok, _, instanceType = pcall(IsInInstance)
+  return ok and Guard.CanRead(instanceType) and type(instanceType) == "string" and instanceType ~= "none"
+end
+
 local onKick = Guard.Safe(function(name)
-  if not enabled() or not Guard.CanRead(name) or type(name) ~= "string" then return end
+  if not enabled() or not Guard.CanRead(name) or type(name) ~= "string" or not instanced() then return end
   local key = Names.Key(name)
   if key then GroupWatch.Kicked(key) end
 end)
